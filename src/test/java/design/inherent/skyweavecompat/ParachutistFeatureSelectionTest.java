@@ -104,4 +104,30 @@ class ParachutistFeatureSelectionTest {
             assertFalse(absent.mixins(client).stream().anyMatch(name -> name.contains("WingsuitRope")));
         }
     }
+
+    @Test void landingAndFlightPoliciesShareCaptureWithoutEnablingEachOther() {
+        var mods=Map.of("parachutist","1.1.0","simulated","1.3.3","sable","2.0.6",
+                "create","6.0.10","veil","4.3.2","climbable_ropes","2.2.3");
+        for(boolean client:new boolean[]{false,true}) {
+            for(boolean wing:new boolean[]{false,true})for(boolean landing:new boolean[]{false,true}) {
+                var values=new java.util.EnumMap<Feature,Boolean>(only(Feature.PARACHUTIST_WINGSUIT_ONLY,wing).values());
+                values.put(Feature.PARACHUTIST_SAFE_LANDING,landing);
+                var selected=FeatureSelection.select(new FeatureSettings(values),mods,client);var hooks=selected.mixins(client);
+                assertEquals(wing,selected.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY));
+                assertEquals(landing,selected.enabled(Feature.PARACHUTIST_SAFE_LANDING));
+                for(var name:java.util.List.of("WingsuitRopeStateMixin","WingsuitRopePacketMixin","WingsuitRopeCorrectionMixin"))
+                    assertEquals(wing||landing?1:0,hooks.stream().filter(q->q.equals("parachutist."+name)).count());
+                assertEquals(wing,hooks.contains("parachutist.WingsuitRopeEligibilityMixin"));
+            }
+            var config=only(Feature.PARACHUTIST_SAFE_LANDING,true);
+            for(var id:java.util.List.of("simulated","sable","create","veil","climbable_ropes")) {
+                var future=new java.util.HashMap<>(mods);future.put(id,"future");
+                assertThrows(IllegalStateException.class,()->FeatureSelection.select(config,future,client));
+                assertTrue(FeatureSelection.select(only(Feature.PARACHUTIST_SAFE_LANDING,false),future,client).mixins(client).isEmpty());
+            }
+            var absent=FeatureSelection.select(config,Map.of("parachutist","1.1.0"),client);
+            assertTrue(absent.enabled(Feature.PARACHUTIST_SAFE_LANDING));
+            assertFalse(absent.mixins(client).stream().anyMatch(q->q.contains("WingsuitRope")));
+        }
+    }
 }

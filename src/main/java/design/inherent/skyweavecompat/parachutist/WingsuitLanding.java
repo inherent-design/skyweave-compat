@@ -118,6 +118,7 @@ public final class WingsuitLanding {
     private static boolean compatible(ServerPlayer player) {
         return player.server.isSameThread() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
                 && !player.getAbilities().flying && !player.isInWaterOrBubble() && !player.isInLava()
-                && !player.isPassenger() && !player.onClimbable() && !player.hasEffect(MobEffects.LEVITATION);
+                && !player.isPassenger() && !player.onClimbable() && !player.hasEffect(MobEffects.LEVITATION)
+                && !(player instanceof RopeMovement rope && rope.skyweave$ropeMovementActive());
     }
 }

@@ -37,7 +37,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("curios")) contracts.put("curios", "9.6.0+1.21.1");
-        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
+        if ((feature == Feature.PARACHUTIST_WINGSUIT_ONLY || feature == Feature.PARACHUTIST_SAFE_LANDING)
+                && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
             for (var target : design.inherent.skyweavecompat.configuration.YungReplacementBindings.TARGETS)
@@ -61,7 +62,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
-            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
+            if ((feature == Feature.PARACHUTIST_WINGSUIT_ONLY || feature == Feature.PARACHUTIST_SAFE_LANDING)
+                    && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
             if (feature == Feature.LINEAR_BOOTSTRAP && mods.containsKey("linearbearingsfix")) {
@@ -331,9 +333,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                             "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
                             "parachutist.WingsuitUseResultMixin"));
                     if (installed.containsKey("curios")) hooks.add("parachutist.WingsuitCurioUseMixin");
-                    if (installed.containsKey("simulated")) hooks.addAll(List.of("parachutist.WingsuitRopeStateMixin",
-                            "parachutist.WingsuitRopeEligibilityMixin", "parachutist.WingsuitRopePacketMixin",
-                            "parachutist.WingsuitRopeCorrectionMixin"));
+                    if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");
                     if (client) hooks.addAll(List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin"));
                     yield List.copyOf(hooks);
                 }
@@ -434,6 +434,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES -> true;
             default -> false;
         }))) result.add("client.TransparencyResourcesMixin");
+        if(installed.containsKey("simulated") && (enabled(Feature.PARACHUTIST_WINGSUIT_ONLY) || enabled(Feature.PARACHUTIST_SAFE_LANDING)))
+            result.addAll(List.of("parachutist.WingsuitRopeStateMixin", "parachutist.WingsuitRopePacketMixin",
+                    "parachutist.WingsuitRopeCorrectionMixin"));
         return List.copyOf(result);
     }
 }
