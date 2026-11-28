@@ -55,6 +55,8 @@ public final class ParachutistEquipmentProbe {
         check(source.getDamageValue() == 38 && WingsuitState.equipped(player) == source,
                 "Native Body wear replaced source or damaged wrong equipment");
         check(ItemStack.matches(backBefore, back.getStackInSlot(0)), "Suit wear changed backpack");
+        if (!System.getProperty("neighbors.probe.parachutistData", "").isEmpty())
+            canopyBackAdmission(server, player, result);
 
         var chest = item("parachutist:wingsuit");
         player.setItemSlot(EquipmentSlot.CHEST, chest);
@@ -109,6 +111,62 @@ public final class ParachutistEquipmentProbe {
         result.addProperty("nativeCapabilityRoundtrip", true);
         result.addProperty("scope", "Native slot handlers, original provider source lookup/wear and in-memory capability save/load on fake server player; no GUI/from-Use/TCP/disk/render or real timed wear acceptance");
         result.addProperty("passed", true);
+    }
+
+    private static void canopyBackAdmission(MinecraftServer server, net.minecraft.server.level.ServerPlayer player, JsonObject result) {
+        boolean retired = server.getPackRepository().getSelectedIds().contains("skyweave_compat/parachutist-wingsuit-only");
+        var back = CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks();
+        var backpack = back.extractItem(0, 1, false); var preservedBackpack = backpack.copy();
+        var source = WingsuitState.equipped(player);
+        var rows = new com.google.gson.JsonArray(); result.add("nativeCanopyBackAdmission", rows);
+        var curiosView = new top.theillusivec4.curios.common.inventory.CurioSlot(player, back, 0, "back", 0, 0,
+                net.minecraft.core.NonNullList.withSize(1, true), false);
+        boolean bridge = net.neoforged.fml.ModList.get().isLoaded("accessories_compat_layer");
+        net.minecraft.world.inventory.Slot slot = bridge ? BridgeBack.slot(player) : curiosView;
+        var names = new java.util.ArrayList<String>(); names.add("parachute");
+        for (var color : net.minecraft.world.item.DyeColor.values()) names.add(color.getName() + "_parachute");
+        try {
+            check(!backpack.isEmpty() && back.getStackInSlot(0).isEmpty(), "Back control did not free its owned slot");
+            for (String name : names) {
+                var canopy = item("parachutist:" + name);
+                canopy.set(DataComponents.CUSTOM_NAME, Component.literal("Retained canopy data " + name));
+                var before = canopy.copy(); boolean handlerAllows = back.isItemValid(0, canopy);
+                boolean menuAllows = slot.mayPlace(canopy);
+                var row = new JsonObject(); rows.add(row); row.addProperty("id", "parachutist:" + name);
+                row.addProperty("handler", back.getClass().getName()); row.addProperty("handlerAllows", handlerAllows);
+                row.addProperty("curiosViewSlotAllows", curiosView.mayPlace(canopy));
+                row.addProperty("nativeMenuClass", slot.getClass().getName());
+                row.addProperty("nativeMenuAllows", menuAllows); row.addProperty("retiredData", retired);
+                check(menuAllows != retired && (bridge || handlerAllows != retired),
+                        "Actual native Back menu eligibility did not follow canopy policy data");
+                var simulated = back.insertItem(0, canopy, true);
+                row.addProperty("rawSimulationWouldInsert", simulated.isEmpty());
+                check(back.getStackInSlot(0).isEmpty() && (bridge || (retired ? ItemStack.matches(simulated, before) : simulated.isEmpty())),
+                        "Simulated storage insertion changed custody or native Curios eligibility");
+                // The bridge exposes storage through InvWrapper. Its actual menu validates with
+                // AccessoriesAPI.canInsertIntoSlot; native Slot.safeInsert must own this attempt.
+                var remaining = slot.safeInsert(canopy);
+                if (retired) check(ItemStack.matches(remaining, before) && back.getStackInSlot(0).isEmpty(),
+                        "Refused canopy insertion lost components or occupied Back");
+                else check(remaining.isEmpty() && ItemStack.matches(slot.safeTake(1, 1, player), before),
+                        "Native canopy insertion/extraction lost components");
+                check(WingsuitState.equipped(player) == source, "Back control changed the Body source");
+                row.addProperty("componentsAndBodySourcePreserved", true);
+            }
+            check(rows.size() == 17, "Incomplete registered canopy admission controls");
+        } finally {
+            check(back.getStackInSlot(0).isEmpty() && slot.safeInsert(backpack).isEmpty()
+                    && ItemStack.matches(back.getStackInSlot(0), preservedBackpack), "Back control failed to restore its backpack");
+        }
+    }
+
+    /** The real menu owner when the Curios API is backed by Accessories; absent installs never load this class. */
+    private static final class BridgeBack {
+        static net.minecraft.world.inventory.Slot slot(net.minecraft.server.level.ServerPlayer player) {
+            var container = io.wispforest.accessories.api.AccessoriesCapability.get(player).getContainers().get("back");
+            check(container != null, "Actual Accessories Back container is missing");
+            return new io.wispforest.accessories.api.menu.AccessoriesBasedSlot(container, container.getAccessories(), 0, 0, 0);
+        }
     }
 
     private static ItemStack item(String id) {

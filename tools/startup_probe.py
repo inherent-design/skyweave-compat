@@ -56,6 +56,9 @@ def main():
     parser.add_argument('--replay-dh', type=Path, help='Existing cache copy for natural server-to-client LOD transfer')
     parser.add_argument('--enable', action='append', default=[], help='Explicit startup feature key to enable in this disposable fixture')
     parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
+    parser.add_argument('--parachutist-data', choices=['matching', 'native'], help='Observe selected native data packs/recipes/tags; native explicitly expects no admitted policy data, including rejected/missing-bundle controls')
+    parser.add_argument('--parachutist-capture-metadata', action='store_true', help='Retain only closed native flat-world level.dat/data-pack metadata from a successful data control')
+    parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
@@ -147,6 +150,10 @@ def main():
         parser.error('Replay inputs require an owned served island fixture')
     if args.parachutist_content and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.dh_queue):
         parser.error('--parachutist-content requires its own non-served standalone fixture')
+    if args.parachutist_data and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.dh_queue):
+        parser.error('--parachutist-data requires its own non-served standalone fixture')
+    if (args.parachutist_capture_metadata or args.parachutist_restart_metadata) and not args.parachutist_data:
+        parser.error('Parachutist metadata controls require --parachutist-data')
     server = args.server.expanduser().resolve()
     if args.parachutist_wingsuit and not args.parachutist_content:
         parser.error('--parachutist-wingsuit requires --parachutist-content')
@@ -190,6 +197,16 @@ def main():
         (run / 'mods').mkdir()
         (run / 'config').mkdir()
         (run / 'config/skyweave').mkdir()
+        if args.parachutist_restart_metadata:
+            source = args.parachutist_restart_metadata.resolve(strict=True)
+            metadata = json.loads((source / 'metadata-snapshot.json').read_text())
+            if (metadata.get('owner') != 'skyweave-parachutist-data-metadata' or not metadata.get('nativeClosed')
+                    or metadata.get('worldGenerator') != 'net.minecraft.world.level.levelgen.FlatLevelSource'
+                    or hashlib.sha256((source / 'level.dat').read_bytes()).hexdigest() != metadata.get('levelDatSha256')):
+                parser.error('Restart metadata requires the exact closed owned native flat-world snapshot')
+            (run / 'probe-world').mkdir()
+            shutil.copy2(source / 'level.dat', run / 'probe-world/level.dat')
+            report['parachutistRestartMetadata'] = metadata
         if args.dh_data_store:
             source = args.dh_data_store.expanduser().resolve()
             marker = json.loads((source / 'dh-saved-data.json').read_text())
@@ -398,6 +415,8 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
         if args.parachutist_content:
             command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
+        if args.parachutist_data:
+            command.insert(1, '-Dneighbors.probe.parachutistData=' + args.parachutist_data)
         if args.parachutist_wingsuit:
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
         if args.parachutist_flight:
@@ -434,6 +453,7 @@ def main():
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
+                            and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
                             and (not args.adq_cargo or (run / 'adq-cargo-proof.json').is_file())
@@ -473,6 +493,7 @@ def main():
         if not args.serve and process.returncode == 0 and 'Done (' in text:
             done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
+                            and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
                             and (not args.adq_cargo or (run / 'adq-cargo-proof.json').is_file())
@@ -519,6 +540,23 @@ def main():
             proof = run / 'parachutist-content-proof.json'
             report['parachutistContent'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native proof'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+        if args.parachutist_data:
+            proof = run / 'parachutist-data-proof.json'
+            report['parachutistData'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native data proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            if args.parachutist_capture_metadata:
+                data = report['parachutistData']
+                if process.returncode != 0 or not data.get('passed') or data.get('worldGenerator') != 'net.minecraft.world.level.levelgen.FlatLevelSource':
+                    raise ValueError('Only successful closed native flat-world data controls may produce metadata snapshots')
+                snapshot = output / 'world-metadata'; snapshot.mkdir()
+                shutil.copy2(run / 'probe-world/level.dat', snapshot / 'level.dat')
+                metadata = {'owner':'skyweave-parachutist-data-metadata','nativeClosed':True,
+                            'worldGenerator':data['worldGenerator'],'sourceRuntimeSha256':report['sha256'],
+                            'levelDatSha256':hashlib.sha256((snapshot / 'level.dat').read_bytes()).hexdigest(),
+                            'sourceSelectedPacks':data['selectedPacks'],
+                            'scope':'Native saved data-pack selection metadata only; no chunks, players, inventory, or full-world restart claim'}
+                (snapshot / 'metadata-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')
+                report['parachutistCapturedMetadata'] = metadata
         if args.cookery:
             proof = run / 'cookery-proof.json'
             report['cookery'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
@@ -552,7 +590,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.wingsuit_session_root:
+            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -574,7 +612,16 @@ def main():
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':
                     expected += ['class/net/sprocketgames/create_aeronautics_throwable_rope_connector/config/ModCommonConfig.class']
-                if args.parachutist_wingsuit == 'repaired' or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
+                data_wingsuit = False
+                if args.parachutist_data and 'parachutist.wingsuit_only' in args.enable:
+                    for provider in sorted((run / 'mods').glob('*.jar')):
+                        with zipfile.ZipFile(provider) as archive:
+                            metadata = (tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+                                        if 'META-INF/neoforge.mods.toml' in archive.namelist() else {})
+                        if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
+                            data_wingsuit = True
+                            break
+                if args.parachutist_wingsuit == 'repaired' or data_wingsuit or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
@@ -634,6 +681,8 @@ def main():
                 report['capturedConfigs'][relative.as_posix()] = hashlib.sha256(source.read_bytes()).hexdigest()
         if args.parachutist_content:
             report['passed'] = report['passed'] and report['parachutistContent'].get('passed', False)
+        if args.parachutist_data:
+            report['passed'] = report['passed'] and report['parachutistData'].get('passed', False)
         if args.cookery:
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
         if args.connector:

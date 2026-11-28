@@ -31,6 +31,8 @@ public final class ParachutistContent {
             .map(name -> ResourceLocation.fromNamespaceAndPath("parachutist", name)).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     public static void register(IEventBus modBus, boolean drink, boolean canopies) {
+        modBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) ->
+                ParachutistPacks.register(event, drink, canopies));
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             // The exposed sets are read-only in the pinned NeoForge API. Snapshot before mutation.
             var retired = Stream.concat(event.getParentEntries().stream(), event.getSearchEntries().stream())

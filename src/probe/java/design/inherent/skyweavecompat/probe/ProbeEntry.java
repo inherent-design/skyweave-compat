@@ -16,6 +16,7 @@ public final class ProbeEntry {
         if (Boolean.getBoolean("neighbors.probe.wingsuitClientPolicy")) return;
         if (Boolean.getBoolean("neighbors.probe.wingsuitSession")) { new WingsuitSessionProbe(); return; }
         if (!System.getProperty("neighbors.probe.parachutistContent", "").isEmpty()) { new ParachutistContentProbe(); return; }
+        if (!System.getProperty("neighbors.probe.parachutistData", "").isEmpty()) { new ParachutistDataProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.dhData")) { new DhUsefulDataProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.adqCargo")) { new AdqCargoProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.adqSearch")) { new AdqSearchProbe(); return; }

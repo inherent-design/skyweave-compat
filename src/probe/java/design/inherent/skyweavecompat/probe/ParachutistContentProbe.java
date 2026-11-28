@@ -42,6 +42,8 @@ public final class ParachutistContentProbe {
         boolean repaired = System.getProperty("neighbors.probe.parachutistContent").equals("repaired");
         report.addProperty("expectedPolicy", repaired);
         try {
+            if (!System.getProperty("neighbors.probe.parachutistData", "").isEmpty())
+                report.add("dataPolicy", ParachutistDataProbe.run(server));
             check(OptionalIntegrations.enabled(Feature.PARACHUTIST_RED_BULL) == repaired, "Actual policy selection differs");
             var id = ResourceLocation.parse("parachutist:red_bull");
             var item = BuiltInRegistries.ITEM.get(id);
