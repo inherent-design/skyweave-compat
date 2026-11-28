@@ -102,6 +102,16 @@ final class ParachutistEquipmentDiskProbe {
                 var body = inventory.getStacksHandler("body").orElseThrow().getStacks().getStackInSlot(0);
                 var chest = player.getItemBySlot(EquipmentSlot.CHEST);
                 var back = inventory.getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0);
+                if (Boolean.getBoolean("neighbors.probe.parachutistEquipmentFilled")) {
+                    var pack = name.equals("legacy-back") ? player.getInventory().getItem(3) : back;
+                    var beforeQuery = pack.copy();
+                    var cargo = backpackStorage(pack);
+                    check(cargo.getSlots() >= 2 && cargo.getSlots() <= 256
+                            && ItemStack.matches(cargo.getStackInSlot(0), cargo("minecraft:diamond", name, 7))
+                            && ItemStack.matches(cargo.getStackInSlot(cargo.getSlots() - 1), cargo("minecraft:stick", name, 13)),
+                            "Native loaded backpack cargo differs");
+                    check(ItemStack.matches(pack, beforeQuery), "Native cargo read changed saved backpack components");
+                }
                 check(name.equals("legacy-chest") ? policy ? WingsuitState.equipped(player).isEmpty()
                         : WingsuitState.equipped(player) == chest : WingsuitState.equipped(player) == body,
                         "Native loaded source selection differs");
@@ -115,6 +125,7 @@ final class ParachutistEquipmentDiskProbe {
                 if (mode.equals("read")) row.addProperty("componentsEqual", true);
                 row.addProperty("bodyEmpty", body.isEmpty()); row.addProperty("chestItem", BuiltInRegistries.ITEM.getKey(chest.getItem()).toString());
                 row.addProperty("backItem", BuiltInRegistries.ITEM.getKey(back.getItem()).toString());
+                row.addProperty("filledBackpackChecked", Boolean.getBoolean("neighbors.probe.parachutistEquipmentFilled"));
                 row.addProperty("nativeFlightSource", BuiltInRegistries.ITEM.getKey(WingsuitState.equipped(player).getItem()).toString());
                 rows.add(row); files.addProperty(id + ".dat", sha(file));
             } finally {
@@ -130,7 +141,7 @@ final class ParachutistEquipmentDiskProbe {
         return report;
     }
 
-    private static void arrange(ServerPlayer player, String name) {
+    private static void arrange(ServerPlayer player, String name) throws Exception {
         player.getInventory().clearContent();
         var inventory = CuriosApi.getCuriosInventory(player).orElseThrow();
         var body = inventory.getStacksHandler("body").orElseThrow();
@@ -140,6 +151,13 @@ final class ParachutistEquipmentDiskProbe {
         if (!name.equals("legacy-back")) wing.set(WingsuitRig.ATTACHED.get(), ItemContainerContents.fromItems(
                 java.util.List.of(named("parachutist:blue_parachute", "Saved attachment " + name))));
         var backpack = named("travelersbackpack:standard", "Disk backpack " + name);
+        if (Boolean.getBoolean("neighbors.probe.parachutistEquipmentFilled")) {
+            var storage = backpackStorage(backpack);
+            check(storage.getSlots() >= 2 && storage.getSlots() <= 256, "Native backpack storage shape differs");
+            check(storage.insertItem(0, cargo("minecraft:diamond", name, 7), false).isEmpty()
+                    && storage.insertItem(storage.getSlots() - 1, cargo("minecraft:stick", name, 13), false).isEmpty(),
+                    "Native backpack cargo insertion failed");
+        }
         var armor = named("minecraft:iron_chestplate", "Disk armor " + name); armor.setDamageValue(17);
         // Explicit fixture arrangement, not a permission/curse/GUI bypass qualification.
         body.getStacks().setStackInSlot(0, name.equals("legacy-chest") ? ItemStack.EMPTY : wing);
@@ -172,6 +190,15 @@ final class ParachutistEquipmentDiskProbe {
     private static ItemStack named(String id, String name) {
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); check(item != Items.AIR, "Missing native item: " + id);
         var stack = item.getDefaultInstance(); stack.set(DataComponents.CUSTOM_NAME, Component.literal(name)); return stack;
+    }
+    private static ItemStack cargo(String id, String name, int count) {
+        var stack = named(id, "Saved cargo " + name + " " + id); stack.setCount(count); return stack;
+    }
+    private static net.neoforged.neoforge.items.ItemStackHandler backpackStorage(ItemStack stack) throws Exception {
+        // The explicit fixture supplies the exact backpack provider; keep it out of the shipping mod's dependencies.
+        var type = Class.forName("com.tiviacz.travelersbackpack.inventory.BackpackWrapper");
+        var wrapper = type.getMethod("fromStack", ItemStack.class).invoke(null, stack);
+        return (net.neoforged.neoforge.items.ItemStackHandler)type.getMethod("getStorage").invoke(wrapper);
     }
     private static String sha(Path path) throws Exception {
         return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));

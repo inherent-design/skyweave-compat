@@ -83,6 +83,7 @@ class EquipmentSnapshotTest(unittest.TestCase):
             ['--parachutist-content', 'repaired', '--parachutist-equipment-disk', 'write',
              '--parachutist-equipment-disk-input', 'missing'],
             ['--parachutist-equipment-disk-input', 'missing'],
+            ['--parachutist-equipment-filled'],
             ['--parachutist-content', 'repaired', '--parachutist-equipment-disk', 'write', '--parachutist-equipment'],
         ]
         for tail in tails:
@@ -93,6 +94,23 @@ class EquipmentSnapshotTest(unittest.TestCase):
                                          '--scenario', 'standalone', '--output', str(output), *tail],
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_filled_read_refuses_unmarked_snapshot_before_launch(self):
+        for value in [None, False, 'true']:
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as temporary:
+                parent = Path(temporary); root, marker = self.fixture(parent)
+                marker['filledBackpack'] = value
+                (root / 'equipment-snapshot.json').write_text(json.dumps(marker))
+                output = parent / 'must-not-exist'
+                result = subprocess.run([sys.executable, str(TOOLS / 'startup_probe.py'),
+                                         '--server', str(parent / 'not-a-server'), '--java', 'not-a-java',
+                                         '--scenario', 'full', '--output', str(output),
+                                         '--parachutist-content', 'repaired', '--parachutist-equipment-disk', 'read',
+                                         '--parachutist-equipment-filled', '--parachutist-equipment-disk-input', str(root)],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('marked filled native snapshot', result.stderr)
                 self.assertFalse(output.exists())
 
 

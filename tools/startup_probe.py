@@ -94,6 +94,7 @@ def main():
     parser.add_argument('--parachutist-equipment-use', choices=['original', 'repaired'], help='Exercise original game-mode Use with current Curios/backpack inputs; controlled server kernel only')
     parser.add_argument('--parachutist-curio-context', choices=['original', 'repaired'], help='Check native registered Body item callbacks without requiring Accessories')
     parser.add_argument('--parachutist-equipment-disk', choices=['write', 'read'], help='Separate original three-player PlayerDataStorage write/read kernel, constructed actors only; no whole-save migration')
+    parser.add_argument('--parachutist-equipment-filled', action='store_true', help='With the disk kernel, insert/read named cargo through the original backpack storage wrapper')
     parser.add_argument('--parachutist-equipment-disk-input', type=Path, help='Exact closed snapshot produced by the independent write process; required only for read')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
@@ -177,10 +178,10 @@ def main():
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
     if (args.replay_regions or args.replay_dh) and not(args.serve and args.islands):
         parser.error('Replay inputs require an owned served island fixture')
-    if args.parachutist_content and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.dh_queue):
-        parser.error('--parachutist-content requires its own non-served standalone fixture')
-    if args.parachutist_data and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.dh_queue):
-        parser.error('--parachutist-data requires its own non-served standalone fixture')
+    if args.parachutist_content and (args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.connector or args.dh_queue):
+        parser.error('--parachutist-content requires its own non-served standalone or full-cohort fixture')
+    if args.parachutist_data and (args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.connector or args.dh_queue):
+        parser.error('--parachutist-data requires its own non-served standalone or full-cohort fixture')
     if (args.parachutist_capture_metadata or args.parachutist_restart_metadata) and not args.parachutist_data:
         parser.error('Parachutist metadata controls require --parachutist-data')
     server = args.server.expanduser().resolve()
@@ -210,6 +211,10 @@ def main():
             disk_input = equipment_snapshot(args.parachutist_equipment_disk_input)
     elif args.parachutist_equipment_disk_input:
         parser.error('--parachutist-equipment-disk-input requires --parachutist-equipment-disk read')
+    if args.parachutist_equipment_filled and not args.parachutist_equipment_disk:
+        parser.error('--parachutist-equipment-filled requires the independent disk kernel')
+    if args.parachutist_equipment_filled and disk_input and disk_input[1].get('filledBackpack') is not True:
+        parser.error('Filled-backpack read requires a marked filled native snapshot')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
     if args.wingsuit_session_root:
@@ -489,6 +494,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistCurioContext=' + args.parachutist_curio_context)
         if args.parachutist_equipment_disk:
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentDisk=' + args.parachutist_equipment_disk)
+        if args.parachutist_equipment_filled:
+            command.insert(1, '-Dneighbors.probe.parachutistEquipmentFilled=true')
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -598,6 +605,9 @@ def main():
             proof = run / 'parachutist-content-proof.json'
             report['parachutistContent'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native proof'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            for name in ['parachutist-flight-progress.json', 'parachutist-wall-proof.json']:
+                partial = run / name
+                if partial.is_file(): copy_owned(partial, output / name, output)
             if args.parachutist_equipment_disk:
                 disk = report['parachutistContent'].get('nativeEquipmentDisk', {})
                 for name in ['body', 'legacy-chest', 'legacy-back']:
@@ -620,6 +630,7 @@ def main():
                         shutil.copy2(path, snapshot / name)
                     metadata = {'owner':'skyweave-parachutist-equipment-disk','nativeClosed':True,'nativePassed':True,
                                 'playerCount':3,'providerSha256':'3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                                'filledBackpack':args.parachutist_equipment_filled,
                                 'sourceRuntimeSha256':report['sha256'],'files':files,
                                 'scope':'Three native constructed-player files only; no chunks, whole save, connected login or Reliable Gliders conversion'}
                     (snapshot / 'equipment-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')

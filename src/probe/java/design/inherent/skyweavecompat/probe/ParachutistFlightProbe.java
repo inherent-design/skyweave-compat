@@ -166,9 +166,10 @@ public final class ParachutistFlightProbe {
             row.add("fallEvents", falls);
             cases.add(row);
         }
+        result.add("cases", cases);
+        java.nio.file.Files.writeString(java.nio.file.Path.of("parachutist-flight-progress.json"), result.toString());
         result.add("nativeWall", wall(server, origin, floor, body));
         check(cases.size() == modes.size(), "Incomplete native flight modes");
-        result.add("cases", cases);
         result.addProperty("scope", "Native travel and separate ServerPlayer.doCheckFallDamage on owned ServerPlayers/stone platform; explicit native start/stall, source removal/replacement and correction fixture actions; marked chest or Body source, no authenticated TCP, timed episode, or native client claim");
         result.addProperty("passed", true);
         return result;
@@ -231,19 +232,34 @@ public final class ParachutistFlightProbe {
         player.setYRot(-90); player.setXRot(0); player.setOnGround(false); player.setDeltaMovement(3, -.1, 0);
         check(player.tryToStartFallFlying() && WingsuitState.flying(player), "Native wall flight admission differs");
         var damages = new JsonArray();
+        var incoming = new JsonArray();
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> beforeDamage = event -> {
+            if (event.getEntity() != player) return;
+            var row = new JsonObject(); row.addProperty("type", event.getSource().getMsgId());
+            row.addProperty("amount", event.getAmount()); row.addProperty("cancelled", event.isCanceled()); incoming.add(row);
+        };
         java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> listener = event -> {
             if (event.getEntity() != player) return;
             var row = new JsonObject(); row.addProperty("type", event.getSource().getMsgId());
             row.addProperty("amount", event.getNewDamage()); damages.add(row);
         };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, beforeDamage);
         NeoForge.EVENT_BUS.addListener(listener);
+        var before = player.position(); var velocity = player.getDeltaMovement();
+        boolean local = player.isControlledByLocalInstance();
         try { player.travel(Vec3.ZERO); }
-        finally { NeoForge.EVENT_BUS.unregister(listener); player.getTextFilter().leave(); channel.finishAndReleaseAll(); }
+        finally { NeoForge.EVENT_BUS.unregister(listener); NeoForge.EVENT_BUS.unregister(beforeDamage);
+            player.getTextFilter().leave(); channel.finishAndReleaseAll(); }
+        var result = new JsonObject(); result.add("damage", damages); result.add("incomingDamage", incoming);
+        result.addProperty("healthAfter", player.getHealth());
+        result.addProperty("controlledByLocalInstance", local);
+        result.addProperty("positionBefore", before.toString()); result.addProperty("positionAfter", player.position().toString());
+        result.addProperty("velocityBefore", velocity.toString()); result.addProperty("velocityAfter", player.getDeltaMovement().toString());
+        result.addProperty("horizontalCollision", player.horizontalCollision); result.addProperty("onGround", player.onGround());
+        java.nio.file.Files.writeString(java.nio.file.Path.of("parachutist-wall-proof.json"), result.toString());
         check(player.horizontalCollision && !player.onGround() && damages.size() == 1
                 && damages.get(0).getAsJsonObject().get("type").getAsString().equals("flyIntoWall")
                 && player.getHealth() < 100, "Original native wall damage missing");
-        var result = new JsonObject(); result.add("damage", damages); result.addProperty("healthAfter", player.getHealth());
-        result.addProperty("horizontalCollision", player.horizontalCollision); result.addProperty("onGround", player.onGround());
         result.addProperty("scope", "Actual original server wingsuit travel against an owned stone wall, separate actor; no direct hurt or fabricated fall event");
         return result;
     }
