@@ -109,6 +109,13 @@ public final class ParachutistContentProbe {
                 report.add("nativeEquipment", equipment);
                 ParachutistEquipmentProbe.run(server, equipment);
             }
+            if (!System.getProperty("neighbors.probe.parachutistEquipmentUse", "").isEmpty()) {
+                var equipmentUse = new JsonObject(); report.add("nativeEquipmentUse", equipmentUse);
+                ParachutistEquipmentUseProbe.run(server, equipmentUse);
+            }
+            if (!System.getProperty("neighbors.probe.parachutistCurioContext", "").isEmpty())
+                report.add("nativeCurioContext", ParachutistCurioContextProbe.run(server,
+                        System.getProperty("neighbors.probe.parachutistCurioContext").equals("repaired")));
             report.addProperty("scope", "Original native Item.use/controlled completeUsingItem, real event bus, creative builder, recipes/advancements/tags and fake server player; no timed/real-network/client/flight acceptance");
             report.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); report.addProperty("error", failure.toString()); }
@@ -176,7 +183,7 @@ public final class ParachutistContentProbe {
         player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
         report.addProperty("nativeCanopyStateRetired", repaired);
 
-        // A delayed native canopy-state message must not stop an independently valid wing flight.
+        // Flag isolation only: a delayed canopy message must not rewrite this separate native flag.
         player.startFallFlying();
         check(player.isFallFlying(), "Native wing-flag positive missing before state control");
         com.diggydwarff.parachutist.ParachuteState.applyClientState(player, true, 1);
@@ -184,6 +191,11 @@ public final class ParachutistContentProbe {
         player.stopFallFlying();
         player.getPersistentData().remove("parachutist.open");
         report.addProperty("nativeCanopyMessageFlightIsolation", true);
+
+        // Explicitly exercise the source class even in the no-accessory/content-only boundary.
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, suit);
+        report.addProperty("nativeChestWingsuitSource", com.diggydwarff.parachutist.WingsuitState.equipped(player) == suit);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
 
         var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse("parachutist:parachutes"));
         int variants = 0;

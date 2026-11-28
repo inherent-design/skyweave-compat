@@ -35,12 +35,18 @@ class ParachutistFeatureSelectionTest {
             assertTrue(admitted.enabled(feature));
             var expected = new java.util.ArrayList<>(java.util.List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                     "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
-                    "parachutist.WingsuitClimbingMixin"));
+                    "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
+                    "parachutist.WingsuitUseResultMixin"));
             if (client) expected.add("client.ParachutistControlsMixin");
             assertEquals(expected, admitted.mixins(client));
             assertFalse(FeatureSelection.select(only(feature, true), Map.of(), client).enabled(feature));
             assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client));
+            var withCurios = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1"), client);
+            assertTrue(withCurios.mixins(client).contains("parachutist.WingsuitCurioUseMixin"));
+            assertFalse(admitted.mixins(client).contains("parachutist.WingsuitCurioUseMixin"));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "future"), client));
+            assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future", "curios", "future"), client).mixins(client).isEmpty());
         }
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new java.io.StringReader(
                 "parachutist.dedicated_deployment=true")));

@@ -36,6 +36,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
+        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("curios")) contracts.put("curios", "9.6.0+1.21.1");
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
             for (var target : design.inherent.skyweavecompat.configuration.YungReplacementBindings.TARGETS)
@@ -76,6 +77,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 var contract = DependencyVersions.contract(entry.getKey(), expected);
                 if (!contract.accepts(version)) throw DependencyVersions.unsupported(feature, entry.getKey(), contract, version);
             }
+            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && mods.containsKey("curios") && !mods.get("curios").equals("9.6.0+1.21.1"))
+                throw DependencyVersions.unsupported(feature, "curios", DependencyVersions.exact("9.6.0+1.21.1"), mods.get("curios"));
             if (feature == Feature.FRAMEBUFFER && mods.containsKey("veil_iris_fix"))
                 throw new IllegalStateException("Remove Veil Iris Fix: its framebuffer correction is included in Skyweave: Compatibility Patches. "
                         + "Alternatively disable " + feature.key + " in " + FeatureSettings.FILE + ".");
@@ -317,7 +320,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PARACHUTIST_WINGSUIT_ONLY -> {
                     var hooks = new ArrayList<>(List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
-                            "parachutist.WingsuitClimbingMixin"));
+                            "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
+                            "parachutist.WingsuitUseResultMixin"));
+                    if (installed.containsKey("curios")) hooks.add("parachutist.WingsuitCurioUseMixin");
                     if (client) hooks.add("client.ParachutistControlsMixin");
                     yield List.copyOf(hooks);
                 }

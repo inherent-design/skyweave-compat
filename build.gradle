@@ -124,6 +124,7 @@ dependencies {
     compileOnly('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
     accessoriesLayerSource('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
     compileOnly('maven.modrinth:curios:KJsZIQrT') { transitive = false }
+    testRuntimeOnly('maven.modrinth:curios:KJsZIQrT') { transitive = false }
     compileOnly('maven.modrinth:copycats:zLlVJXf0') { transitive = false }
     testRuntimeOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }

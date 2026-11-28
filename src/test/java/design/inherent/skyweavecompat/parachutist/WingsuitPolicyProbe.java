@@ -25,10 +25,11 @@ public final class WingsuitPolicyProbe {
         MixinEnvironment.getCurrentEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         Mixins.addConfiguration("parachutist-wingsuit-test.mixins.json");
-        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist", "WingsuitState"));
+        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist", "WingsuitState", "CuriosCompat$2"));
         if (side == MixinEnvironment.Side.CLIENT) targets.add("client.ParachutistClient");
+        targets.add("net.neoforged.neoforge.common.CommonHooks");
         for (var name : targets) {
-            String target = "com.diggydwarff.parachutist." + name;
+            String target = name.startsWith("net.") ? name : "com.diggydwarff.parachutist." + name;
             byte[] original;
             try (var input = service.getResourceAsStream(target.replace('.', '/') + ".class")) {
                 original = input.readAllBytes();
@@ -39,8 +40,10 @@ public final class WingsuitPolicyProbe {
                 case "ParachuteState" -> java.util.Set.of("equipped", "deployed", "toggle", "set", "applyClientState");
                 case "ParachuteItem" -> java.util.Set.of("use");
                 case "WingsuitRig" -> java.util.Set.of("attach", "tooltip");
-                case "WingsuitItem" -> java.util.Set.of("appendHoverText");
-                case "WingsuitState" -> java.util.Set.of("canFly");
+                case "WingsuitItem" -> java.util.Set.of("appendHoverText", "use", "canElytraFly");
+                case "WingsuitState" -> java.util.Set.of("canFly", "equipped");
+                case "CuriosCompat$2" -> java.util.Set.of("canEquipFromUse");
+                case "net.neoforged.neoforge.common.CommonHooks" -> java.util.Set.of("onItemRightClick");
                 case "Parachutist" -> java.util.Set.of("lambda$static$9");
                 case "client.ParachutistClient" -> java.util.Set.of("keys");
                 default -> throw new AssertionError(name);
@@ -49,11 +52,23 @@ public final class WingsuitPolicyProbe {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
                 if (changed.contains(method.name)) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = (name.equals("WingsuitItem") || name.equals("client.ParachutistClient")) ? 3 : 1;
+                    int injections = ((name.equals("WingsuitItem") && method.name.equals("appendHoverText")) || name.equals("client.ParachutistClient")) ? 3 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
                             "exact pinned native call-site count per changed method");
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
+            }
+            if (name.equals("WingsuitItem")) {
+                var armorAdmission = method(after, "canEquip");
+                assertArrayEquals(new int[]{Opcodes.ICONST_0, Opcodes.IRETURN},
+                        java.util.Arrays.stream(armorAdmission.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(op -> op >= 0).toArray(),
+                        "only this item must refuse vanilla armor admission");
+                var inventoryRouting = after.methods.stream().filter(m -> m.name.equals("getEquipmentSlot")
+                        && m.desc.equals("(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;")).findFirst().orElseThrow();
+                assertArrayEquals(new int[]{Opcodes.GETSTATIC, Opcodes.ARETURN},
+                        java.util.Arrays.stream(inventoryRouting.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(op -> op >= 0).toArray());
+                assertTrue(java.util.Arrays.stream(inventoryRouting.instructions.toArray()).anyMatch(i -> i instanceof FieldInsnNode field
+                        && field.owner.equals("net/minecraft/world/entity/EquipmentSlot") && field.name.equals("MAINHAND")));
             }
         }
         System.out.println("PASS: " + side + " exact wingsuit-policy transformations; unrelated roll/data/recovery methods unchanged");

@@ -20,6 +20,9 @@ public final class ParachutistEquipmentProbe {
     private ParachutistEquipmentProbe() {}
 
     static void run(MinecraftServer server, JsonObject result) {
+        boolean bodyOnly = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY);
+        result.addProperty("bodyOnly", bodyOnly);
         var player = FakePlayerFactory.getMinecraft(server.overworld());
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         player.getAbilities().instabuild = false;
@@ -55,9 +58,10 @@ public final class ParachutistEquipmentProbe {
 
         var chest = item("parachutist:wingsuit");
         player.setItemSlot(EquipmentSlot.CHEST, chest);
-        check(WingsuitState.equipped(player) == chest, "Native chest precedence differs");
+        check(WingsuitState.equipped(player) == (bodyOnly ? source : chest), "Native selected source policy differs");
         WingsuitState.wear(player, 20);
-        check(chest.getDamageValue() == 1 && source.getDamageValue() == 38, "Native wear damaged two equipment sources");
+        check(chest.getDamageValue() == (bodyOnly ? 0 : 1) && source.getDamageValue() == (bodyOnly ? 39 : 38),
+                "Native wear damaged the wrong equipment source or two sources");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
 
         // The native codec must retain data; this is an in-memory capability roundtrip only.
@@ -99,7 +103,8 @@ public final class ParachutistEquipmentProbe {
         check(!restored.isEmpty() && restored.getDamageValue() == restored.getMaxDamage() - 1 && !WingsuitState.usable(player),
                 "Native Body exhaustion/custody differs");
         result.addProperty("bodyBackHeadCoexist", true);
-        result.addProperty("nativeWearAndChestPrecedence", true);
+        result.addProperty("nativeWearAndChestPrecedence", !bodyOnly);
+        result.addProperty("nativeWearAndSelectedSourcePolicy", true);
         result.addProperty("cosmeticExclusion", true);
         result.addProperty("nativeCapabilityRoundtrip", true);
         result.addProperty("scope", "Native slot handlers, original provider source lookup/wear and in-memory capability save/load on fake server player; no GUI/from-Use/TCP/disk/render or real timed wear acceptance");

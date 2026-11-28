@@ -60,6 +60,8 @@ def main():
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
     parser.add_argument('--parachutist-equipment', action='store_true', help='Observe native Body/Back/Head equipment and wear with explicit Curios/backpack inputs; requires content kernel')
+    parser.add_argument('--parachutist-equipment-use', choices=['original', 'repaired'], help='Exercise original game-mode Use with current Curios/backpack inputs; controlled server kernel only')
+    parser.add_argument('--parachutist-curio-context', choices=['original', 'repaired'], help='Check native registered Body item callbacks without requiring Accessories')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -153,6 +155,10 @@ def main():
         parser.error('--parachutist-climbing requires --parachutist-content')
     if args.parachutist_equipment and not args.parachutist_content:
         parser.error('--parachutist-equipment requires --parachutist-content')
+    if args.parachutist_equipment_use and not args.parachutist_content:
+        parser.error('--parachutist-equipment-use requires --parachutist-content')
+    if args.parachutist_curio_context and not args.parachutist_content:
+        parser.error('--parachutist-curio-context requires --parachutist-content')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
     if args.wingsuit_session_root:
@@ -397,6 +403,10 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistClimbing=' + args.parachutist_climbing)
         if args.parachutist_equipment:
             command.insert(1, '-Dneighbors.probe.parachutistEquipment=true')
+        if args.parachutist_equipment_use:
+            command.insert(1, '-Dneighbors.probe.parachutistEquipmentUse=' + args.parachutist_equipment_use)
+        if args.parachutist_curio_context:
+            command.insert(1, '-Dneighbors.probe.parachutistCurioContext=' + args.parachutist_curio_context)
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -567,7 +577,18 @@ def main():
                     with zipfile.ZipFile(args.mod) as artifact:
                         if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
-                if (args.parachutist_equipment or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
+                        curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
+                        if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitUseResultMixin.class' in artifact.namelist():
+                            expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
+                    if curio_use:
+                        for provider in sorted((run / 'mods').glob('*.jar')):
+                            with zipfile.ZipFile(provider) as archive:
+                                metadata = (tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+                                            if 'META-INF/neoforge.mods.toml' in archive.namelist() else {})
+                            if any(entry['modId'] == 'curios' for entry in metadata.get('mods', [])):
+                                expected += ['class/com/diggydwarff/parachutist/CuriosCompat$2.class']
+                                break
+                if (args.parachutist_equipment or args.parachutist_equipment_use or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
