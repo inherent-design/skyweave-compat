@@ -33,7 +33,7 @@ public final class RopeSessionProbe {
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
-    private final boolean lifecycle, plunger, transfer, rearm, plungerLifecycle;
+    private final boolean lifecycle, plunger, transfer, rearm, plungerLifecycle, restart;
     private RopePlungerSetup plungers;
     private ServerPlayer player;
     private MinecraftServer server;
@@ -41,7 +41,7 @@ public final class RopeSessionProbe {
     private ItemStack suit, back, armor;
     private String phase = "await-join";
     private boolean finished, sawFlight, sawRide, stopped, rearmed;
-    private int ticks, sequence, rideTicks, wingRideTicks, packetStarts, packetStops;
+    private int ticks, sequence, rideTicks, wingRideTicks, packetStarts, packetStops, startCommands, detachedTicks, detachedFlightTicks;
     private final BlockPos first = new BlockPos(0,180,5), last = new BlockPos(0,140,5);
 
     RopeSessionProbe() {
@@ -54,6 +54,8 @@ public final class RopeSessionProbe {
             transfer = marker.has("ropeTransfer") && marker.get("ropeTransfer").getAsBoolean();
             rearm = marker.has("ropeRearm") && marker.get("ropeRearm").getAsBoolean();
             plungerLifecycle = marker.has("plungerLifecycle") && marker.get("plungerLifecycle").getAsBoolean();
+            restart = marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
+            check(!restart || transfer && !rearm && !plungerLifecycle,"Restart requires its separate transfer profile");
             check(!plungerLifecycle || plunger && transfer && !rearm,"Plunger lifecycle requires its separate transfer profile");
             check(!rearm || transfer,"Controlled re-arm requires the transfer profile");
             check(!plunger || !lifecycle,"Plunger baseline cannot claim the strand lifecycle kernel");
@@ -68,6 +70,7 @@ public final class RopeSessionProbe {
             report.addProperty("scope", plunger ? "Native server game-mode launcher Use twice, original linked projectiles and block collisions; client original hover/empty-hand Use/Shift plunger climb. Actual entity pair/packet/flight/wear observation, no synced-data/controller/flight writes. Not native hardware or repaired policy acceptance." : "Native static connector createRope fixture, original client hover/Use/Shift ride and actual server packet/flight/wear observation. No fake controller or flight writes; packet receipt/TTL alone is NOT attachment authority. Baseline observation, not a repaired policy or rope item acquisition proof.");
             if(plungerLifecycle)report.addProperty("scope","Original native plunger client journey followed by explicitly controlled native source API lifecycle kernel; no private adapter/controller/synced-data writes. Not additional player input, moving-host or real session replacement proof.");
             if(rearm)report.addProperty("scope","Original native rope client journey plus one controlled original server stop/start; no private episode writes, not physical Jump or packet-order proof.");
+            if(restart)report.addProperty("scope","Original native rope journey with keyboard Jump detach and deliberate post-detach wing start. Passive original flight-command and rope-packet order; no direct server start/stop, controller or episode writes. Native callbacks, not hardware or other movement-owner proof.");
             active = this;
         } catch (Exception e) { throw new IllegalStateException("Rope fixture admission failed",e); }
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -126,11 +129,12 @@ public final class RopeSessionProbe {
                     check(Files.size(command)<2048,"Rope command bound exceeded");var request=JsonParser.parseString(Files.readString(command)).getAsJsonObject();int next=request.get("sequence").getAsInt();
                     if(next>sequence){check(next==++sequence,"Nonsequential rope request");String op=request.get("operation").getAsString();
                         if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var entry=plunger?plungers.entry():new net.minecraft.world.phys.Vec3(.5,160,2.5);player.connection.teleport(entry.x,entry.y,entry.z,0,0);phase="flight";record("native-flight-input-ready");}
-                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));if(plungerLifecycle)report.add("plungerLifecycleKernel",PlungerLifecycleProbe.run(player,plungers.first(),plungers.second()));finished=true;phase="complete";report.addProperty("passed",true);}
+                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(restart)check(detachedFlightTicks>=12 && startCommands>=2,"Native post-detach wing restart incomplete");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));if(plungerLifecycle)report.add("plungerLifecycleKernel",PlungerLifecycleProbe.run(player,plungers.first(),plungers.second()));finished=true;phase="complete";report.addProperty("passed",true);}
                     }
                 }
                 if(phase.equals("flight") || phase.equals("ride") || phase.equals("detached")) {
                     boolean flying=WingsuitState.flying(player);sawFlight|=flying;
+                    if(stopped){detachedTicks++;if(flying)detachedFlightTicks++;}
                     if(sawRide && !stopped){rideTicks++;if(flying)wingRideTicks++;}
                     if(rearm && !rearmed && sawRide && !stopped && rideTicks==20) {
                         check(!plunger || plungers.valid(plungers.first().getUUID()),"Re-arm native pair expired");
@@ -166,6 +170,14 @@ public final class RopeSessionProbe {
         if(after){if(stop){self.packetStops++;self.stopped=true;self.phase="detached";}else{self.packetStarts++;self.sawRide=true;self.phase="ride";}}
         var row=self.record(after?"native-rope-packet-return":"native-rope-packet-head");row.addProperty("ropeUuid",id.toString());row.addProperty("stop",stop);
     }
+    public static void flightCommand(ServerPlayer actor,net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket packet,boolean after) {
+        var self=active;
+        if(self==null || !self.restart || self.finished || actor!=self.player || !actor.server.isSameThread()
+                || packet.getAction()!=net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)return;
+        if(!after)self.startCommands++;
+        var row=self.record(after?"native-flight-command-return":"native-flight-command-head");
+        row.addProperty("startCommands",self.startCommands);
+    }
     private JsonObject record(String operation){
         check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
         if(lifecycle || transfer){
@@ -181,9 +193,9 @@ public final class RopeSessionProbe {
         events.add(row);return row;
     }
     private boolean startReady(){
-        if(!phase.equals("flight") || player.onGround() || player.mainSupportingBlockPos.isPresent())return false;
+        if(!(phase.equals("flight") || restart && phase.equals("detached")) || player.onGround() || player.mainSupportingBlockPos.isPresent())return false;
         try{var t=net.minecraft.server.network.ServerGamePacketListenerImpl.class;var f=t.getDeclaredField("awaitingPositionFromClient");f.setAccessible(true);var y=t.getDeclaredField("firstGoodY");y.setAccessible(true);return f.get(player.connection)==null && Math.abs(y.getDouble(player.connection)-player.getY())<1;}catch(Exception e){throw new IllegalStateException(e);}
     }
-    private void write(){try{var state=new JsonObject();state.addProperty("phase",phase);state.addProperty("sequence",sequence);state.addProperty("nativeStartReady",player!=null && startReady());state.addProperty("rideTicks",rideTicks);state.addProperty("packetStarts",packetStarts);state.addProperty("packetStops",packetStops);if(strand!=null)state.addProperty("ropeUuid",strand.getUUID().toString());else if(plunger && plungers.first()!=null && plungers.second()!=null){state.addProperty("ropeUuid",plungers.first().getUUID().toString());state.addProperty("otherPlungerUuid",plungers.second().getUUID().toString());}if(report.has("error"))state.add("error",report.get("error"));var path=root.resolve("rope-state.json");Files.writeString(root.resolve("rope-state.json.tmp"),state.toString());Files.move(root.resolve("rope-state.json.tmp"),path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);if(finished || ticks%20==0 || report.has("nativeServerStopping"))Files.writeString(root.resolve("rope-server-trace.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){throw new IllegalStateException(e);}}
+    private void write(){try{var state=new JsonObject();state.addProperty("phase",phase);state.addProperty("sequence",sequence);state.addProperty("nativeStartReady",player!=null && startReady());state.addProperty("rideTicks",rideTicks);state.addProperty("packetStarts",packetStarts);state.addProperty("packetStops",packetStops);if(restart){state.addProperty("serverWingFlying",WingsuitState.flying(player));state.addProperty("serverFallFlying",player.isFallFlying());state.addProperty("detachedTicks",detachedTicks);state.addProperty("detachedFlightTicks",detachedFlightTicks);state.addProperty("startCommands",startCommands);}if(strand!=null)state.addProperty("ropeUuid",strand.getUUID().toString());else if(plunger && plungers.first()!=null && plungers.second()!=null){state.addProperty("ropeUuid",plungers.first().getUUID().toString());state.addProperty("otherPlungerUuid",plungers.second().getUUID().toString());}if(report.has("error"))state.add("error",report.get("error"));var path=root.resolve("rope-state.json");Files.writeString(root.resolve("rope-state.json.tmp"),state.toString());Files.move(root.resolve("rope-state.json.tmp"),path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);if(finished || ticks%20==0 || report.has("nativeServerStopping"))Files.writeString(root.resolve("rope-server-trace.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){throw new IllegalStateException(e);}}
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

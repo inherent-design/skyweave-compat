@@ -17,21 +17,31 @@ final class ClientRopeJourney {
     private final Minecraft mc=Minecraft.getInstance();
     private final Path root;
     private final JsonArray samples=new JsonArray(),inputs=new JsonArray();
-    private final boolean plunger;
+    private final boolean plunger,restart,preKeys;
     private final java.lang.reflect.Field rope, otherPlunger;
     private final java.lang.reflect.Method mouse, hoverPair;
-    private boolean started,jumped,pressed,dismounted,finished;
+    private boolean started,jumped,pressed,dismounted,finished,restartPressed;
     private int sequence,ticks,mouseHeld,jumpHeld,shiftHeld,rideTicks;
+    private String spacePurpose="Space/wing-start";
+    private record PendingKey(int key,int action,String purpose) {}
+    private final java.util.List<PendingKey> pendingKeys=new java.util.ArrayList<>();
 
     ClientRopeJourney(Path root,JsonObject report)throws Exception{
         this.root=root;
         var marker=JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
         plunger=marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
+        restart=marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
+        preKeys=restart && marker.has("ropeKeyPhase") && marker.get("ropeKeyPhase").getAsString().equals("pre");
         var type=Class.forName("dev.matejhozlar.climbableropes.client.ride."+(plunger?"PlungerClimbController":"StrandClimbController"));rope=type.getDeclaredField(plunger?"forwardPlunger":"climbingRope");rope.setAccessible(true);
         if(plunger){otherPlunger=type.getDeclaredField("backwardPlunger");otherPlunger.setAccessible(true);var h=Class.forName("dev.matejhozlar.climbableropes.client.ride.PlungerRope");hoverPair=h.getDeclaredMethod("findHoveredPair",Minecraft.class,net.minecraft.client.player.LocalPlayer.class);hoverPair.setAccessible(true);}
         else{otherPlunger=null;hoverPair=null;}
         mouse=MouseHandler.class.getDeclaredMethod("onPress",long.class,int.class,int.class,int.class);mouse.setAccessible(true);
-        report.add("ropeSamples",samples);report.add("ropeInputs",inputs);report.addProperty("ropeScope","Original native Space flight start, hover/Use attach, Shift dismount; actual controller and native strand identity. No hardware/controller/flight/rope state writes. Observation baseline, not a repaired rope policy.");
+        report.add("ropeSamples",samples);report.add("ropeInputs",inputs);report.addProperty("ropeKeyDelivery",preKeys?"client-tick-pre":"client-tick-post");report.addProperty("ropeScope","Original native Space flight start, hover/Use attach, "+(restart?"Jump detach and deliberate post-detach wing start":"Shift dismount")+"; actual "+(plunger?"plunger pair":"strand")+" controller/source identity. No hardware or direct controller/flight/rope state writes.");
+    }
+    void beforeTick() {
+        if(pendingKeys.isEmpty())return;
+        var ready=java.util.List.copyOf(pendingKeys);pendingKeys.clear();
+        for(var key:ready)dispatchKey(key,"client-tick-pre");
     }
     boolean tick()throws Exception{
         check(++ticks<700,"Native rope client deadline exceeded");
@@ -41,7 +51,7 @@ final class ClientRopeJourney {
         var path=root.resolve("rope-state.json");if(!Files.isRegularFile(path))return false;
         var state=JsonParser.parseString(Files.readString(path)).getAsJsonObject();check(!state.has("error"),"Rope server failed: "+state);
         String phase=state.get("phase").getAsString();
-        check(!phase.equals("detached") || dismounted,"Native rope ride ended before the requested Shift dismount");
+        check(!phase.equals("detached") || dismounted,"Native rope ride ended before the requested dismount");
         if(phase.equals("ready") && !started){started=true;send("start");return false;}
         if(!started)return false;
         UUID expected=UUID.fromString(state.get("ropeUuid").getAsString());
@@ -59,16 +69,37 @@ final class ClientRopeJourney {
         if(!pressed && jumped && jumpHeld==0 && !mc.options.keyJump.isDown() && WingsuitState.flying(mc.player) && (plunger || strand!=null) && hovered){
             check(mc.player.getMainHandItem().isEmpty(),"Native empty-hand rope admission differs");pressed=true;mouse(GLFW.GLFW_PRESS);mouseHeld=3;
         }
-        if(riding && rideTicks>=65 && state.get("rideTicks").getAsInt()>=65 && !dismounted){dismounted=true;key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_PRESS);shiftHeld=3;}
-        if(dismounted && actual==null && state.get("packetStops").getAsInt()==1 && mouseHeld==0 && shiftHeld==0 && jumpHeld==0 && !finished){finished=true;send("finish");}
+        if(riding && rideTicks>=65 && state.get("rideTicks").getAsInt()>=65 && !dismounted){
+            dismounted=true;
+            if(restart){spacePurpose="Space/native-rope-jump";key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;}
+            else{key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_PRESS);shiftHeld=3;}
+        }
+        if(dismounted && actual==null && state.get("packetStops").getAsInt()==1 && mouseHeld==0 && shiftHeld==0 && jumpHeld==0 && !mc.options.keyJump.isDown() && !finished){
+            if(!restart){finished=true;send("finish");}
+            else {
+                boolean serverFlying=state.get("serverWingFlying").getAsBoolean();
+                row.addProperty("serverWingFlying",serverFlying);row.addProperty("detachedTicks",state.get("detachedTicks").getAsInt());
+                check(!mc.player.onGround(),"Landed before the native post-detach wing restart completed");
+                if(!restartPressed && !WingsuitState.flying(mc.player) && !serverFlying && state.get("nativeStartReady").getAsBoolean()){
+                    restartPressed=true;spacePurpose="Space/post-detach-wing-start";key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;
+                }
+                if(jumpHeld==0 && serverFlying && WingsuitState.flying(mc.player) && state.get("detachedFlightTicks").getAsInt()>=12){finished=true;send("finish");}
+            }
+        }
         if(phase.equals("complete")){
             var server=JsonParser.parseString(Files.readString(root.resolve("rope-server-trace.json"))).getAsJsonObject();check(server.get("passed").getAsBoolean() && started && jumped && pressed && dismounted && finished && rideTicks>=65,"Incomplete original native rope journey");return true;
         }
         return false;
     }
-    private void key(int key,int action){check(mc.screen==null && mc.isWindowActive(),"Native rope keyboard input lost active game");mc.keyboardHandler.keyPress(mc.getWindow().getWindow(),key,0,action,0);input(key==GLFW.GLFW_KEY_SPACE?"Space/wing-start":"Shift/native-dismount",action);}
+    private void key(int key,int action){
+        var request=new PendingKey(key,action,key==GLFW.GLFW_KEY_SPACE?spacePurpose:"Shift/native-dismount");
+        if(preKeys){check(pendingKeys.size()<4,"Native pending-key bound exceeded");pendingKeys.add(request);}
+        else dispatchKey(request,"client-tick-post");
+    }
+    private void dispatchKey(PendingKey key,String phase){check(mc.player!=null && mc.screen==null && mc.getOverlay()==null && mc.isWindowActive(),"Native rope keyboard input lost active game");mc.keyboardHandler.keyPress(mc.getWindow().getWindow(),key.key(),0,key.action(),0);input(key.purpose(),key.action(),phase);}
     private void mouse(int action)throws Exception{check(mc.screen==null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed(),"Native rope Use lost active captured game");mouse.invoke(mc.mouseHandler,mc.getWindow().getWindow(),GLFW.GLFW_MOUSE_BUTTON_RIGHT,action,0);input("MouseHandler.onPress/rope-Use",action);}
-    private void input(String kind,int action){var row=new JsonObject();row.addProperty("source",kind);row.addProperty("action",action);row.addProperty("actorTick",mc.player.tickCount);inputs.add(row);}
+    private void input(String kind,int action){input(kind,action,"client-tick-post");}
+    private void input(String kind,int action,String phase){var row=new JsonObject();row.addProperty("source",kind);row.addProperty("action",action);row.addProperty("actorTick",mc.player.tickCount);row.addProperty("deliveryPhase",phase);inputs.add(row);}
     private void send(String operation)throws Exception{var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("sequence",++sequence);var p=root.resolve("rope-command.json");Files.writeString(root.resolve("rope-command.json.tmp"),row.toString());Files.move(root.resolve("rope-command.json.tmp"),p,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
     private boolean hoveredPair(UUID first,UUID second)throws Exception{
         var pair=hoverPair.invoke(null,mc,mc.player);if(pair==null)return false;

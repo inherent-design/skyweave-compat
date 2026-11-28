@@ -389,6 +389,7 @@ def main():
             equipment = marker.get('equipment', False)
             command[1:1] = ['-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
                             '-Dneighbors.probe.ropeSession=' + str(marker.get('ropeWing', False)).lower(),
+                            '-Dneighbors.probe.ropeRestart=' + str(marker.get('ropeRestart', False)).lower(),
                             '-Dneighbors.probe.grappleWing=' + str(marker.get('grappleWing', False)).lower(),
                             '-Dneighbors.probe.instruments=' + str(marker.get('instruments', False)).lower(),
                             '-Dneighbors.probe.wingsuitSession=' + str(not (equipment or marker.get('instruments', False) or marker.get('ropeWing', False))).lower(),
