@@ -314,7 +314,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL -> List.of();
                 case PARACHUTIST_SAFE_LANDING -> List.of("parachutist.WingsuitStartMixin", "parachutist.WingsuitMotionMixin", "parachutist.WingsuitLandingMixin", "parachutist.WingsuitTeleportMixin");
-                case PARACHUTIST_WINGSUIT_ONLY -> List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin", "parachutist.WingsuitRigMixin");
+                case PARACHUTIST_WINGSUIT_ONLY -> {
+                    var hooks = new ArrayList<>(List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
+                            "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin"));
+                    if (client) hooks.add("client.ParachutistControlsMixin");
+                    yield List.copyOf(hooks);
+                }
                 case SKYBOUND_SHARED_USE -> {
                     var hooks=new ArrayList<>(List.of("interaction.SkyboundUsePacketScopeMixin","interaction.SkyboundUseGameModeMixin","interaction.SkyboundUseEntityResultMixin"));
                     if(client){

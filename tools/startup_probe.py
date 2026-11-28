@@ -556,7 +556,7 @@ def main():
                     expected += ['class/net/sprocketgames/create_aeronautics_throwable_rope_connector/config/ModCommonConfig.class']
                 if args.parachutist_wingsuit == 'repaired' or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
-                                 for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
+                                 for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig', 'WingsuitItem', 'Parachutist']]
                 if (args.parachutist_equipment or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']

@@ -20,10 +20,14 @@ public final class WingsuitPolicyProbe {
         MixinBootstrap.init();
         var side = MixinEnvironment.Side.valueOf(args[0]);
         MixinEnvironment.getDefaultEnvironment().setSide(side);
-        Mixins.addConfiguration("parachutist-wingsuit-test.mixins.json");
         var service = (TestMixinService) MixinService.getService();
         var transformer = service.transformer();
-        for (var name : java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig")) {
+        MixinEnvironment.getCurrentEnvironment().setActiveTransformer(transformer);
+        com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
+        Mixins.addConfiguration("parachutist-wingsuit-test.mixins.json");
+        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist"));
+        if (side == MixinEnvironment.Side.CLIENT) targets.add("client.ParachutistClient");
+        for (var name : targets) {
             String target = "com.diggydwarff.parachutist." + name;
             byte[] original;
             try (var input = service.getResourceAsStream(target.replace('.', '/') + ".class")) {
@@ -34,15 +38,20 @@ public final class WingsuitPolicyProbe {
             var changed = switch (name) {
                 case "ParachuteState" -> java.util.Set.of("equipped", "deployed", "toggle", "set", "applyClientState");
                 case "ParachuteItem" -> java.util.Set.of("use");
-                default -> java.util.Set.of("attach");
+                case "WingsuitRig" -> java.util.Set.of("attach", "tooltip");
+                case "WingsuitItem" -> java.util.Set.of("appendHoverText");
+                case "Parachutist" -> java.util.Set.of("lambda$static$9");
+                case "client.ParachutistClient" -> java.util.Set.of("keys");
+                default -> throw new AssertionError(name);
             };
             for (var method : before.methods) {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
                 if (changed.contains(method.name)) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    assertEquals(1, java.util.Arrays.stream(actual.instructions.toArray())
+                    int injections = (name.equals("WingsuitItem") || name.equals("client.ParachutistClient")) ? 3 : 1;
+                    assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
-                            "exactly one native entry guard per changed method");
+                            "exact pinned native call-site count per changed method");
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
             }
         }

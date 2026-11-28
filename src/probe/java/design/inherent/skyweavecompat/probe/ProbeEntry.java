@@ -13,6 +13,7 @@ public final class ProbeEntry {
     private MinecraftServer pending;
     public ProbeEntry() {
         SideLoadingProbe.install();
+        if (Boolean.getBoolean("neighbors.probe.wingsuitClientPolicy")) return;
         if (Boolean.getBoolean("neighbors.probe.wingsuitSession")) { new WingsuitSessionProbe(); return; }
         if (!System.getProperty("neighbors.probe.parachutistContent", "").isEmpty()) { new ParachutistContentProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.dhData")) { new DhUsefulDataProbe(); return; }

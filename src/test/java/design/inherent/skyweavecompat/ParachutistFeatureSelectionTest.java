@@ -33,8 +33,10 @@ class ParachutistFeatureSelectionTest {
         for (boolean client : new boolean[]{false, true}) {
             var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
             assertTrue(admitted.enabled(feature));
-            assertEquals(java.util.List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
-                    "parachutist.WingsuitRigMixin"), admitted.mixins(client));
+            var expected = new java.util.ArrayList<>(java.util.List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
+                    "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin"));
+            if (client) expected.add("client.ParachutistControlsMixin");
+            assertEquals(expected, admitted.mixins(client));
             assertFalse(FeatureSelection.select(only(feature, true), Map.of(), client).enabled(feature));
             assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client));

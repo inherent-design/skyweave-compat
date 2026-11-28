@@ -48,17 +48,23 @@ def prepare(args):
     config = root / 'config/skyweave'
     config.mkdir(parents=True)
     (config / 'skyweave_compat-features.properties').write_text(
-        'parachutist.wingsuit_only=true\nparachutist.red_bull_removal=true\n'
+        f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal=true\n'
         'accessories_compat_layer.curios_bindings=true\n' +
         ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
     (root / 'config/dynamic_fps.json').write_text('{"enabled":false}\n')
-    (root / 'options.txt').write_text('pauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:3\n')
-    marker = {'owner': 'skyweave-wingsuit-session', 'scope': 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance',
+    # Pinned Minecraft 1.21.1 native options schema; string key names must not enter legacy numeric-key migration.
+    (root / 'options.txt').write_text(('version:3955\nonboardAccessibility:false\n' if args.client_policy else '') + 'pauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:3\n' +
+        ('key_key.inventory:key.keyboard.h\n' if args.client_policy else ''))
+    marker = {'owner': 'skyweave-wingsuit-session', 'scope': ('Disposable native client control/tooltip inspection; no world or gameplay acceptance' if args.client_policy else 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance'),
               'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
-              'inputs': mods, 'transport': 'integrated' if args.tcp_port is None else 'loopback TCP'}
+              'inputs': mods, 'transport': ('native client UI only' if args.client_policy else ('integrated' if args.tcp_port is None else 'loopback TCP'))}
     with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as archive:
         roster = json.loads(archive.read('skyweave_wingsuit_session_probe.mixins.json'))
         marker['finalFallResultObserver'] = 'WingsuitFallResultTraceMixin' in roster['mixins']
+    marker['clientPolicy'] = args.client_policy
+    marker['inventoryKeyFixture'] = args.client_policy
+    marker['wingsuitOnly'] = not args.native_canopies
+    marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     if args.tcp_port is not None:
         marker['tcpPort'] = args.tcp_port
@@ -66,7 +72,9 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
-           '-Dskyweave_compat.probe.wingsuitSession=true', '-Dneighbors.probe.wingsuitSession=true',
+           f'-Dskyweave_compat.probe.wingsuitSession={str(not args.client_policy).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not args.client_policy).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
+           f'-Dneighbors.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            '-Dneighbors.probe.wingsuitRoot=' + str(root)]
     if sys.platform == 'darwin' and '-XstartOnFirstThread' not in vm:
         vm.append('-XstartOnFirstThread')
@@ -116,12 +124,13 @@ def run(args):
             timeout = False
     result = {'nativeExit': code, 'timeout': timeout, 'seconds': round(time.monotonic() - started, 3),
               'command': launch['command'], 'pid': process.pid, 'root': str(root)}
-    for name in ['wingsuit-client-result.json', 'wingsuit-server-trace.json']:
+    reports = ['wingsuit-client-result.json'] if marker.get('clientPolicy', False) else ['wingsuit-client-result.json', 'wingsuit-server-trace.json']
+    for name in reports:
         path = root / name
         if path.exists():
             result[name] = {'sha256': digest(path), 'passed': json.loads(path.read_text()).get('passed', False)}
     result['passed'] = (code == 0 and not timeout and all(result.get(name, {}).get('passed')
-                       for name in ['wingsuit-client-result.json', 'wingsuit-server-trace.json']))
+                       for name in reports))
     (root / 'run-result.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
     return 0 if result['passed'] else 1
@@ -133,11 +142,18 @@ def main():
     parser.add_argument('--java', type=Path)
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--tcp-port', type=int, metavar='1024..65535')
+    parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
+    parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
+    parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--run', action='store_true', help='Launch only after the caller obtains fresh re:desktop access')
     args = parser.parse_args()
     if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
+    if args.client_policy and args.tcp_port is not None:
+        parser.error('--client-policy does not connect to a server')
+    if args.expect_retired_presentation and (not args.client_policy or args.native_canopies):
+        parser.error('Retired presentation requires wingsuit-only client-policy mode')
     if args.run:
         return run(args)
     if args.java is None or not args.mod:

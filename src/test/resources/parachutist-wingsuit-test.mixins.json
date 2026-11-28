@@ -1,1 +1,1 @@
-{"required":true,"package":"design.inherent.skyweavecompat.mixin.parachutist","compatibilityLevel":"JAVA_21","mixins":["ParachuteStateMixin","ParachuteItemMixin","WingsuitRigMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"design.inherent.skyweavecompat.mixin","compatibilityLevel":"JAVA_21","mixins":["parachutist.ParachuteStateMixin","parachutist.ParachuteItemMixin","parachutist.WingsuitRigMixin","parachutist.WingsuitItemTooltipMixin","parachutist.ParachutistTabIconMixin"],"client":["client.ParachutistControlsMixin"],"injectors":{"defaultRequire":1}}
