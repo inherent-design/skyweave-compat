@@ -41,6 +41,8 @@ def prepare(args):
                 'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
     if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    if args.grapple_wing and (not {'grapplemod', 'yet_another_config_lib_v3'} <= mods.keys() or mods['grapplemod']['sha256'] != '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248'):
+        raise ValueError('Grapple/wing requires the exact locked hook artifact and its declared YACL provider')
     if not args.client_policy and not args.policy_packs:
         raise ValueError('Current world controls require exact --policy-packs inputs')
     policies = {}
@@ -59,6 +61,8 @@ def prepare(args):
         raise ValueError('Equipment input controls require the actual native Use observer roster')
     if args.equipment_menu and "WingsuitEquipmentMenuTraceMixin" not in roster["mixins"]:
         raise ValueError("Equipment menu requires actual native packet observer roster")
+    if args.grapple_wing and 'GrappleWingKeyTraceMixin' not in roster['mixins']:
+        raise ValueError('Grapple/wing requires actual original key source observers')
     if args.flight_early_packet:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -68,6 +72,8 @@ def prepare(args):
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             if 'InstrumentHudWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
                 raise ValueError('Instrument control requires its actual registered-HUD observer')
+    if args.grapple_wing and (args.grapple_properties.stat().st_size > 1048576 or not isinstance(json.loads(args.grapple_properties.read_text()), dict)):
+        raise ValueError('Bounded explicit native hook property object required')
     root.mkdir(parents=True)
     (root / 'mods').mkdir()
     for name, path in inputs.items():
@@ -77,7 +83,10 @@ def prepare(args):
     (config / 'skyweave_compat-features.properties').write_text(
         f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
         'accessories_compat_layer.curios_bindings=true\n' +
+        ('grapplemod.shared_use=true\n' if args.grapple_wing else '') +
         ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
+    if args.grapple_wing:
+        shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     (root / 'config/dynamic_fps.json').write_text('{"enabled":false}\n')
     if policies:
         (config / 'data-packs').mkdir()
@@ -106,8 +115,12 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     marker['instruments'] = args.instruments
+    marker['grappleWing'] = args.grapple_wing
+    if args.grapple_wing:
+        marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
+        marker['scope'] = 'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, isolated single-hook cohort; no motor/rocket/rope or whole-E0 acceptance'
     if not (args.client_policy or args.equipment or args.climbing):
-        marker['flightCaseCount'] = 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
+        marker['flightCaseCount'] = 1 if args.grapple_wing else 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
         marker['flightEarlyPacket'] = args.flight_early_packet
         marker['flightLifetime'] = args.flight_lifetime
         marker['flightCorrection'] = args.flight_correction
@@ -121,6 +134,7 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
+           f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
            f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
@@ -207,6 +221,8 @@ def main():
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
+    parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
+    parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -223,6 +239,10 @@ def main():
         parser.error('--flight-lifetime requires its own ordinary flight control')
     if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):
         parser.error('--instruments requires its own HUD fixture')
+    if args.grapple_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.flight_early_packet or args.flight_correction or args.flight_lifetime or not args.run and not args.grapple_properties):
+        parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
+    if args.grapple_properties and not args.grapple_wing:
+        parser.error('--grapple-properties requires --grapple-wing')
     if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:

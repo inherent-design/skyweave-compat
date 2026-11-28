@@ -21,6 +21,8 @@ public final class WingsuitLanding {
     public interface Owner {
         Episode skyweave$flightEpisode();
         void skyweave$flightEpisode(Episode episode);
+        boolean skyweave$predictingPosition();
+        void skyweave$predictingPosition(boolean predicting);
     }
 
     public static final class Episode {
@@ -73,6 +75,10 @@ public final class WingsuitLanding {
     private static void observe(ServerPlayer player) {
         var episode = current(player);
         if (episode == null) return;
+        // The packet listener restores its last accepted position after doTick().
+        // Contact during that simulation is not an accepted landing or departure.
+        // Still validate the episode's source and lifetime above in this scope.
+        if (((Owner)player).skyweave$predictingPosition()) return;
         // Keep first contact through the accepted movement packet's later fall check.
         // A subsequent departure cannot inherit a previous landing's protection.
         if (episode.contact && !player.onGround()) retire(player);

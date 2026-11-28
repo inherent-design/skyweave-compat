@@ -388,6 +388,7 @@ def main():
         if args.wingsuit_session_root:
             equipment = marker.get('equipment', False)
             command[1:1] = ['-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
+                            '-Dneighbors.probe.grappleWing=' + str(marker.get('grappleWing', False)).lower(),
                             '-Dneighbors.probe.instruments=' + str(marker.get('instruments', False)).lower(),
                             '-Dneighbors.probe.wingsuitSession=' + str(not (equipment or marker.get('instruments', False))).lower(),
                             '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
@@ -661,6 +662,10 @@ def main():
                         expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('finalFallResultObserver', False):
                         expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
+                    if marker.get('grappleWing', False):
+                        expected += ['class/com/yyon/grapplinghook/content/item/GrapplehookItem.class']
+                        if 'grapplemod.shared_use' in args.enable:
+                            expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class']
             if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:
                 expected += ['class/' + name + '.class' for name in [
                     'net/minecraft/world/entity/player/Player', 'net/minecraft/server/level/ServerPlayer',

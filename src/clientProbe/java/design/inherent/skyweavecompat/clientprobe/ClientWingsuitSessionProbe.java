@@ -41,6 +41,7 @@ public final class ClientWingsuitSessionProbe {
     private final java.util.Set<String> packetRequests = new java.util.HashSet<>();
     private final JsonArray packetOrderJournal = new JsonArray();
     private ClientInstrumentJourney instrumentJourney;
+    private ClientGrappleWingJourney grappleJourney;
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
@@ -57,6 +58,7 @@ public final class ClientWingsuitSessionProbe {
             boolean instruments = marker.has("instruments") && marker.get("instruments").getAsBoolean();
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
+            if(marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()){modeNames=java.util.List.of("wing-grapple-detach");grappleJourney=new ClientGrappleWingJourney(report);}
             if (!climbing && !instruments) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
@@ -78,6 +80,7 @@ public final class ClientWingsuitSessionProbe {
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
             if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
+            if(grappleJourney!=null)report.addProperty("scope","Native keyboard wingsuit start, original MouseHandler shared Use, actual hook/controller attachment, original Jump detach and native post-detach landing; owned single-hook minimum fixture, not full rope/motor/rocket or wholeE0 proof");
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);
@@ -172,6 +175,7 @@ public final class ClientWingsuitSessionProbe {
             if (phase.equals("airborne")) {
                 if (state.get("case").getAsString().equals(mode)) {
                     phaseTicks++;
+                    if(grappleJourney!=null)grappleJourney.tick(state);
                     if (climbing && mode.equals("ladder-jump") && !jumped.contains(mode)
                             && mc.player.onClimbable() && state.get("onClimbable").getAsBoolean()) {
                         check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native ladder jump precondition differs");
@@ -218,7 +222,8 @@ public final class ClientWingsuitSessionProbe {
                 check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == modeNames.size(), "Incomplete native server proof");
                 check(server.get("memoryConnection").getAsBoolean() == !marker.has("tcpPort"), "Native transport differs");
                 check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
-                check(jumped.size() == (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0) && worldFrames > 20, "Native input/render progress incomplete");
+                check(jumped.size() == (grappleJourney!=null ? 1 : (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0)) && worldFrames > 20, "Native input/render progress incomplete");
+                if(grappleJourney!=null)grappleJourney.complete();
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
                 report.addProperty("completedCases", modeNames.size()); report.addProperty("jumpCases", jumped.size());
                 stop();
@@ -254,6 +259,7 @@ public final class ClientWingsuitSessionProbe {
             for (var stack : mc.player.getInventory().items) inventory.add(net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), stack).getOrThrow());
             out.add("inventory", inventory);
         }
+        if(grappleJourney!=null)out.add("mainhand",net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,mc.player.registryAccess()),mc.player.getMainHandItem()).getOrThrow());
         return out;
     }
 
