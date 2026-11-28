@@ -388,7 +388,8 @@ def main():
         if args.wingsuit_session_root:
             equipment = marker.get('equipment', False)
             command[1:1] = ['-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
-                            '-Dneighbors.probe.wingsuitSession=' + str(not equipment).lower(),
+                            '-Dneighbors.probe.instruments=' + str(marker.get('instruments', False)).lower(),
+                            '-Dneighbors.probe.wingsuitSession=' + str(not (equipment or marker.get('instruments', False))).lower(),
                             '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
                             '-Dowo.handshake.enabled=true',
                             '-Dneighbors.probe.wingsuitRoot=' + str(args.wingsuit_session_root.resolve(strict=True))]
@@ -605,7 +606,7 @@ def main():
                 if args.wingsuit_session_root:
                     # A bootstrap without an admitted client has not loaded the gameplay targets.
                     # A completed native login/platform journey loads both, even in a flat fixture.
-                    trace_path = args.wingsuit_session_root / 'wingsuit-server-trace.json'
+                    trace_path = args.wingsuit_session_root / ('instrument-server-trace.json' if marker.get('instruments', False) else 'wingsuit-server-trace.json')
                     admitted = trace_path.is_file() and 'uuid' in json.loads(trace_path.read_text())
                     if not admitted:
                         fixture_targets.remove('net/minecraft/world/level/levelgen/feature/OreFeature')
@@ -653,8 +654,9 @@ def main():
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
                     marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
-                    expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class' if marker.get('equipment', False)
-                                 else 'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
+                    if not marker.get('instruments', False):
+                        expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class' if marker.get('equipment', False)
+                                     else 'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('equipmentMenu', False):
                         expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('finalFallResultObserver', False):

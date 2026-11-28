@@ -40,6 +40,7 @@ public final class ClientWingsuitSessionProbe {
     private boolean climbing, forwardHeld, flightCorrection, earlyPacket, flightLifetime;
     private final java.util.Set<String> packetRequests = new java.util.HashSet<>();
     private final JsonArray packetOrderJournal = new JsonArray();
+    private ClientInstrumentJourney instrumentJourney;
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
@@ -53,9 +54,10 @@ public final class ClientWingsuitSessionProbe {
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             earlyPacket = marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean();
+            boolean instruments = marker.has("instruments") && marker.get("instruments").getAsBoolean();
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
-            if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
+            if (!climbing && !instruments) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
             check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected disposable profile");
@@ -74,6 +76,7 @@ public final class ClientWingsuitSessionProbe {
             enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
             check(enabled.getBoolean(null), "Native library handshake checks must be enabled");
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
+            if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
@@ -141,6 +144,10 @@ public final class ClientWingsuitSessionProbe {
             if (mc.screen != null) return;
             check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
             check(!mc.isPaused(), "Native client paused");
+            if (instrumentJourney != null) {
+                if (instrumentJourney.tick()) { report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames); stop(); }
+                return;
+            }
             if (jumpHeld > 0 && --jumpHeld == 0) key(GLFW.GLFW_RELEASE);
             Path statePath = root.resolve("wingsuit-server-state.json");
             if (!Files.isRegularFile(statePath)) return;

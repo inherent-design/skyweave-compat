@@ -43,6 +43,7 @@
     "DhLifecycleNetworkCloseWitnessMixin",
     "DhLifecycleNetworkPayloadWitnessMixin",
     "WingsuitEquipmentClientUseWitnessMixin",
-    "WingsuitEarlyPacketClientTraceMixin"
+    "WingsuitEarlyPacketClientTraceMixin",
+    "InstrumentHudWitnessMixin"
   ]
 }

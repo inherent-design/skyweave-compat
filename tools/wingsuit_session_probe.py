@@ -64,6 +64,10 @@ def prepare(args):
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
         if 'WingsuitEarlyPacketClientTraceMixin' not in client_roster['client']:
             raise ValueError('Early packet control requires the actual original-teleport callback roster')
+    if args.instruments:
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            if 'InstrumentHudWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
+                raise ValueError('Instrument control requires its actual registered-HUD observer')
     root.mkdir(parents=True)
     (root / 'mods').mkdir()
     for name, path in inputs.items():
@@ -85,7 +89,7 @@ def prepare(args):
     marker = {'owner': 'skyweave-wingsuit-session', 'scope': ('Disposable native client control/tooltip inspection; no world or gameplay acceptance' if args.client_policy else 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance'),
               'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'inputs': mods, 'transport': ('native client UI only' if args.client_policy else ('integrated' if args.tcp_port is None else 'loopback TCP'))}
-    marker['finalFallResultObserver'] = not args.equipment and 'WingsuitFallResultTraceMixin' in roster['mixins']
+    marker['finalFallResultObserver'] = not (args.equipment or args.instruments) and 'WingsuitFallResultTraceMixin' in roster['mixins']
     marker['equipmentUseObserver'] = args.equipment and 'WingsuitEquipmentUseTraceMixin' in roster['mixins']
     marker['clientPolicy'] = args.client_policy
     marker['equipment'] = args.equipment
@@ -101,6 +105,7 @@ def prepare(args):
     marker['drinkRemoval'] = not args.native_drink
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
+    marker['instruments'] = args.instruments
     if not (args.client_policy or args.equipment or args.climbing):
         marker['flightCaseCount'] = 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
         marker['flightEarlyPacket'] = args.flight_early_packet
@@ -116,9 +121,10 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
+           f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
-           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
            f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            f'-Dneighbors.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
@@ -172,6 +178,8 @@ def run(args):
     result = {'nativeExit': code, 'timeout': timeout, 'seconds': round(time.monotonic() - started, 3),
               'command': launch['command'], 'pid': process.pid, 'root': str(root)}
     reports = ['wingsuit-client-result.json'] if marker.get('clientPolicy', False) else ['wingsuit-client-result.json', 'wingsuit-server-trace.json']
+    if marker.get('instruments', False):
+        reports = ['wingsuit-client-result.json', 'instrument-server-trace.json']
     for name in reports:
         path = root / name
         if path.exists():
@@ -198,6 +206,7 @@ def main():
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
+    parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -212,6 +221,8 @@ def main():
         parser.error('--flight-early-packet requires its own actual TCP flight control')
     if args.flight_lifetime and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction):
         parser.error('--flight-lifetime requires its own ordinary flight control')
+    if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):
+        parser.error('--instruments requires its own HUD fixture')
     if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:
