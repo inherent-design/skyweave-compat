@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class WingsuitSessionProbePlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
-    public boolean shouldApplyMixin(String target, String mixin) { return Boolean.getBoolean("neighbors.probe.wingsuitSession"); }
+    public boolean shouldApplyMixin(String target, String mixin) {
+        return Boolean.getBoolean(mixin.endsWith("WingsuitEquipmentUseTraceMixin") ? "neighbors.probe.wingsuitEquipment" : "neighbors.probe.wingsuitSession");
+    }
     public void acceptTargets(Set<String> own, Set<String> other) {}
     public List<String> getMixins() { return null; }
     public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}

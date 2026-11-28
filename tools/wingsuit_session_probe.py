@@ -51,6 +51,10 @@ def prepare(args):
             if digest(path) != sha:
                 raise ValueError('Client data-side control requires the exact qualified policy bundle: ' + name)
             policies[name] = path
+    with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as archive:
+        roster = json.loads(archive.read('skyweave_wingsuit_session_probe.mixins.json'))
+    if args.equipment and 'WingsuitEquipmentUseTraceMixin' not in roster['mixins']:
+        raise ValueError('Equipment input controls require the actual native Use observer roster')
     root.mkdir(parents=True)
     (root / 'mods').mkdir()
     for name, path in inputs.items():
@@ -72,10 +76,13 @@ def prepare(args):
     marker = {'owner': 'skyweave-wingsuit-session', 'scope': ('Disposable native client control/tooltip inspection; no world or gameplay acceptance' if args.client_policy else 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance'),
               'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'inputs': mods, 'transport': ('native client UI only' if args.client_policy else ('integrated' if args.tcp_port is None else 'loopback TCP'))}
-    with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as archive:
-        roster = json.loads(archive.read('skyweave_wingsuit_session_probe.mixins.json'))
-        marker['finalFallResultObserver'] = 'WingsuitFallResultTraceMixin' in roster['mixins']
+    marker['finalFallResultObserver'] = not args.equipment and 'WingsuitFallResultTraceMixin' in roster['mixins']
+    marker['equipmentUseObserver'] = args.equipment and 'WingsuitEquipmentUseTraceMixin' in roster['mixins']
     marker['clientPolicy'] = args.client_policy
+    marker['equipment'] = args.equipment
+    if args.equipment:
+        marker['equipmentCaseCount'] = 8
+        marker['scope'] = 'Connected native mouse/per-hand equipment Use and item/component replication; no equipment GUI, flight, tracked rendering or saved migration acceptance'
     marker['policyDataInputs'] = {name: digest(path) for name, path in policies.items()}
     marker['inventoryKeyFixture'] = args.client_policy
     marker['wingsuitOnly'] = not args.native_canopies
@@ -92,7 +99,8 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
-           f'-Dskyweave_compat.probe.wingsuitSession={str(not args.client_policy).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not args.client_policy).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
            f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            f'-Dneighbors.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            '-Dneighbors.probe.wingsuitRoot=' + str(root)]
@@ -163,7 +171,8 @@ def main():
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--tcp-port', type=int, metavar='1024..65535')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
-    parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for a client-only resource-side control; requires --client-policy')
+    parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
+    parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for --client-policy or --equipment')
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
     parser.add_argument('--native-drink', action='store_true', help='Select native drink-removal OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
@@ -176,8 +185,10 @@ def main():
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
-    if args.policy_packs and not args.client_policy:
-        parser.error('--policy-packs requires the separate --client-policy data-side control')
+    if args.policy_packs and not (args.client_policy or args.equipment):
+        parser.error('--policy-packs requires --client-policy or --equipment')
+    if args.equipment and (args.client_policy or args.climbing or args.safe_landing or not args.policy_packs):
+        parser.error('--equipment requires its own native input fixture and exact --policy-packs')
     if args.climbing and args.client_policy:
         parser.error('--climbing requires an actual player session')
     if args.expect_climbing_retirement and (not args.climbing or args.native_canopies):

@@ -219,7 +219,7 @@ final class ClientWingsuitSessionProbe {
         if (opened && mc.player != null && !mc.isWindowActive()) observeForegroundOwner(row);
         focusStates.add(row);
     }
-    private void observeForegroundOwner(JsonObject row) {
+    static void observeForegroundOwner(JsonObject row) {
         // Read-only macOS attribution after focus is already lost; never bring any application forward.
         if (!Files.isExecutable(Path.of("/usr/bin/lsappinfo"))) return;
         try {

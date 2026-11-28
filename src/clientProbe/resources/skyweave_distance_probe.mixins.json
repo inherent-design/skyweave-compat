@@ -41,6 +41,7 @@
     "DhLifecycleCpuPoolWitnessMixin",
     "DhLifecycleUploadFaultWitnessMixin",
     "DhLifecycleNetworkCloseWitnessMixin",
-    "DhLifecycleNetworkPayloadWitnessMixin"
+    "DhLifecycleNetworkPayloadWitnessMixin",
+    "WingsuitEquipmentClientUseWitnessMixin"
   ]
 }

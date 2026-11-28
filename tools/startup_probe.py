@@ -386,7 +386,9 @@ def main():
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
         if args.wingsuit_session_root:
-            command[1:1] = ['-Dneighbors.probe.wingsuitSession=true',
+            equipment = marker.get('equipment', False)
+            command[1:1] = ['-Dneighbors.probe.wingsuitSession=' + str(not equipment).lower(),
+                            '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
                             '-Dowo.handshake.enabled=true',
                             '-Dneighbors.probe.wingsuitRoot=' + str(args.wingsuit_session_root.resolve(strict=True))]
         if args.dh_data:
@@ -649,8 +651,9 @@ def main():
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
-                    expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
+                    expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class' if marker.get('equipment', False)
+                                 else 'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('finalFallResultObserver', False):
                         expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
             if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:

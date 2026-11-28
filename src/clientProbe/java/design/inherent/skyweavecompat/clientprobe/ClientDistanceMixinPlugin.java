@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".WingsuitEquipmentClientUseWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitEquipment");
         if (mixin.substring(mixin.lastIndexOf('.')+1).startsWith("DhLifecycle")) return Boolean.getBoolean("skyweave_compat.probe.dhLifecycle");
         if (mixin.endsWith(".BowDurationWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.bowHandoff")
                 && net.neoforged.fml.loading.LoadingModList.get().getModFileById("modefite") != null;

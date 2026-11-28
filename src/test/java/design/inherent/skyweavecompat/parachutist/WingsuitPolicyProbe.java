@@ -52,11 +52,26 @@ public final class WingsuitPolicyProbe {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
                 if (changed.contains(method.name)) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = ((name.equals("WingsuitItem") && method.name.equals("appendHoverText")) || name.equals("client.ParachutistClient")) ? 3 : 1;
+                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2
+                            : ((name.equals("WingsuitItem") && method.name.equals("appendHoverText")) || name.equals("client.ParachutistClient")) ? 3 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
                             "exact pinned native call-site count per changed method");
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
+            }
+            if (name.equals("net.neoforged.neoforge.common.CommonHooks")) {
+                var nativeUse = method(after, "onItemRightClick");
+                var own = java.util.Arrays.stream(nativeUse.instructions.toArray())
+                        .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$"))
+                        .map(i -> ((MethodInsnNode)i).name).toList();
+                assertEquals(1, own.stream().filter(n -> n.contains("skyweave$captureIncoming")).count());
+                assertEquals(1, own.stream().filter(n -> n.contains("skyweave$acceptedBodyUse")).count());
+                assertEquals(eventCalls(method(before, "onItemRightClick")), eventCalls(nativeUse),
+                        "native post/cancellation/result operations must remain once and in order");
+                assertEquals(1, eventCalls(nativeUse).stream().filter(n -> n.contains(".post(")).count());
+                assertEquals(before.fields.stream().map(f -> f.name + f.desc + f.access).toList(),
+                        after.fields.stream().map(f -> f.name + f.desc + f.access).toList(),
+                        "prediction capture must not add persistent state");
             }
             if (name.equals("WingsuitItem")) {
                 var armorAdmission = method(after, "canEquip");
@@ -80,6 +95,11 @@ public final class WingsuitPolicyProbe {
         // Compare executable instructions here; the native server controls verify actual loadability.
         new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
         return node;
+    }
+    private static java.util.List<String> eventCalls(MethodNode method) {
+        return java.util.Arrays.stream(method.instructions.toArray())
+                .filter(i -> i instanceof MethodInsnNode call && java.util.Set.of("post", "isCanceled", "getCancellationResult").contains(call.name))
+                .map(i -> { var call = (MethodInsnNode)i; return call.owner + "." + call.name + call.desc; }).toList();
     }
     private static MethodNode method(ClassNode node, String name) {
         return node.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
