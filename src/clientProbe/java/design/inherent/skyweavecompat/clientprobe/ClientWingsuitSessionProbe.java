@@ -88,10 +88,10 @@ public final class ClientWingsuitSessionProbe {
             if(ropeJourney!=null && marker.has("ropeLanding") && !marker.get("ropeLanding").getAsString().isEmpty())report.addProperty("scope","Native pre-tick rope keyboard journey through actual supported landing, selected restart/stowed control, original client camera turn, final fall dispatch and replicated health. No direct flight/controller/damage writes or hardware/full-E0 proof.");
             if(ropeJourney!=null && marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean())report.addProperty("scope","Native horizontal plunger launcher pair, tagged wrench hover/Use zipline and Shift release; actual controller/source, flight and wear. No hardware, moving-host, tracked rendering or whole-E0 claim.");
             if (ModList.get().isLoaded("dynamic_fps")) {
-                var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
+                var config = Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);
                 check(!(Boolean)config.getMethod("enabled").invoke(instance), "Dynamic FPS is enabled");
-                check((Boolean)Class.forName("dynamic_fps.DynamicFPSMod").getMethod("isDisabled").invoke(null), "Dynamic FPS effective suppression remains active");
+                check((Boolean)Class.forName("dynamic_fps.impl.DynamicFPSMod").getMethod("isDisabled").invoke(null), "Dynamic FPS effective suppression remains active");
                 report.addProperty("dynamicFps", "installed and natively disabled");
             } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
         } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }

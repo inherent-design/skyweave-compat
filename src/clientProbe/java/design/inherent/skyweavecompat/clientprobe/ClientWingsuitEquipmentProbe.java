@@ -58,7 +58,16 @@ public final class ClientWingsuitEquipmentProbe {
             for (var p : Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet())
                 check(hash(ModList.get().getModFileById(p.getKey()).getFile().getFilePath()).equals(marker.get(p.getValue()).getAsString()), "Loaded equipment archive differs: " + p.getKey());
             check(marker.get("wingsuitOnly").getAsBoolean() == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY), "Client equipment policy differs");
-            check(!ModList.get().isLoaded("dynamic_fps"), "Connected equipment minimum requires Dynamic FPS absence");
+            if (ModList.get().isLoaded("dynamic_fps")) {
+                var config = Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
+                Object instance = config.getField("INSTANCE").get(null);
+                check(!(Boolean)config.getMethod("enabled").invoke(instance), "Dynamic FPS is enabled");
+                check((Boolean)Class.forName("dynamic_fps.impl.DynamicFPSMod").getMethod("isDisabled").invoke(null), "Dynamic FPS effective suppression remains active");
+                report.addProperty("dynamicFps", "installed and natively disabled");
+            } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
+            var loadedMods = new JsonObject();
+            ModList.get().getMods().forEach(mod -> loadedMods.addProperty(mod.getModId(), mod.getVersion().toString()));
+            report.add("loadedMods", loadedMods);
             var enabled = Class.forName("io.wispforest.owo.network.OwoHandshake").getDeclaredField("ENABLED"); enabled.setAccessible(true);
             check(enabled.getBoolean(null), "Native library handshake must stay enabled");
             report.addProperty("owoHandshakeEnabled", true);
