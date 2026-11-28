@@ -77,4 +77,29 @@ class ParachutistFeatureSelectionTest {
         assertEquals(128, sections.size());
         assertDoesNotThrow(() -> new design.inherent.reform.presentation.FormCatalog(sections));
     }
+
+    @Test void ropeHooksNeedTheExactOptionalStackOnBothPhysicalSides() {
+        var feature = Feature.PARACHUTIST_WINGSUIT_ONLY;
+        var mods = new java.util.HashMap<>(Map.of("parachutist", "1.1.0", "simulated", "1.3.3",
+                "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2"));
+        for (boolean client : new boolean[]{false, true}) {
+            var selection = FeatureSelection.select(only(feature, true), mods, client);
+            assertTrue(selection.enabled(feature));
+            assertTrue(selection.mixins(client).containsAll(java.util.List.of("parachutist.WingsuitRopeStateMixin",
+                    "parachutist.WingsuitRopeEligibilityMixin", "parachutist.WingsuitRopePacketMixin",
+                    "parachutist.WingsuitRopeCorrectionMixin")));
+            assertFalse(selection.mixins(client).stream().anyMatch(name -> name.contains("RopeClient")));
+            for (var id : java.util.List.of("simulated", "sable", "create", "veil")) {
+                var future = new java.util.HashMap<>(mods); future.put(id, "future");
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), future, client));
+                assertTrue(FeatureSelection.select(only(feature, false), future, client).mixins(client).isEmpty());
+            }
+            for (var id : java.util.List.of("sable", "veil")) {
+                var missing = new java.util.HashMap<>(mods); missing.remove(id);
+                assertFalse(FeatureSelection.select(only(feature, true), missing, client).enabled(feature));
+            }
+            var absent = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
+            assertFalse(absent.mixins(client).stream().anyMatch(name -> name.contains("WingsuitRope")));
+        }
+    }
 }

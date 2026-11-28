@@ -669,6 +669,9 @@ def main():
                             expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class']
                     if marker.get('ropeWing', False):
                         expected += ['class/dev/simulated_team/simulated/network/packets/RopeRidingPacket.class']
+                        if 'parachutist.wingsuit_only' in args.enable:
+                            expected += ['class/net/minecraft/server/level/ServerPlayer.class',
+                                         'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
             if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:
                 expected += ['class/' + name + '.class' for name in [
                     'net/minecraft/world/entity/player/Player', 'net/minecraft/server/level/ServerPlayer',

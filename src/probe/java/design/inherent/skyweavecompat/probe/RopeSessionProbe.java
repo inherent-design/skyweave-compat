@@ -33,6 +33,7 @@ public final class RopeSessionProbe {
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
+    private final boolean lifecycle;
     private ServerPlayer player;
     private MinecraftServer server;
     private ServerRopeStrand strand;
@@ -47,7 +48,8 @@ public final class RopeSessionProbe {
             root = Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath();
             var marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session") && marker.get("ropeWing").getAsBoolean(), "Unowned rope fixture");
-            check(!marker.get("safeLanding").getAsBoolean(), "Rope baseline must not select safe landing");
+            lifecycle = marker.has("ropeLifecycle") && marker.get("ropeLifecycle").getAsBoolean();
+            check(marker.get("safeLanding").getAsBoolean()==lifecycle, "Baseline must omit safe landing; lifecycle profile must select it");
             for (String id : java.util.List.of("skyweave_compat", "parachutist", "simulated", "sable", "create", "climbable_ropes")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
@@ -99,7 +101,7 @@ public final class RopeSessionProbe {
                     check(Files.size(command)<2048,"Rope command bound exceeded");var request=JsonParser.parseString(Files.readString(command)).getAsJsonObject();int next=request.get("sequence").getAsInt();
                     if(next>sequence){check(next==++sequence,"Nonsequential rope request");String op=request.get("operation").getAsString();
                         if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);player.connection.teleport(.5,160,2.5,0,0);phase="flight";record("native-flight-input-ready");}
-                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1,"Incomplete native rope journey");finished=true;phase="complete";report.addProperty("passed",true);}
+                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1,"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));finished=true;phase="complete";report.addProperty("passed",true);}
                     }
                 }
                 if(phase.equals("flight") || phase.equals("ride") || phase.equals("detached")) {
@@ -126,7 +128,13 @@ public final class RopeSessionProbe {
         var row=self.record(after?"native-rope-packet-return":"native-rope-packet-head");row.addProperty("ropeUuid",id.toString());row.addProperty("stop",stop);
     }
     private JsonObject record(String operation){
-        check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));events.add(row);return row;
+        check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
+        if(lifecycle){
+            var episode=((design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner)player).skyweave$flightEpisode();
+            row.addProperty("episodePresent",episode!=null);
+            if(episode!=null)try{var motion=episode.getClass().getDeclaredField("motion");motion.setAccessible(true);row.addProperty("episodeMotion",motion.getBoolean(episode));}catch(Exception e){throw new IllegalStateException(e);}
+        }
+        events.add(row);return row;
     }
     private boolean startReady(){
         if(!phase.equals("flight") || player.onGround() || player.mainSupportingBlockPos.isPresent())return false;

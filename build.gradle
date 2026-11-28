@@ -494,6 +494,7 @@ dependencies {
     compileOnly analogJar
     testImplementation analogJar
     compileOnly simulatedJar
+    compileOnly veilTestJar
     compileOnly companionJar
     testImplementation simulatedJar
     testImplementation companionJar
