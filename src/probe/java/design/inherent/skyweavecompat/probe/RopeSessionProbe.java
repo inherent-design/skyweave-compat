@@ -27,20 +27,20 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import top.theillusivec4.curios.api.CuriosApi;
 
-/** Native rope creation and passive flight/packet journal; no ride/controller/flight writes. */
+/** Native rope journal; optional re-arm uses original stop/start, never private episode writes. */
 public final class RopeSessionProbe {
     private static RopeSessionProbe active;
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
-    private final boolean lifecycle, plunger, transfer;
+    private final boolean lifecycle, plunger, transfer, rearm;
     private RopePlungerSetup plungers;
     private ServerPlayer player;
     private MinecraftServer server;
     private ServerRopeStrand strand;
     private ItemStack suit, back, armor;
     private String phase = "await-join";
-    private boolean finished, sawFlight, sawRide, stopped;
+    private boolean finished, sawFlight, sawRide, stopped, rearmed;
     private int ticks, sequence, rideTicks, wingRideTicks, packetStarts, packetStops;
     private final BlockPos first = new BlockPos(0,180,5), last = new BlockPos(0,140,5);
 
@@ -52,6 +52,8 @@ public final class RopeSessionProbe {
             lifecycle = marker.has("ropeLifecycle") && marker.get("ropeLifecycle").getAsBoolean();
             plunger = marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
             transfer = marker.has("ropeTransfer") && marker.get("ropeTransfer").getAsBoolean();
+            rearm = marker.has("ropeRearm") && marker.get("ropeRearm").getAsBoolean();
+            check(!rearm || transfer,"Controlled re-arm requires the transfer profile");
             check(!plunger || !lifecycle,"Plunger baseline cannot claim the strand lifecycle kernel");
             check(!transfer || !lifecycle,"Transfer observation and strand kernel are separate profiles");
             check(marker.get("safeLanding").getAsBoolean()==(lifecycle || transfer), "Baseline must omit safe landing; lifecycle/transfer profile must select it");
@@ -120,12 +122,26 @@ public final class RopeSessionProbe {
                     check(Files.size(command)<2048,"Rope command bound exceeded");var request=JsonParser.parseString(Files.readString(command)).getAsJsonObject();int next=request.get("sequence").getAsInt();
                     if(next>sequence){check(next==++sequence,"Nonsequential rope request");String op=request.get("operation").getAsString();
                         if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var entry=plunger?plungers.entry():new net.minecraft.world.phys.Vec3(.5,160,2.5);player.connection.teleport(entry.x,entry.y,entry.z,0,0);phase="flight";record("native-flight-input-ready");}
-                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1,"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));finished=true;phase="complete";report.addProperty("passed",true);}
+                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));finished=true;phase="complete";report.addProperty("passed",true);}
                     }
                 }
                 if(phase.equals("flight") || phase.equals("ride") || phase.equals("detached")) {
                     boolean flying=WingsuitState.flying(player);sawFlight|=flying;
                     if(sawRide && !stopped){rideTicks++;if(flying)wingRideTicks++;}
+                    if(rearm && !rearmed && sawRide && !stopped && rideTicks==20) {
+                        check(!plunger || plungers.valid(plungers.first().getUUID()),"Re-arm native pair expired");
+                        var owner=(design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner)player;
+                        var before=owner.skyweave$flightEpisode();
+                        record("controlled-rearm-before");
+                        player.stopFallFlying();
+                        record("controlled-rearm-original-stop-return");
+                        boolean accepted=player.tryToStartFallFlying();
+                        var row=record("controlled-rearm-original-start-return");
+                        row.addProperty("accepted",accepted);
+                        row.addProperty("newEpisode",owner.skyweave$flightEpisode()!=null && owner.skyweave$flightEpisode()!=before);
+                        row.addProperty("privateEpisodeWrites",false);
+                        rearmed=true;
+                    }
                     record("native-server-sample");
                 }
                 write();

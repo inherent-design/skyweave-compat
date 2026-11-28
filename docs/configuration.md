@@ -181,7 +181,7 @@ When Simulated is installed, either wingsuit-only or safe landing selects shared
 
 Wingsuit-only selects the separate eligibility change that lets native flight and wear stop during a qualified rope ride. Safe landing retires the previous wing episode on that transfer and refuses an episode while the qualified rope owns movement. With safe landing on and wingsuit-only off, capture still retires the episode while leaving native flight and wear unchanged. Turn both adaptations off to remove the shared hooks and their extra version requirements.
 
-Static strand climbing and its controlled lifecycle kernel are qualified. Plunger climbing has matched integrated/TCP and opt-out proof; independent safe-landing-only transfer has integrated/TCP episode-retirement proof. Plunger-specific re-arm/source lifecycle, zipline, moving-host, and re-entry paths still need their own qualification.
+Static strand climbing and its controlled lifecycle kernel are qualified. Plunger climbing has matched integrated/TCP and opt-out proof; independent safe-landing-only transfer has integrated/TCP episode-retirement proof. A controlled original server stop/start during an actual plunger ride also refuses a new landing episode in both transports while preserving native flight when wingsuit-only is off. This is a server API control, not physical Jump or packet-order proof. Plunger source lifecycle, zipline, moving-host, and client detach/re-entry paths still need their own qualification.
 
 The earlier experimental `parachutist.dedicated_deployment` setting is removed. Delete that key from a copied feature file rather than transferring it as a wingsuit control. Retain all unrelated selections.
 
