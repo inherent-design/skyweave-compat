@@ -1,0 +1,210 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package design.inherent.skyweavecompat.clientprobe;
+
+import com.diggydwarff.parachutist.WingsuitState;
+import com.google.gson.*;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.*;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+
+/** Native jump input and real player/packet flight; observation and fixture requests only. */
+final class ClientWingsuitSessionProbe {
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Path root = FMLPaths.GAMEDIR.get();
+    private final JsonObject report = new JsonObject();
+    private final JsonArray samples = new JsonArray();
+    private final JsonArray landings = new JsonArray();
+    private JsonObject marker;
+    private int ticks, sequence, completed, phaseTicks, jumpHeld, landingWait;
+    private int worldFrames;
+    private boolean opened, stopped, requested, focusRequested;
+    private String mode = "none";
+    private final java.util.Set<String> jumped = new java.util.HashSet<>();
+
+    ClientWingsuitSessionProbe() {
+        try {
+            marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+            check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
+            check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
+            check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected disposable profile");
+            for (var pair : java.util.Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet()) {
+                var file = ModList.get().getModFileById(pair.getKey()).getFile().getFilePath();
+                check(hash(file).equals(marker.get(pair.getValue()).getAsString()), "Loaded archive mismatch: " + pair.getKey());
+            }
+            boolean protection = marker.has("safeLanding") && marker.get("safeLanding").getAsBoolean();
+            check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                    design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual client landing selection differs");
+            report.addProperty("safeLanding", protection);
+            report.add("marker", marker); report.add("samples", samples); report.add("landings", landings);
+            report.addProperty("owoDebug", (Boolean)Class.forName("io.wispforest.owo.Owo").getField("DEBUG").get(null));
+            var enabled = Class.forName("io.wispforest.owo.network.OwoHandshake").getDeclaredField("ENABLED");
+            enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
+            check(enabled.getBoolean(null), "Native library handshake checks must be enabled");
+            report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
+            if (ModList.get().isLoaded("dynamic_fps")) {
+                var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
+                Object instance = config.getField("INSTANCE").get(null);
+                check(!(Boolean)config.getMethod("enabled").invoke(instance), "Dynamic FPS is enabled");
+                check((Boolean)Class.forName("dynamic_fps.DynamicFPSMod").getMethod("isDisabled").invoke(null), "Dynamic FPS effective suppression remains active");
+                report.addProperty("dynamicFps", "installed and natively disabled");
+            } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
+        } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) worldFrames++;
+        });
+        NeoForge.EVENT_BUS.addListener(this::tick);
+    }
+
+    private void tick(ClientTickEvent.Post event) {
+        if (stopped || mc.getOverlay() != null) return;
+        try {
+            check(++ticks < 2000, "Client session tick bound exceeded");
+            if (opened && mc.screen != null && mc.screen.getClass().getSimpleName().endsWith("DisconnectedScreen"))
+                throw new AssertionError("Native connection refused: " + mc.screen.getNarrationMessage().getString());
+            if (!opened && mc.screen instanceof TitleScreen) {
+                Path ready = root.resolve("wingsuit-title-ready.json");
+                if (!Files.exists(ready)) {
+                    var value = new JsonObject(); value.addProperty("pid", ProcessHandle.current().pid());
+                    value.addProperty("root", root.toRealPath().toString());
+                    value.addProperty("windowFocused", mc.isWindowActive());
+                    Files.writeString(ready, value.toString());
+                }
+                Path admission = root.resolve("wingsuit-initial-focus.json");
+                if (!Files.isRegularFile(admission)) return;
+                check(Files.size(admission) < 2048, "Initial focus admission bound exceeded");
+                var request = JsonParser.parseString(Files.readString(admission)).getAsJsonObject();
+                check(request.get("pid").getAsLong() == ProcessHandle.current().pid()
+                        && Path.of(request.get("root").getAsString()).toRealPath().equals(root.toRealPath()),
+                        "Initial focus admission targets another process/root");
+                if (!focusRequested) {
+                    // One explicit initial selection before the workload; never regain lost focus mid-scene.
+                    GLFW.glfwFocusWindow(mc.getWindow().getWindow()); focusRequested = true;
+                    report.addProperty("explicitInitialFixtureFocus", true); return;
+                }
+                if (!mc.isWindowActive()) return;
+                opened = true; mc.options.pauseOnLostFocus = false;
+                mc.options.renderDistance().set(3); mc.options.simulationDistance().set(3);
+                mc.options.enableVsync().set(false); mc.options.framerateLimit().set(60);
+                if (marker.has("tcpPort")) {
+                    int port = marker.get("tcpPort").getAsInt(); check(port >= 1024 && port <= 65535, "Invalid loopback fixture port");
+                    String address = "127.0.0.1:" + port;
+                    ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
+                            new ServerData("Wingsuit fixture", address, ServerData.Type.OTHER), false, null);
+                } else {
+                    check(!Files.exists(root.resolve("saves/wingsuit-session")), "Fresh owned world required");
+                    mc.createWorldOpenFlows().createFreshLevel("wingsuit-session",
+                            new LevelSettings("Wingsuit session", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
+                                    true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(42, false, false),
+                            registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
+                                    .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen);
+                }
+                return;
+            }
+            if (mc.player == null || mc.level == null || worldFrames < 3) return;
+            if (mc.screen != null) return;
+            check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
+            check(!mc.isPaused(), "Native client paused");
+            if (jumpHeld > 0 && --jumpHeld == 0) key(GLFW.GLFW_RELEASE);
+            Path statePath = root.resolve("wingsuit-server-state.json");
+            if (!Files.isRegularFile(statePath)) return;
+            var state = JsonParser.parseString(Files.readString(statePath)).getAsJsonObject();
+            check(!state.has("error"), "Server session failed: " + state);
+            String phase = state.get("phase").getAsString();
+            int count = state.get("completedCases").getAsInt();
+            if ((phase.equals("ready") || phase.equals("landed")) && count < 3 && !requested) {
+                if (count == 0) {
+                    long window = mc.getWindow().getWindow();
+                    report.addProperty("windowFocused", GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED));
+                    report.addProperty("windowVisible", GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE));
+                    report.addProperty("windowIconified", GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED));
+                    report.addProperty("frameCap", mc.options.framerateLimit().get());
+                    report.addProperty("vsync", mc.options.enableVsync().get());
+                    report.addProperty("renderer", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
+                    report.addProperty("glVersion", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
+                }
+                completed = count; mode = java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight").get(count);
+                send("start", mode); requested = true; phaseTicks = landingWait = 0; return;
+            }
+            if (phase.equals("airborne")) {
+                if (state.get("case").getAsString().equals(mode)) {
+                    phaseTicks++;
+                    if (!mode.equals("never-flew") && !jumped.contains(mode)
+                            && mc.player.getY() > 110 && WingsuitState.canFly(mc.player)) {
+                        check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native airborne start precondition differs");
+                        key(GLFW.GLFW_PRESS); jumpHeld = 3; jumped.add(mode);
+                    }
+                    if (samples.size() < 1600) {
+                        var row = new JsonObject(); row.addProperty("case", mode); row.addProperty("clientTick", ticks);
+                        row.addProperty("worldFrames", worldFrames); row.addProperty("y", mc.player.getY());
+                        row.addProperty("wingFlying", WingsuitState.flying(mc.player)); row.addProperty("fallFlying", mc.player.isFallFlying());
+                        row.addProperty("onGround", mc.player.onGround()); row.addProperty("health", mc.player.getHealth());
+                        row.addProperty("bodySuitDamage", WingsuitState.equipped(mc.player).getDamageValue()); samples.add(row);
+                    }
+                }
+            }
+            if (phase.equals("landed") && count > completed) {
+                check(++landingWait <= 100, "Native health/equipment publication did not settle after landing");
+                if (mc.player.getHealth() != state.get("health").getAsFloat()
+                        || WingsuitState.equipped(mc.player).getDamageValue() != state.get("suitDamage").getAsInt()
+                        || !mc.player.onGround()) return;
+                var row = new JsonObject(); row.addProperty("case", mode); row.addProperty("clientHealth", mc.player.getHealth());
+                row.addProperty("serverHealth", state.get("health").getAsFloat());
+                row.addProperty("clientSuitDamage", WingsuitState.equipped(mc.player).getDamageValue());
+                row.addProperty("serverSuitDamage", state.get("suitDamage").getAsInt());
+                row.addProperty("worldFrames", worldFrames); row.addProperty("onGround", mc.player.onGround());
+                landings.add(row); requested = false; completed = count;
+            }
+            if (phase.equals("landed") && count == 3 && !requested) { send("finish", "none"); requested = true; }
+            if (phase.equals("complete")) {
+                var server = JsonParser.parseString(Files.readString(root.resolve("wingsuit-server-trace.json"))).getAsJsonObject();
+                check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == 3, "Incomplete native server proof");
+                check(server.get("memoryConnection").getAsBoolean() == !marker.has("tcpPort"), "Native transport differs");
+                check(jumped.size() == 2 && worldFrames > 20, "Native input/render progress incomplete");
+                report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
+                report.addProperty("completedCases", 3); report.addProperty("jumpCases", jumped.size());
+                stop();
+            }
+        } catch (Throwable failure) {
+            failure.printStackTrace(); report.addProperty("passed", false); report.addProperty("error", failure.toString()); stop();
+        }
+    }
+
+    private void key(int action) {
+        check(mc.screen == null && mc.player != null, "Native jump input has no current game owner");
+        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_SPACE, 0, action, 0);
+    }
+    private void send(String operation, String name) throws java.io.IOException {
+        var request = new JsonObject(); request.addProperty("sequence", ++sequence);
+        request.addProperty("operation", operation); request.addProperty("case", name);
+        Path target = root.resolve("wingsuit-command.json"), pending = root.resolve("wingsuit-command.pending");
+        Files.writeString(pending, request.toString()); Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+    private void stop() {
+        stopped = true;
+        if (mc.player != null && mc.screen == null) key(GLFW.GLFW_RELEASE);
+        report.addProperty("ticks", ticks); report.addProperty("worldFrames", worldFrames);
+        try { Files.writeString(root.resolve("wingsuit-client-result.json"), report.toString()); }
+        catch (Exception e) { throw new IllegalStateException(e); }
+        // Sets running=false; native disconnect occurs after this tick has returned to the main loop.
+        mc.stop();
+    }
+    private static String hash(Path file) throws Exception {
+        return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    }
+    private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+}

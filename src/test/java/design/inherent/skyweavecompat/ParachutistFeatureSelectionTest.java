@@ -43,13 +43,29 @@ class ParachutistFeatureSelectionTest {
                 "parachutist.dedicated_deployment=true")));
     }
 
+    @Test void landingIsIndependentAndOptionalOnBothPhysicalSides() {
+        var feature = Feature.PARACHUTIST_SAFE_LANDING;
+        assertFalse(feature.defaultEnabled);
+        assertFalse(FeatureSelection.clientOnly(feature));
+        assertNull(FeatureSelection.prerequisite(feature));
+        for (boolean client : new boolean[]{false, true}) {
+            var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
+            assertTrue(admitted.enabled(feature));
+            assertEquals(java.util.List.of("parachutist.WingsuitStartMixin", "parachutist.WingsuitMotionMixin",
+                    "parachutist.WingsuitLandingMixin", "parachutist.WingsuitTeleportMixin"), admitted.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature, true), Map.of(), client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client));
+        }
+    }
+
     @Test void completeStartupCatalogStillFitsTheSelectedPublicLibrary() {
         var sections = java.util.Arrays.stream(Feature.values()).map(feature -> {
             var entry = design.inherent.skyweavecompat.configuration.SettingsCatalog.entry(feature);
             return new design.inherent.reform.presentation.FormCatalog.Section(
                     design.inherent.reform.definition.FieldPath.ROOT.field(feature.key), entry.labelKey(), feature.key, "");
         }).toList();
-        assertEquals(127, sections.size());
+        assertEquals(128, sections.size());
         assertDoesNotThrow(() -> new design.inherent.reform.presentation.FormCatalog(sections));
     }
 }

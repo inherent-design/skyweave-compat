@@ -1034,7 +1034,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.ACCESSORIES_CURIOS_BINDINGS, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_WINGSUIT_ONLY);
+        var optIn = java.util.EnumSet.of(Feature.ACCESSORIES_CURIOS_BINDINGS, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_WINGSUIT_ONLY, Feature.PARACHUTIST_SAFE_LANDING);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");
         assertFalse(FeatureSettings.load(directory).enabled(Feature.TERRAIN));

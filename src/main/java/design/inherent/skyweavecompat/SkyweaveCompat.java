@@ -18,6 +18,8 @@ public final class SkyweaveCompat {
         if (selection.enabled(Feature.PARACHUTIST_RED_BULL) || selection.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY))
             design.inherent.skyweavecompat.parachutist.ParachutistContent.register(modBus,
                     selection.enabled(Feature.PARACHUTIST_RED_BULL), selection.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY));
+        if (selection.enabled(Feature.PARACHUTIST_SAFE_LANDING))
+            design.inherent.skyweavecompat.parachutist.WingsuitLanding.register();
         if (selection.enabled(Feature.SKYBOUND_SHARED_USE))
             design.inherent.skyweavecompat.interaction.SkyboundUseServer.register(modBus);
         if(selection.enabled(Feature.PATROL_CHANCE)||selection.enabled(Feature.VARIANT_SPAWNERS))

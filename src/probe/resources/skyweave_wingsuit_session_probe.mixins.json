@@ -1,0 +1,1 @@
+{"required":true,"package":"design.inherent.skyweavecompat.probe.mixin.wingsuit","plugin":"design.inherent.skyweavecompat.probe.WingsuitSessionProbePlugin","compatibilityLevel":"JAVA_21","mixins":["WingsuitPacketTraceMixin","WingsuitFallResultTraceMixin"],"injectors":{"defaultRequire":1}}

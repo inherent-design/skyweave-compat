@@ -47,6 +47,8 @@ def main():
     parser.add_argument('--resource-patches', type=Path, help='Read-only candidate resource JAR for full/all-disabled fixtures')
     parser.add_argument('--configuration-pack', type=Path, help='Authored common/server settings for the owned full served fixture')
     parser.add_argument('--serve', action='store_true', help='Keep an owned loopback server running; forward console input until stop')
+    parser.add_argument('--fixture-port', type=int, default=0, metavar='0|1024..65535', help='Explicit loopback port for a served disposable fixture; zero retains ephemeral binding')
+    parser.add_argument('--wingsuit-session-root', type=Path, help='Matching marked client root for a separate served native wingsuit session')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
     parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
     parser.add_argument('--seed', type=int, default=42, help='Seed for the owned served island fixture')
@@ -148,6 +150,14 @@ def main():
         parser.error('--parachutist-flight requires --parachutist-content')
     if args.parachutist_equipment and not args.parachutist_content:
         parser.error('--parachutist-equipment requires --parachutist-content')
+    if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
+        parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
+    if args.wingsuit_session_root:
+        if not args.serve or args.scenario != 'standalone' or args.parachutist_content or args.without_compat:
+            parser.error('--wingsuit-session-root requires a separate standalone served fixture with Compat')
+        marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
+        if marker.get('owner') != 'skyweave-wingsuit-session' or marker.get('tcpPort') != args.fixture_port or not args.fixture_port:
+            parser.error('The wingsuit client marker must admit the selected loopback fixture port')
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
     mod = args.mod or ROOT / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar'
@@ -159,6 +169,8 @@ def main():
         parser.error('Explicit evidence directory must not already exist')
     output.mkdir(parents=True, exist_ok=True)
     report = {'scenario': args.scenario, 'artifact': str(mod), 'sha256': hashlib.sha256(mod.read_bytes()).hexdigest()}
+    if args.wingsuit_session_root and marker['productSha256'] != report['sha256']:
+        parser.error('Wingsuit server/client product archives must match')
     selected = {}
     with tempfile.TemporaryDirectory(prefix='skyweave-startup-') as directory:
         run = Path(directory)
@@ -336,7 +348,7 @@ def main():
         # follows startup and refuses any region the new world already created.
         report['replayInputs']=stage_replay(None,args.replay_dh,run,args.seed)
         report['worldPreset']=preset
-        port = 0
+        port = args.fixture_port
         (run / 'server.properties').write_text(
             f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nlevel-name=probe-world\n'
             f'level-type={preset}\ngenerate-structures={str(bool(args.adq_search or args.adq_cargo)).lower()}\nview-distance=2\nsimulation-distance=2\nmax-tick-time=0\n'
@@ -344,6 +356,10 @@ def main():
             + ('difficulty=peaceful\ngamemode=creative\n' if args.serve else ''))
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
+        if args.wingsuit_session_root:
+            command[1:1] = ['-Dneighbors.probe.wingsuitSession=true',
+                            '-Dowo.handshake.enabled=true',
+                            '-Dneighbors.probe.wingsuitRoot=' + str(args.wingsuit_session_root.resolve(strict=True))]
         if args.dh_data:
             command[1:1] = ['-Dneighbors.probe.dhData=true', '-Dneighbors.probe.output=' + str(run / 'dh-data-proof.json')]
             if args.dh_workers: command.insert(1, '-Dneighbors.probe.dhWorkers=true')
@@ -516,25 +532,44 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.cookery or args.connector or args.dh_data or args.parachutist_content:
+            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.wingsuit_session_root:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
-                expected += ['class/' + name + '.class' for name in [
+                fixture_targets = [
                     'net/minecraft/server/commands/LocateCommand', 'net/minecraft/world/level/chunk/ChunkGenerator',
                     'net/minecraft/world/level/chunk/LevelChunk', 'net/minecraft/world/level/chunk/ProtoChunk',
                     'net/minecraft/world/level/levelgen/feature/OreFeature',
                     'net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece',
-                    'net/minecraft/world/level/chunk/status/ChunkStatusTasks']]
+                    'net/minecraft/world/level/chunk/status/ChunkStatusTasks']
+                if args.wingsuit_session_root:
+                    # A bootstrap without an admitted client has not loaded the gameplay targets.
+                    # A completed native login/platform journey loads both, even in a flat fixture.
+                    trace_path = args.wingsuit_session_root / 'wingsuit-server-trace.json'
+                    admitted = trace_path.is_file() and 'uuid' in json.loads(trace_path.read_text())
+                    if not admitted:
+                        fixture_targets.remove('net/minecraft/world/level/levelgen/feature/OreFeature')
+                        fixture_targets.remove('net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece')
+                expected += ['class/' + name + '.class' for name in fixture_targets]
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':
                     expected += ['class/net/sprocketgames/create_aeronautics_throwable_rope_connector/config/ModCommonConfig.class']
-                if args.parachutist_wingsuit == 'repaired':
+                if args.parachutist_wingsuit == 'repaired' or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
-                if args.parachutist_equipment and 'accessories_compat_layer.curios_bindings' in args.enable:
+                if (args.parachutist_equipment or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
+                if args.wingsuit_session_root:
+                    expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
+                    marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
+                    if marker.get('finalFallResultObserver', False):
+                        expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
+            if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:
+                expected += ['class/' + name + '.class' for name in [
+                    'net/minecraft/world/entity/player/Player', 'net/minecraft/server/level/ServerPlayer',
+                    'net/minecraft/server/network/ServerGamePacketListenerImpl', 'com/diggydwarff/parachutist/WingsuitState']]
+                expected = list(dict.fromkeys(expected))
             report['expected_transformed_targets'] = sorted(expected)
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)

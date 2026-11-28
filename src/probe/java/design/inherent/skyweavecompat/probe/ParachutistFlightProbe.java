@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /** Original movement/fall kernel on a real ServerPlayer; no authenticated connection or client acceptance. */
@@ -34,8 +35,12 @@ public final class ParachutistFlightProbe {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++)
             level.setBlock(origin.atY(floor).offset(x, 0, z), Blocks.STONE.defaultBlockState(), 3);
         var result = new JsonObject();
+        boolean protection = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING);
+        result.addProperty("safeLandingEnabled", protection);
         var cases = new JsonArray();
-        for (var mode : java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight")) {
+        for (var mode : java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight",
+                "no-motion-start", "stalled-after-flight", "source-removed", "source-replaced", "native-correction", "grounded-departure")) {
             var profile = new GameProfile(UUID.randomUUID(), "WingFallProbe");
             var player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
             new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player,
@@ -56,6 +61,7 @@ public final class ParachutistFlightProbe {
             boolean started = !mode.equals("never-flew") && player.tryToStartFallFlying();
             check(started == !mode.equals("never-flew"), "Native flight admission differs");
             check(WingsuitState.flying(player) == started, "Native server flight predicate differs");
+            if (mode.equals("no-motion-start")) player.stopFallFlying();
             var falls = new JsonArray();
             Consumer<LivingFallEvent> listener = event -> {
                 if (event.getEntity() != player) return;
@@ -66,10 +72,13 @@ public final class ParachutistFlightProbe {
                 row.addProperty("fallFlyingFlag", player.isFallFlying());
                 row.addProperty("distance", event.getDistance());
                 row.addProperty("healthBefore", player.getHealth());
+                row.addProperty("cancelled", event.isCanceled());
+                row.addProperty("nativeSupport", player.mainSupportingBlockPos.isPresent());
                 falls.add(row);
             };
-            NeoForge.EVENT_BUS.addListener(listener);
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, listener);
             var steps = new JsonArray();
+            boolean departed = false;
             try {
                 for (int step = 0; step < 40 && !player.onGround(); step++) {
                     var before = player.position();
@@ -81,11 +90,28 @@ public final class ParachutistFlightProbe {
                     var moved = player.position().subtract(before);
                     row.addProperty("onGroundAfterMove", player.onGround());
                     row.addProperty("fallDistanceBeforeServerCheck", player.fallDistance);
+                    if (mode.equals("grounded-departure") && player.onGround() && !departed) {
+                        // Controlled ordering kernel: native contact was observed by the tick owner,
+                        // then an airborne fall-check arrives before a grounded packet consumed it.
+                        net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player);
+                        player.stopFallFlying(); player.fallDistance = 0;
+                        player.setOnGround(false);
+                        player.setPos(origin.getX() + .5, floor + 35, origin.getZ() + .5);
+                        player.setDeltaMovement(0, -3, 0);
+                        player.doCheckFallDamage(0, 0, 0, false);
+                        row.addProperty("arrangePostContactDeparture", true);
+                        steps.add(row); departed = true; continue;
+                    }
                     // ServerPlayer.checkFallDamage is empty. The accepted movement path calls this separately.
                     player.doCheckFallDamage(moved.x, moved.y, moved.z, player.onGround());
                     row.addProperty("healthAfterServerCheck", player.getHealth());
                     row.addProperty("yAfter", player.getY());
                     steps.add(row);
+                    if (step == 0 && mode.equals("stalled-after-flight")) player.stopFallFlying();
+                    if (step == 0 && mode.equals("source-removed")) player.setItemSlot(EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.EMPTY);
+                    if (step == 0 && mode.equals("source-replaced")) player.setItemSlot(EquipmentSlot.CHEST, suit.copy());
+                    if (step == 0 && mode.equals("native-correction"))
+                        player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
                     if (step == 0 && mode.equals("exhausted-after-flight")) {
                         suit.setDamageValue(suit.getMaxDamage() - 2);
                         WingsuitState.wear(player, 20);
@@ -101,7 +127,11 @@ public final class ParachutistFlightProbe {
                 player.getTextFilter().leave();
             }
             check(player.onGround() && Math.abs(player.getY() - (floor + 1)) < .001, "Native landing not reached");
-            check(falls.size() == 1 && player.getHealth() < 100, "Original unsafe landing positive missing");
+            boolean protectedLanding = protection && java.util.Set.of("severe-flight", "exhausted-after-flight", "stalled-after-flight").contains(mode);
+            check(falls.size() == 1 && falls.get(0).getAsJsonObject().get("cancelled").getAsBoolean() == protectedLanding,
+                    "Native landing cancellation differs");
+            check(protectedLanding ? player.getHealth() == 100 : player.getHealth() < 100,
+                    "Native landing health differs from selected policy");
             var row = new JsonObject();
             row.addProperty("mode", mode);
             row.addProperty("startedNativeFlight", started);
@@ -111,9 +141,45 @@ public final class ParachutistFlightProbe {
             row.add("fallEvents", falls);
             cases.add(row);
         }
+        result.add("nativeWall", wall(server, origin, floor));
         result.add("cases", cases);
-        result.addProperty("scope", "Direct original native travel and separate ServerPlayer.doCheckFallDamage on owned ServerPlayers/stone platform; no authenticated TCP, timed episode, native client, or Body-slot claim");
+        result.addProperty("scope", "Native travel and separate ServerPlayer.doCheckFallDamage on owned ServerPlayers/stone platform; explicit native start/stall, source removal/replacement and correction fixture actions; no authenticated TCP, timed episode, native client, or Body-slot claim");
         result.addProperty("passed", true);
+        return result;
+    }
+
+    private static JsonObject wall(MinecraftServer server, net.minecraft.core.BlockPos origin, int floor) throws Exception {
+        var level = server.overworld();
+        var profile = new GameProfile(UUID.randomUUID(), "WingWallProbe");
+        var player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
+        new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player,
+                CommonListenerCookie.createInitial(profile, false));
+        var grace = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+        grace.setAccessible(true); grace.setInt(player, 0);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100); player.setHealth(100);
+        player.getAbilities().instabuild = false; player.getAbilities().mayfly = false; player.getAbilities().flying = false;
+        player.setItemSlot(EquipmentSlot.CHEST,
+                BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit")).getDefaultInstance());
+        for (int y = floor + 33; y <= floor + 39; y++) for (int z = -4; z <= 4; z++)
+            level.setBlock(new net.minecraft.core.BlockPos(origin.getX() + 2, y, origin.getZ() + z), Blocks.STONE.defaultBlockState(), 3);
+        player.setPos(origin.getX() + .5, floor + 35, origin.getZ() + .5);
+        player.setYRot(-90); player.setXRot(0); player.setOnGround(false); player.setDeltaMovement(3, -.1, 0);
+        check(player.tryToStartFallFlying() && WingsuitState.flying(player), "Native wall flight admission differs");
+        var damages = new JsonArray();
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> listener = event -> {
+            if (event.getEntity() != player) return;
+            var row = new JsonObject(); row.addProperty("type", event.getSource().getMsgId());
+            row.addProperty("amount", event.getNewDamage()); damages.add(row);
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try { player.travel(Vec3.ZERO); }
+        finally { NeoForge.EVENT_BUS.unregister(listener); player.getTextFilter().leave(); }
+        check(player.horizontalCollision && !player.onGround() && damages.size() == 1
+                && damages.get(0).getAsJsonObject().get("type").getAsString().equals("flyIntoWall")
+                && player.getHealth() < 100, "Original native wall damage missing");
+        var result = new JsonObject(); result.add("damage", damages); result.addProperty("healthAfter", player.getHealth());
+        result.addProperty("horizontalCollision", player.horizontalCollision); result.addProperty("onGround", player.onGround());
+        result.addProperty("scope", "Actual original server wingsuit travel against an owned stone wall, separate actor; no direct hurt or fabricated fall event");
         return result;
     }
 

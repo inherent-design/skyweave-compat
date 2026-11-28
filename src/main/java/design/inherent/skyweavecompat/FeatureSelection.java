@@ -189,7 +189,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
-            case PARACHUTIST_RED_BULL, PARACHUTIST_WINGSUIT_ONLY -> Map.of("parachutist", "1.1.0");
+            case PARACHUTIST_RED_BULL, PARACHUTIST_WINGSUIT_ONLY, PARACHUTIST_SAFE_LANDING -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
@@ -313,6 +313,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL -> List.of();
+                case PARACHUTIST_SAFE_LANDING -> List.of("parachutist.WingsuitStartMixin", "parachutist.WingsuitMotionMixin", "parachutist.WingsuitLandingMixin", "parachutist.WingsuitTeleportMixin");
                 case PARACHUTIST_WINGSUIT_ONLY -> List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin", "parachutist.WingsuitRigMixin");
                 case SKYBOUND_SHARED_USE -> {
                     var hooks=new ArrayList<>(List.of("interaction.SkyboundUsePacketScopeMixin","interaction.SkyboundUseGameModeMixin","interaction.SkyboundUseEntityResultMixin"));

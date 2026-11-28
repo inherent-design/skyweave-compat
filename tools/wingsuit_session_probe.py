@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Prepare or run a marked packaged-client wingsuit session; desktop access is coordinated by the caller."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+import zipfile
+
+from client_bootstrap import argument_file, packaged_bootstrap
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def prepare(args):
+    root = args.root.resolve()
+    if root.exists():
+        raise ValueError('Select a new owned fixture directory; existing inputs and evidence are preserved')
+    inputs = {}
+    mods = {}
+    for path in args.mod:
+        path = path.resolve(strict=True)
+        if path.name in inputs or path.suffix != '.jar':
+            raise ValueError('Each explicit gameplay/probe JAR must have a unique filename')
+        with zipfile.ZipFile(path) as archive:
+            if archive.testzip() is not None:
+                raise ValueError('Corrupt explicit artifact')
+            metadata = tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+            for entry in metadata['mods']:
+                if entry['modId'] in mods:
+                    raise ValueError('Duplicate native mod identity: ' + entry['modId'])
+                mods[entry['modId']] = {'path': str(path), 'sha256': digest(path), 'version': entry['version']}
+        inputs[path.name] = path
+    required = {'skyweave_compat', 'reform', 'parachutist', 'curios', 'accessories',
+                'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
+    if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
+        raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    root.mkdir(parents=True)
+    (root / 'mods').mkdir()
+    for name, path in inputs.items():
+        shutil.copy2(path, root / 'mods' / name)
+    config = root / 'config/skyweave'
+    config.mkdir(parents=True)
+    (config / 'skyweave_compat-features.properties').write_text(
+        'parachutist.wingsuit_only=true\nparachutist.red_bull_removal=true\n'
+        'accessories_compat_layer.curios_bindings=true\n' +
+        ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
+    (root / 'config/dynamic_fps.json').write_text('{"enabled":false}\n')
+    (root / 'options.txt').write_text('pauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:3\n')
+    marker = {'owner': 'skyweave-wingsuit-session', 'scope': 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance',
+              'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
+              'inputs': mods, 'transport': 'integrated' if args.tcp_port is None else 'loopback TCP'}
+    with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as archive:
+        roster = json.loads(archive.read('skyweave_wingsuit_session_probe.mixins.json'))
+        marker['finalFallResultObserver'] = 'WingsuitFallResultTraceMixin' in roster['mixins']
+    marker['safeLanding'] = args.safe_landing
+    if args.tcp_port is not None:
+        marker['tcpPort'] = args.tcp_port
+    (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
+    vm, program = packaged_bootstrap(root)
+    vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
+           '-Dowo.handshake.enabled=true',
+           '-Dskyweave_compat.probe.wingsuitSession=true', '-Dneighbors.probe.wingsuitSession=true',
+           '-Dneighbors.probe.wingsuitRoot=' + str(root)]
+    if sys.platform == 'darwin' and '-XstartOnFirstThread' not in vm:
+        vm.append('-XstartOnFirstThread')
+    for key, value in [('--username', 'E0WingProbe'), ('--width', '960'), ('--height', '640')]:
+        if key in program:
+            program[program.index(key) + 1] = value
+        else:
+            program += [key, value]
+    argument_file(root / 'vm.args', vm)
+    argument_file(root / 'program.args', program)
+    command = [str(args.java.resolve(strict=True)), '@classpath.args', '@vm.args',
+               'net.neoforged.devlaunch.Main', '@program.args']
+    (root / 'launch.json').write_text(json.dumps({'command': command, 'inputHashes':
+        {p.name: digest(p) for p in (root / 'mods').iterdir()}, 'configHashes':
+        {str(p.relative_to(root)): digest(p) for p in (root / 'config').rglob('*') if p.is_file()}}, indent=2) + '\n')
+    print(json.dumps({'prepared': str(root), 'modFiles': len(inputs), 'nativeLaunchStarted': False}))
+
+
+def run(args):
+    root = args.root.resolve(strict=True)
+    marker = json.loads((root / 'wingsuit-client-fixture.json').read_text())
+    if marker['owner'] != 'skyweave-wingsuit-session':
+        raise ValueError('Unowned fixture root')
+    launch = json.loads((root / 'launch.json').read_text())
+    if (root / 'run-result.json').exists():
+        raise ValueError('Preserve the completed/failed run; do not relaunch it')
+    for name, sha in launch['inputHashes'].items():
+        if digest(root / 'mods' / name) != sha:
+            raise ValueError('Prepared artifact changed: ' + name)
+    for name, sha in launch['configHashes'].items():
+        if digest(root / name) != sha:
+            raise ValueError('Prepared configuration changed: ' + name)
+    started = time.monotonic()
+    with (root / 'native.log').open('w') as log:
+        process = subprocess.Popen(launch['command'], cwd=root, stdout=log, stderr=subprocess.STDOUT)
+        (root / 'native-pid.json').write_text(json.dumps({'pid': process.pid, 'root': str(root)}) + '\n')
+        try:
+            code = process.wait(timeout=240)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            try:
+                code = process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill(); code = process.wait(timeout=10)
+            timeout = True
+        else:
+            timeout = False
+    result = {'nativeExit': code, 'timeout': timeout, 'seconds': round(time.monotonic() - started, 3),
+              'command': launch['command'], 'pid': process.pid, 'root': str(root)}
+    for name in ['wingsuit-client-result.json', 'wingsuit-server-trace.json']:
+        path = root / name
+        if path.exists():
+            result[name] = {'sha256': digest(path), 'passed': json.loads(path.read_text()).get('passed', False)}
+    result['passed'] = (code == 0 and not timeout and all(result.get(name, {}).get('passed')
+                       for name in ['wingsuit-client-result.json', 'wingsuit-server-trace.json']))
+    (root / 'run-result.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps(result, indent=2))
+    return 0 if result['passed'] else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--java', type=Path)
+    parser.add_argument('--mod', type=Path, action='append', default=[])
+    parser.add_argument('--tcp-port', type=int, metavar='1024..65535')
+    parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
+    parser.add_argument('--run', action='store_true', help='Launch only after the caller obtains fresh re:desktop access')
+    args = parser.parse_args()
+    if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
+        parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
+    if args.run:
+        return run(args)
+    if args.java is None or not args.mod:
+        parser.error('Preparation requires --java and repeated --mod inputs')
+    prepare(args)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

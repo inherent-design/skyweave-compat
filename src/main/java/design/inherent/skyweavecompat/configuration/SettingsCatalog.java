@@ -227,7 +227,7 @@ public final class SettingsCatalog {
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
             case SKYBOUND_SHARED_USE -> Group.SKYBOUND;
-            case PARACHUTIST_RED_BULL, PARACHUTIST_WINGSUIT_ONLY -> Group.PARACHUTIST;
+            case PARACHUTIST_RED_BULL, PARACHUTIST_WINGSUIT_ONLY, PARACHUTIST_SAFE_LANDING -> Group.PARACHUTIST;
             case IPN_TEXT_INPUT -> Group.IPN;
             case COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
