@@ -34,7 +34,13 @@ import top.theillusivec4.curios.api.CuriosApi;
 /** Actual connected player and native Use journal; mutation is limited to explicit owned-case setup. */
 public final class WingsuitEquipmentSessionProbe {
     private static WingsuitEquipmentSessionProbe active;
-    private static final List<String> MODES = List.of("main-body", "main-pass-off-potion", "off-body-swap", "retired-main-off-potion", "main-potion-off-wing", "retired-drink-off-potion", "cancelled-pass-wing", "cancelled-fail-wing");
+    private static final List<String> USE_MODES = List.of("main-body", "main-pass-off-potion", "off-body-swap", "retired-main-off-potion", "main-potion-off-wing", "retired-drink-off-potion", "cancelled-pass-wing", "cancelled-fail-wing");
+    private static final List<String> MENU_MODES = List.of("menu-body-equip", "menu-body-retrieve", "menu-chest-refusal", "menu-back-refusal", "menu-legacy-recovery", "menu-body-swap");
+    private final List<String> MODES;
+    private final boolean menu;
+    private int menuStep, menuClicks, pendingStep = -1;
+    private JsonObject menuExpected;
+    private final JsonArray menuJournal = new JsonArray();
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray cases = new JsonArray(), calls = new JsonArray(), events = new JsonArray();
@@ -54,6 +60,8 @@ public final class WingsuitEquipmentSessionProbe {
             root = Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath();
             var marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session") && marker.get("equipment").getAsBoolean(), "Wrong equipment session owner");
+            menu = marker.has("equipmentMenu") && marker.get("equipmentMenu").getAsBoolean();
+            MODES = menu ? MENU_MODES : USE_MODES;
             check(marker.get("equipmentCaseCount").getAsInt() == MODES.size(), "Declared server equipment case roster differs");
             bodyOnly = marker.get("wingsuitOnly").getAsBoolean();
             drinkRemoval = marker.get("drinkRemoval").getAsBoolean();
@@ -63,7 +71,8 @@ public final class WingsuitEquipmentSessionProbe {
             check(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))).equals(marker.get("productSha256").getAsString()), "Loaded equipment product differs");
             report.add("marker", marker);
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked connected equipment fixture", e); }
-        report.addProperty("scope", "Original connected ServerPlayerGameMode.useItem and native right-click events, full item components and native preference; only marked case setup mutates equipment. No equipment GUI, disk migration, flight or tracked render claim.");
+        report.addProperty("scope", menu ? "Original Accessories screen/menu packet handling and full component replication; explicit variant open leaves preferences unchanged. Setup only arranges each named case. No disk, flight, tracked render or other screen variant acceptance."
+                : "Original connected ServerPlayerGameMode.useItem and native right-click events, full item components and native preference; only marked case setup mutates equipment. No equipment GUI, disk migration, flight or tracked render claim.");
         report.add("cases", cases); active = this;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
             if (!e.getServer().isDedicatedServer()) return;
@@ -132,6 +141,11 @@ public final class WingsuitEquipmentSessionProbe {
                 if (next > sequence) {
                     check(next == ++sequence, "Nonsequential equipment command");
                     if (command.get("operation").getAsString().equals("start")) begin(command.get("case").getAsString());
+                    else if (menu && command.get("operation").getAsString().equals("menu-step")) {
+                        check(phase.equals("armed") && command.get("case").getAsString().equals(mode) && pendingStep == -1, "Unexpected menu-step owner");
+                        check(command.get("step").getAsInt() == menuStep, "Nonsequential menu step");
+                        menuExpected = menuExpected(); pendingStep = menuStep;
+                    }
                     else {
                         check(command.get("operation").getAsString().equals("finish") && cases.size() == MODES.size() && phase.equals("case-complete"), "Unexpected equipment finish");
                         finished = true; phase = "complete"; report.addProperty("passed", true); write(); return;
@@ -139,9 +153,10 @@ public final class WingsuitEquipmentSessionProbe {
                 }
             }
             if (phase.equals("settling") && server.getTickCount() - startedAt >= 20) {
-                before = gear(player); expected = expected(); current.add("before", before); current.add("expected", expected);
+                before = gear(player); expected = menu ? before.deepCopy() : expected(); current.add("before", before); current.add("expected", expected);
                 phase = "armed";
             }
+            if (phase.equals("armed") && menu) { menuTick(); write(); return; }
             if (phase.equals("armed")) {
                 check(server.getTickCount() - startedAt < 160, "Native equipment input/result deadline exceeded");
                 int count = expectedHands().size();
@@ -169,6 +184,7 @@ public final class WingsuitEquipmentSessionProbe {
     private void begin(String name) {
         check((phase.equals("ready") || phase.equals("case-complete")) && cases.size() < MODES.size() && MODES.get(cases.size()).equals(name), "Unexpected equipment case");
         mode = name; current = new JsonObject(); current.addProperty("mode", name);
+        menuStep = menuClicks = 0; pendingStep = -1; menuExpected = null; menuJournal.asList().clear();
         returns.clear(); outcomes.clear(); usingAtReturn.clear(); calls.asList().clear(); events.asList().clear();
         player.stopUsingItem(); player.stopFallFlying(); player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
@@ -186,6 +202,15 @@ public final class WingsuitEquipmentSessionProbe {
         if (name.equals("off-body-swap")) { player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(InteractionHand.OFF_HAND, suit); }
         else if (name.equals("main-potion-off-wing")) { player.setItemInHand(InteractionHand.MAIN_HAND, potion); player.setItemInHand(InteractionHand.OFF_HAND, suit); }
         else { player.setItemInHand(InteractionHand.MAIN_HAND, name.equals("retired-main-off-potion") ? named("parachutist:blue_parachute", "Retained canopy") : name.equals("retired-drink-off-potion") ? named("parachutist:red_bull", "Native drink control") : suit); player.setItemInHand(InteractionHand.OFF_HAND, potion); }
+        if (menu) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE, 3));
+            if (name.equals("menu-body-equip")) body.extractItem(0, 1, false);
+            if (name.equals("menu-body-retrieve")) body.setStackInSlot(0, suit.copy());
+            if (name.equals("menu-chest-refusal")) player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            if (name.equals("menu-back-refusal")) back.extractItem(0, 1, false);
+            if (name.equals("menu-legacy-recovery")) player.setItemSlot(EquipmentSlot.CHEST, suit.copy());
+            if (!name.equals("menu-body-retrieve") && !name.equals("menu-legacy-recovery")) player.getInventory().setItem(9, name.equals("menu-back-refusal") ? named("parachutist:blue_parachute", "Retained menu canopy") : suit.copy());
+        }
         equipControl = control(); check(!equipControl.equals("DISABLED"), "This fixture requires a native enabled equip shortcut; do not rewrite the preference");
         desiredCrouch = equipControl.equals("MUST_CROUCH");
         if (name.equals("main-pass-off-potion")) desiredCrouch = !desiredCrouch;
@@ -218,6 +243,65 @@ public final class WingsuitEquipmentSessionProbe {
         return List.of(InteractionHand.MAIN_HAND);
     }
 
+    private List<String> menuActions() {
+        return switch (mode) {
+            case "menu-body-equip" -> List.of("inventory9", "body");
+            case "menu-body-retrieve" -> List.of("body", "inventory9");
+            case "menu-chest-refusal" -> List.of("inventory9", "chest", "inventory9");
+            case "menu-back-refusal" -> List.of("inventory9", "back", "inventory9");
+            case "menu-legacy-recovery" -> List.of("chest", "inventory9");
+            case "menu-body-swap" -> List.of("inventory9", "body", "inventory9");
+            default -> throw new AssertionError("Unknown equipment menu case");
+        };
+    }
+    private JsonObject menuExpected() {
+        var next = expected.deepCopy(); String target = menuActions().get(menuStep);
+        if (bodyOnly && menuStep == 1 && (mode.equals("menu-chest-refusal") || mode.equals("menu-back-refusal"))) return next;
+        var cursor = next.get("cursor").deepCopy();
+        if (target.equals("inventory9")) {
+            var inventory = next.getAsJsonArray("otherInventory"); next.add("cursor", inventory.get(8).deepCopy()); inventory.set(8, cursor);
+        } else { next.add("cursor", next.get(target).deepCopy()); next.add(target, cursor); }
+        return next;
+    }
+    private void menuTick() {
+        check(server.getTickCount() - startedAt < 420, "Equipment menu case deadline exceeded");
+        if (pendingStep < 0 || menuClicks != pendingStep + 1 || server.getTickCount() - lastReturnTick < 5) return;
+        check(player.containerMenu instanceof io.wispforest.accessories.menu.variants.AccessoriesMenu, "Original Accessories menu owner changed");
+        check(gear(player).equals(menuExpected), "Native menu item/component custody differs at " + mode + "/" + pendingStep);
+        check(control().equals(equipControl), "Menu changed native equipment preference");
+        expected = menuExpected; menuStep++; pendingStep = -1;
+        if (menuStep == menuActions().size()) {
+            check(expected.getAsJsonObject("cursor").size() == 0, "Menu left an owned stack on cursor");
+            current.add("expected", expected); current.add("after", gear(player)); current.add("menuJournal", menuJournal.deepCopy());
+            current.addProperty("passed", true);
+            cases.add(current); phase = "case-complete";
+        }
+    }
+    public static void menuClick(ServerPlayer actor, net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet, boolean after) {
+        var self = active;
+        if (self == null || !self.menu || self.finished || self.player != actor || !actor.server.isSameThread()) return;
+        try {
+            check(self.phase.equals("armed") && self.menuClicks < self.menuActions().size(), "Unrequested native menu click");
+            check(actor.containerMenu instanceof io.wispforest.accessories.menu.variants.AccessoriesMenu
+                    && actor.containerMenu.containerId == packet.getContainerId(), "Native menu click has foreign owner");
+            var slot = actor.containerMenu.getSlot(packet.getSlotNum());
+            String target = slot instanceof io.wispforest.accessories.menu.AccessoriesInternalSlot accessory && !accessory.isCosmetic ? io.wispforest.accessories_compat.curios.wrapper.CuriosConversionUtils.slotConvertToC(accessory.slotName())
+                    : slot.container == actor.getInventory() && slot.getContainerSlot() == 9 ? "inventory9"
+                    : slot.container == actor.getInventory() && slot.getContainerSlot() == 38 ? "chest" : "foreign";
+            check(target.equals(self.menuActions().get(self.menuClicks)) && packet.getButtonNum() == 0
+                    && packet.getClickType() == net.minecraft.world.inventory.ClickType.PICKUP, "Native menu click target/type differs");
+            if (!after) {
+                check(self.menuJournal.size() == self.menuClicks, "Nested native menu click");
+                var row = new JsonObject(); row.addProperty("step", self.menuClicks); row.addProperty("target", target);
+                row.addProperty("containerId", packet.getContainerId()); row.addProperty("slotIndex", packet.getSlotNum());
+                row.addProperty("nativeMayPlace", slot.mayPlace(actor.containerMenu.getCarried())); row.add("before", gear(actor)); self.menuJournal.add(row);
+            } else {
+                check(self.menuJournal.size() == self.menuClicks + 1, "Native menu return without head");
+                self.menuJournal.get(self.menuClicks++).getAsJsonObject().add("after", gear(actor)); self.lastReturnTick = actor.server.getTickCount();
+            }
+        } catch (Throwable failure) { self.fail(failure); }
+    }
+
     public static void use(ServerPlayer actor, InteractionHand hand, InteractionResult result, boolean after) {
         var self = active;
         if (self == null || self.finished || self.player != actor || !actor.server.isSameThread()) return;
@@ -245,7 +329,7 @@ public final class WingsuitEquipmentSessionProbe {
         out.add("main", stack(actor, actor.getMainHandItem())); out.add("off", stack(actor, actor.getOffhandItem()));
         var other = new JsonArray();
         for (int i = 0; i < actor.getInventory().items.size(); i++) if (i != actor.getInventory().selected) other.add(stack(actor, actor.getInventory().getItem(i)));
-        out.add("otherInventory", other); out.add("cursor", stack(actor, actor.inventoryMenu.getCarried())); return out;
+        out.add("otherInventory", other); out.add("cursor", stack(actor, actor.containerMenu.getCarried())); return out;
     }
     private static JsonElement stack(ServerPlayer actor, ItemStack stack) { return ItemStack.OPTIONAL_CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, actor.registryAccess()), stack).getOrThrow(); }
     private static ItemStack named(String id, String label) { var stack = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).getDefaultInstance(); check(!stack.isEmpty(), "Unknown fixture item " + id); stack.set(DataComponents.CUSTOM_NAME, Component.literal(label)); return stack; }
@@ -253,13 +337,14 @@ public final class WingsuitEquipmentSessionProbe {
     private void fail(Throwable failure) {
         failure.printStackTrace(); report.addProperty("error", failure.toString()); report.addProperty("passed", false);
         report.addProperty("phaseAtFailure", phase);
-        if (current != null) { current.add("calls", calls.deepCopy()); current.add("events", events.deepCopy()); current.add("atFailure", gear(player)); report.add("failedCase", current); }
+        if (current != null) { current.add("calls", calls.deepCopy()); current.add("events", events.deepCopy()); current.add("menuJournal", menuJournal.deepCopy()); current.add("atFailure", gear(player)); report.add("failedCase", current); }
         phase = "failed"; finished = true; write();
     }
     private void write() {
         try {
             var out = new JsonObject(); out.addProperty("phase", phase); out.addProperty("case", mode); out.addProperty("sequence", sequence); out.addProperty("completedCases", cases.size());
             if (player != null) { out.add("gear", gear(player)); out.addProperty("shift", player.isShiftKeyDown()); out.addProperty("equipControl", control()); }
+            out.addProperty("menuStep", menuStep); out.addProperty("menuClicks", menuClicks);
             out.addProperty("requestedCrouch", desiredCrouch); if (before != null) out.add("before", before); if (expected != null) out.add("expected", expected);
             if (report.has("error")) out.add("error", report.get("error"));
             if (finished || phase.equals("case-complete")) atomic(root.resolve("wingsuit-server-trace.json"), report);

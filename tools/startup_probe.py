@@ -387,7 +387,8 @@ def main():
                    '@' + str(launch[0]), 'nogui']
         if args.wingsuit_session_root:
             equipment = marker.get('equipment', False)
-            command[1:1] = ['-Dneighbors.probe.wingsuitSession=' + str(not equipment).lower(),
+            command[1:1] = ['-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
+                            '-Dneighbors.probe.wingsuitSession=' + str(not equipment).lower(),
                             '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
                             '-Dowo.handshake.enabled=true',
                             '-Dneighbors.probe.wingsuitRoot=' + str(args.wingsuit_session_root.resolve(strict=True))]
@@ -654,6 +655,8 @@ def main():
                     marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
                     expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class' if marker.get('equipment', False)
                                  else 'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
+                    if marker.get('equipmentMenu', False):
+                        expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('finalFallResultObserver', False):
                         expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
             if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:
