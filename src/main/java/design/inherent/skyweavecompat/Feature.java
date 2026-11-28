@@ -51,7 +51,6 @@ public enum Feature {
     SKYBOUND_SHARED_USE("grapplemod.shared_use", false),
     PARACHUTIST_RED_BULL("parachutist.red_bull_removal", false),
     PARACHUTIST_WINGSUIT_ONLY("parachutist.wingsuit_only", false),
-    PARACHUTIST_SAFE_LANDING("parachutist.safe_landing", false),
     DELIVERY_DISTANCE("delivery.horizontal_distance"),
     DELIVERY_CHUNKS("delivery.chunk_loading"),
     DELIVERY_STRUCTURE_SEARCH("delivery.structure_search"),

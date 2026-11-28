@@ -36,7 +36,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
-        if ((feature == Feature.PARACHUTIST_WINGSUIT_ONLY || feature == Feature.PARACHUTIST_SAFE_LANDING)
+        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY
                 && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
@@ -61,7 +61,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
-            if ((feature == Feature.PARACHUTIST_WINGSUIT_ONLY || feature == Feature.PARACHUTIST_SAFE_LANDING)
+            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
@@ -200,7 +200,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
             case PARACHUTIST_WINGSUIT_ONLY -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1");
-            case PARACHUTIST_RED_BULL, PARACHUTIST_SAFE_LANDING -> Map.of("parachutist", "1.1.0");
+            case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
@@ -324,7 +324,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL -> List.of();
-                case PARACHUTIST_SAFE_LANDING -> List.of("parachutist.WingsuitStartMixin", "parachutist.WingsuitMotionMixin", "parachutist.WingsuitLandingMixin", "parachutist.WingsuitTeleportMixin");
                 case PARACHUTIST_WINGSUIT_ONLY -> {
                     var hooks = new ArrayList<>(List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
@@ -432,7 +431,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES -> true;
             default -> false;
         }))) result.add("client.TransparencyResourcesMixin");
-        if(installed.containsKey("simulated") && (enabled(Feature.PARACHUTIST_WINGSUIT_ONLY) || enabled(Feature.PARACHUTIST_SAFE_LANDING)))
+        if(installed.containsKey("simulated") && enabled(Feature.PARACHUTIST_WINGSUIT_ONLY))
             result.addAll(List.of("parachutist.WingsuitRopeStateMixin", "parachutist.WingsuitRopePacketMixin",
                     "parachutist.WingsuitRopeCorrectionMixin"));
         return List.copyOf(result);

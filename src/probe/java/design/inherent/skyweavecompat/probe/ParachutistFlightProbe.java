@@ -38,8 +38,7 @@ public final class ParachutistFlightProbe {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++)
             level.setBlock(origin.atY(floor).offset(x, 0, z), Blocks.STONE.defaultBlockState(), 3);
         var result = new JsonObject();
-        boolean protection = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING);
+        boolean protection = false; // No Compat landing treatment in this candidate.
         boolean body = Boolean.getBoolean("neighbors.probe.parachutistBodyFlight");
         result.addProperty("safeLandingEnabled", protection);
         result.addProperty("equipmentSource", body ? "body" : "chest");

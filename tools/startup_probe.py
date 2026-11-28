@@ -762,10 +762,6 @@ def main():
                         if 'parachutist.wingsuit_only' in args.enable:
                             expected += ['class/net/minecraft/server/level/ServerPlayer.class',
                                          'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
-            if (args.parachutist_content or args.wingsuit_session_root) and 'parachutist.safe_landing' in args.enable:
-                expected += ['class/' + name + '.class' for name in [
-                    'net/minecraft/world/entity/player/Player', 'net/minecraft/server/level/ServerPlayer',
-                    'net/minecraft/server/network/ServerGamePacketListenerImpl', 'com/diggydwarff/parachutist/WingsuitState']]
             # Several selected adapters/observers can share one exported target class.
             expected = list(dict.fromkeys(expected))
             report['expected_transformed_targets'] = sorted(expected)

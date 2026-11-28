@@ -71,8 +71,7 @@ public final class ClientWingsuitSessionProbe {
                 check(hash(file).equals(marker.get(pair.getValue()).getAsString()), "Loaded archive mismatch: " + pair.getKey());
             }
             boolean protection = marker.has("safeLanding") && marker.get("safeLanding").getAsBoolean();
-            check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                    design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual client landing selection differs");
+            check(!protection, "Custom safe landing is retired from the current candidate");
             report.addProperty("safeLanding", protection);
             report.add("marker", marker); report.add("samples", samples); report.add("landings", landings);
             report.add("focusStates", focusStates);

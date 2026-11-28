@@ -70,8 +70,7 @@ public final class RopeSessionProbe {
             check(!rearm || transfer,"Controlled re-arm requires the transfer profile");
             check(!plunger || !lifecycle,"Plunger baseline cannot claim the strand lifecycle kernel");
             check(!transfer || !lifecycle,"Transfer observation and strand kernel are separate profiles");
-            check(!landing.isEmpty() || safeLanding==(lifecycle || transfer), "Baseline must omit safe landing; lifecycle/transfer profile must select it");
-            check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING)==safeLanding,"Actual landing policy differs");
+            check(!safeLanding,"Custom safe landing is retired from the current candidate");
             for (String id : java.util.List.of("skyweave_compat", "parachutist", "simulated", "sable", "create", "climbable_ropes")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
@@ -155,15 +154,13 @@ public final class RopeSessionProbe {
                     if(sawRide && !stopped){rideTicks++;if(flying)wingRideTicks++;}
                     if(rearm && !rearmed && sawRide && !stopped && rideTicks==20) {
                         check(!plunger || plungers.valid(plungers.first().getUUID()),"Re-arm native pair expired");
-                        var owner=(design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner)player;
-                        var before=owner.skyweave$flightEpisode();
                         record("controlled-rearm-before");
                         player.stopFallFlying();
                         record("controlled-rearm-original-stop-return");
                         boolean accepted=player.tryToStartFallFlying();
                         var row=record("controlled-rearm-original-start-return");
                         row.addProperty("accepted",accepted);
-                        row.addProperty("newEpisode",owner.skyweave$flightEpisode()!=null && owner.skyweave$flightEpisode()!=before);
+                        row.addProperty("newEpisode",false);
                         row.addProperty("privateEpisodeWrites",false);
                         rearmed=true;
                     }
@@ -223,10 +220,8 @@ public final class RopeSessionProbe {
     private JsonObject record(String operation){
         check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
         if(lifecycle || transfer || !landing.isEmpty()){
-            var episode=player instanceof design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner owner?owner.skyweave$flightEpisode():null;
-            row.addProperty("episodeTrackingAvailable",player instanceof design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner);
-            row.addProperty("episodePresent",episode!=null);
-            if(episode!=null)try{var motion=episode.getClass().getDeclaredField("motion");motion.setAccessible(true);row.addProperty("episodeMotion",motion.getBoolean(episode));}catch(Exception e){throw new IllegalStateException(e);}
+            row.addProperty("episodeTrackingAvailable",false);
+            row.addProperty("episodePresent",false);
         }
         if(!landing.isEmpty()){
             row.addProperty("health",player.getHealth());row.addProperty("onGround",player.onGround());row.addProperty("supportPresent",player.mainSupportingBlockPos.isPresent());row.addProperty("pitch",player.getXRot());row.addProperty("fallEvents",fallEvents);row.addProperty("fallResults",fallResults);row.addProperty("fallDamageEvents",fallDamageEvents);

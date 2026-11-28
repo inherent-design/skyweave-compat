@@ -85,8 +85,7 @@ public final class WingsuitSessionProbe {
             if (marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()) { modeNames=java.util.List.of("wing-grapple-detach"); grappleWing=new GrappleWingFixture(); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
-            check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                    design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual server landing selection differs");
+            check(!protection, "Custom safe landing is retired from the current candidate");
             check(wingsuitPolicy == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY)
                     && drinkRemoval == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_RED_BULL), "Actual server data policies differ");
             report.addProperty("safeLanding", protection);
@@ -377,24 +376,8 @@ public final class WingsuitSessionProbe {
             row.addProperty("onClimbable", player.onClimbable()); row.addProperty("passenger", player.isPassenger());
             row.addProperty("nativeSupport", player.mainSupportingBlockPos.isPresent());
             row.addProperty("supportPosition", player.mainSupportingBlockPos.map(BlockPos::toShortString).orElse(""));
-            // Read the owned transient state only; never call its validating/mutating current() or observe().
-            if (player instanceof design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner owner) {
-                var episode = owner.skyweave$flightEpisode(); row.addProperty("episodePresent", episode != null);
-                if (episode != null) {
-                    check(episodes.size() < 64 || episodes.containsKey(episode), "Episode diagnostic bound exceeded");
-                    row.addProperty("episodeId", episodes.computeIfAbsent(episode, ignored -> episodes.size() + 1));
-                    try {
-                        for (String fieldName : java.util.List.of("motion", "contact", "checking", "consumed", "source", "level", "connection")) {
-                            var field = episode.getClass().getDeclaredField(fieldName); field.setAccessible(true); var value = field.get(episode);
-                            if (value instanceof Boolean flag) row.addProperty("episode_" + fieldName, flag);
-                            else row.addProperty("episode_" + fieldName + "Matches", value == switch (fieldName) {
-                                case "source" -> suit; case "level" -> player.serverLevel(); case "connection" -> player.connection;
-                                default -> throw new AssertionError("Unknown episode diagnostic");
-                            });
-                        }
-                    } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot read exact owned episode diagnostic", failure); }
-                }
-            }
+            row.addProperty("episodeTrackingAvailable", false);
+            row.addProperty("episodePresent", false);
         }
         if (player != null) try {
             var type = net.minecraft.server.network.ServerGamePacketListenerImpl.class;

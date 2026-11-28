@@ -3,8 +3,6 @@ package design.inherent.skyweavecompat.parachutist;
 
 import com.simibubi.create.content.kinetics.chainConveyor.ServerChainConveyorHandler;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import design.inherent.skyweavecompat.Feature;
-import design.inherent.skyweavecompat.OptionalIntegrations;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBehavior;
 import dev.simulated_team.simulated.content.blocks.rope.strand.server.RopeAttachment;
@@ -98,7 +96,6 @@ public final class RopeFlight {
         // pending, without changing flight, until the actual actor is near the rope.
         if (!state.active && near(player, state)) {
             state.active = true;
-            if (OptionalIntegrations.enabled(Feature.PARACHUTIST_SAFE_LANDING)) WingsuitLanding.retire(player);
         }
         return state.active;
     }

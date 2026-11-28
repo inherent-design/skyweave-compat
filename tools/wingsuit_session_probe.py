@@ -107,8 +107,7 @@ def prepare(args):
     (config / 'skyweave_compat-features.properties').write_text(
         f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
         'accessories_compat_layer.curios_bindings=true\n' +
-        ('grapplemod.shared_use=true\n' if args.grapple_wing else '') +
-        ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
+        ('grapplemod.shared_use=true\n' if args.grapple_wing else ''))
     if args.grapple_wing:
         shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     if args.rope_wing:
@@ -120,8 +119,6 @@ def prepare(args):
             enabled.add('parachutist.wingsuit_only')
         if not args.native_drink:
             enabled.add('parachutist.red_bull_removal')
-        if args.rope_lifecycle or args.rope_transfer or args.rope_landing and args.safe_landing:
-            enabled.add('parachutist.safe_landing')
         if not enabled <= keys:
             raise ValueError('Native rope fixture feature catalog changed')
         (config / 'skyweave_compat-features.properties').write_text(
@@ -301,23 +298,25 @@ def main():
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
-    parser.add_argument('--rope-lifecycle', action='store_true', help='Separate rope safe-landing observation and post-journey adapter lifecycle kernel; requires --rope-wing --safe-landing')
+    parser.add_argument('--rope-lifecycle', action='store_true', help='Separate native rope ownership and post-journey lifecycle kernel; requires --rope-wing')
     parser.add_argument('--rope-plunger', action='store_true', help='Separate native launcher/projectile pair and empty-hand plunger climb baseline; requires --rope-wing without --rope-lifecycle')
     parser.add_argument('--rope-zipline', action='store_true', help='Native horizontal plunger pair/tagged wrench zipline control; requires separate --rope-plunger profile')
     parser.add_argument('--rope-zipline-travel', action='store_true', help='Add original W input, measured along-rope travel and actual third-person captures; requires --rope-zipline')
-    parser.add_argument('--rope-transfer', action='store_true', help='Observe actual wing episode across native rope transfer without the post-journey strand kernel; requires --rope-wing --safe-landing')
+    parser.add_argument('--rope-transfer', action='store_true', help='Observe native wing state across rope transfer without the post-journey strand kernel; requires --rope-wing')
     parser.add_argument('--rope-rearm', action='store_true', help='One original server stop/start while actually riding; requires --rope-transfer, no private episode writes or physical Jump claim')
     parser.add_argument('--plunger-lifecycle', action='store_true', help='Post-journey native source API kernel; requires --rope-plunger --rope-transfer without --rope-rearm or --native-canopies')
     parser.add_argument('--rope-restart', action='store_true', help='Native keyboard Jump detach and deliberate wing restart; requires --rope-transfer without lifecycle/rearm/--native-canopies')
-    parser.add_argument('--rope-landing', choices=['resumed','stowed'], help='Separate pre-tick rope journey to real landing with native restart or stowed fall; safe landing independently optional, no other rope profile')
+    parser.add_argument('--rope-landing', choices=['resumed','stowed'], help='Separate pre-tick rope journey to real landing with native restart or stowed fall; native fall damage, no other rope profile')
     parser.add_argument('--rope-key-phase', choices=['pre','post'], help='Restart-role keyboard delivery before or after the native client tick (default pre); other roles retain their original post-tick input')
     parser.add_argument('--rope-config', type=Path, help='Read-only pack config directory; stage only seven exact rope/Create-Sable provider files')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
-    parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
+    parser.add_argument('--safe-landing', action='store_true', help='Retired option; refused before preparing or launching a current fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
     parser.add_argument('--expect-climbing-retirement', action='store_true', help='Require actual connected ladder flight/wear withdrawal; requires --climbing')
     parser.add_argument('--run', action='store_true', help='Launch only after the caller obtains fresh re:desktop access')
     args = parser.parse_args()
+    if args.safe_landing:
+        parser.error('--safe-landing is retired; the current candidate preserves native landing behavior')
     if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
@@ -334,16 +333,16 @@ def main():
         parser.error('--grapple-properties requires --grapple-wing')
     if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer or args.rope_landing) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
         parser.error('--rope-wing requires its own unprotected native ownership observation')
-    if args.rope_lifecycle and (not args.rope_wing or not args.safe_landing or args.native_canopies):
-        parser.error('--rope-lifecycle requires the separate --rope-wing --safe-landing profile')
+    if args.rope_lifecycle and (not args.rope_wing or args.native_canopies):
+        parser.error('--rope-lifecycle requires the separate --rope-wing profile')
     if args.rope_plunger and (not args.rope_wing or args.rope_lifecycle):
         parser.error('--rope-plunger requires its separate --rope-wing baseline profile')
     if args.rope_zipline and (not args.rope_plunger or args.rope_lifecycle or args.rope_rearm or args.plunger_lifecycle or args.rope_restart or args.rope_landing):
         parser.error('--rope-zipline requires its separate --rope-plunger profile')
     if args.rope_zipline_travel and not args.rope_zipline:
         parser.error('--rope-zipline-travel requires --rope-zipline')
-    if args.rope_transfer and (not args.rope_wing or not args.safe_landing or args.rope_lifecycle):
-        parser.error('--rope-transfer requires its separate --rope-wing --safe-landing profile')
+    if args.rope_transfer and (not args.rope_wing or args.rope_lifecycle):
+        parser.error('--rope-transfer requires its separate --rope-wing profile')
     if args.rope_rearm and not args.rope_transfer:
         parser.error('--rope-rearm requires --rope-transfer')
     if args.plunger_lifecycle and (not args.rope_plunger or not args.rope_transfer or args.rope_rearm or args.native_canopies):
