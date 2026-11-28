@@ -316,7 +316,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PARACHUTIST_SAFE_LANDING -> List.of("parachutist.WingsuitStartMixin", "parachutist.WingsuitMotionMixin", "parachutist.WingsuitLandingMixin", "parachutist.WingsuitTeleportMixin");
                 case PARACHUTIST_WINGSUIT_ONLY -> {
                     var hooks = new ArrayList<>(List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
-                            "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin"));
+                            "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
+                            "parachutist.WingsuitClimbingMixin"));
                     if (client) hooks.add("client.ParachutistControlsMixin");
                     yield List.copyOf(hooks);
                 }

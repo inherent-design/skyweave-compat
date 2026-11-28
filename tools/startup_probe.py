@@ -58,6 +58,7 @@ def main():
     parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
+    parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
     parser.add_argument('--parachutist-equipment', action='store_true', help='Observe native Body/Back/Head equipment and wear with explicit Curios/backpack inputs; requires content kernel')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
@@ -148,6 +149,8 @@ def main():
         parser.error('--parachutist-wingsuit requires --parachutist-content')
     if args.parachutist_flight and not args.parachutist_content:
         parser.error('--parachutist-flight requires --parachutist-content')
+    if args.parachutist_climbing and not args.parachutist_content:
+        parser.error('--parachutist-climbing requires --parachutist-content')
     if args.parachutist_equipment and not args.parachutist_content:
         parser.error('--parachutist-equipment requires --parachutist-content')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
@@ -390,6 +393,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
         if args.parachutist_flight:
             command.insert(1, '-Dneighbors.probe.parachutistFlight=true')
+        if args.parachutist_climbing:
+            command.insert(1, '-Dneighbors.probe.parachutistClimbing=' + args.parachutist_climbing)
         if args.parachutist_equipment:
             command.insert(1, '-Dneighbors.probe.parachutistEquipment=true')
         if args.cookery:
@@ -557,6 +562,11 @@ def main():
                 if args.parachutist_wingsuit == 'repaired' or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig', 'WingsuitItem', 'Parachutist']]
+                    # Frozen pre-climbing controls intentionally carry the earlier five-target policy.
+                    # Derive this one successor target from the actual selected immutable archive.
+                    with zipfile.ZipFile(args.mod) as artifact:
+                        if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
+                            expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                 if (args.parachutist_equipment or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']

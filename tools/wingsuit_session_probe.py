@@ -66,6 +66,9 @@ def prepare(args):
     marker['wingsuitOnly'] = not args.native_canopies
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
+    marker['climbing'] = args.climbing
+    if args.climbing:
+        marker['scope'] = 'Disposable native ladder Jump and flight-into-ladder observation; no inherited landing/custom-rope acceptance'
     if args.tcp_port is not None:
         marker['tcpPort'] = args.tcp_port
     (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
@@ -146,12 +149,15 @@ def main():
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
+    parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
     parser.add_argument('--run', action='store_true', help='Launch only after the caller obtains fresh re:desktop access')
     args = parser.parse_args()
     if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
+    if args.climbing and args.client_policy:
+        parser.error('--climbing requires an actual player session')
     if args.expect_retired_presentation and (not args.client_policy or args.native_canopies):
         parser.error('Retired presentation requires wingsuit-only client-policy mode')
     if args.run:

@@ -102,6 +102,8 @@ public final class ParachutistContentProbe {
                 canopy(server, report, System.getProperty("neighbors.probe.parachutistWingsuit").equals("repaired"));
             if (Boolean.getBoolean("neighbors.probe.parachutistFlight"))
                 report.add("nativeFlightBaseline", ParachutistFlightProbe.run(server));
+            if (!System.getProperty("neighbors.probe.parachutistClimbing", "").isEmpty())
+                report.add("nativeClimbing", ParachutistClimbingProbe.run(server));
             if (Boolean.getBoolean("neighbors.probe.parachutistEquipment")) {
                 var equipment = new JsonObject();
                 report.add("nativeEquipment", equipment);

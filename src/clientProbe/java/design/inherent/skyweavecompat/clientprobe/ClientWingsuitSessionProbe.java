@@ -34,11 +34,13 @@ final class ClientWingsuitSessionProbe {
     private int worldFrames;
     private boolean opened, stopped, requested, focusRequested;
     private String mode = "none";
+    private boolean climbing;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
     ClientWingsuitSessionProbe() {
         try {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+            climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
             check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected disposable profile");
@@ -56,6 +58,7 @@ final class ClientWingsuitSessionProbe {
             enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
             check(enabled.getBoolean(null), "Native library handshake checks must be enabled");
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
+            if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);
@@ -126,7 +129,7 @@ final class ClientWingsuitSessionProbe {
             check(!state.has("error"), "Server session failed: " + state);
             String phase = state.get("phase").getAsString();
             int count = state.get("completedCases").getAsInt();
-            if ((phase.equals("ready") || phase.equals("landed")) && count < 3 && !requested) {
+            if ((phase.equals("ready") || phase.equals("landed")) && count < (climbing ? 2 : 3) && !requested) {
                 if (count == 0) {
                     long window = mc.getWindow().getWindow();
                     report.addProperty("windowFocused", GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED));
@@ -137,14 +140,20 @@ final class ClientWingsuitSessionProbe {
                     report.addProperty("renderer", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
                     report.addProperty("glVersion", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
                 }
-                completed = count; mode = java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight").get(count);
+                completed = count; mode = (climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight")).get(count);
                 send("start", mode); requested = true; phaseTicks = landingWait = 0; return;
             }
             if (phase.equals("airborne")) {
                 if (state.get("case").getAsString().equals(mode)) {
                     phaseTicks++;
-                    if (!mode.equals("never-flew") && !jumped.contains(mode)
-                            && mc.player.getY() > 110 && WingsuitState.canFly(mc.player)) {
+                    if (climbing && mode.equals("ladder-jump") && !jumped.contains(mode)
+                            && mc.player.onClimbable() && state.get("onClimbable").getAsBoolean()) {
+                        check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native ladder jump precondition differs");
+                        key(GLFW.GLFW_PRESS); jumpHeld = 40; jumped.add(mode);
+                    }
+                    if (!mode.equals("never-flew") && !mode.equals("ladder-jump") && !jumped.contains(mode)
+                            && mc.player.getY() > 110 && WingsuitState.canFly(mc.player)
+                            && (!climbing || (mc.player.getY() > 205 && !mc.player.onClimbable()))) {
                         check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native airborne start precondition differs");
                         key(GLFW.GLFW_PRESS); jumpHeld = 3; jumped.add(mode);
                     }
@@ -153,6 +162,8 @@ final class ClientWingsuitSessionProbe {
                         row.addProperty("worldFrames", worldFrames); row.addProperty("y", mc.player.getY());
                         row.addProperty("wingFlying", WingsuitState.flying(mc.player)); row.addProperty("fallFlying", mc.player.isFallFlying());
                         row.addProperty("onGround", mc.player.onGround()); row.addProperty("health", mc.player.getHealth());
+                        row.addProperty("onClimbable", mc.player.onClimbable());
+                        row.addProperty("jumpDown", mc.options.keyJump.isDown());
                         row.addProperty("bodySuitDamage", WingsuitState.equipped(mc.player).getDamageValue()); samples.add(row);
                     }
                 }
@@ -161,7 +172,7 @@ final class ClientWingsuitSessionProbe {
                 check(++landingWait <= 100, "Native health/equipment publication did not settle after landing");
                 if (mc.player.getHealth() != state.get("health").getAsFloat()
                         || WingsuitState.equipped(mc.player).getDamageValue() != state.get("suitDamage").getAsInt()
-                        || !mc.player.onGround()) return;
+                        || (!climbing && !mc.player.onGround())) return;
                 var row = new JsonObject(); row.addProperty("case", mode); row.addProperty("clientHealth", mc.player.getHealth());
                 row.addProperty("serverHealth", state.get("health").getAsFloat());
                 row.addProperty("clientSuitDamage", WingsuitState.equipped(mc.player).getDamageValue());
@@ -169,14 +180,14 @@ final class ClientWingsuitSessionProbe {
                 row.addProperty("worldFrames", worldFrames); row.addProperty("onGround", mc.player.onGround());
                 landings.add(row); requested = false; completed = count;
             }
-            if (phase.equals("landed") && count == 3 && !requested) { send("finish", "none"); requested = true; }
+            if (phase.equals("landed") && count == (climbing ? 2 : 3) && !requested) { send("finish", "none"); requested = true; }
             if (phase.equals("complete")) {
                 var server = JsonParser.parseString(Files.readString(root.resolve("wingsuit-server-trace.json"))).getAsJsonObject();
-                check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == 3, "Incomplete native server proof");
+                check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == (climbing ? 2 : 3), "Incomplete native server proof");
                 check(server.get("memoryConnection").getAsBoolean() == !marker.has("tcpPort"), "Native transport differs");
                 check(jumped.size() == 2 && worldFrames > 20, "Native input/render progress incomplete");
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
-                report.addProperty("completedCases", 3); report.addProperty("jumpCases", jumped.size());
+                report.addProperty("completedCases", climbing ? 2 : 3); report.addProperty("jumpCases", jumped.size());
                 stop();
             }
         } catch (Throwable failure) {

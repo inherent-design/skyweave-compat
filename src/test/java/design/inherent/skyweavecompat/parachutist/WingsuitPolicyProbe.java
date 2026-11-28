@@ -25,7 +25,7 @@ public final class WingsuitPolicyProbe {
         MixinEnvironment.getCurrentEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         Mixins.addConfiguration("parachutist-wingsuit-test.mixins.json");
-        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist"));
+        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist", "WingsuitState"));
         if (side == MixinEnvironment.Side.CLIENT) targets.add("client.ParachutistClient");
         for (var name : targets) {
             String target = "com.diggydwarff.parachutist." + name;
@@ -40,6 +40,7 @@ public final class WingsuitPolicyProbe {
                 case "ParachuteItem" -> java.util.Set.of("use");
                 case "WingsuitRig" -> java.util.Set.of("attach", "tooltip");
                 case "WingsuitItem" -> java.util.Set.of("appendHoverText");
+                case "WingsuitState" -> java.util.Set.of("canFly");
                 case "Parachutist" -> java.util.Set.of("lambda$static$9");
                 case "client.ParachutistClient" -> java.util.Set.of("keys");
                 default -> throw new AssertionError(name);
