@@ -58,6 +58,7 @@ def main():
     parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
+    parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
     parser.add_argument('--parachutist-equipment', action='store_true', help='Observe native Body/Back/Head equipment and wear with explicit Curios/backpack inputs; requires content kernel')
     parser.add_argument('--parachutist-equipment-use', choices=['original', 'repaired'], help='Exercise original game-mode Use with current Curios/backpack inputs; controlled server kernel only')
@@ -151,6 +152,8 @@ def main():
         parser.error('--parachutist-wingsuit requires --parachutist-content')
     if args.parachutist_flight and not args.parachutist_content:
         parser.error('--parachutist-flight requires --parachutist-content')
+    if args.parachutist_body_flight and not args.parachutist_flight:
+        parser.error('--parachutist-body-flight requires --parachutist-flight')
     if args.parachutist_climbing and not args.parachutist_content:
         parser.error('--parachutist-climbing requires --parachutist-content')
     if args.parachutist_equipment and not args.parachutist_content:
@@ -399,6 +402,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
         if args.parachutist_flight:
             command.insert(1, '-Dneighbors.probe.parachutistFlight=true')
+        if args.parachutist_body_flight:
+            command.insert(1, '-Dneighbors.probe.parachutistBodyFlight=true')
         if args.parachutist_climbing:
             command.insert(1, '-Dneighbors.probe.parachutistClimbing=' + args.parachutist_climbing)
         if args.parachutist_equipment:
@@ -571,10 +576,15 @@ def main():
                     expected += ['class/net/sprocketgames/create_aeronautics_throwable_rope_connector/config/ModCommonConfig.class']
                 if args.parachutist_wingsuit == 'repaired' or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
-                                 for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig', 'WingsuitItem', 'Parachutist']]
-                    # Frozen pre-climbing controls intentionally carry the earlier five-target policy.
-                    # Derive this one successor target from the actual selected immutable archive.
+                                 for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
+                    # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
+                    # Require each successor target only when its owning adapter exists in the selected archive.
                     with zipfile.ZipFile(args.mod) as artifact:
+                        if any('design/inherent/skyweavecompat/mixin/parachutist/' + name + '.class' in artifact.namelist()
+                               for name in ['WingsuitItemTooltipMixin', 'WingsuitItemEquipmentMixin']):
+                            expected += ['class/com/diggydwarff/parachutist/WingsuitItem.class']
+                        if 'design/inherent/skyweavecompat/mixin/parachutist/ParachutistTabIconMixin.class' in artifact.namelist():
+                            expected += ['class/com/diggydwarff/parachutist/Parachutist.class']
                         if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                         curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
@@ -588,7 +598,7 @@ def main():
                             if any(entry['modId'] == 'curios' for entry in metadata.get('mods', [])):
                                 expected += ['class/com/diggydwarff/parachutist/CuriosCompat$2.class']
                                 break
-                if (args.parachutist_equipment or args.parachutist_equipment_use or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
+                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
