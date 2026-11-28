@@ -38,6 +38,7 @@ Edit `config/skyweave/skyweave_compat-features.properties` before startup to dis
 | Sable + You're in Grave Danger                  | 2.0.6 + 2.0.13                                                                                 | Construct-relative graves, bounded loss fallback and moving location tracking                                 |
 | Sable Dynamic Lights + Lamb + Create            | 2.0.1 + 4.8.11+1.21.1 + 6.0.10                                                                 | Client-world source cleanup; separate Sodium 0.8.13 lookup repair                                             |
 | Distant Horizons                                | 3.3.3                                                                                          | Client handoff, island shutdown, and selectable cache isolation                                               |
+| Flashback + Distant Horizons                    | 0.39.10 + 3.3.3                                                                                | Experimental replacement replay-level lifecycle bridge; off by default                                        |
 | Grappling Hook Mod: Skybound                    | 1.1+1.21.1.neoforge; optional Reliable Gliders 2.1.0+1.21.1                                    | Experimental shared Use and gliding input; default off                                                        |
 | Macaw’s Windows                                 | 2.4.2                                                                                          | Client mosaic block/pane backfaces; retains native vertical patterns                                          |
 | Decorative block backfaces                      | Create Confectionery 1.1.3b, Linear Bearing 1.3.5, Design n’ Decor 2.2b or Bits ’n’ Bobs 2.3.5 | Independent client switches for caramel bricks, bubble gum, ornate grate and industrial grating               |
@@ -175,6 +176,8 @@ See [configuration](docs/configuration.md) for controls and limitations, [develo
 ## Credits
 
 Maintained by [mannie-exe](https://github.com/mannie-exe). The upstream authors below provide the mods, APIs, and content that these adaptations work with. Credits follow release metadata and project maintainer listings; linked projects retain their full contributor credits. Supported versions and activation requirements remain in the integration table and [configuration matrix](docs/configuration.md#adaptation-switches).
+
+The independently implemented replay-level adaptation interoperates with Moulberry's [Flashback](https://github.com/Moulberry/Flashback) and Distant Horizons. Flashback NeoForge Fixed, by tatuto-riku, supplies the existing NeoForge replay bridge; its upstream implementation is not incorporated into this adaptation.
 
 | Project                                                                                                                                                           | Authors and contributors                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |

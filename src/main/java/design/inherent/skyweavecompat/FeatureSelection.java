@@ -120,7 +120,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, GLIDER_MOVES_RENDERING, GLIDER_PUNCHY_RENDERING -> true;
+            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, GLIDER_MOVES_RENDERING, GLIDER_PUNCHY_RENDERING, FLASHBACK_DH_LEVELS -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
                     FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
@@ -130,6 +130,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
+            case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_MILLSTONE -> Map.of("kaleidoscope_cookery", "1.6.0-neoforge+mc1.21.1");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
@@ -354,6 +355,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DH_EXECUTOR_LIFECYCLE -> List.of("dh.ExecutorLifecycleMixin", "dh.TaskPickerLifecycleMixin");
                 case DH_UPDATE_QUEUE -> List.of("dh.UpdateQueueProgressMixin");
                 case DH_HANDOFF -> List.of("dh.ClientWrapperHandoffMixin");
+                case FLASHBACK_DH_LEVELS -> List.of("flashback.ReplayLevelPublicationMixin", "flashback.ReplayLevelRetirementMixin");
                 case DH_SHUTDOWN -> List.of("dh.ChunkUnloadBudgetMixin");
                 case DH_INITIALIZATION -> client ? List.of("dh.RepoInitializationMixin", "dh.ClientLevelBindingMixin", "dh.ClientLevelFactoryMixin", "dh.ClientLevelInitializationMixin") : List.of("dh.RepoInitializationMixin");
                 case DH_CACHE -> client ? List.of("dh.WorldLevelKeyMixin", "dh.LegacyCacheMixin") : List.of("dh.WorldLevelKeyMixin");

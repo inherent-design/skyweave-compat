@@ -2,6 +2,14 @@
 
 Skyweave: Compatibility Patches uses DH's ordinary terrain generation, storage and rendering. It does not provide a separate terrain predictor. Optional hooks target DH 3.3.3 on Minecraft 1.21.1. The compile-only artifact is pinned by SHA-256 in `build.gradle`; `FeatureSelection` and active feature tests must agree. [Dependency admission](dependencies.md) owns development-versus-installed diagnostics and explains why these private contracts do not accept an arbitrary DH patch. Historical scene evidence below retains its actual NeoForge version.
 
+## Flashback replacement levels
+
+Flashback 0.39.10 creates replacement replay levels in `ReplayGamePacketHandler.ensureWorldCreated`, publishes them in the replay server's level map, and invokes Fabric world lifecycle callbacks. Its `ReplayServer.closeLevel` similarly invokes a Fabric unload callback. DH 3.3.3 on NeoForge receives ordinary server-level notifications through NeoForge `LevelEvent.Load` and `LevelEvent.Unload`; the inspected Flashback NeoForge Fixed 1.0.19 does not forward these replacement-level callbacks. A client resolving the replacement server wrapper can therefore find no matching DH level even when the previous level and original LOD directory loaded successfully.
+
+The default-off `flashback.distant_horizons_levels` adapter hooks the actual map publication and retirement, then invokes only DH's native server-level lifecycle API. Publication must already be visible as the exact current level in its own replay server. Loading skips an already registered wrapper; retirement skips a missing registration and remains tied to the retiring instance. No global NeoForge event is rebroadcast, no levels are matched solely by dimension name, and no database paths or read-only flags change.
+
+The original missing-client-level error was observed with shaders both on and off. Source tracing and focused dependency/selector checks support this repair, but do not establish corrected native replay rendering, seeking, or reopening. These remain explicit qualification limits; no native client matrix was run for this source change.
+
 ## Lifecycle ownership
 
 DH's `ClientLevelWrapper_neoforge.getWrapper` publishes a server-keyed wrapper after retiring its predecessor. Concurrent readers can claim the same predecessor, and delayed unconditional removal can erase a replacement. `ClientWrapperHandoffMixin` publishes the replacement under the cache lock before cleanup. `WrapperCache` removes entries only while the retiring wrapper owns them. Cleanup runs outside the cache lock, and delayed upstream publication cannot overwrite a newer owner. This hook loads only on physical clients.
