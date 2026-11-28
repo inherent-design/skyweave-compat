@@ -166,6 +166,17 @@ For rendering fixes alone, disable `terrain.preset`, `villages.clearance`, `blue
 
 The island preset is never chosen automatically. Generation-related settings and switches take effect at startup and follow the [saved world policy](development/terrain.md#saved-worlds). Released, dedicated and standalone installations need matching settings or a new world. Integrated Create: Skyweave DEV can reopen a compatible save and generate new chunks with the current settings. Internal terrain helpers form one preset feature; its geometry/interior/water settings tune that feature rather than providing separate class-loading switches.
 
+## Parachutist candidate
+
+These experimental switches target **Parachutist 1.1.0** and both default to `false`. The replacement audit has not changed the playing pack or migrated Reliable Gliders equipment. Restart after changing either switch.
+
+| Switch                             | Side   | Behavior                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `parachutist.red_bull_removal`     | Both   | Hide the Red Bull drink from creative parent/search entries and refuse normal drinking, including native use starts. Pair with the pack-owned recipe/advancement removal and recipe-viewer tag. Existing stacks and the registry ID remain intact. Other drinks are unchanged. |
+| `parachutist.dedicated_deployment` | Client | Leave deployment with Parachutist's rebindable dedicated key, H by default. Skip only its airborne Sneak + Use shortcut; preserve the interaction event, native swing policy, and other Use handlers.                                                                          |
+
+The dedicated-key policy preserves Sneak + Use for tools, blocks, and grappling. It does not change the provider's key assignment or server deployment checks. No mutual exclusion between deployed parachutes and grappling controllers is selected. [The replacement audit](development/parachutist.md) describes the equipment, instrument, and animation work still required before adoption.
+
 ## Wayfinder
 
 `navigation.wayfinder` enables the server command and native client F12 binding. `navigation.wayfinder_dh` adds client targeting through the pinned DH integration. Both switches default on and apply at process startup; DH is optional.

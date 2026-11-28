@@ -33,6 +33,7 @@ public final class SettingsCatalog {
         COOKERY(Category.MACHINES, "kaleidoscope_cookery"),
         ROPE_CONNECTOR(Category.SHIPS, "throwable_rope_connector"),
         SKYBOUND(Category.MOVEMENT, "grapplemod"),
+        PARACHUTIST(Category.MOVEMENT, "parachutist"),
         IPN(Category.INVENTORY, "inventory_profiles_next"),
         DELIVERY(Category.SHIPS, "delivery"), QUESTLOG_SERVER(Category.INTERFACE, "questlog"),
         HOOFPRINT(Category.MAPS, "hoofprint"), DH(Category.MAPS, "distant_horizons"), BLUEMAP(Category.MAPS, "bluemap"), SURVEYOR(Category.MAPS, "surveyor"),
@@ -226,6 +227,7 @@ public final class SettingsCatalog {
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
             case SKYBOUND_SHARED_USE -> Group.SKYBOUND;
+            case PARACHUTIST_RED_BULL, PARACHUTIST_DEDICATED_DEPLOYMENT -> Group.PARACHUTIST;
             case IPN_TEXT_INPUT -> Group.IPN;
             case COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;

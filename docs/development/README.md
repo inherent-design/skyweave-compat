@@ -53,3 +53,7 @@ Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering head
 | Macaw bridge lantern shapes and required resource models           | [Bridge lanterns](macaw.md)                       |
 
 Linear Bearing scene prose and the bounded workbench are authored through `python3 tools/generate_ponder.py`. Gradle checks generated resources. Native compile/seek controls, playback, and visible interaction cues are separate qualifications; use the owning guide before updating scenes.
+
+## Parachutist replacement investigation
+
+[Parachutist](parachutist.md) owns the pinned replacement audit, experimental content/control adapters, and the remaining combined-flight, equipment, instrument, and animation acceptance boundaries.

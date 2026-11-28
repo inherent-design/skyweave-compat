@@ -15,6 +15,8 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         var selection = OptionalIntegrations.selection();
+        if (selection.enabled(Feature.PARACHUTIST_RED_BULL))
+            design.inherent.skyweavecompat.parachutist.ParachutistContent.register(modBus);
         if (selection.enabled(Feature.SKYBOUND_SHARED_USE))
             design.inherent.skyweavecompat.interaction.SkyboundUseServer.register(modBus);
         if(selection.enabled(Feature.PATROL_CHANCE)||selection.enabled(Feature.VARIANT_SPAWNERS))

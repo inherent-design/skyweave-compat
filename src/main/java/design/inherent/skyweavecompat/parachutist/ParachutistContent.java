@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package design.inherent.skyweavecompat.parachutist;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.CreativeModeTab;
+import java.util.stream.Stream;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/** Optional gameplay retirement; the pack separately owns recipe and discovery removal. */
+public final class ParachutistContent {
+    private static final ResourceLocation RED_BULL = ResourceLocation.parse("parachutist:red_bull");
+    private ParachutistContent() {}
+
+    public static boolean retired(ItemStack stack) {
+        return !stack.isEmpty() && RED_BULL.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+    }
+
+    public static void register(IEventBus modBus) {
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            // The exposed sets are read-only in the pinned NeoForge API. Snapshot before mutation.
+            var retired = Stream.concat(event.getParentEntries().stream(), event.getSearchEntries().stream())
+                    .filter(ParachutistContent::retired).toList();
+            for (var stack : retired) event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (PlayerInteractEvent.RightClickItem event) -> {
+            if (!retired(event.getItemStack())) return;
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+        });
+        // Also cover native use started directly, without replaying item use or undoing effects later.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (LivingEntityUseItemEvent.Start event) -> {
+            if (retired(event.getItem())) event.setCanceled(true);
+        });
+    }
+}

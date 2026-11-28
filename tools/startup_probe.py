@@ -53,6 +53,7 @@ def main():
     parser.add_argument('--replay-regions', type=Path, help='Marked bounded region snapshot; no world identity or players')
     parser.add_argument('--replay-dh', type=Path, help='Existing cache copy for natural server-to-client LOD transfer')
     parser.add_argument('--enable', action='append', default=[], help='Explicit startup feature key to enable in this disposable fixture')
+    parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -139,6 +140,8 @@ def main():
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
     if (args.replay_regions or args.replay_dh) and not(args.serve and args.islands):
         parser.error('Replay inputs require an owned served island fixture')
+    if args.parachutist_content and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.curio_break or args.dh_queue):
+        parser.error('--parachutist-content requires its own non-served standalone fixture')
     server = args.server.expanduser().resolve()
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
@@ -362,6 +365,8 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqRoute=true')
             if args.adq_fault:
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
+        if args.parachutist_content:
+            command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -383,6 +388,7 @@ def main():
                 while process.poll() is None and time.monotonic() < deadline:
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
                             and (not args.curio_break or (run / 'curio-break-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
@@ -423,6 +429,7 @@ def main():
         if not args.serve and process.returncode == 0 and 'Done (' in text:
             done = done or ((not args.curio_break or (run / 'curio-break-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
                             and (not args.adq_cargo or (run / 'adq-cargo-proof.json').is_file())
@@ -468,6 +475,10 @@ def main():
                 shutil.copy2(fault,output/'adq-ticket-fault.json')
             shutdown=run/'adq-search-proof.json.shutdown.json'
             if shutdown.is_file():shutil.copy2(shutdown,output/'adq-shutdown.json')
+        if args.parachutist_content:
+            proof = run / 'parachutist-content-proof.json'
+            report['parachutistContent'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
         if args.cookery:
             proof = run / 'cookery-proof.json'
             report['cookery'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
@@ -501,7 +512,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.curio_break or args.cookery or args.connector or args.dh_data:
+            if args.curio_break or args.cookery or args.connector or args.dh_data or args.parachutist_content:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 expected += ['class/' + name + '.class' for name in [
@@ -536,6 +547,8 @@ def main():
                 relative = source.relative_to(run / 'config')
                 copy_owned(source, output / 'config' / relative, output)
                 report['capturedConfigs'][relative.as_posix()] = hashlib.sha256(source.read_bytes()).hexdigest()
+        if args.parachutist_content:
+            report['passed'] = report['passed'] and report['parachutistContent'].get('passed', False)
         if args.cookery:
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
         if args.connector:

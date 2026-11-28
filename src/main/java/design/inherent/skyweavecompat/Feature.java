@@ -49,6 +49,8 @@ public enum Feature {
     VILLAGE_PLACEMENT("villages.placement"),
     PRESSURE("sable.island_pressure"),
     SKYBOUND_SHARED_USE("grapplemod.shared_use", false),
+    PARACHUTIST_RED_BULL("parachutist.red_bull_removal", false),
+    PARACHUTIST_DEDICATED_DEPLOYMENT("parachutist.dedicated_deployment", false),
     DELIVERY_DISTANCE("delivery.horizontal_distance"),
     DELIVERY_CHUNKS("delivery.chunk_loading"),
     DELIVERY_STRUCTURE_SEARCH("delivery.structure_search"),

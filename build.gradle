@@ -27,6 +27,10 @@ repositories {
         }
         filter { includeModule 'design.inherent', reformModule }
     }
+    maven {
+        url = 'https://cursemaven.com'
+        content { includeModule 'curse.maven', 'parachutist-1736997' }
+    }
     mavenCentral()
     maven {
         url = 'https://maven.ftb.dev/releases'
@@ -75,6 +79,8 @@ dependencies {
     testRuntimeOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     testRuntimeOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
+    compileOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
+    testRuntimeOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
     compileOnly('maven.modrinth:reliable-gliders:rW61WzQF') { transitive = false }
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
@@ -211,6 +217,12 @@ tasks.register('verifyUpstream') {
         }.file
         if (!(reformSha256 ==~ /[0-9a-f]{64}/) || java.security.MessageDigest.getInstance('SHA-256').digest(reformArtifact.bytes).encodeHex().toString() != reformSha256)
             throw new GradleException('Unexpected re:form development artifact digest')
+        def parachutist = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
+            it.moduleVersion.id.group == 'curse.maven' && it.name == 'parachutist-1736997'
+        }?.file
+        if (parachutist == null || java.security.MessageDigest.getInstance('SHA-256').digest(parachutist.bytes).encodeHex().toString()
+                != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb')
+            throw new GradleException('Unexpected Parachutist compile-only dependency')
         def quests = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'dev.ftb.mods' && it.name == 'ftb-quests-neoforge'
         }?.file
@@ -562,4 +574,15 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
         args layout.buildDirectory.file("reports/dh-initialization-${suffix.toLowerCase()}.json").get().asFile.absolutePath
         args controlArgs
     }
+}
+
+['Client', 'Server'].each { side ->
+    def probe = tasks.register("parachutistDeployment${side}", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'design.inherent.skyweavecompat.parachutist.DedicatedDeploymentProbe'
+        args side.toUpperCase(java.util.Locale.ROOT)
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    }
+    tasks.named('check') { dependsOn probe }
 }
