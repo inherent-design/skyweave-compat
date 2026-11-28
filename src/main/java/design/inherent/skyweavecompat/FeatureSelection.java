@@ -36,7 +36,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
-        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("curios")) contracts.put("curios", "9.6.0+1.21.1");
         if ((feature == Feature.PARACHUTIST_WINGSUIT_ONLY || feature == Feature.PARACHUTIST_SAFE_LANDING)
                 && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
@@ -81,8 +80,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 var contract = DependencyVersions.contract(entry.getKey(), expected);
                 if (!contract.accepts(version)) throw DependencyVersions.unsupported(feature, entry.getKey(), contract, version);
             }
-            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && mods.containsKey("curios") && !mods.get("curios").equals("9.6.0+1.21.1"))
-                throw DependencyVersions.unsupported(feature, "curios", DependencyVersions.exact("9.6.0+1.21.1"), mods.get("curios"));
             if (feature == Feature.FRAMEBUFFER && mods.containsKey("veil_iris_fix"))
                 throw new IllegalStateException("Remove Veil Iris Fix: its framebuffer correction is included in Skyweave: Compatibility Patches. "
                         + "Alternatively disable " + feature.key + " in " + FeatureSettings.FILE + ".");
@@ -202,7 +199,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
-            case PARACHUTIST_RED_BULL, PARACHUTIST_WINGSUIT_ONLY, PARACHUTIST_SAFE_LANDING -> Map.of("parachutist", "1.1.0");
+            case PARACHUTIST_WINGSUIT_ONLY -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1");
+            case PARACHUTIST_RED_BULL, PARACHUTIST_SAFE_LANDING -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
@@ -332,7 +330,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                             "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
                             "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
                             "parachutist.WingsuitUseResultMixin"));
-                    if (installed.containsKey("curios")) hooks.add("parachutist.WingsuitCurioUseMixin");
+                    hooks.add("parachutist.WingsuitCurioUseMixin");
                     if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");
                     if (client) hooks.addAll(List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin"));
                     yield List.copyOf(hooks);

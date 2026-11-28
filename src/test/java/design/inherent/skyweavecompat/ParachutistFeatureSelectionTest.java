@@ -6,6 +6,25 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParachutistFeatureSelectionTest {
+    @Test void bodyOnlyPolicyNeedsItsEquipmentProviderBeforeAnyHooksOrData() {
+        var wing=Feature.PARACHUTIST_WINGSUIT_ONLY;
+        for(boolean client:new boolean[]{false,true}) {
+            var absent=FeatureSelection.select(only(wing,true),Map.of("parachutist","1.1.0"),client);
+            assertFalse(absent.enabled(wing));
+            assertEquals(FeatureSelection.InactiveKind.MISSING,absent.reasons().get(wing).kind());
+            assertEquals(java.util.List.of("curios"),absent.reasons().get(wing).details());
+            assertTrue(absent.mixins(client).isEmpty());
+            assertTrue(absent.describe(wing).contains("curios"));
+            var both=new EnumMap<Feature,Boolean>(only(wing,true).values());
+            both.put(Feature.PARACHUTIST_SAFE_LANDING,true);
+            both.put(Feature.PARACHUTIST_RED_BULL,true);
+            var independent=FeatureSelection.select(new FeatureSettings(both),Map.of("parachutist","1.1.0"),client);
+            assertFalse(independent.enabled(wing));
+            assertTrue(independent.enabled(Feature.PARACHUTIST_SAFE_LANDING));
+            assertTrue(independent.enabled(Feature.PARACHUTIST_RED_BULL));
+            assertFalse(independent.mixins(client).contains("parachutist.WingsuitEquipmentStateMixin"));
+        }
+    }
     private static FeatureSettings only(Feature target, boolean enabled) {
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (var feature : Feature.values()) values.put(feature, false);
@@ -31,20 +50,21 @@ class ParachutistFeatureSelectionTest {
         assertFalse(FeatureSelection.clientOnly(feature));
         assertNull(FeatureSelection.prerequisite(feature));
         for (boolean client : new boolean[]{false, true}) {
-            var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
+            var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1"), client);
             assertTrue(admitted.enabled(feature));
             var expected = new java.util.ArrayList<>(java.util.List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                     "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
                     "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
-                    "parachutist.WingsuitUseResultMixin"));
+                    "parachutist.WingsuitUseResultMixin", "parachutist.WingsuitCurioUseMixin"));
             if (client) expected.addAll(java.util.List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin"));
             assertEquals(expected, admitted.mixins(client));
             assertFalse(FeatureSelection.select(only(feature, true), Map.of(), client).enabled(feature));
             assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client));
+            assertFalse(FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client).enabled(feature));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future", "curios", "9.6.0+1.21.1"), client));
             var withCurios = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1"), client);
             assertTrue(withCurios.mixins(client).contains("parachutist.WingsuitCurioUseMixin"));
-            assertFalse(admitted.mixins(client).contains("parachutist.WingsuitCurioUseMixin"));
+            assertTrue(admitted.mixins(client).contains("parachutist.WingsuitCurioUseMixin"));
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "future"), client));
             assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future", "curios", "future"), client).mixins(client).isEmpty());
         }
@@ -80,7 +100,7 @@ class ParachutistFeatureSelectionTest {
 
     @Test void ropeHooksNeedTheExactOptionalStackOnBothPhysicalSides() {
         var feature = Feature.PARACHUTIST_WINGSUIT_ONLY;
-        var mods = new java.util.HashMap<>(Map.of("parachutist", "1.1.0", "simulated", "1.3.3",
+        var mods = new java.util.HashMap<>(Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1", "simulated", "1.3.3",
                 "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2", "climbable_ropes", "2.2.3"));
         for (boolean client : new boolean[]{false, true}) {
             var selection = FeatureSelection.select(only(feature, true), mods, client);
@@ -106,7 +126,7 @@ class ParachutistFeatureSelectionTest {
     }
 
     @Test void landingAndFlightPoliciesShareCaptureWithoutEnablingEachOther() {
-        var mods=Map.of("parachutist","1.1.0","simulated","1.3.3","sable","2.0.6",
+        var mods=Map.of("parachutist","1.1.0","curios","9.6.0+1.21.1","simulated","1.3.3","sable","2.0.6",
                 "create","6.0.10","veil","4.3.2","climbable_ropes","2.2.3");
         for(boolean client:new boolean[]{false,true}) {
             for(boolean wing:new boolean[]{false,true})for(boolean landing:new boolean[]{false,true}) {

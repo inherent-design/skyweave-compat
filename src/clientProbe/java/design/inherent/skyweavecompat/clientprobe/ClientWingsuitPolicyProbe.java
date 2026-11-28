@@ -30,7 +30,7 @@ final class ClientWingsuitPolicyProbe {
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
     private final JsonObject marker;
-    private int ticks, frames, openedFrame = -1, shotFrame = -1;
+    private int ticks, frames, controlDraws, openedFrame = -1, shotFrame = -1;
     private boolean focused, opened, stopped;
     private volatile boolean screenshotDone;
     private String screenshotStatus;
@@ -50,6 +50,10 @@ final class ClientWingsuitPolicyProbe {
         report.add("marker", marker);
         report.addProperty("scope", "Native client option registrations, original item tooltip values and rendered native keybind screen; no gameplay/held tooltip/from-Use acceptance");
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post event) -> frames++);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) -> {
+            if (opened && event.getScreen() == mc.screen && mc.screen instanceof KeyBindsScreen
+                    && mc.getOverlay() == null) controlDraws++;
+        });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
     }
 
@@ -92,7 +96,8 @@ final class ClientWingsuitPolicyProbe {
             }
             if (!opened) return;
             check(mc.isWindowActive(), "UI fixture lost focus");
-            if (shotFrame < 0 && frames >= openedFrame + 5) {
+            if (shotFrame < 0 && frames >= openedFrame + 5 && controlDraws >= 5 && mc.getOverlay() == null
+                    && mc.screen instanceof KeyBindsScreen) {
                 shotFrame = frames;
                 Screenshot.grab(root.toFile(), "wingsuit-keybindings.png", mc.getMainRenderTarget(), message -> {
                     screenshotStatus = message.getContents() instanceof TranslatableContents t ? t.getKey() : message.getString();
@@ -102,6 +107,8 @@ final class ClientWingsuitPolicyProbe {
             if (screenshotDone && frames > shotFrame + 2) {
                 check("screenshot.success".equals(screenshotStatus) && Files.isRegularFile(root.resolve("screenshots/wingsuit-keybindings.png")), "Native UI screenshot failed");
                 report.addProperty("screenshotSha256", hash(root.resolve("screenshots/wingsuit-keybindings.png")));
+                check(mc.getOverlay() == null && mc.screen instanceof KeyBindsScreen, "Native control screen was covered or replaced");
+                report.addProperty("nativeControlDraws", controlDraws);
                 report.addProperty("frames", frames); report.addProperty("explicitInitialFixtureFocus", true);
                 report.addProperty("windowFocused", GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(), GLFW.GLFW_FOCUSED));
                 report.addProperty("passed", true); stop();
