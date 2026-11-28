@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,6 +44,23 @@ def prepare(args):
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
     if args.grapple_wing and (not {'grapplemod', 'yet_another_config_lib_v3'} <= mods.keys() or mods['grapplemod']['sha256'] != '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248'):
         raise ValueError('Grapple/wing requires the exact locked hook artifact and its declared YACL provider')
+    if args.rope_wing:
+        for key, sha in {'simulated': '6a7d67e29029836ee366bd5d7d8a67e2581923975ad00e8fa478cad9dcb624c8',
+                         'climbable_ropes': 'd227c3206393c86f03599df3c5336bb66846738496c39e95f7c7de1843524c3d',
+                         'create': 'ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a',
+                         'sable': '9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2'}.items():
+            if key not in mods or mods[key]['sha256'] != sha:
+                raise ValueError('Rope control requires exact native provider: ' + key)
+    rope_config = {}
+    if args.rope_wing:
+        for name in ['climbable_ropes-server.toml', 'climbable_ropes-client.toml',
+                     'simulated-server.toml', 'simulated-client.toml',
+                     'sable-server.toml', 'sable-common.toml', 'sable-client.toml']:
+            path = (args.rope_config / name).resolve(strict=True)
+            if path.stat().st_size > 1048576:
+                raise ValueError('Rope provider config exceeds the explicit input bound')
+            tomllib.loads(path.read_text())
+            rope_config[name] = path
     if not args.client_policy and not args.policy_packs:
         raise ValueError('Current world controls require exact --policy-packs inputs')
     policies = {}
@@ -63,6 +81,8 @@ def prepare(args):
         raise ValueError("Equipment menu requires actual native packet observer roster")
     if args.grapple_wing and 'GrappleWingKeyTraceMixin' not in roster['mixins']:
         raise ValueError('Grapple/wing requires actual original key source observers')
+    if args.rope_wing and 'RopePacketTraceMixin' not in roster['mixins']:
+        raise ValueError('Rope control requires the original packet source observer')
     if args.flight_early_packet:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -87,6 +107,18 @@ def prepare(args):
         ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
     if args.grapple_wing:
         shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
+    if args.rope_wing:
+        keys = set(re.findall(r'\("([a-z0-9_]+(?:\.[a-z0-9_]+)+)"',
+                              (Path(__file__).resolve().parents[1] / 'src/main/java/design/inherent/skyweavecompat/Feature.java').read_text()))
+        enabled = {'minecraft.patrol_probability', 'navigation.wayfinder',
+                   'accessories_compat_layer.curio_break', 'accessories_compat_layer.curios_bindings',
+                   'parachutist.wingsuit_only', 'parachutist.red_bull_removal'}
+        if not enabled <= keys:
+            raise ValueError('Native rope fixture feature catalog changed')
+        (config / 'skyweave_compat-features.properties').write_text(
+            ''.join(key + '=' + str(key in enabled).lower() + '\n' for key in sorted(keys)))
+        for name, path in rope_config.items():
+            shutil.copy2(path, root / 'config' / name)
     (root / 'config/dynamic_fps.json').write_text('{"enabled":false}\n')
     if policies:
         (config / 'data-packs').mkdir()
@@ -116,6 +148,12 @@ def prepare(args):
     marker['safeLanding'] = args.safe_landing
     marker['instruments'] = args.instruments
     marker['grappleWing'] = args.grapple_wing
+    marker['ropeWing'] = args.rope_wing
+    if args.rope_wing:
+        marker['scope'] = 'Original static connector createRope fixture and native hover/Use/Shift attachment; observe flight/wear, not repaired policy, hardware or full-E0 proof'
+        marker['finalFallResultObserver'] = False
+        marker['ropeFeatureSelection'] = {'enabled': sorted(enabled), 'otherFeatures': 'explicit false in disposable fixture only; not product defaults'}
+        marker['ropeProviderConfig'] = {name: {'path': str(path), 'sha256': digest(path)} for name, path in rope_config.items()}
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = 'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, isolated single-hook cohort; no motor/rocket/rope or whole-E0 acceptance'
@@ -124,6 +162,8 @@ def prepare(args):
         marker['flightEarlyPacket'] = args.flight_early_packet
         marker['flightLifetime'] = args.flight_lifetime
         marker['flightCorrection'] = args.flight_correction
+        if args.rope_wing:
+            marker['flightCaseCount'] = 0
     marker['climbing'] = args.climbing
     marker['expectClimbingRetirement'] = args.expect_climbing_retirement
     if args.climbing:
@@ -135,10 +175,11 @@ def prepare(args):
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
+           f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
            f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
-           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments or args.rope_wing)).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
            f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            f'-Dneighbors.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
@@ -194,6 +235,8 @@ def run(args):
     reports = ['wingsuit-client-result.json'] if marker.get('clientPolicy', False) else ['wingsuit-client-result.json', 'wingsuit-server-trace.json']
     if marker.get('instruments', False):
         reports = ['wingsuit-client-result.json', 'instrument-server-trace.json']
+    if marker.get('ropeWing', False):
+        reports = ['wingsuit-client-result.json', 'rope-server-trace.json']
     for name in reports:
         path = root / name
         if path.exists():
@@ -223,6 +266,8 @@ def main():
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
+    parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
+    parser.add_argument('--rope-config', type=Path, help='Read-only pack config directory; stage only seven exact rope/Create-Sable provider files')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -243,6 +288,12 @@ def main():
         parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
     if args.grapple_properties and not args.grapple_wing:
         parser.error('--grapple-properties requires --grapple-wing')
+    if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
+        parser.error('--rope-wing requires its own unprotected native ownership observation')
+    if args.rope_wing and not args.run and not args.rope_config:
+        parser.error('--rope-wing preparation requires --rope-config')
+    if args.rope_config and not args.rope_wing:
+        parser.error('--rope-config requires --rope-wing')
     if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:
