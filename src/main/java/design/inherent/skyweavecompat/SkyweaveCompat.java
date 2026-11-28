@@ -15,6 +15,8 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         var selection = OptionalIntegrations.selection();
+        if (selection.enabled(Feature.SKYBOUND_SHARED_USE))
+            design.inherent.skyweavecompat.interaction.SkyboundUseServer.register(modBus);
         if(selection.enabled(Feature.PATROL_CHANCE)||selection.enabled(Feature.VARIANT_SPAWNERS))
             design.inherent.skyweavecompat.encounters.EncounterConfiguration.load(
                     design.inherent.skyweavecompat.configuration.ConfigLocations.ownedDirectory(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get()));
@@ -54,7 +56,7 @@ public final class SkyweaveCompat {
                             + "Restore its recorded configuration; automatic world conversion is unsupported.");
             });
         }
-        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.LINEAR_BOOTSTRAP))
+        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE))
             modBus.addListener(IntegrationPacks::register);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer() && OptionalIntegrations.blueMap()) {
             design.inherent.skyweavecompat.bluemap.BlueMapIntegration.register();

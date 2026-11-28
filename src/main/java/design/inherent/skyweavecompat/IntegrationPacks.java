@@ -16,6 +16,8 @@ final class IntegrationPacks {
         add(event, Feature.ORE_PLACEMENT, "ores", "Skyweave relative feature placement");
         add(event, Feature.PRESSURE, "pressure", "Skyweave island pressure");
         add(event, Feature.LINEAR_BOOTSTRAP, "linear", "Linear Bearing block drops");
+        if (OptionalIntegrations.selection().installed().containsKey("reliable_gliders"))
+            add(event, Feature.SKYBOUND_SHARED_USE, "skybound_use", "Skybound shared Use eligibility");
     }
 
     private static void add(AddPackFindersEvent event, Feature feature, String path, String title) {

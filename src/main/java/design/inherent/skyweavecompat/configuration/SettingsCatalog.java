@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Navigation metadata only: activation and dependency checks belong to FeatureSelection. */
 public final class SettingsCatalog {
-    public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD }
+    public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD, MOVEMENT }
     public enum Group {
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"),
@@ -32,6 +32,7 @@ public final class SettingsCatalog {
         GRAVES(Category.INVENTORY, "yigd"), ACCESSORIES(Category.INVENTORY, "accessories_compat_layer"), AUDIO(Category.AUDIO, "analog_audio"),
         COOKERY(Category.MACHINES, "kaleidoscope_cookery"),
         ROPE_CONNECTOR(Category.SHIPS, "throwable_rope_connector"),
+        SKYBOUND(Category.MOVEMENT, "grapplemod"),
         IPN(Category.INVENTORY, "inventory_profiles_next"),
         DELIVERY(Category.SHIPS, "delivery"), QUESTLOG_SERVER(Category.INTERFACE, "questlog"),
         HOOFPRINT(Category.MAPS, "hoofprint"), DH(Category.MAPS, "distant_horizons"), BLUEMAP(Category.MAPS, "bluemap"), SURVEYOR(Category.MAPS, "surveyor"),
@@ -224,6 +225,7 @@ public final class SettingsCatalog {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
+            case SKYBOUND_SHARED_USE -> Group.SKYBOUND;
             case IPN_TEXT_INPUT -> Group.IPN;
             case COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
@@ -272,7 +274,7 @@ public final class SettingsCatalog {
             case ANALOG_AUDIO -> Group.AUDIO;
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH, DELIVERY_LANDING -> Group.DELIVERY;
             case QUESTLOG_REWARD_VALIDATION -> Group.QUESTLOG_SERVER;
-            case DH_EXECUTOR_LIFECYCLE, DH_UPDATE_QUEUE, DH_SHUTDOWN, DH_CACHE -> Group.DH;
+            case DH_EXECUTOR_LIFECYCLE, DH_UPDATE_QUEUE, DH_SHUTDOWN, DH_CACHE, DH_INITIALIZATION -> Group.DH;
             case BLUEMAP -> Group.BLUEMAP;
             case SURVEYOR_STRUCTURES -> Group.SURVEYOR;
             case NETHER_ACCESS -> Group.TERRAIN;

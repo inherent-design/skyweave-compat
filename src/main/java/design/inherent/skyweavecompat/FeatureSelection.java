@@ -35,6 +35,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public String describe(Feature feature) {
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
+        if (feature == Feature.SKYBOUND_SHARED_USE && installed.containsKey("reliable_gliders")) contracts.put("reliable_gliders", "2.1.0+1.21.1");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
@@ -71,6 +72,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 throw DependencyVersions.unsupported(feature, "sable", DependencyVersions.exact("2.0.6"), mods.get("sable"));
             if (feature == Feature.IPN_TEXT_INPUT && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
                 throw DependencyVersions.unsupported(feature, "emi", DependencyVersions.exact("1.1.24+1.21.1+neoforge"), mods.get("emi"));
+            if (feature == Feature.SKYBOUND_SHARED_USE && mods.containsKey("reliable_gliders") && !mods.get("reliable_gliders").equals("2.1.0+1.21.1"))
+                throw DependencyVersions.unsupported(feature, "reliable_gliders", DependencyVersions.exact("2.1.0+1.21.1"), mods.get("reliable_gliders"));
             for (var entry : new java.util.TreeMap<>(required).entrySet()) {
                 String version = mods.get(entry.getKey()), expected = entry.getValue();
                 var contract = DependencyVersions.contract(entry.getKey(), expected);
@@ -189,6 +192,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
+            case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
@@ -207,7 +211,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_GYRO -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6");
             case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.87+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
-            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF -> Map.of("distanthorizons", "3.3.3");
+            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.3.3");
             case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.3.3", "sky_archipelago", "1.4");
             case BLUEMAP -> Map.of("bluemap", "5.7", "sky_archipelago", "1.4");
             case SURVEYOR_STRUCTURES -> Map.of("surveyor", "1.2.4_1.21", "sky_archipelago", "1.4");
@@ -313,6 +317,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_CLEARANCE -> List.of("StructureSupportMixin");
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
+                case SKYBOUND_SHARED_USE -> {
+                    var hooks=new ArrayList<>(List.of("interaction.SkyboundUsePacketScopeMixin","interaction.SkyboundUseGameModeMixin","interaction.SkyboundUseEntityResultMixin"));
+                    if(client){
+                        hooks.addAll(List.of("client.SkyboundUseCarriedSlotAccess","client.SkyboundSharedUseMixin","client.SkyboundGlobalUseMixin"));
+                        if(installed.containsKey("reliable_gliders"))hooks.add("client.SkyboundGliderUseMixin");
+                    }
+                    yield List.copyOf(hooks);
+                }
                 case DELIVERY_DISTANCE -> List.of("DeliveryDistanceMixin");
                 case DELIVERY_CHUNKS -> List.of("DeliveryChunksMixin");
                 case DELIVERY_STRUCTURE_SEARCH -> List.of("DeliverySearchMixin", "DeliverySearchCacheMixin", "DeliverySearchAccess", "DeliverySearchConfigAccess");
@@ -343,6 +355,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DH_UPDATE_QUEUE -> List.of("dh.UpdateQueueProgressMixin");
                 case DH_HANDOFF -> List.of("dh.ClientWrapperHandoffMixin");
                 case DH_SHUTDOWN -> List.of("dh.ChunkUnloadBudgetMixin");
+                case DH_INITIALIZATION -> client ? List.of("dh.RepoInitializationMixin", "dh.ClientLevelBindingMixin", "dh.ClientLevelFactoryMixin", "dh.ClientLevelInitializationMixin") : List.of("dh.RepoInitializationMixin");
                 case DH_CACHE -> client ? List.of("dh.WorldLevelKeyMixin", "dh.LegacyCacheMixin") : List.of("dh.WorldLevelKeyMixin");
                 case BLUEMAP, LINEAR_PONDER, LINEAR_JADE -> List.of();
                 case FRAMEBUFFER -> List.of("client.ShaderWrapperMixin");

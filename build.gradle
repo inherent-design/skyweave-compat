@@ -76,6 +76,8 @@ dependencies {
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     testRuntimeOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     compileOnly('maven.modrinth:reliable-gliders:rW61WzQF') { transitive = false }
+    compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
+    testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     compileOnly('maven.modrinth:variants-and-ventures:Efvt97uC') { transitive = false }
     compileOnly('maven.modrinth:kaleidoscope-cookery:g8w0b2ly') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-throwable-rope-connector:EDzeTV17') { transitive = false }
@@ -233,7 +235,8 @@ tasks.register('verifyUpstream') {
         if (grassrise == null || java.security.MessageDigest.getInstance('SHA-256').digest(grassrise.bytes).encodeHex().toString() != '469aeeb0d368b1a37e5c5b02af206bfced496722b64e1c350a4aca8367d15351')
             throw new GradleException('Unexpected Grassrise compile-only dependency')
 
-        ['better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
+        ['grapplemod-skybound': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248',
+         'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',
          'create-aeronautics-throwable-rope-connector': '2c926061b2ace48446ea65193f44a56a5326f48da218c0e1fc5bc2d8182528c8',
          'kaleidoscope-cookery': 'e93784a3f17e546ebfa7c449572933bf67c6b694c01cb26b83ad120c40452b33',
@@ -546,4 +549,17 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
         args controlArgs
     }
     tasks.named('check') { dependsOn admissionTask }
+}
+
+// Original native constructor failures and optional rollback; no world or graphics bootstrap.
+['Original': [], 'Repaired': ['repaired'], 'Foreign': ['foreign']].each { suffix, controlArgs ->
+    tasks.register("dhInitialization${suffix}", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'design.inherent.skyweavecompat.dh.DhClientConstructionProbe'
+        maxHeapSize = '256m'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        args layout.buildDirectory.file("reports/dh-initialization-${suffix.toLowerCase()}.json").get().asFile.absolutePath
+        args controlArgs
+    }
 }

@@ -1,0 +1,1 @@
+{"required":true,"package":"design.inherent.skyweavecompat.mixin","compatibilityLevel":"JAVA_21","mixins":["dh.RepoInitializationMixin","dh.ClientLevelFactoryMixin","dh.ClientLevelInitializationMixin","dh.ClientLevelBindingMixin"],"injectors":{"defaultRequire":1}}
