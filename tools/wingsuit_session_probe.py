@@ -67,6 +67,7 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     marker['climbing'] = args.climbing
+    marker['expectClimbingRetirement'] = args.expect_climbing_retirement
     if args.climbing:
         marker['scope'] = 'Disposable native ladder Jump and flight-into-ladder observation; no inherited landing/custom-rope acceptance'
     if args.tcp_port is not None:
@@ -150,6 +151,7 @@ def main():
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
+    parser.add_argument('--expect-climbing-retirement', action='store_true', help='Require actual connected ladder flight/wear withdrawal; requires --climbing')
     parser.add_argument('--run', action='store_true', help='Launch only after the caller obtains fresh re:desktop access')
     args = parser.parse_args()
     if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
@@ -158,6 +160,8 @@ def main():
         parser.error('--client-policy does not connect to a server')
     if args.climbing and args.client_policy:
         parser.error('--climbing requires an actual player session')
+    if args.expect_climbing_retirement and (not args.climbing or args.native_canopies):
+        parser.error('Climbing retirement requires wingsuit-only climbing mode')
     if args.expect_retired_presentation and (not args.client_policy or args.native_canopies):
         parser.error('Retired presentation requires wingsuit-only client-policy mode')
     if args.run:

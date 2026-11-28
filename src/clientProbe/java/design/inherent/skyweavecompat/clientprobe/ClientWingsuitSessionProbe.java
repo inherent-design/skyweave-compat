@@ -29,6 +29,8 @@ final class ClientWingsuitSessionProbe {
     private final JsonObject report = new JsonObject();
     private final JsonArray samples = new JsonArray();
     private final JsonArray landings = new JsonArray();
+    private final JsonArray focusStates = new JsonArray();
+    private String previousFocusState;
     private JsonObject marker;
     private int ticks, sequence, completed, phaseTicks, jumpHeld, landingWait;
     private int worldFrames;
@@ -53,6 +55,7 @@ final class ClientWingsuitSessionProbe {
                     design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual client landing selection differs");
             report.addProperty("safeLanding", protection);
             report.add("marker", marker); report.add("samples", samples); report.add("landings", landings);
+            report.add("focusStates", focusStates);
             report.addProperty("owoDebug", (Boolean)Class.forName("io.wispforest.owo.Owo").getField("DEBUG").get(null));
             var enabled = Class.forName("io.wispforest.owo.network.OwoHandshake").getDeclaredField("ENABLED");
             enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
@@ -76,6 +79,7 @@ final class ClientWingsuitSessionProbe {
     private void tick(ClientTickEvent.Post event) {
         if (stopped || mc.getOverlay() != null) return;
         try {
+            observeFocus();
             check(++ticks < 2000, "Client session tick bound exceeded");
             if (opened && mc.screen != null && mc.screen.getClass().getSimpleName().endsWith("DisconnectedScreen"))
                 throw new AssertionError("Native connection refused: " + mc.screen.getNarrationMessage().getString());
@@ -198,6 +202,40 @@ final class ClientWingsuitSessionProbe {
     private void key(int action) {
         check(mc.screen == null && mc.player != null, "Native jump input has no current game owner");
         mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_SPACE, 0, action, 0);
+    }
+    private void observeFocus() {
+        long window = mc.getWindow().getWindow();
+        int focused = GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED);
+        int iconified = GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED);
+        String state = mc.isWindowActive() + ":" + focused + ":" + iconified + ":" + (mc.player != null);
+        if (state.equals(previousFocusState)) return;
+        previousFocusState = state;
+        if (focusStates.size() >= 64) { report.addProperty("focusStateLimitReached", true); return; }
+        var row = new JsonObject(); row.addProperty("clientTick", ticks); row.addProperty("worldFrames", worldFrames);
+        row.addProperty("gameActive", mc.isWindowActive()); row.addProperty("glfwFocused", focused);
+        row.addProperty("iconified", iconified); row.addProperty("visible", GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE));
+        row.addProperty("playerPresent", mc.player != null); row.addProperty("case", mode);
+        row.addProperty("screen", mc.screen == null ? "none" : mc.screen.getClass().getName());
+        if (opened && mc.player != null && !mc.isWindowActive()) observeForegroundOwner(row);
+        focusStates.add(row);
+    }
+    private void observeForegroundOwner(JsonObject row) {
+        // Read-only macOS attribution after focus is already lost; never bring any application forward.
+        if (!Files.isExecutable(Path.of("/usr/bin/lsappinfo"))) return;
+        try {
+            String front = applicationInfo("front");
+            row.addProperty("frontApplication", front);
+            if (!front.isBlank()) row.addProperty("frontApplicationIdentity", applicationInfo("info", "-only", "pid,name,bundleid", front));
+        } catch (Exception failure) { row.addProperty("foregroundDiagnosticError", failure.toString()); }
+    }
+    private static String applicationInfo(String... arguments) throws Exception {
+        var command = new java.util.ArrayList<String>(); command.add("/usr/bin/lsappinfo");
+        command.addAll(java.util.List.of(arguments));
+        var process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        if (!process.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)) {
+            process.destroyForcibly(); throw new java.io.IOException("Foreground diagnostic deadline exceeded");
+        }
+        return new String(process.getInputStream().readNBytes(1024), java.nio.charset.StandardCharsets.UTF_8).strip();
     }
     private void send(String operation, String name) throws java.io.IOException {
         var request = new JsonObject(); request.addProperty("sequence", ++sequence);

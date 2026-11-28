@@ -44,6 +44,7 @@ public final class WingsuitSessionProbe {
     private String phase = "await-join", mode = "none";
     private int sequence, startedAt, worldTicks, starts, movements, fallEvents, sourceCounter;
     private boolean flew, exhausted, finished, protection, climbing;
+    private boolean expectClimbingRetirement;
     private int climbTicks, flyingClimbTicks;
     private int cancelledFalls, fallResults;
     private JsonObject current;
@@ -55,6 +56,7 @@ public final class WingsuitSessionProbe {
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong session fixture owner");
             protection = marker.has("safeLanding") && marker.get("safeLanding").getAsBoolean();
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
+            expectClimbingRetirement = marker.has("expectClimbingRetirement") && marker.get("expectClimbingRetirement").getAsBoolean();
             report.addProperty("climbing", climbing);
             check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
                     design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual server landing selection differs");
@@ -164,6 +166,8 @@ public final class WingsuitSessionProbe {
                     if (age >= (mode.equals("ladder-jump") ? 60 : 120)) {
                         check(climbTicks >= 10, "Actual ladder contact was not observed long enough");
                         if (mode.equals("flight-into-ladder")) check(flew && starts > 0, "Original airborne native start was not observed");
+                        if (expectClimbingRetirement) check(flyingClimbTicks == 0 && WingsuitState.equipped(player).getDamageValue() == 0,
+                                "Connected ladder retained wingsuit flight or wear");
                         current.addProperty("climbTicks", climbTicks);
                         current.addProperty("flyingClimbTicks", flyingClimbTicks);
                         current.addProperty("flew", flew); current.addProperty("startCommands", starts);
