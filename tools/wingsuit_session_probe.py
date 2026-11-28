@@ -155,11 +155,14 @@ def prepare(args):
     marker['grappleWing'] = args.grapple_wing
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
+    marker['ropePlunger'] = args.rope_plunger
     if args.rope_wing:
         marker['scope'] = 'Original static connector createRope fixture and native hover/Use/Shift attachment; observe flight/wear, not repaired policy, hardware or full-E0 proof'
         marker['finalFallResultObserver'] = False
         marker['ropeFeatureSelection'] = {'enabled': sorted(enabled), 'otherFeatures': 'explicit false in disposable fixture only; not product defaults'}
         marker['ropeProviderConfig'] = {name: {'path': str(path), 'sha256': digest(path)} for name, path in rope_config.items()}
+        if args.rope_plunger:
+            marker['scope'] = 'Separate native launcher Use twice and projectile collision pair, client original empty-hand plunger hover Use/Shift and actual entity controller; no private controller/flight/synced-data writes, hardware or repaired-policy acceptance'
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = 'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, isolated single-hook cohort; no motor/rocket/rope or whole-E0 acceptance'
@@ -274,6 +277,7 @@ def main():
     parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
     parser.add_argument('--rope-lifecycle', action='store_true', help='Separate rope safe-landing observation and post-journey adapter lifecycle kernel; requires --rope-wing --safe-landing')
+    parser.add_argument('--rope-plunger', action='store_true', help='Separate native launcher/projectile pair and empty-hand plunger climb baseline; requires --rope-wing without --rope-lifecycle')
     parser.add_argument('--rope-config', type=Path, help='Read-only pack config directory; stage only seven exact rope/Create-Sable provider files')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
@@ -299,6 +303,8 @@ def main():
         parser.error('--rope-wing requires its own unprotected native ownership observation')
     if args.rope_lifecycle and (not args.rope_wing or not args.safe_landing or args.native_canopies):
         parser.error('--rope-lifecycle requires the separate --rope-wing --safe-landing profile')
+    if args.rope_plunger and (not args.rope_wing or args.rope_lifecycle):
+        parser.error('--rope-plunger requires its separate --rope-wing baseline profile')
     if args.rope_wing and not args.run and not args.rope_config:
         parser.error('--rope-wing preparation requires --rope-config')
     if args.rope_config and not args.rope_wing:

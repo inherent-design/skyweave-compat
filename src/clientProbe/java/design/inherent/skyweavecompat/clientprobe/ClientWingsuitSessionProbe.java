@@ -84,7 +84,7 @@ public final class ClientWingsuitSessionProbe {
             if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if(grappleJourney!=null)report.addProperty("scope","Native keyboard wingsuit start, original MouseHandler shared Use, actual hook/controller attachment, original Jump detach and native post-detach landing; owned single-hook minimum fixture, not full rope/motor/rocket or wholeE0 proof");
-            if(ropeJourney!=null)report.addProperty("scope","Native static-rope hover/Use/Shift and actual controller/strand identity; flight/wear baseline observation, not a repaired rope policy or safe-landing proof");
+            if(ropeJourney!=null)report.addProperty("scope",marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean()?"Native launcher projectile pair/empty-hand hover Use/Shift and actual plunger controller/entity identities; flight/wear baseline, not hardware, repaired policy or safe-landing proof":"Native static-rope hover/Use/Shift and actual controller/strand identity; flight/wear baseline observation, not a repaired rope policy or safe-landing proof");
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);
