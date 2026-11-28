@@ -37,7 +37,7 @@ public final class ClientWingsuitSessionProbe {
     private int worldFrames;
     private boolean opened, stopped, requested, focusRequested;
     private String mode = "none";
-    private boolean climbing, forwardHeld, flightCorrection, earlyPacket;
+    private boolean climbing, forwardHeld, flightCorrection, earlyPacket, flightLifetime;
     private final java.util.Set<String> packetRequests = new java.util.HashSet<>();
     private final JsonArray packetOrderJournal = new JsonArray();
     private java.util.List<String> modeNames;
@@ -48,11 +48,13 @@ public final class ClientWingsuitSessionProbe {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             flightCorrection = marker.has("flightCorrection") && marker.get("flightCorrection").getAsBoolean();
+            flightLifetime = marker.has("flightLifetime") && marker.get("flightLifetime").getAsBoolean();
             modeNames = climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : flightCorrection
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             earlyPacket = marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean();
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
+            if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
@@ -209,7 +211,7 @@ public final class ClientWingsuitSessionProbe {
                 check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == modeNames.size(), "Incomplete native server proof");
                 check(server.get("memoryConnection").getAsBoolean() == !marker.has("tcpPort"), "Native transport differs");
                 check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
-                check(jumped.size() == (flightCorrection ? 3 : 2) && worldFrames > 20, "Native input/render progress incomplete");
+                check(jumped.size() == (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0) && worldFrames > 20, "Native input/render progress incomplete");
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
                 report.addProperty("completedCases", modeNames.size()); report.addProperty("jumpCases", jumped.size());
                 stop();
@@ -238,7 +240,14 @@ public final class ClientWingsuitSessionProbe {
     private JsonObject equipment() {
         var out = new JsonObject(); var inv = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(mc.player).orElseThrow();
         for (String name : java.util.List.of("body", "back")) out.add(name, net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), inv.getStacksHandler(name).orElseThrow().getStacks().getStackInSlot(0)).getOrThrow());
-        out.add("chest", net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).getOrThrow()); return out;
+        out.add("chest", net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).getOrThrow());
+        if (flightLifetime) {
+            out.add("offhand", net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), mc.player.getOffhandItem()).getOrThrow());
+            var inventory = new JsonArray();
+            for (var stack : mc.player.getInventory().items) inventory.add(net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), stack).getOrThrow());
+            out.add("inventory", inventory);
+        }
+        return out;
     }
 
     private void key(int action) {

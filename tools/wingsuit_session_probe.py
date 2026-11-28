@@ -102,8 +102,9 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     if not (args.client_policy or args.equipment or args.climbing):
-        marker['flightCaseCount'] = 4 + int(args.flight_correction) + int(args.flight_early_packet)
+        marker['flightCaseCount'] = 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
         marker['flightEarlyPacket'] = args.flight_early_packet
+        marker['flightLifetime'] = args.flight_lifetime
         marker['flightCorrection'] = args.flight_correction
     marker['climbing'] = args.climbing
     marker['expectClimbingRetirement'] = args.expect_climbing_retirement
@@ -196,6 +197,7 @@ def main():
     parser.add_argument('--native-drink', action='store_true', help='Select native drink-removal OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
+    parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -208,6 +210,8 @@ def main():
         parser.error('--client-policy does not connect to a server')
     if args.flight_early_packet and (args.client_policy or args.equipment or args.climbing or args.tcp_port is None):
         parser.error('--flight-early-packet requires its own actual TCP flight control')
+    if args.flight_lifetime and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction):
+        parser.error('--flight-lifetime requires its own ordinary flight control')
     if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:

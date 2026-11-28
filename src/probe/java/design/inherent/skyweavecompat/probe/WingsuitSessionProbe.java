@@ -46,6 +46,8 @@ public final class WingsuitSessionProbe {
     private int sequence, startedAt, worldTicks, starts, movements, fallEvents, sourceCounter;
     private boolean flew, exhausted, finished, protection, climbing;
     private boolean wingsuitPolicy, drinkRemoval, flightCorrection, corrected, requestingCorrection;
+    private boolean flightLifetime, lifetimeTransition;
+    private ItemStack retainedSuit;
     private java.util.List<String> modeNames;
     private int lastPhysicsTick = -1, nativeCorrections, correctionsAfterStart;
     private boolean expectClimbingRetirement;
@@ -73,10 +75,12 @@ public final class WingsuitSessionProbe {
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             expectClimbingRetirement = marker.has("expectClimbingRetirement") && marker.get("expectClimbingRetirement").getAsBoolean();
             flightCorrection = marker.has("flightCorrection") && marker.get("flightCorrection").getAsBoolean();
+            flightLifetime = marker.has("flightLifetime") && marker.get("flightLifetime").getAsBoolean();
             modeNames = climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : flightCorrection
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             if (marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean()) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
+            if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
@@ -214,6 +218,27 @@ public final class WingsuitSessionProbe {
                     corrected = true; var after = record("fixture-midflight-correction-return");
                     if (protection) check(!after.get("episodePresent").getAsBoolean(), "Original correction did not retire episode");
                 }
+                if (flightLifetime && mode.endsWith("after-flight") && !mode.equals("exhausted-after-flight")
+                        && flying && player.getFallFlyingTicks() >= 5 && !lifetimeTransition) {
+                    var before = record("fixture-lifetime-request");
+                    if (protection) check(before.get("episodePresent").getAsBoolean() && before.get("episode_motion").getAsBoolean(), "Lifetime control requires native qualified flight motion");
+                    if (mode.equals("native-stop-after-flight")) player.stopFallFlying();
+                    else {
+                        var body = CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks();
+                        retainedSuit = WingsuitState.equipped(player).copy();
+                        check(player.getOffhandItem().isEmpty(), "Lifetime source custody slot is occupied");
+                        var extracted = body.extractItem(0, 1, false);
+                        check(ItemStack.matches(retainedSuit, extracted) && WingsuitState.equipped(player).isEmpty(), "Original native extraction did not preserve the equipped suit");
+                        player.setItemSlot(EquipmentSlot.OFFHAND, extracted);
+                        if (mode.equals("replaced-after-flight")) {
+                            check(body.insertItem(0, retainedSuit.copy(), false).isEmpty(), "Native replacement suit admission failed");
+                            check(ItemStack.matches(retainedSuit, WingsuitState.equipped(player)), "Replacement source components differ before native wear");
+                        }
+                    }
+                    lifetimeTransition = true;
+                    current.add("equipmentAtTransition", equipment(player)); record("fixture-lifetime-return");
+                }
+                if (retainedSuit != null) check(ItemStack.matches(retainedSuit, player.getOffhandItem()), "Extracted native source was changed or lost");
                 if (mode.equals("exhausted-after-flight") && flying && player.getFallFlyingTicks() >= 3 && !exhausted) {
                     var suit = WingsuitState.equipped(player);
                     suit.setDamageValue(suit.getMaxDamage() - 2);
@@ -221,10 +246,11 @@ public final class WingsuitSessionProbe {
                 }
                 check(server.getTickCount() - startedAt < 400, "Native landing deadline exceeded");
                 if (fallEvents > 0 && player.onGround()) {
-                    boolean expectedProtection = protection && (mode.equals("severe-flight") || mode.equals("exhausted-after-flight") || mode.equals("early-packet-flight") && correctionsAfterStart == 0);
+                    boolean expectedProtection = protection && (mode.equals("severe-flight") || mode.equals("exhausted-after-flight") || mode.equals("native-stop-after-flight") || mode.equals("early-packet-flight") && correctionsAfterStart == 0);
                     if (!mode.equals("corrected-after-flight") && !mode.equals("early-packet-flight")) check(correctionsAfterStart == 0, "Positive flight admission invalidated by native correction");
                     if (mode.equals("post-flight-walkoff")) check(nativeCorrections == 0, "Ordinary expiry control was independently corrected");
                     if (mode.equals("corrected-after-flight")) check(corrected, "Explicit native correction was not exercised");
+                    if (flightLifetime && mode.endsWith("after-flight") && !mode.equals("exhausted-after-flight")) check(lifetimeTransition, "Native lifetime transition was not exercised");
                     current.addProperty("nativeCorrections", nativeCorrections); current.addProperty("correctionsAfterStart", correctionsAfterStart);
                     check(fallEvents == 1 && fallResults == 1 && cancelledFalls == (expectedProtection ? 1 : 0), "Native fall cancellation missing/duplicated");
                     check(expectedProtection ? player.getHealth() == 100 : player.getHealth() < 100,
@@ -266,6 +292,12 @@ public final class WingsuitSessionProbe {
         current.addProperty("spawnGraceAtSetup", spawnGrace());
         starts = movements = fallEvents = cancelledFalls = fallResults = 0; flew = exhausted = false;
         climbTicks = flyingClimbTicks = nativeCorrections = correctionsAfterStart = 0; corrected = false;
+        lifetimeTransition = false; retainedSuit = null;
+        if (flightLifetime && !player.getOffhandItem().isEmpty()) {
+            var previous = player.getOffhandItem().copy();
+            check(player.getInventory().add(previous) && previous.isEmpty(), "Owned fixture cannot retain the previous extracted suit");
+            player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
         player.setGameMode(GameType.SURVIVAL);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100); player.setHealth(100);
         if (name.equals("post-flight-walkoff")) {
@@ -302,10 +334,17 @@ public final class WingsuitSessionProbe {
         player.setOnGround(false); startedAt = server.getTickCount(); phase = "airborne"; record("case-arranged");
     }
 
-    private static JsonObject equipment(net.minecraft.world.entity.player.Player actor) {
+    private JsonObject equipment(net.minecraft.world.entity.player.Player actor) {
         var out = new JsonObject(); var inv = CuriosApi.getCuriosInventory(actor).orElseThrow();
         for (String name : java.util.List.of("body", "back")) out.add(name, ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), inv.getStacksHandler(name).orElseThrow().getStacks().getStackInSlot(0)).getOrThrow());
-        out.add("chest", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), actor.getItemBySlot(EquipmentSlot.CHEST)).getOrThrow()); return out;
+        out.add("chest", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), actor.getItemBySlot(EquipmentSlot.CHEST)).getOrThrow());
+        if (flightLifetime) {
+            out.add("offhand", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), actor.getOffhandItem()).getOrThrow());
+            var inventory = new JsonArray();
+            for (var stack : actor.getInventory().items) inventory.add(ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), stack).getOrThrow());
+            out.add("inventory", inventory);
+        }
+        return out;
     }
 
     private JsonObject record(String operation) {
