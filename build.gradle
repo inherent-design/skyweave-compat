@@ -575,10 +575,10 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
 }
 
 ['Client', 'Server'].each { side ->
-    def probe = tasks.register("parachutistDeployment${side}", JavaExec) {
+    def probe = tasks.register("parachutistWingsuit${side}", JavaExec) {
         dependsOn 'testClasses'
         classpath = sourceSets.test.runtimeClasspath
-        mainClass = 'design.inherent.skyweavecompat.parachutist.DedicatedDeploymentProbe'
+        mainClass = 'design.inherent.skyweavecompat.parachutist.WingsuitPolicyProbe'
         args side.toUpperCase(java.util.Locale.ROOT)
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     }

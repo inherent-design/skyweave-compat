@@ -166,14 +166,18 @@ The island preset is never chosen automatically. Generation-related settings and
 
 ## Parachutist candidate
 
-These experimental switches target **Parachutist 1.1.0** and both default to `false`. The replacement audit has not changed the playing pack or migrated Reliable Gliders equipment. Restart after changing either switch.
+These experimental switches target **Parachutist 1.1.0**, apply on both physical sides, and default to `false`. Restart the client/server after changing them. This candidate work has not changed the playing pack or converted saved equipment.
 
-| Switch                             | Side   | Behavior                                                                                                                                                                                                                                                                       |
-| ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `parachutist.red_bull_removal`     | Both   | Hide the Red Bull drink from creative parent/search entries and refuse normal drinking, including native use starts. Pair with the pack-owned recipe/advancement removal and recipe-viewer tag. Existing stacks and the registry ID remain intact. Other drinks are unchanged. |
-| `parachutist.dedicated_deployment` | Client | Leave deployment with Parachutist's rebindable dedicated key, H by default. Skip only its airborne Sneak + Use shortcut; preserve the interaction event, native swing policy, and other Use handlers.                                                                          |
+| Feature                        | Behavior                                                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parachutist.red_bull_removal` | Hide Red Bull from creative parent/search entries and refuse normal drinking, including direct native use starts. Pair with pack-owned recipe/advancement retirement and recipe-viewer hiding. Existing stacks and the registry ID remain intact. Other drinks are unchanged.   |
+| `parachutist.wingsuit_only`    | Retire standalone and attached canopy gameplay, direct canopy Use, new rig attachment, and creative discovery. Keep wingsuits, instruments, saved canopy components, and the original recipe that detaches an existing rig. Pair with pack-owned acquisition/discovery removal. |
 
-The dedicated-key policy preserves Sneak + Use for tools, blocks, and grappling. It does not change the provider's key assignment or server deployment checks. No mutual exclusion between deployed parachutes and grappling controllers is selected. [The replacement audit](development/parachutist.md) describes the equipment, instrument, and animation work still required before adoption.
+The wingsuit-only policy leaves the provider's client tick and wing-roll handler unchanged. With no effective canopy equipment, the native H loop and airborne Sneak + Use shortcut have no canopy to activate. A canopy-state message cannot stop wingsuit flight through its retired mode. Ordinary tool/block/hook Use keeps its native owner; actual gameplay and network qualification is separate from a transformed-class test.
+
+The earlier experimental `parachutist.dedicated_deployment` setting is removed. Delete that key from a copied feature file rather than transferring it as a wingsuit control. Retain all unrelated selections. Turning the wingsuit-only adapter off restores native canopy behavior; remove the matching optional data-policy overrides as well to restore acquisition and discovery. A supported fallback requires both parts, not just a runtime key.
+
+Existing attached canopies remain in their original component. Crafting a loaded suit alone still returns the original detached canopy as a remainder and preserves suit wear; new attachment is denied. No update silently deletes, replaces, or refunds saved inventory. The legacy provider and slot removal require the separate pre-update custody procedure. [The replacement work](development/parachutist.md) records what is and is not qualified.
 
 ## Wayfinder
 

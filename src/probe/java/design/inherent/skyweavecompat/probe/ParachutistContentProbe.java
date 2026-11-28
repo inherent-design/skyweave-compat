@@ -92,11 +92,14 @@ public final class ParachutistContentProbe {
             report.addProperty("creativeParentEntries", parent); report.addProperty("creativeSearchEntries", search);
             check(server.getRecipeManager().byKey(id).isPresent() != repaired, "Native recipe retirement differs");
             check((server.getAdvancements().get(ResourceLocation.parse("parachutist:recipes/tools/red_bull")) != null) != repaired, "Native discovery retirement differs");
-            check(server.getRecipeManager().byKey(ResourceLocation.parse("parachutist:parachute")).isPresent(), "Parachute recipe changed");
+            check(server.getRecipeManager().byKey(ResourceLocation.parse("parachutist:parachute")).isPresent()
+                    != "repaired".equals(System.getProperty("neighbors.probe.parachutistWingsuit")), "Canopy recipe policy differs");
             boolean hidden = item.getDefaultInstance().is(TagKey.create(Registries.ITEM, ResourceLocation.parse("c:hidden_from_recipe_viewers")));
             check(hidden == repaired, "Loaded recipe-viewer tag differs");
             report.addProperty("recipeDiscoveryAndTag", true);
             report.addProperty("registryPreserved", true);
+            if (System.getProperty("neighbors.probe.parachutistWingsuit") != null)
+                canopy(server, report, System.getProperty("neighbors.probe.parachutistWingsuit").equals("repaired"));
             report.addProperty("scope", "Original native Item.use/controlled completeUsingItem, real event bus, creative builder, recipes/advancements/tags and fake server player; no timed/real-network/client/flight acceptance");
             report.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); report.addProperty("error", failure.toString()); }
@@ -105,6 +108,96 @@ public final class ParachutistContentProbe {
             catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
             server.halt(false);
         }
+    }
+    private static void canopy(MinecraftServer server, JsonObject report, boolean repaired) {
+        check(OptionalIntegrations.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY) == repaired, "Actual wingsuit policy selection differs");
+        var player = FakePlayerFactory.getMinecraft(server.overworld());
+        player.stopUsingItem();
+        player.stopFallFlying();
+        player.getAbilities().flying = false;
+        player.getAbilities().instabuild = false;
+        player.setOnGround(false);
+        player.fallDistance = 10;
+        var wing = BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit"));
+        var chute = BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:parachute"));
+        check(wing != Items.AIR && chute != Items.AIR, "Native equipment registry missing");
+        var suit = wing.getDefaultInstance();
+        suit.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("preserved suit"));
+        suit.setDamageValue(37);
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, suit);
+        var held = chute.getDefaultInstance();
+        held.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("preserved canopy"));
+        var heldBefore = held.copy();
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var result = held.use(server.overworld(), player, InteractionHand.MAIN_HAND);
+        check(com.diggydwarff.parachutist.WingsuitRig.loaded(suit) != repaired, "Direct native attachment policy differs");
+        check(repaired ? ItemStack.matches(held, heldBefore) : held.isEmpty(), "Attachment debit/custody differs");
+        check(suit.getDamageValue() == 37 && suit.getHoverName().getString().equals("preserved suit"), "Suit components changed");
+        check(!repaired || result.getResult() == net.minecraft.world.InteractionResult.FAIL, "Retired native use must fail");
+        report.addProperty("nativeDirectAttachment", !repaired);
+
+        // Materialize an existing saved rig through the original public data-component type.
+        var saved = wing.getDefaultInstance();
+        saved.setDamageValue(83);
+        saved.set(com.diggydwarff.parachutist.WingsuitRig.ATTACHED.get(),
+                net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(heldBefore)));
+        var savedBefore = saved.copy();
+        var recipe = new com.diggydwarff.parachutist.WingsuitRigRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.EQUIPMENT);
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(1, 1, java.util.List.of(saved));
+        check(recipe.matches(input, server.overworld()), "Existing rig recovery must remain available");
+        var detached = recipe.assemble(input, server.registryAccess());
+        check(!com.diggydwarff.parachutist.WingsuitRig.loaded(detached) && detached.getDamageValue() == 83,
+                "Recovery output must preserve suit wear");
+        check(ItemStack.matches(recipe.getRemainingItems(input).get(0), heldBefore), "Recovery must return original canopy components");
+        check(ItemStack.matches(saved, savedBefore), "Recipe preview changed saved input");
+        var attachmentInput = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
+                java.util.List.of(wing.getDefaultInstance(), heldBefore.copy()));
+        check(recipe.matches(attachmentInput, server.overworld()) != repaired, "New rig recipe attachment policy differs");
+        report.addProperty("nativeRigRecoveryComponents", true);
+
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, heldBefore.copy());
+        check(com.diggydwarff.parachutist.ParachuteState.equipped(player).isEmpty() == repaired, "Native canopy eligibility differs");
+        player.getPersistentData().remove("parachutist.last_toggle");
+        player.getPersistentData().putBoolean("parachutist.open", false);
+        com.diggydwarff.parachutist.ParachuteState.toggle(player);
+        check(com.diggydwarff.parachutist.ParachuteState.deployed(player) != repaired, "Native toggle authority differs");
+        player.getPersistentData().putBoolean("parachutist.open", true);
+        check(com.diggydwarff.parachutist.ParachuteState.deployed(player) != repaired, "Saved canopy state must not revive gameplay");
+        player.getPersistentData().remove("parachutist.open");
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
+        report.addProperty("nativeCanopyStateRetired", repaired);
+
+        // A delayed native canopy-state message must not stop an independently valid wing flight.
+        player.startFallFlying();
+        check(player.isFallFlying(), "Native wing-flag positive missing before state control");
+        com.diggydwarff.parachutist.ParachuteState.applyClientState(player, true, 1);
+        check(player.isFallFlying() == repaired, "Canopy state must not stop wingsuit flight under retirement");
+        player.stopFallFlying();
+        player.getPersistentData().remove("parachutist.open");
+        report.addProperty("nativeCanopyMessageFlightIsolation", true);
+
+        var tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse("parachutist:parachutes"));
+        int variants = 0;
+        for (var registered : BuiltInRegistries.ITEM) {
+            if (!(registered instanceof com.diggydwarff.parachutist.ParachuteItem)) continue;
+            variants++;
+            check(tab.getDisplayItems().stream().anyMatch(s -> s.is(registered)) != repaired,
+                    "Canopy parent creative policy differs");
+            check(tab.getSearchTabDisplayItems().stream().anyMatch(s -> s.is(registered)) != repaired,
+                    "Canopy search creative policy differs");
+            check(registered.getDefaultInstance().is(TagKey.create(Registries.ITEM,
+                    ResourceLocation.parse("c:hidden_from_recipe_viewers"))) == repaired, "Canopy viewer policy differs");
+            var registeredId = BuiltInRegistries.ITEM.getKey(registered);
+            check(server.getRecipeManager().byKey(registeredId).isPresent() != repaired, "Canopy acquisition recipe differs");
+            check((server.getAdvancements().get(ResourceLocation.parse("parachutist:recipes/tools/" + registeredId.getPath())) != null)
+                    != repaired, "Canopy recipe discovery differs");
+        }
+        check(variants == 17, "Pinned canopy family differs");
+        for (var retained : java.util.List.of("wingsuit", "wingsuit_rig", "handheld_altimeter", "parachutist_goggles"))
+            check(server.getRecipeManager().byKey(ResourceLocation.parse("parachutist:" + retained)).isPresent(),
+                    "Retained wingsuit/instrument/recovery recipe missing: " + retained);
+        report.addProperty("nativeCanopyVariants", variants);
+        report.addProperty("nativeWingsuitInstrumentAndRecoveryRecipes", true);
     }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

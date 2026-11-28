@@ -1,1 +1,0 @@
-{"required":true,"package":"design.inherent.skyweavecompat.mixin.client.parachutist","compatibilityLevel":"JAVA_21","client":["ParachutistDedicatedUseMixin"],"injectors":{"defaultRequire":1}}

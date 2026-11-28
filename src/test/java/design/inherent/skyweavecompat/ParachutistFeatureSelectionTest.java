@@ -25,18 +25,22 @@ class ParachutistFeatureSelectionTest {
         }
     }
 
-    @Test void dedicatedDeploymentIsClientOnlyAndDoesNotConstrainDisabledOrServerProviders() {
-        var feature = Feature.PARACHUTIST_DEDICATED_DEPLOYMENT;
+    @Test void wingsuitPolicyIsCommonAndDoesNotConstrainDisabledOrAbsentProviders() {
+        var feature = Feature.PARACHUTIST_WINGSUIT_ONLY;
         assertFalse(feature.defaultEnabled);
+        assertFalse(FeatureSelection.clientOnly(feature));
         assertNull(FeatureSelection.prerequisite(feature));
-        var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), true);
-        assertTrue(admitted.enabled(feature));
-        assertEquals(java.util.List.of("client.parachutist.ParachutistDedicatedUseMixin"), admitted.mixins(true));
-        assertTrue(admitted.mixins(false).isEmpty());
-        assertFalse(FeatureSelection.select(only(feature, true), Map.of(), true).enabled(feature));
-        assertFalse(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), true).enabled(feature));
-        assertFalse(FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), false).enabled(feature));
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), true));
+        for (boolean client : new boolean[]{false, true}) {
+            var admitted = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
+            assertTrue(admitted.enabled(feature));
+            assertEquals(java.util.List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
+                    "parachutist.WingsuitRigMixin"), admitted.mixins(client));
+            assertFalse(FeatureSelection.select(only(feature, true), Map.of(), client).enabled(feature));
+            assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), Map.of("parachutist", "future"), client));
+        }
+        assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new java.io.StringReader(
+                "parachutist.dedicated_deployment=true")));
     }
 
     @Test void completeStartupCatalogStillFitsTheSelectedPublicLibrary() {
