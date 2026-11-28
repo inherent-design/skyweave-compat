@@ -31,4 +31,9 @@ public abstract class WingsuitPacketTraceMixin {
     private void skyweave$commandReturn(ServerboundPlayerCommandPacket packet, CallbackInfo callback) {
         WingsuitSessionProbe.command(player, packet, true);
     }
+    @Inject(method = "teleport(DDDFFLjava/util/Set;)V", at = @At("HEAD"), require = 1, allow = 1)
+    private void skyweave$nativeCorrection(double x, double y, double z, float yaw, float pitch,
+            java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, CallbackInfo callback) {
+        WingsuitSessionProbe.correction(player, x, y, z);
+    }
 }

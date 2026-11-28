@@ -663,7 +663,8 @@ def main():
                 expected += ['class/' + name + '.class' for name in [
                     'net/minecraft/world/entity/player/Player', 'net/minecraft/server/level/ServerPlayer',
                     'net/minecraft/server/network/ServerGamePacketListenerImpl', 'com/diggydwarff/parachutist/WingsuitState']]
-                expected = list(dict.fromkeys(expected))
+            # Several selected adapters/observers can share one exported target class.
+            expected = list(dict.fromkeys(expected))
             report['expected_transformed_targets'] = sorted(expected)
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)

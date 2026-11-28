@@ -39,15 +39,21 @@ public final class WingsuitSessionProbe {
     private final JsonArray trace = new JsonArray();
     private final JsonArray cases = new JsonArray();
     private final IdentityHashMap<ItemStack, Integer> sources = new IdentityHashMap<>();
+    private final IdentityHashMap<Object, Integer> episodes = new IdentityHashMap<>();
     private MinecraftServer server;
     private ServerPlayer player;
     private String phase = "await-join", mode = "none";
     private int sequence, startedAt, worldTicks, starts, movements, fallEvents, sourceCounter;
     private boolean flew, exhausted, finished, protection, climbing;
+    private boolean wingsuitPolicy, drinkRemoval, flightCorrection, corrected, requestingCorrection;
+    private java.util.List<String> modeNames;
+    private int lastPhysicsTick = -1, nativeCorrections, correctionsAfterStart;
     private boolean expectClimbingRetirement;
     private int climbTicks, flyingClimbTicks;
     private int cancelledFalls, fallResults;
     private JsonObject current;
+    private ItemStack expectedBack, expectedChest, previousSource;
+    private boolean arrangingCorrection;
 
     WingsuitSessionProbe() {
         try {
@@ -55,16 +61,32 @@ public final class WingsuitSessionProbe {
             var marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong session fixture owner");
             protection = marker.has("safeLanding") && marker.get("safeLanding").getAsBoolean();
+            wingsuitPolicy = marker.get("wingsuitOnly").getAsBoolean(); drinkRemoval = marker.get("drinkRemoval").getAsBoolean();
+            var policyInputs = marker.getAsJsonObject("policyDataInputs");
+            check(policyInputs.get("parachutist-wingsuit-only.zip").getAsString().equals("60627e6acd97d5cfeb4402c994fc949feee5e89be92e2df3d019359b662fbd7b")
+                    && policyInputs.get("parachutist-red-bull-removal.zip").getAsString().equals("0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069"), "Wrong declared current flight policy inputs");
+            for (var pair : java.util.Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet()) {
+                var path = net.neoforged.fml.ModList.get().getModFileById(pair.getKey()).getFile().getFilePath();
+                check(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))).equals(marker.get(pair.getValue()).getAsString()), "Loaded server archive differs: " + pair.getKey());
+            }
+            report.add("marker", marker);
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             expectClimbingRetirement = marker.has("expectClimbingRetirement") && marker.get("expectClimbingRetirement").getAsBoolean();
+            flightCorrection = marker.has("flightCorrection") && marker.get("flightCorrection").getAsBoolean();
+            modeNames = climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : flightCorrection
+                    ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
+                    : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
+            if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
                     design.inherent.skyweavecompat.Feature.PARACHUTIST_SAFE_LANDING), "Actual server landing selection differs");
+            check(wingsuitPolicy == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY)
+                    && drinkRemoval == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_RED_BULL), "Actual server data policies differ");
             report.addProperty("safeLanding", protection);
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked wingsuit session", e); }
         report.addProperty("scope", climbing
                 ? "Real integrated or loopback native ladder Jump and flight-into-ladder journal; owned Body-suit survival fixture, no inherited landing or custom-rope acceptance"
-                : "Real integrated or loopback client native jump/start/movement/fall journal; owned platform, Body suit, survival/maxhealth100 fixture setup; marked landing policy independently read back");
+                : "Real integrated or loopback native jump/start/movement/fall; Body suit with independent Back backpack/Chest armor, survival/maxhealth100. Same-source post-landing walkoff has no teleport/equipment reset. No hooks/tracked rendering/disk acceptance.");
         report.addProperty("schema", 1);
         report.add("trace", trace); report.add("cases", cases);
         active = this;
@@ -94,6 +116,10 @@ public final class WingsuitSessionProbe {
             player = joined; server = joined.server;
             report.addProperty("uuid", joined.getUUID().toString());
             report.addProperty("memoryConnection", joined.connection.getConnection().isMemoryConnection());
+            var packs = server.getPackRepository().getSelectedIds();
+            check(packs.contains("skyweave_compat/parachutist-wingsuit-only") == wingsuitPolicy
+                    && packs.contains("skyweave_compat/parachutist-red-bull-removal") == drinkRemoval, "Native flight data admission differs");
+            var packIds = new JsonArray(); packs.forEach(packIds::add); report.add("nativeServerDataPacks", packIds);
             phase = "waiting-spawn-grace"; record("login"); write();
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tick(event.getServer()));
@@ -110,7 +136,7 @@ public final class WingsuitSessionProbe {
             if (event.getEntity() == player && !finished) record("player-tick-pre");
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
-            if (event.getEntity() == player && !finished) record("player-tick-post");
+            if (event.getEntity() == player && !finished) { lastPhysicsTick = server.getTickCount(); record("player-tick-post"); }
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (LivingFallEvent event) -> {
             if (event.getEntity() != player || finished) return;
@@ -147,13 +173,14 @@ public final class WingsuitSessionProbe {
                     sequence++;
                     if (request.get("operation").getAsString().equals("start")) begin(request.get("case").getAsString());
                     else {
-                        check(request.get("operation").getAsString().equals("finish") && cases.size() == (climbing ? 2 : 3) && phase.equals("landed"), "Unexpected session finish");
+                        check(request.get("operation").getAsString().equals("finish") && cases.size() == modeNames.size() && phase.equals("landed"), "Unexpected session finish");
                         finished = true; phase = "complete"; report.addProperty("passed", true);
                         write(); return;
                     }
                 }
             }
             if (phase.equals("airborne")) {
+                check(ItemStack.matches(expectedChest, player.getItemBySlot(EquipmentSlot.CHEST)) && ItemStack.matches(expectedBack, CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0)), "Back/Chest equipment changed during native flight");
                 boolean flying = WingsuitState.flying(player);
                 flew |= flying;
                 if (climbing) {
@@ -177,6 +204,15 @@ public final class WingsuitSessionProbe {
                     }
                     write(); return;
                 }
+                if (mode.equals("corrected-after-flight") && flying && player.getFallFlyingTicks() >= 5 && !corrected) {
+                    var before = record("fixture-midflight-correction-request");
+                    if (protection) check(before.get("episodePresent").getAsBoolean() && before.get("episode_motion").getAsBoolean(), "Correction negative requires an actually qualified episode");
+                    requestingCorrection = true;
+                    try { player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()); }
+                    finally { requestingCorrection = false; }
+                    corrected = true; var after = record("fixture-midflight-correction-return");
+                    if (protection) check(!after.get("episodePresent").getAsBoolean(), "Original correction did not retire episode");
+                }
                 if (mode.equals("exhausted-after-flight") && flying && player.getFallFlyingTicks() >= 3 && !exhausted) {
                     var suit = WingsuitState.equipped(player);
                     suit.setDamageValue(suit.getMaxDamage() - 2);
@@ -184,16 +220,23 @@ public final class WingsuitSessionProbe {
                 }
                 check(server.getTickCount() - startedAt < 400, "Native landing deadline exceeded");
                 if (fallEvents > 0 && player.onGround()) {
-                    boolean expectedProtection = protection && !mode.equals("never-flew");
+                    boolean expectedProtection = protection && (mode.equals("severe-flight") || mode.equals("exhausted-after-flight"));
+                    if (!mode.equals("corrected-after-flight")) check(correctionsAfterStart == 0, "Positive flight admission invalidated by native correction");
+                    if (mode.equals("post-flight-walkoff")) check(nativeCorrections == 0, "Ordinary expiry control was independently corrected");
+                    if (mode.equals("corrected-after-flight")) check(corrected, "Explicit native correction was not exercised");
+                    current.addProperty("nativeCorrections", nativeCorrections); current.addProperty("correctionsAfterStart", correctionsAfterStart);
                     check(fallEvents == 1 && fallResults == 1 && cancelledFalls == (expectedProtection ? 1 : 0), "Native fall cancellation missing/duplicated");
                     check(expectedProtection ? player.getHealth() == 100 : player.getHealth() < 100,
                             "Native connected landing health differs from selected policy");
-                    check(mode.equals("never-flew") ? !flew && starts == 0 : flew && starts > 0, "Native start/flight observation differs");
+                    check((mode.equals("never-flew") || mode.equals("post-flight-walkoff")) ? !flew && starts == 0 : flew && starts > 0, "Native start/flight observation differs");
                     if (mode.equals("exhausted-after-flight")) {
                         var suit = WingsuitState.equipped(player);
                         check(exhausted && !suit.isEmpty() && suit.getDamageValue() == suit.getMaxDamage() - 1,
                                 "Native timed exhaustion not observed");
                     }
+                    if (mode.equals("post-flight-walkoff")) check(previousSource == WingsuitState.equipped(player)
+                            && current.getAsJsonObject("equipmentBefore").get("body").equals(equipment(player).get("body")), "Post-flight ordinary fall changed source or wear");
+                    current.add("equipmentAfter", equipment(player));
                     current.addProperty("healthAfter", player.getHealth()); current.addProperty("flew", flew);
                     current.addProperty("startCommands", starts); current.addProperty("movementPackets", movements);
                     current.addProperty("finalFallResults", fallResults);
@@ -205,36 +248,63 @@ public final class WingsuitSessionProbe {
             write();
         } catch (Throwable failure) {
             failure.printStackTrace(); finished = true; phase = "failed";
+            if (current != null) {
+                current.addProperty("observedFallEvents", fallEvents); current.addProperty("observedFallResults", fallResults);
+                current.addProperty("observedCancelledFalls", cancelledFalls); current.add("equipmentAtFailure", equipment(player));
+                report.add("failedCase", current.deepCopy());
+            }
             report.addProperty("error", failure.toString()); report.addProperty("passed", false); write();
         }
     }
 
     private void begin(String name) {
         check(phase.equals("ready") || phase.equals("landed"), "Previous case is still active");
-        check((climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : java.util.List.of("never-flew", "severe-flight", "exhausted-after-flight")).get(cases.size()).equals(name), "Unexpected case order");
+        check(modeNames.get(cases.size()).equals(name), "Unexpected case order");
         mode = name; current = new JsonObject(); current.addProperty("case", name);
         check(spawnGrace() <= 0, "Original spawn protection still active");
         current.addProperty("spawnGraceAtSetup", spawnGrace());
         starts = movements = fallEvents = cancelledFalls = fallResults = 0; flew = exhausted = false;
-        climbTicks = flyingClimbTicks = 0;
+        climbTicks = flyingClimbTicks = nativeCorrections = correctionsAfterStart = 0; corrected = false;
         player.setGameMode(GameType.SURVIVAL);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100); player.setHealth(100);
+        if (name.equals("post-flight-walkoff")) {
+            check(player.onGround() && !player.isFallFlying() && player.fallDistance == 0 && previousSource == WingsuitState.equipped(player), "Post-landing source/contact was not retained");
+            current.addProperty("retainedPreviousSource", true); current.addProperty("noTeleportOrEquipmentSetup", true);
+            current.add("equipmentBefore", equipment(player));
+            startedAt = server.getTickCount(); phase = "airborne"; record("grounded-walkoff-arranged"); return;
+        }
         player.stopFallFlying(); player.fallDistance = 0;
-        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        var armor = new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE); armor.setDamageValue(17);
+        player.setItemSlot(EquipmentSlot.CHEST, armor); expectedChest = armor.copy();
+        var back = CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks();
+        back.extractItem(0, 1, false);
+        var backpack = BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:standard")).getDefaultInstance();
+        check(!backpack.isEmpty() && back.insertItem(0, backpack, false).isEmpty(), "Native Back backpack admission failed"); expectedBack = backpack.copy();
         var body = CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks();
         body.extractItem(0, 1, false);
         var suit = BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit")).getDefaultInstance();
         check(body.insertItem(0, suit, false).isEmpty(), "Native Body suit admission failed");
         check(WingsuitState.equipped(player) == body.getStackInSlot(0), "Native Body source missing");
+        previousSource = body.getStackInSlot(0); current.add("equipmentBefore", equipment(player));
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++)
             player.serverLevel().setBlock(new BlockPos(x, 100, z), Blocks.STONE.defaultBlockState(), 3);
+        if (!climbing) for (int x = -4; x <= 4; x++) for (int z = 5; z <= 16; z++)
+            player.serverLevel().setBlock(new BlockPos(x, 70, z), Blocks.STONE.defaultBlockState(), 3);
         if (climbing) for (int y = 101; y <= 200; y++) {
             player.serverLevel().setBlock(new BlockPos(0, y, -1), Blocks.STONE.defaultBlockState(), 3);
             player.serverLevel().setBlock(new BlockPos(0, y, 0), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), 3);
         }
         player.setDeltaMovement(Vec3.ZERO);
-        player.connection.teleport(.5, climbing ? (name.equals("ladder-jump") ? 140 : 210) : 160, .5, 0, 90);
+        arrangingCorrection = true;
+        try { player.connection.teleport(.5, climbing ? (name.equals("ladder-jump") ? 140 : 210) : 160, .5, 0, 90); }
+        finally { arrangingCorrection = false; }
         player.setOnGround(false); startedAt = server.getTickCount(); phase = "airborne"; record("case-arranged");
+    }
+
+    private static JsonObject equipment(net.minecraft.world.entity.player.Player actor) {
+        var out = new JsonObject(); var inv = CuriosApi.getCuriosInventory(actor).orElseThrow();
+        for (String name : java.util.List.of("body", "back")) out.add(name, ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), inv.getStacksHandler(name).orElseThrow().getStacks().getStackInSlot(0)).getOrThrow());
+        out.add("chest", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, actor.registryAccess()), actor.getItemBySlot(EquipmentSlot.CHEST)).getOrThrow()); return out;
     }
 
     private JsonObject record(String operation) {
@@ -248,6 +318,7 @@ public final class WingsuitSessionProbe {
             row.addProperty("source", identity); row.addProperty("suitDamage", suit.getDamageValue());
             row.addProperty("wingFlying", WingsuitState.flying(player)); row.addProperty("fallFlying", player.isFallFlying());
             row.addProperty("onGround", player.onGround()); row.addProperty("y", player.getY());
+            row.addProperty("x", player.getX()); row.addProperty("z", player.getZ());
             row.addProperty("fallDistance", player.fallDistance); row.addProperty("health", player.getHealth());
             row.addProperty("fallFlyingTicks", player.getFallFlyingTicks());
             row.addProperty("spawnGrace", spawnGrace());
@@ -258,6 +329,24 @@ public final class WingsuitSessionProbe {
             row.addProperty("onClimbable", player.onClimbable()); row.addProperty("passenger", player.isPassenger());
             row.addProperty("nativeSupport", player.mainSupportingBlockPos.isPresent());
             row.addProperty("supportPosition", player.mainSupportingBlockPos.map(BlockPos::toShortString).orElse(""));
+            // Read the owned transient state only; never call its validating/mutating current() or observe().
+            if (player instanceof design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner owner) {
+                var episode = owner.skyweave$flightEpisode(); row.addProperty("episodePresent", episode != null);
+                if (episode != null) {
+                    check(episodes.size() < 64 || episodes.containsKey(episode), "Episode diagnostic bound exceeded");
+                    row.addProperty("episodeId", episodes.computeIfAbsent(episode, ignored -> episodes.size() + 1));
+                    try {
+                        for (String fieldName : java.util.List.of("motion", "contact", "checking", "consumed", "source", "level", "connection")) {
+                            var field = episode.getClass().getDeclaredField(fieldName); field.setAccessible(true); var value = field.get(episode);
+                            if (value instanceof Boolean flag) row.addProperty("episode_" + fieldName, flag);
+                            else row.addProperty("episode_" + fieldName + "Matches", value == switch (fieldName) {
+                                case "source" -> suit; case "level" -> player.serverLevel(); case "connection" -> player.connection;
+                                default -> throw new AssertionError("Unknown episode diagnostic");
+                            });
+                        }
+                    } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot read exact owned episode diagnostic", failure); }
+                }
+            }
         }
         trace.add(row); return row;
     }
@@ -291,15 +380,35 @@ public final class WingsuitSessionProbe {
         row.addProperty("action", packet.getAction().name());
     }
 
+    public static void correction(ServerPlayer actor, double x, double y, double z) {
+        var self = active;
+        if (self == null || actor != self.player || !actor.server.isSameThread() || self.finished) return;
+        if (!self.arrangingCorrection && self.phase.equals("airborne")) { self.nativeCorrections++; if (self.starts > 0) self.correctionsAfterStart++; }
+        var row = self.record("native-correction"); row.addProperty("fixtureArrangement", self.arrangingCorrection); row.addProperty("fixtureRequested", self.requestingCorrection);
+        row.addProperty("targetX", x); row.addProperty("targetY", y); row.addProperty("targetZ", z);
+        var callers = new JsonArray();
+        java.util.Arrays.stream(Thread.currentThread().getStackTrace()).skip(2).limit(10)
+                .forEach(frame -> callers.add(frame.getClassName() + "." + frame.getMethodName())); row.add("nativeCallers", callers);
+    }
+
     private void write() {
         try {
             var state = new JsonObject(); state.addProperty("phase", phase); state.addProperty("case", mode);
             state.addProperty("sequence", sequence); state.addProperty("completedCases", cases.size());
-            if (player != null) { state.addProperty("y", player.getY()); state.addProperty("wingFlying", WingsuitState.flying(player)); state.addProperty("health", player.getHealth()); state.addProperty("suitDamage", WingsuitState.equipped(player).getDamageValue()); state.addProperty("onClimbable", player.onClimbable()); }
+            if (player != null) { state.addProperty("nativeStartReady", nativeStartReady()); state.add("equipment", equipment(player)); state.addProperty("y", player.getY()); state.addProperty("wingFlying", WingsuitState.flying(player)); state.addProperty("health", player.getHealth()); state.addProperty("suitDamage", WingsuitState.equipped(player).getDamageValue()); state.addProperty("onClimbable", player.onClimbable()); }
             if (report.has("error")) state.add("error", report.get("error"));
             if (finished || phase.equals("landed")) atomic(root.resolve("wingsuit-server-trace.json"), report);
             atomic(root.resolve("wingsuit-server-state.json"), state);
         } catch (Exception e) { throw new IllegalStateException("Cannot retain session evidence", e); }
+    }
+    private boolean nativeStartReady() {
+        if (lastPhysicsTick <= startedAt || player.onGround() || player.mainSupportingBlockPos.isPresent()) return false;
+        try {
+            var type = net.minecraft.server.network.ServerGamePacketListenerImpl.class;
+            var awaiting = type.getDeclaredField("awaitingPositionFromClient"); awaiting.setAccessible(true);
+            var firstY = type.getDeclaredField("firstGoodY"); firstY.setAccessible(true);
+            return awaiting.get(player.connection) == null && Math.abs(firstY.getDouble(player.connection) - player.getY()) < 1;
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Exact native teleport/baseline admission unavailable", failure); }
     }
     private int spawnGrace() {
         try {

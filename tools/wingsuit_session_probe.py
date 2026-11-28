@@ -41,6 +41,8 @@ def prepare(args):
                 'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
     if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    if not args.client_policy and not args.policy_packs:
+        raise ValueError('Current world controls require exact --policy-packs inputs')
     policies = {}
     if args.policy_packs:
         for name, sha in {
@@ -94,6 +96,9 @@ def prepare(args):
     marker['drinkRemoval'] = not args.native_drink
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
+    if not (args.client_policy or args.equipment or args.climbing):
+        marker['flightCaseCount'] = 5 if args.flight_correction else 4
+        marker['flightCorrection'] = args.flight_correction
     marker['climbing'] = args.climbing
     marker['expectClimbingRetirement'] = args.expect_climbing_retirement
     if args.climbing:
@@ -179,10 +184,11 @@ def main():
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
     parser.add_argument('--equipment-menu', action='store_true', help='Actual original Accessories screen/slot callbacks; requires --equipment')
     parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
-    parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for --client-policy or --equipment')
+    parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for the selected native client/session control')
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
     parser.add_argument('--native-drink', action='store_true', help='Select native drink-removal OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
+    parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
     parser.add_argument('--expect-climbing-retirement', action='store_true', help='Require actual connected ladder flight/wear withdrawal; requires --climbing')
@@ -192,8 +198,8 @@ def main():
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
-    if args.policy_packs and not (args.client_policy or args.equipment):
-        parser.error('--policy-packs requires --client-policy or --equipment')
+    if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
+        parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:
         parser.error('--equipment-menu requires --equipment')
     if args.equipment and (args.client_policy or args.climbing or args.safe_landing or not args.policy_packs):
