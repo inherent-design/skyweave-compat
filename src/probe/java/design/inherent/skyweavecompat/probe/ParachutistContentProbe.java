@@ -100,6 +100,8 @@ public final class ParachutistContentProbe {
             report.addProperty("registryPreserved", true);
             if (System.getProperty("neighbors.probe.parachutistWingsuit") != null)
                 canopy(server, report, System.getProperty("neighbors.probe.parachutistWingsuit").equals("repaired"));
+            if (Boolean.getBoolean("neighbors.probe.parachutistFlight"))
+                report.add("nativeFlightBaseline", ParachutistFlightProbe.run(server));
             report.addProperty("scope", "Original native Item.use/controlled completeUsingItem, real event bus, creative builder, recipes/advancements/tags and fake server player; no timed/real-network/client/flight acceptance");
             report.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); report.addProperty("error", failure.toString()); }
