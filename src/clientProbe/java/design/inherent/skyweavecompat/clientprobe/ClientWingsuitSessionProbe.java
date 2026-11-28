@@ -212,6 +212,7 @@ public final class ClientWingsuitSessionProbe {
                             && state.get("nativeStartReady").getAsBoolean() && mc.player.getY() > 110 && WingsuitState.canFly(mc.player)
                             && (!climbing || (mc.player.getY() > 205 && !mc.player.onClimbable()))) {
                         check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native airborne start precondition differs");
+                        if (presentation != null) presentation.prepareFlightLook(mode);
                         key(GLFW.GLFW_PRESS); jumpHeld = 3; jumped.add(mode);
                     }
                     if (samples.size() < 1600) {
@@ -221,6 +222,7 @@ public final class ClientWingsuitSessionProbe {
                         row.addProperty("wingFlying", WingsuitState.flying(mc.player)); row.addProperty("fallFlying", mc.player.isFallFlying());
                         row.addProperty("onGround", mc.player.onGround()); row.addProperty("health", mc.player.getHealth());
                         row.addProperty("onClimbable", mc.player.onClimbable());
+                        row.addProperty("clientPitch", mc.player.getXRot()); row.addProperty("clientYaw", mc.player.getYRot());
                         row.addProperty("jumpDown", mc.options.keyJump.isDown());
                         row.addProperty("bodySuitDamage", WingsuitState.equipped(mc.player).getDamageValue()); samples.add(row);
                     }

@@ -47,6 +47,12 @@
     "InstrumentHudWitnessMixin",
     "WingsuitLayerWitnessMixin",
     "WingsuitMovesPoseWitnessMixin",
-    "WingsuitTouchPoseWitnessMixin"
+    "WingsuitTouchPoseWitnessMixin",
+    "WingsuitYawExtractWitnessMixin",
+    "WingsuitYawBlendWitnessMixin",
+    "WingsuitYawModelWitnessMixin",
+    "WingsuitCapeTurnWitnessMixin",
+    "WingsuitFlightAngleWitnessMixin",
+    "WingsuitModelSpaceWitnessMixin"
   ]
 }

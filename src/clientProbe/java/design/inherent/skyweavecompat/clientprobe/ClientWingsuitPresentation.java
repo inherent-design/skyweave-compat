@@ -18,7 +18,13 @@ public final class ClientWingsuitPresentation {
     private final JsonObject report;
     private final JsonArray draws = new JsonArray();
     private final JsonArray boundaries = new JsonArray();
+    private final JsonArray yawSources = new JsonArray();
+    private final JsonArray capeTurns = new JsonArray();
+    private final JsonArray flightAngles = new JsonArray();
+    private final JsonArray modelSpaces = new JsonArray();
+    private final JsonArray flightLook = new JsonArray();
     private int frame, boundarySequence;
+    private int yawSequence;
     private JsonObject current;
     private Matrix4f entry;
     private int parts, quads, vertices, totalDraws, wingDraws, stowedDraws, saved;
@@ -36,7 +42,85 @@ public final class ClientWingsuitPresentation {
         }
         report.add("wingsuitLayerDraws", draws);
         report.add("nativePoseBoundaries", boundaries);
-        report.addProperty("wingsuitPresentationScope", "Actual local third-person body layer, original cloth renders and membrane vertex submissions; one native skin/default shader-off view. No tracked actor, cape, alternate skin, shader or full pose-fitting acceptance.");
+        report.add("nativeYawSources", yawSources);
+        report.add("nativeCapeTurns", capeTurns); report.add("nativeFlightAngles", flightAngles);
+        report.add("nativeModelSpaces", modelSpaces);
+        report.add("nativeFlightLook", flightLook);
+        report.addProperty("wingsuitPresentationScope", "Actual local third-person body layer, original cloth renders and membrane vertex submissions; one stable back-camera/native skin/default shader-off view. Original Entity.turn requests downward flight before Jump; actual pitch is independently checked. No tracked actor, cape, alternate skin, shader, camera-transition or full pose-fitting acceptance.");
+    }
+
+    /** Input/state telemetry only; stale or unused state is not itself a rendering failure. */
+    public static void yawSource(String stage, AbstractClientPlayer actor, Object state, float partialTick, Float deliveredYaw) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || actor != self.mc.player || self.mc.screen != null) return;
+        try {
+            var row = new JsonObject(); row.addProperty("stage", stage); row.addProperty("sequence", ++self.yawSequence);
+            row.addProperty("frame", self.frame); row.addProperty("actorTick", actor.tickCount);
+            row.addProperty("actor", actor.getUUID().toString()); row.addProperty("flying", WingsuitState.flying(actor));
+            var angles = new JsonObject();
+            float[] raw = {actor.yHeadRotO, actor.yHeadRot, actor.yBodyRotO, actor.yBodyRot, actor.yRotO, actor.getYRot(), actor.xRotO, actor.getXRot(), partialTick};
+            String[] names = {"headYawOld", "headYaw", "bodyYawOld", "bodyYaw", "yawOld", "yaw", "pitchOld", "pitch", deliveredYaw == null ? "partialTick" : "derivedAgeOffset"};
+            boolean finite = true;
+            for (int i = 0; i < raw.length; i++) finite &= observedNumber(angles, names[i], raw[i]);
+            row.add("entityAngles", angles);
+            var velocity = actor.getDeltaMovement(); var motion = new JsonObject();
+            observedNumber(motion, "x", velocity.x); observedNumber(motion, "y", velocity.y); observedNumber(motion, "z", velocity.z);
+            row.add("observedVelocity", motion);
+            if (state != null) {
+                row.addProperty("state", System.identityHashCode(state)); var values = new JsonObject();
+                for (String name : new String[] {"ageInTicks", "bodyRot", "yRot", "xRot"})
+                    finite &= observedNumber(values, name, state.getClass().getField(name).getFloat(state));
+                row.add("renderState", values);
+            }
+            if (deliveredYaw != null) finite &= observedNumber(row, "deliveredHeadYaw", deliveredYaw);
+            row.addProperty("finiteYawInputs", finite);
+            if (!finite && !self.report.has("firstInvalidYawSource")) self.report.add("firstInvalidYawSource", row.deepCopy());
+            if (self.yawSources.size() < 512 && (self.yawSequence <= 16 || actor.tickCount % 10 == 0 || !finite)) self.yawSources.add(row);
+        } catch (ReflectiveOperationException failure) { self.failed(new IllegalStateException("Native yaw-state observer contract differs", failure)); }
+    }
+
+    private static boolean observedNumber(JsonObject row, String field, double value) {
+        if (Double.isFinite(value)) { row.addProperty(field, value); return true; }
+        row.addProperty(field, Double.toString(value)); return false;
+    }
+
+    public static void capeTurn(java.util.UUID actor, float angle, String stage) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || self.mc.player == null || !self.mc.player.getUUID().equals(actor) || self.mc.screen != null) return;
+        var row = new JsonObject(); row.addProperty("stage", stage); row.addProperty("frame", self.frame);
+        row.addProperty("actorTick", self.mc.player.tickCount); row.addProperty("actor", actor.toString());
+        observedNumber(row, "bodyYaw", self.mc.player.yBodyRot); observedNumber(row, "bodyYawOld", self.mc.player.yBodyRotO);
+        observedNumber(row, "headYaw", self.mc.player.yHeadRot); boolean finite = observedNumber(row, "angle", angle);
+        if (!finite && !self.report.has("firstInvalidCapeTurn")) {
+            var callers = new JsonArray();
+            StackWalker.getInstance().walk(frames -> frames.limit(14).toList()).forEach(frame -> callers.add(frame.getClassName() + "." + frame.getMethodName()));
+            row.add("callers", callers); self.report.add("firstInvalidCapeTurn", row.deepCopy());
+        }
+        if (self.capeTurns.size() < 256 && (!finite || angle != 0 || self.mc.player.tickCount % 10 == 0)) self.capeTurns.add(row);
+    }
+
+    public static void flightAngle(AbstractClientPlayer actor, double input, double output) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || actor != self.mc.player || self.mc.screen != null) return;
+        var row = new JsonObject(); row.addProperty("frame", self.frame); row.addProperty("actorTick", actor.tickCount);
+        observedNumber(row, "acosInput", input); boolean finite = observedNumber(row, "acosOutput", output);
+        if (!finite && !self.report.has("firstInvalidFlightAngle")) self.report.add("firstInvalidFlightAngle", row.deepCopy());
+        if (self.flightAngles.size() < 256 && (!finite || actor.tickCount % 10 == 0)) self.flightAngles.add(row);
+    }
+
+    public static void modelSpace(String stage, Object entity, Object matrixStack, String source) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || entity != self.mc.player || self.mc.screen != null || !(matrixStack instanceof PoseStack pose)) return;
+        var row = new JsonObject(); row.addProperty("stage", stage); row.addProperty("source", source);
+        row.addProperty("frame", self.frame); row.addProperty("actorTick", self.mc.player.tickCount);
+        var values = new JsonArray(); boolean finite = true;
+        for (float value : pose.last().pose().get(new float[16])) {
+            if (Float.isFinite(value)) values.add(value); else { values.add(Float.toString(value)); finite = false; }
+        }
+        row.add("pose", values); row.addProperty("finite", finite);
+        observedNumber(row, "bodyYaw", self.mc.player.yBodyRot); observedNumber(row, "bodyYawOld", self.mc.player.yBodyRotO);
+        if (!finite && !self.report.has("firstInvalidModelSpace")) self.report.add("firstInvalidModelSpace", row.deepCopy());
+        if (self.modelSpaces.size() < 256 && (!finite || self.mc.player.tickCount % 10 == 0)) self.modelSpaces.add(row);
     }
 
     /** Observe the same actor/model before and after original native owners; never restore poses. */
@@ -72,7 +156,24 @@ public final class ClientWingsuitPresentation {
     void tick() {
         check(!report.has("wingsuitPresentationError"), "Native body-layer observer failed: " + report.get("wingsuitPresentationError"));
         if (!selectedCamera) { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); selectedCamera = true; }
-        if (!capturedFlight && mc.player.isFallFlying() && mc.player.getFallFlyingTicks() >= 8 && mc.player.hurtTime == 0) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (mc.player.isFallFlying() && mc.player.getFallFlyingTicks() >= 3)
+            check(Float.isFinite(mc.player.getXRot()) && Math.abs(mc.player.getXRot() - 90) < .001,
+                    "Native client look did not retain the requested downward flight pitch: " + mc.player.getXRot());
+    }
+
+    void prepareFlightLook(String mode) {
+        check(flightLook.size() < 8, "Flight look request bound exceeded");
+        check(Float.isFinite(mc.player.getXRot()), "Refusing look input from an invalid client pitch");
+        var row = new JsonObject(); row.addProperty("case", mode); row.addProperty("actorTick", mc.player.tickCount);
+        row.addProperty("operation", "original client Entity.turn before original Jump callback");
+        observedNumber(row, "pitchBefore", mc.player.getXRot());
+        // Better Third Person brackets this original consumer with its own camera
+        // rotation. Request the native downward limit rather than deriving a delta
+        // from an entity angle that its pre-turn hook can replace.
+        mc.player.turn(0, 180. / .15);
+        row.addProperty("nativeTurnPitchInput", 180. / .15);
+        observedNumber(row, "pitchAfter", mc.player.getXRot()); row.addProperty("requestedPitch", 90);
+        flightLook.add(row);
     }
 
     public static void begin(AbstractClientPlayer player, PoseStack pose) {
@@ -130,7 +231,7 @@ public final class ClientWingsuitPresentation {
         if (mc.player == null || mc.screen != null || !selectedCamera) return;
         String name = null;
         if (!capturedStowed && stowedDraws >= 3 && !WingsuitState.equipped(mc.player).isEmpty() && !WingsuitState.flying(mc.player)) { capturedStowed = true; name = "wingsuit-stowed.png"; }
-        else if (!capturedFlight && wingDraws >= 3 && WingsuitState.flying(mc.player) && mc.player.getFallFlyingTicks() >= 8 && mc.player.hurtTime == 0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) { capturedFlight = true; name = "wingsuit-flight.png"; }
+        else if (!capturedFlight && wingDraws >= 3 && WingsuitState.flying(mc.player) && mc.player.getFallFlyingTicks() >= 8 && mc.player.hurtTime == 0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) { capturedFlight = true; name = "wingsuit-flight.png"; }
         if (name == null) return;
         final String file = name;
         Screenshot.grab(root.toFile(), file, mc.getMainRenderTarget(), message -> mc.execute(() -> {
