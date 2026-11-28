@@ -76,6 +76,7 @@ public final class WingsuitSessionProbe {
             modeNames = climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : flightCorrection
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
+            if (marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean()) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(protection == design.inherent.skyweavecompat.OptionalIntegrations.enabled(
@@ -220,8 +221,8 @@ public final class WingsuitSessionProbe {
                 }
                 check(server.getTickCount() - startedAt < 400, "Native landing deadline exceeded");
                 if (fallEvents > 0 && player.onGround()) {
-                    boolean expectedProtection = protection && (mode.equals("severe-flight") || mode.equals("exhausted-after-flight"));
-                    if (!mode.equals("corrected-after-flight")) check(correctionsAfterStart == 0, "Positive flight admission invalidated by native correction");
+                    boolean expectedProtection = protection && (mode.equals("severe-flight") || mode.equals("exhausted-after-flight") || mode.equals("early-packet-flight") && correctionsAfterStart == 0);
+                    if (!mode.equals("corrected-after-flight") && !mode.equals("early-packet-flight")) check(correctionsAfterStart == 0, "Positive flight admission invalidated by native correction");
                     if (mode.equals("post-flight-walkoff")) check(nativeCorrections == 0, "Ordinary expiry control was independently corrected");
                     if (mode.equals("corrected-after-flight")) check(corrected, "Explicit native correction was not exercised");
                     current.addProperty("nativeCorrections", nativeCorrections); current.addProperty("correctionsAfterStart", correctionsAfterStart);
@@ -348,6 +349,14 @@ public final class WingsuitSessionProbe {
                 }
             }
         }
+        if (player != null) try {
+            var type = net.minecraft.server.network.ServerGamePacketListenerImpl.class;
+            for (String name : java.util.List.of("firstGoodY", "lastGoodY", "awaitingPositionFromClient")) {
+                var field = type.getDeclaredField(name); field.setAccessible(true); var value = field.get(player.connection);
+                if (value instanceof Double number) row.addProperty("native_" + name, number);
+                else row.addProperty("nativeAwaitingTeleport", value != null);
+            }
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Exact native movement-baseline diagnostic unavailable", failure); }
         trace.add(row); return row;
     }
 
@@ -369,7 +378,7 @@ public final class WingsuitSessionProbe {
         if (self == null || actor != self.player || !actor.server.isSameThread() || self.finished) return;
         if (!after) self.movements++;
         var row = self.record(after ? "move-packet-return" : "move-packet-head");
-        row.addProperty("packetOnGround", packet.isOnGround()); row.addProperty("packetY", packet.getY(actor.getY()));
+        row.addProperty("packetClass", packet.getClass().getSimpleName()); row.addProperty("packetHasPosition", packet.hasPosition()); row.addProperty("packetOnGround", packet.isOnGround()); row.addProperty("packetY", packet.getY(actor.getY()));
     }
 
     public static void command(ServerPlayer actor, ServerboundPlayerCommandPacket packet, boolean after) {
@@ -389,6 +398,12 @@ public final class WingsuitSessionProbe {
         var callers = new JsonArray();
         java.util.Arrays.stream(Thread.currentThread().getStackTrace()).skip(2).limit(10)
                 .forEach(frame -> callers.add(frame.getClassName() + "." + frame.getMethodName())); row.add("nativeCallers", callers);
+    }
+
+    public static void correctionReturned(ServerPlayer actor) {
+        var self = active;
+        if (self == null || actor != self.player || !actor.server.isSameThread() || self.finished) return;
+        self.record("native-correction-return");
     }
 
     private void write() {

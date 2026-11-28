@@ -59,6 +59,11 @@ def prepare(args):
         raise ValueError('Equipment input controls require the actual native Use observer roster')
     if args.equipment_menu and "WingsuitEquipmentMenuTraceMixin" not in roster["mixins"]:
         raise ValueError("Equipment menu requires actual native packet observer roster")
+    if args.flight_early_packet:
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
+        if 'WingsuitEarlyPacketClientTraceMixin' not in client_roster['client']:
+            raise ValueError('Early packet control requires the actual original-teleport callback roster')
     root.mkdir(parents=True)
     (root / 'mods').mkdir()
     for name, path in inputs.items():
@@ -97,7 +102,8 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     if not (args.client_policy or args.equipment or args.climbing):
-        marker['flightCaseCount'] = 5 if args.flight_correction else 4
+        marker['flightCaseCount'] = 4 + int(args.flight_correction) + int(args.flight_early_packet)
+        marker['flightEarlyPacket'] = args.flight_early_packet
         marker['flightCorrection'] = args.flight_correction
     marker['climbing'] = args.climbing
     marker['expectClimbingRetirement'] = args.expect_climbing_retirement
@@ -109,6 +115,7 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            '-Dowo.handshake.enabled=true',
+           f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
            f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment)).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
@@ -188,6 +195,7 @@ def main():
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
     parser.add_argument('--native-drink', action='store_true', help='Select native drink-removal OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
+    parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -198,6 +206,8 @@ def main():
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
+    if args.flight_early_packet and (args.client_policy or args.equipment or args.climbing or args.tcp_port is None):
+        parser.error('--flight-early-packet requires its own actual TCP flight control')
     if args.flight_correction and (args.client_policy or args.equipment or args.climbing):
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:

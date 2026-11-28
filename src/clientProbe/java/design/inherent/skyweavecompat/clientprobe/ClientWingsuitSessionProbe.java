@@ -23,7 +23,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 /** Native jump input and real player/packet flight; observation and fixture requests only. */
-final class ClientWingsuitSessionProbe {
+public final class ClientWingsuitSessionProbe {
+    private static ClientWingsuitSessionProbe active;
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
@@ -36,7 +37,9 @@ final class ClientWingsuitSessionProbe {
     private int worldFrames;
     private boolean opened, stopped, requested, focusRequested;
     private String mode = "none";
-    private boolean climbing, forwardHeld, flightCorrection;
+    private boolean climbing, forwardHeld, flightCorrection, earlyPacket;
+    private final java.util.Set<String> packetRequests = new java.util.HashSet<>();
+    private final JsonArray packetOrderJournal = new JsonArray();
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
@@ -48,6 +51,8 @@ final class ClientWingsuitSessionProbe {
             modeNames = climbing ? java.util.List.of("ladder-jump", "flight-into-ladder") : flightCorrection
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
+            earlyPacket = marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean();
+            if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
@@ -76,6 +81,8 @@ final class ClientWingsuitSessionProbe {
                 report.addProperty("dynamicFps", "installed and natively disabled");
             } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
         } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }
+        active = this; report.add("packetOrderJournal", packetOrderJournal);
+        if (earlyPacket) report.addProperty("packetOrderScope", "One explicit authenticated START_FALL_FLYING plus same-target position packet after original teleport handling; adversarial order, not native keyboard/physical input. Other cases retain original keyboard and movement.");
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) worldFrames++;
         });
@@ -164,7 +171,7 @@ final class ClientWingsuitSessionProbe {
                     if (mode.equals("post-flight-walkoff") && !forwardHeld && phaseTicks >= 10 && mc.player.onGround()) {
                         mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_W, 0, GLFW.GLFW_PRESS, 0); forwardHeld = true;
                     }
-                    if (!mode.equals("never-flew") && !mode.equals("post-flight-walkoff") && !mode.equals("ladder-jump") && !jumped.contains(mode)
+                    if (!mode.equals("early-packet-flight") && !mode.equals("never-flew") && !mode.equals("post-flight-walkoff") && !mode.equals("ladder-jump") && !jumped.contains(mode)
                             && state.get("nativeStartReady").getAsBoolean() && mc.player.getY() > 110 && WingsuitState.canFly(mc.player)
                             && (!climbing || (mc.player.getY() > 205 && !mc.player.onClimbable()))) {
                         check(!mc.player.onGround() && !mc.player.isFallFlying(), "Native airborne start precondition differs");
@@ -201,6 +208,7 @@ final class ClientWingsuitSessionProbe {
                 var server = JsonParser.parseString(Files.readString(root.resolve("wingsuit-server-trace.json"))).getAsJsonObject();
                 check(server.get("passed").getAsBoolean() && server.getAsJsonArray("cases").size() == modeNames.size(), "Incomplete native server proof");
                 check(server.get("memoryConnection").getAsBoolean() == !marker.has("tcpPort"), "Native transport differs");
+                check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
                 check(jumped.size() == (flightCorrection ? 3 : 2) && worldFrames > 20, "Native input/render progress incomplete");
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
                 report.addProperty("completedCases", modeNames.size()); report.addProperty("jumpCases", jumped.size());
@@ -209,6 +217,22 @@ final class ClientWingsuitSessionProbe {
         } catch (Throwable failure) {
             failure.printStackTrace(); report.addProperty("passed", false); report.addProperty("error", failure.toString()); stop();
         }
+    }
+
+    public static void originalTeleportHandled(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet) {
+        var self = active;
+        if (self == null || self.stopped || !self.earlyPacket || !self.mode.equals("early-packet-flight") || self.packetRequests.contains(self.mode)
+                || !self.mc.isSameThread() || self.mc.player == null || packet.getY() != 160) return;
+        try {
+            check(self.requested && self.mc.screen == null && self.mc.isWindowActive(), "Early packet control has no owned active game");
+            var row = new JsonObject(); row.addProperty("case", self.mode); row.addProperty("teleportId", packet.getId());
+            row.addProperty("clientTick", self.ticks); row.addProperty("targetY", packet.getY()); row.addProperty("source", "original ClientPacketListener.handleMovePlayer RETURN");
+            self.packetRequests.add(self.mode);
+            self.mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(self.mc.player,
+                    net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+            self.mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(packet.getX(), packet.getY(), packet.getZ(), false));
+            self.packetOrderJournal.add(row);
+        } catch (Throwable failure) { failure.printStackTrace(); self.report.addProperty("passed", false); self.report.addProperty("error", failure.toString()); self.stop(); }
     }
 
     private JsonObject equipment() {
