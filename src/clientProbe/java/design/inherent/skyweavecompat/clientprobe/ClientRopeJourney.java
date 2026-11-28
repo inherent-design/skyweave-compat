@@ -18,9 +18,11 @@ final class ClientRopeJourney {
     private final Path root;
     private final JsonArray samples=new JsonArray(),inputs=new JsonArray();
     private final boolean plunger,restart,preKeys;
+    private final String landing;
+    private final JsonArray camera=new JsonArray();
     private final java.lang.reflect.Field rope, otherPlunger;
     private final java.lang.reflect.Method mouse, hoverPair;
-    private boolean started,jumped,pressed,dismounted,finished,restartPressed;
+    private boolean started,jumped,pressed,dismounted,finished,restartPressed,turnedDown;
     private int sequence,ticks,mouseHeld,jumpHeld,shiftHeld,rideTicks;
     private String spacePurpose="Space/wing-start";
     private record PendingKey(int key,int action,String purpose) {}
@@ -31,12 +33,14 @@ final class ClientRopeJourney {
         var marker=JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
         plunger=marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
         restart=marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
+        landing=marker.has("ropeLanding")?marker.get("ropeLanding").getAsString():"";
         preKeys=restart && marker.has("ropeKeyPhase") && marker.get("ropeKeyPhase").getAsString().equals("pre");
         var type=Class.forName("dev.matejhozlar.climbableropes.client.ride."+(plunger?"PlungerClimbController":"StrandClimbController"));rope=type.getDeclaredField(plunger?"forwardPlunger":"climbingRope");rope.setAccessible(true);
         if(plunger){otherPlunger=type.getDeclaredField("backwardPlunger");otherPlunger.setAccessible(true);var h=Class.forName("dev.matejhozlar.climbableropes.client.ride.PlungerRope");hoverPair=h.getDeclaredMethod("findHoveredPair",Minecraft.class,net.minecraft.client.player.LocalPlayer.class);hoverPair.setAccessible(true);}
         else{otherPlunger=null;hoverPair=null;}
         mouse=MouseHandler.class.getDeclaredMethod("onPress",long.class,int.class,int.class,int.class);mouse.setAccessible(true);
-        report.add("ropeSamples",samples);report.add("ropeInputs",inputs);report.addProperty("ropeKeyDelivery",preKeys?"client-tick-pre":"client-tick-post");report.addProperty("ropeScope","Original native Space flight start, hover/Use attach, "+(restart?"Jump detach and deliberate post-detach wing start":"Shift dismount")+"; actual "+(plunger?"plunger pair":"strand")+" controller/source identity. No hardware or direct controller/flight/rope state writes.");
+        report.add("ropeSamples",samples);report.add("ropeInputs",inputs);report.addProperty("ropeKeyDelivery",preKeys?"client-tick-pre":"client-tick-post");report.addProperty("ropeScope","Original native Space flight start, hover/Use attach, "+(landing.equals("stowed")?"Jump detach without wing restart":restart?"Jump detach and deliberate post-detach wing start":"Shift dismount")+"; actual "+(plunger?"plunger pair":"strand")+" controller/source identity. No hardware or direct controller/flight/rope state writes.");
+        report.add("ropeCamera",camera);
     }
     void beforeTick() {
         if(pendingKeys.isEmpty())return;
@@ -79,11 +83,21 @@ final class ClientRopeJourney {
             else {
                 boolean serverFlying=state.get("serverWingFlying").getAsBoolean();
                 row.addProperty("serverWingFlying",serverFlying);row.addProperty("detachedTicks",state.get("detachedTicks").getAsInt());
-                check(!mc.player.onGround(),"Landed before the native post-detach wing restart completed");
-                if(!restartPressed && !WingsuitState.flying(mc.player) && !serverFlying && state.get("nativeStartReady").getAsBoolean()){
+                if(landing.isEmpty())check(!mc.player.onGround(),"Landed before the native post-detach wing restart completed");
+                if(!landing.equals("stowed") && !restartPressed && !WingsuitState.flying(mc.player) && !serverFlying && state.get("nativeStartReady").getAsBoolean()){
                     restartPressed=true;spacePurpose="Space/post-detach-wing-start";key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;
                 }
-                if(jumpHeld==0 && serverFlying && WingsuitState.flying(mc.player) && state.get("detachedFlightTicks").getAsInt()>=12){finished=true;send("finish");}
+                if(landing.isEmpty()) {
+                    if(jumpHeld==0 && serverFlying && WingsuitState.flying(mc.player) && state.get("detachedFlightTicks").getAsInt()>=12){finished=true;send("finish");}
+                } else {
+                    if(!turnedDown && !mc.player.onGround() && (landing.equals("stowed")?!serverFlying && !WingsuitState.flying(mc.player):serverFlying && WingsuitState.flying(mc.player) && state.get("detachedFlightTicks").getAsInt()>=12)){
+                        var look=new JsonObject();look.addProperty("operation","original-client-Entity.turn");look.addProperty("actorTick",mc.player.tickCount);look.addProperty("pitchBefore",mc.player.getXRot());
+                        mc.player.turn(0,(90.-mc.player.getXRot())/.15);turnedDown=true;look.addProperty("pitchAfter",mc.player.getXRot());camera.add(look);
+                    }
+                    if(phase.equals("landed") && mc.player.onGround() && Math.abs(mc.player.getHealth()-state.get("serverHealth").getAsFloat())<.001){
+                        check(turnedDown,"Landing completed before the selected camera control");row.addProperty("landedClientHealth",mc.player.getHealth());finished=true;send("finish");
+                    }
+                }
             }
         }
         if(phase.equals("complete")){

@@ -83,8 +83,10 @@ def prepare(args):
         raise ValueError('Grapple/wing requires actual original key source observers')
     if args.rope_wing and 'RopePacketTraceMixin' not in roster['mixins']:
         raise ValueError('Rope control requires the original packet source observer')
-    if args.rope_restart and 'RopeFlightCommandTraceMixin' not in roster['mixins']:
+    if (args.rope_restart or args.rope_landing) and 'RopeFlightCommandTraceMixin' not in roster['mixins']:
         raise ValueError('Rope restart requires the passive original flight-command observer')
+    if args.rope_landing and 'RopeFallResultTraceMixin' not in roster['mixins']:
+        raise ValueError('Rope landing requires the passive final fall-result observer')
     if args.flight_early_packet:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -118,7 +120,7 @@ def prepare(args):
             enabled.add('parachutist.wingsuit_only')
         if not args.native_drink:
             enabled.add('parachutist.red_bull_removal')
-        if args.rope_lifecycle or args.rope_transfer:
+        if args.rope_lifecycle or args.rope_transfer or args.rope_landing and args.safe_landing:
             enabled.add('parachutist.safe_landing')
         if not enabled <= keys:
             raise ValueError('Native rope fixture feature catalog changed')
@@ -161,8 +163,9 @@ def prepare(args):
     marker['ropeTransfer'] = args.rope_transfer
     marker['ropeRearm'] = args.rope_rearm
     marker['plungerLifecycle'] = args.plunger_lifecycle
-    marker['ropeRestart'] = args.rope_restart
-    marker['ropeKeyPhase'] = (args.rope_key_phase or 'pre') if args.rope_restart else 'post'
+    marker['ropeRestart'] = bool(args.rope_restart or args.rope_landing)
+    marker['ropeLanding'] = args.rope_landing or ''
+    marker['ropeKeyPhase'] = (args.rope_key_phase or 'pre') if (args.rope_restart or args.rope_landing) else 'post'
     if args.rope_wing:
         marker['scope'] = 'Original static connector createRope fixture and native hover/Use/Shift attachment; observe flight/wear, not repaired policy, hardware or full-E0 proof'
         marker['finalFallResultObserver'] = False
@@ -176,6 +179,9 @@ def prepare(args):
             marker['scope'] += '; explicit post-journey native source API lifecycle kernel, no private adapter/controller/synced-data writes, not more player input'
         if args.rope_restart:
             marker['scope'] = 'Original native keyboard wing start/hover Use attach/Jump detach/deliberate post-detach wing start. Passive original flight and rope packet order; no direct controller/flight/episode writes or hardware claim.'
+        if args.rope_landing:
+            marker['scope'] = 'Original pre-tick keyboard rope journey to real supported landing; selected native restart or stowed fall, one original client Entity.turn dive. Native final fall result, damage and replicated health; owned platform/100health actor only, no server flight/damage/episode writes.'
+            marker['finalFallResultObserver'] = True
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = 'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, isolated single-hook cohort; no motor/rocket/rope or whole-E0 acceptance'
@@ -198,7 +204,8 @@ def prepare(args):
            '-Dowo.handshake.enabled=true',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
            f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
-           f'-Dneighbors.probe.ropeRestart={str(args.rope_restart).lower()}',
+           f'-Dneighbors.probe.ropeRestart={str(bool(args.rope_restart or args.rope_landing)).lower()}',
+           f'-Dneighbors.probe.ropeLanding={str(bool(args.rope_landing)).lower()}',
            f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
@@ -296,6 +303,7 @@ def main():
     parser.add_argument('--rope-rearm', action='store_true', help='One original server stop/start while actually riding; requires --rope-transfer, no private episode writes or physical Jump claim')
     parser.add_argument('--plunger-lifecycle', action='store_true', help='Post-journey native source API kernel; requires --rope-plunger --rope-transfer without --rope-rearm or --native-canopies')
     parser.add_argument('--rope-restart', action='store_true', help='Native keyboard Jump detach and deliberate wing restart; requires --rope-transfer without lifecycle/rearm/--native-canopies')
+    parser.add_argument('--rope-landing', choices=['resumed','stowed'], help='Separate pre-tick rope journey to real landing with native restart or stowed fall; safe landing independently optional, no other rope profile')
     parser.add_argument('--rope-key-phase', choices=['pre','post'], help='Restart-role keyboard delivery before or after the native client tick (default pre); other roles retain their original post-tick input')
     parser.add_argument('--rope-config', type=Path, help='Read-only pack config directory; stage only seven exact rope/Create-Sable provider files')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
@@ -318,7 +326,7 @@ def main():
         parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
     if args.grapple_properties and not args.grapple_wing:
         parser.error('--grapple-properties requires --grapple-wing')
-    if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
+    if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer or args.rope_landing) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
         parser.error('--rope-wing requires its own unprotected native ownership observation')
     if args.rope_lifecycle and (not args.rope_wing or not args.safe_landing or args.native_canopies):
         parser.error('--rope-lifecycle requires the separate --rope-wing --safe-landing profile')
@@ -332,8 +340,10 @@ def main():
         parser.error('--plunger-lifecycle requires its separate --rope-plunger --rope-transfer profile with wingsuit-only enabled')
     if args.rope_restart and (not args.rope_transfer or args.rope_rearm or args.rope_lifecycle or args.plunger_lifecycle or args.native_canopies):
         parser.error('--rope-restart requires its separate --rope-transfer profile with wingsuit-only enabled')
-    if args.rope_key_phase and not args.rope_restart:
-        parser.error('--rope-key-phase requires --rope-restart')
+    if args.rope_landing and (not args.rope_wing or args.rope_restart or args.rope_transfer or args.rope_rearm or args.rope_lifecycle or args.plunger_lifecycle or args.native_canopies or args.rope_key_phase=='post'):
+        parser.error('--rope-landing requires its separate pre-tick --rope-wing profile with wingsuit-only enabled')
+    if args.rope_key_phase and not (args.rope_restart or args.rope_landing):
+        parser.error('--rope-key-phase requires --rope-restart or --rope-landing')
     if args.rope_wing and not args.run and not args.rope_config:
         parser.error('--rope-wing preparation requires --rope-config')
     if args.rope_config and not args.rope_wing:

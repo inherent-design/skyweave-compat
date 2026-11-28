@@ -11,6 +11,7 @@ public final class WingsuitSessionProbePlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith("RopeFallResultTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeLanding");
         if (mixin.endsWith("RopeFlightCommandTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeRestart");
         if (mixin.endsWith("RopePacketTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeSession");
         if (mixin.endsWith("GrappleWingKeyTraceMixin")) return Boolean.getBoolean("neighbors.probe.grappleWing");
