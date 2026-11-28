@@ -17,6 +17,8 @@ public final class ClientWingsuitPresentation {
     private final Path root;
     private final JsonObject report;
     private final JsonArray draws = new JsonArray();
+    private final JsonArray boundaries = new JsonArray();
+    private int frame, boundarySequence;
     private JsonObject current;
     private Matrix4f entry;
     private int parts, quads, vertices, totalDraws, wingDraws, stowedDraws, saved;
@@ -33,7 +35,38 @@ public final class ClientWingsuitPresentation {
             } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Native development-effect guard unavailable", failure); }
         }
         report.add("wingsuitLayerDraws", draws);
+        report.add("nativePoseBoundaries", boundaries);
         report.addProperty("wingsuitPresentationScope", "Actual local third-person body layer, original cloth renders and membrane vertex submissions; one native skin/default shader-off view. No tracked actor, cape, alternate skin, shader or full pose-fitting acceptance.");
+    }
+
+    /** Observe the same actor/model before and after original native owners; never restore poses. */
+    public static void poseBoundary(String stage, AbstractClientPlayer actor, net.minecraft.client.model.PlayerModel<?> model) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || actor != self.mc.player || self.mc.screen != null) return;
+        var row = new JsonObject();
+        row.addProperty("stage", stage); row.addProperty("sequence", ++self.boundarySequence);
+        row.addProperty("frame", self.frame); row.addProperty("actorTick", actor.tickCount);
+        row.addProperty("actor", actor.getUUID().toString()); row.addProperty("model", System.identityHashCode(model));
+        row.addProperty("flying", WingsuitState.flying(actor));
+        var parts = new JsonArray(); boolean finite = true;
+        var values = new ModelPart[] {model.head, model.body, model.leftArm, model.rightArm, model.leftLeg, model.rightLeg};
+        var names = new String[] {"head", "body", "leftArm", "rightArm", "leftLeg", "rightLeg"};
+        for (int i = 0; i < values.length; i++) {
+            var part = values[i]; var pose = new JsonObject(); pose.addProperty("name", names[i]);
+            float[] numbers = {part.x, part.y, part.z, part.xRot, part.yRot, part.zRot, part.xScale, part.yScale, part.zScale};
+            var fields = new String[] {"x", "y", "z", "xRot", "yRot", "zRot", "xScale", "yScale", "zScale"};
+            for (int n = 0; n < numbers.length; n++) {
+                if (Float.isFinite(numbers[n])) pose.addProperty(fields[n], numbers[n]);
+                else { finite = false; pose.addProperty(fields[n], Float.toString(numbers[n])); }
+            }
+            parts.add(pose);
+        }
+        row.add("parts", parts); row.addProperty("finite", finite);
+        if (!finite && !self.report.has("firstInvalidPoseBoundary")) {
+            self.report.add("firstInvalidPoseBoundary", row.deepCopy());
+            self.failed(new AssertionError("Nonfinite native pose at " + stage));
+        }
+        if (self.boundaries.size() < 512 && (self.boundarySequence <= 16 || actor.tickCount % 10 == 0 || !finite)) self.boundaries.add(row);
     }
 
     void tick() {
@@ -93,6 +126,7 @@ public final class ClientWingsuitPresentation {
     }
 
     void afterFrame() {
+        frame++;
         if (mc.player == null || mc.screen != null || !selectedCamera) return;
         String name = null;
         if (!capturedStowed && stowedDraws >= 3 && !WingsuitState.equipped(mc.player).isEmpty() && !WingsuitState.flying(mc.player)) { capturedStowed = true; name = "wingsuit-stowed.png"; }

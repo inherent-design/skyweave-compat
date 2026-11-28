@@ -160,6 +160,12 @@ public final class ClientWingsuitSessionProbe {
                 return;
             }
             if (mc.player == null || mc.level == null || worldFrames < 3) return;
+            // A native server failure must remain observable on a death or other GUI
+            // screen; do not wait for the scene-wide tick bound after it is published.
+            Path statePath = root.resolve("wingsuit-server-state.json");
+            JsonObject state = Files.isRegularFile(statePath)
+                    ? JsonParser.parseString(Files.readString(statePath)).getAsJsonObject() : null;
+            check(state == null || !state.has("error"), "Server session failed: " + state);
             if (mc.screen != null) return;
             check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
             check(!mc.isPaused(), "Native client paused");
@@ -173,10 +179,7 @@ public final class ClientWingsuitSessionProbe {
                 return;
             }
             if (jumpHeld > 0 && --jumpHeld == 0) key(GLFW.GLFW_RELEASE);
-            Path statePath = root.resolve("wingsuit-server-state.json");
-            if (!Files.isRegularFile(statePath)) return;
-            var state = JsonParser.parseString(Files.readString(statePath)).getAsJsonObject();
-            check(!state.has("error"), "Server session failed: " + state);
+            if (state == null) return;
             String phase = state.get("phase").getAsString();
             int count = state.get("completedCases").getAsInt();
             if ((phase.equals("ready") || phase.equals("landed")) && count < modeNames.size() && !requested) {

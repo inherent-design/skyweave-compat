@@ -98,7 +98,7 @@ def prepare(args):
                 raise ValueError('Instrument control requires its actual registered-HUD observer')
     if args.flight_presentation:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
-            if 'WingsuitLayerWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
+            if not {'WingsuitLayerWitnessMixin', 'WingsuitMovesPoseWitnessMixin', 'WingsuitTouchPoseWitnessMixin'} <= set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']):
                 raise ValueError('Flight presentation requires the actual native body-layer observer')
     if args.grapple_wing and (args.grapple_properties.stat().st_size > 1048576 or not isinstance(json.loads(args.grapple_properties.read_text()), dict)):
         raise ValueError('Bounded explicit native hook property object required')

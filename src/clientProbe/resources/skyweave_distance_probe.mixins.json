@@ -45,6 +45,8 @@
     "WingsuitEquipmentClientUseWitnessMixin",
     "WingsuitEarlyPacketClientTraceMixin",
     "InstrumentHudWitnessMixin",
-    "WingsuitLayerWitnessMixin"
+    "WingsuitLayerWitnessMixin",
+    "WingsuitMovesPoseWitnessMixin",
+    "WingsuitTouchPoseWitnessMixin"
   ]
 }
