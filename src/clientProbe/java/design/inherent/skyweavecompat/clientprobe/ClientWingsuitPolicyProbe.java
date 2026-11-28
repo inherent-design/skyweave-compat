@@ -40,6 +40,8 @@ final class ClientWingsuitPolicyProbe {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session") && marker.get("clientPolicy").getAsBoolean(), "Wrong UI fixture marker");
             check(marker.get("wingsuitOnly").getAsBoolean() == OptionalIntegrations.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY), "Actual wingsuit-only selection differs");
+            if (marker.has("drinkRemoval")) check(marker.get("drinkRemoval").getAsBoolean()
+                    == OptionalIntegrations.enabled(Feature.PARACHUTIST_RED_BULL), "Actual drink policy selection differs");
             var artifact = ModList.get().getModFileById("skyweave_compat").getFile().getFilePath();
             check(hash(artifact).equals(marker.get("productSha256").getAsString()), "Loaded UI product differs");
             check(hash(ModList.get().getModFileById("parachutist").getFile().getFilePath()).equals(marker.get("providerSha256").getAsString()), "Loaded UI provider differs");
@@ -108,6 +110,25 @@ final class ClientWingsuitPolicyProbe {
     }
 
     private void observe() throws Exception {
+        if (marker.has("policyDataInputs") && !marker.getAsJsonObject("policyDataInputs").isEmpty()) {
+            check(net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT,
+                    "Data-side control did not run on the physical client");
+            for (var entry : marker.getAsJsonObject("policyDataInputs").entrySet()) {
+                check(java.util.Set.of("parachutist-wingsuit-only.zip", "parachutist-red-bull-removal.zip").contains(entry.getKey()),
+                        "Unexpected policy data input");
+                check(hash(root.resolve("config/skyweave/data-packs").resolve(entry.getKey())).equals(entry.getValue().getAsString()),
+                        "Staged client data input differs");
+            }
+            var available = new JsonArray(); var selected = new JsonArray();
+            for (String id : mc.getResourcePackRepository().getAvailableIds()) {
+                check(!id.startsWith("skyweave_compat/parachutist-"), "Server-data policy exposed as a client resource pack");
+                available.add(id);
+            }
+            for (String id : mc.getResourcePackRepository().getSelectedIds()) selected.add(id);
+            report.add("nativeClientResourcePacksAvailable", available);
+            report.add("nativeClientResourcePacksSelected", selected);
+            report.addProperty("policyDataRemainsServerOnly", true);
+        }
         var keys = new JsonArray(); var otherKeys = new JsonArray(); int toggles = 0, rolls = 0;
         for (var key : mc.options.keyMappings) if (!key.getName().startsWith("key.parachutist.")) {
             var row = new JsonObject(); row.addProperty("name", key.getName()); row.addProperty("key", key.getKey().getValue());

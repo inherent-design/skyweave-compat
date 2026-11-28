@@ -41,6 +41,16 @@ def prepare(args):
                 'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
     if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    policies = {}
+    if args.policy_packs:
+        for name, sha in {
+            'parachutist-wingsuit-only.zip': '60627e6acd97d5cfeb4402c994fc949feee5e89be92e2df3d019359b662fbd7b',
+            'parachutist-red-bull-removal.zip': '0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069',
+        }.items():
+            path = (args.policy_packs / name).resolve(strict=True)
+            if digest(path) != sha:
+                raise ValueError('Client data-side control requires the exact qualified policy bundle: ' + name)
+            policies[name] = path
     root.mkdir(parents=True)
     (root / 'mods').mkdir()
     for name, path in inputs.items():
@@ -48,10 +58,14 @@ def prepare(args):
     config = root / 'config/skyweave'
     config.mkdir(parents=True)
     (config / 'skyweave_compat-features.properties').write_text(
-        f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal=true\n'
+        f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
         'accessories_compat_layer.curios_bindings=true\n' +
         ('parachutist.safe_landing=true\n' if args.safe_landing else ''))
     (root / 'config/dynamic_fps.json').write_text('{"enabled":false}\n')
+    if policies:
+        (config / 'data-packs').mkdir()
+        for name, path in policies.items():
+            shutil.copy2(path, config / 'data-packs' / name)
     # Pinned Minecraft 1.21.1 native options schema; string key names must not enter legacy numeric-key migration.
     (root / 'options.txt').write_text(('version:3955\nonboardAccessibility:false\n' if args.client_policy else '') + 'pauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:3\n' +
         ('key_key.inventory:key.keyboard.h\n' if args.client_policy else ''))
@@ -62,8 +76,10 @@ def prepare(args):
         roster = json.loads(archive.read('skyweave_wingsuit_session_probe.mixins.json'))
         marker['finalFallResultObserver'] = 'WingsuitFallResultTraceMixin' in roster['mixins']
     marker['clientPolicy'] = args.client_policy
+    marker['policyDataInputs'] = {name: digest(path) for name, path in policies.items()}
     marker['inventoryKeyFixture'] = args.client_policy
     marker['wingsuitOnly'] = not args.native_canopies
+    marker['drinkRemoval'] = not args.native_drink
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     marker['climbing'] = args.climbing
@@ -147,7 +163,9 @@ def main():
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--tcp-port', type=int, metavar='1024..65535')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
+    parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for a client-only resource-side control; requires --client-policy')
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
+    parser.add_argument('--native-drink', action='store_true', help='Select native drink-removal OFF in a new disposable fixture')
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
     parser.add_argument('--climbing', action='store_true', help='Observe native ladder jump and flight-into-ladder with the unchanged provider')
@@ -158,6 +176,8 @@ def main():
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
+    if args.policy_packs and not args.client_policy:
+        parser.error('--policy-packs requires the separate --client-policy data-side control')
     if args.climbing and args.client_policy:
         parser.error('--climbing requires an actual player session')
     if args.expect_climbing_retirement and (not args.climbing or args.native_canopies):
