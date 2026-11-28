@@ -43,6 +43,7 @@ public final class ClientWingsuitSessionProbe {
     private ClientInstrumentJourney instrumentJourney;
     private ClientGrappleWingJourney grappleJourney;
     private ClientRopeJourney ropeJourney;
+    private ClientWingsuitPresentation presentation;
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
@@ -96,9 +97,13 @@ public final class ClientWingsuitSessionProbe {
             } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
         } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }
         active = this; report.add("packetOrderJournal", packetOrderJournal);
+        if (marker.has("flightPresentation") && marker.get("flightPresentation").getAsBoolean()) presentation = new ClientWingsuitPresentation(root, report);
         if (earlyPacket) report.addProperty("packetOrderScope", "One explicit authenticated START_FALL_FLYING plus same-target position packet after original teleport handling; adversarial order, not native keyboard/physical input. Other cases retain original keyboard and movement.");
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) worldFrames++;
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                worldFrames++;
+                if (presentation != null) presentation.afterFrame();
+            }
         });
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> {
@@ -158,6 +163,7 @@ public final class ClientWingsuitSessionProbe {
             if (mc.screen != null) return;
             check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
             check(!mc.isPaused(), "Native client paused");
+            if (presentation != null) presentation.tick();
             if (instrumentJourney != null) {
                 if (instrumentJourney.tick()) { report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames); stop(); }
                 return;
@@ -239,6 +245,7 @@ public final class ClientWingsuitSessionProbe {
                 check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
                 check(jumped.size() == (grappleJourney!=null ? 1 : (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0)) && worldFrames > 20, "Native input/render progress incomplete");
                 if(grappleJourney!=null)grappleJourney.complete();
+                if (presentation != null) presentation.complete();
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
                 report.addProperty("completedCases", modeNames.size()); report.addProperty("jumpCases", jumped.size());
                 stop();

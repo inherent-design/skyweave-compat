@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".WingsuitLayerWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation");
         if (mixin.endsWith(".InstrumentHudWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.instruments");
         if (mixin.endsWith(".WingsuitEarlyPacketClientTraceMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitEarlyPacket");
         if (mixin.endsWith(".WingsuitEquipmentClientUseWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitEquipment");

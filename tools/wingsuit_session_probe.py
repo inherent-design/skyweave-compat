@@ -96,6 +96,10 @@ def prepare(args):
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             if 'InstrumentHudWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
                 raise ValueError('Instrument control requires its actual registered-HUD observer')
+    if args.flight_presentation:
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            if 'WingsuitLayerWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
+                raise ValueError('Flight presentation requires the actual native body-layer observer')
     if args.grapple_wing and (args.grapple_properties.stat().st_size > 1048576 or not isinstance(json.loads(args.grapple_properties.read_text()), dict)):
         raise ValueError('Bounded explicit native hook property object required')
     root.mkdir(parents=True)
@@ -152,6 +156,7 @@ def prepare(args):
     marker['drinkRemoval'] = not args.native_drink
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
+    marker['flightPresentation'] = args.flight_presentation
     marker['instruments'] = args.instruments
     marker['grappleWing'] = args.grapple_wing
     marker['ropeWing'] = args.rope_wing
@@ -202,6 +207,7 @@ def prepare(args):
     (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
+           f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
            '-Dowo.handshake.enabled=true',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
            f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
@@ -294,6 +300,7 @@ def main():
     parser.add_argument('--expect-retired-presentation', action='store_true', help='Require retired keys/instructions/icon in the new native UI control')
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
+    parser.add_argument('--flight-presentation', action='store_true', help='Passive native self body-layer/cloth/vertex witnesses and third-person captures; ordinary flight only')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
@@ -325,6 +332,8 @@ def main():
         parser.error('--flight-early-packet requires its own actual TCP flight control')
     if args.flight_lifetime and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction):
         parser.error('--flight-lifetime requires its own ordinary flight control')
+    if args.flight_presentation and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_early_packet):
+        parser.error('--flight-presentation requires the ordinary native flight fixture')
     if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):
         parser.error('--instruments requires its own HUD fixture')
     if args.grapple_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.flight_early_packet or args.flight_correction or args.flight_lifetime or not args.run and not args.grapple_properties):
