@@ -160,6 +160,8 @@ def prepare(args):
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
     marker['ropePlunger'] = args.rope_plunger
+    marker['ropeZipline'] = args.rope_zipline
+    marker['ropeZiplineTravel'] = args.rope_zipline_travel
     marker['ropeTransfer'] = args.rope_transfer
     marker['ropeRearm'] = args.rope_rearm
     marker['plungerLifecycle'] = args.plunger_lifecycle
@@ -182,6 +184,8 @@ def prepare(args):
         if args.rope_landing:
             marker['scope'] = 'Original pre-tick keyboard rope journey to real supported landing; selected native restart or stowed fall, one original client Entity.turn dive. Native final fall result, damage and replicated health; owned platform/100health actor only, no server flight/damage/episode writes.'
             marker['finalFallResultObserver'] = True
+        if args.rope_zipline:
+            marker['scope'] = 'Native horizontal plunger pair and actual tagged wrench hover/Use zipline, original Shift release. Actual PlungerZiplineController and source identity; no private controller/flight writes, hardware or moving-host claim.'
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = 'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, isolated single-hook cohort; no motor/rocket/rope or whole-E0 acceptance'
@@ -299,6 +303,8 @@ def main():
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
     parser.add_argument('--rope-lifecycle', action='store_true', help='Separate rope safe-landing observation and post-journey adapter lifecycle kernel; requires --rope-wing --safe-landing')
     parser.add_argument('--rope-plunger', action='store_true', help='Separate native launcher/projectile pair and empty-hand plunger climb baseline; requires --rope-wing without --rope-lifecycle')
+    parser.add_argument('--rope-zipline', action='store_true', help='Native horizontal plunger pair/tagged wrench zipline control; requires separate --rope-plunger profile')
+    parser.add_argument('--rope-zipline-travel', action='store_true', help='Add original W input, measured along-rope travel and actual third-person captures; requires --rope-zipline')
     parser.add_argument('--rope-transfer', action='store_true', help='Observe actual wing episode across native rope transfer without the post-journey strand kernel; requires --rope-wing --safe-landing')
     parser.add_argument('--rope-rearm', action='store_true', help='One original server stop/start while actually riding; requires --rope-transfer, no private episode writes or physical Jump claim')
     parser.add_argument('--plunger-lifecycle', action='store_true', help='Post-journey native source API kernel; requires --rope-plunger --rope-transfer without --rope-rearm or --native-canopies')
@@ -332,6 +338,10 @@ def main():
         parser.error('--rope-lifecycle requires the separate --rope-wing --safe-landing profile')
     if args.rope_plunger and (not args.rope_wing or args.rope_lifecycle):
         parser.error('--rope-plunger requires its separate --rope-wing baseline profile')
+    if args.rope_zipline and (not args.rope_plunger or args.rope_lifecycle or args.rope_rearm or args.plunger_lifecycle or args.rope_restart or args.rope_landing):
+        parser.error('--rope-zipline requires its separate --rope-plunger profile')
+    if args.rope_zipline_travel and not args.rope_zipline:
+        parser.error('--rope-zipline-travel requires --rope-zipline')
     if args.rope_transfer and (not args.rope_wing or not args.safe_landing or args.rope_lifecycle):
         parser.error('--rope-transfer requires its separate --rope-wing --safe-landing profile')
     if args.rope_rearm and not args.rope_transfer:

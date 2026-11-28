@@ -36,6 +36,7 @@ public final class RopeSessionProbe {
     private final boolean lifecycle, plunger, transfer, rearm, plungerLifecycle, restart;
     private final String landing;
     private final boolean safeLanding;
+    private final boolean zipline;
     private RopePlungerSetup plungers;
     private ServerPlayer player;
     private MinecraftServer server;
@@ -61,6 +62,8 @@ public final class RopeSessionProbe {
             restart = marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
             landing = marker.has("ropeLanding") ? marker.get("ropeLanding").getAsString() : "";
             safeLanding=marker.get("safeLanding").getAsBoolean();
+            zipline=marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean();
+            check(!zipline || plunger && !lifecycle && !rearm && !plungerLifecycle && !restart,"Zipline requires its separate plunger profile");
             check(landing.isEmpty() || java.util.Set.of("resumed","stowed").contains(landing),"Unknown rope landing mode");
             check(!restart || (transfer || !landing.isEmpty()) && !rearm && !plungerLifecycle,"Restart requires its separate transfer/landing profile");
             check(!plungerLifecycle || plunger && transfer && !rearm,"Plunger lifecycle requires its separate transfer profile");
@@ -80,6 +83,7 @@ public final class RopeSessionProbe {
             if(rearm)report.addProperty("scope","Original native rope client journey plus one controlled original server stop/start; no private episode writes, not physical Jump or packet-order proof.");
             if(restart)report.addProperty("scope","Original native rope journey with keyboard Jump detach and deliberate post-detach wing start. Passive original flight-command and rope-packet order; no direct server start/stop, controller or episode writes. Native callbacks, not hardware or other movement-owner proof.");
             if(!landing.isEmpty())report.addProperty("scope","Original pre-tick keyboard wing/rope/Jump journey through a real supported landing. Optional explicit restart and one original client turn for dive; native final fall dispatcher/damage/replicated health. Owned platform/health fixture only; no server flight, damage, teleport-after-detach or episode writes.");
+            if(zipline)report.addProperty("scope","Original horizontal plunger launcher pair, native tagged wrench hover/Use zipline and Shift release. Actual PlungerZiplineController/source identity, flight and wear; no private flight/controller writes, moving-host or tracked rendering claim.");
             active = this;
         } catch (Exception e) { throw new IllegalStateException("Rope fixture admission failed",e); }
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -98,7 +102,7 @@ public final class RopeSessionProbe {
             suit=body.getStackInSlot(0); back=backSlots.getStackInSlot(0).copy();
             armor=new ItemStack(Items.IRON_CHESTPLATE);armor.setDamageValue(17);player.setItemSlot(EquipmentSlot.CHEST,armor.copy());
             player.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
-            if(plunger)plungers=new RopePlungerSetup(player);
+            if(plunger)plungers=new RopePlungerSetup(player,zipline);
             else {
                 var connector=BuiltInRegistries.BLOCK.get(ResourceLocation.parse("simulated:rope_connector"));
                 check(connector!=Blocks.AIR,"Native rope connector missing");
@@ -118,7 +122,10 @@ public final class RopeSessionProbe {
                 if(phase.equals("prepare") && ticks>=20) {
                     if(plunger) {
                         if(plungers.tick()) {
-                            player.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+                            var held=zipline?BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")).getDefaultInstance():ItemStack.EMPTY;
+                            check(!zipline || com.simibubi.create.AllTags.AllItemTags.CHAIN_RIDEABLE.matches(held),"Native zipline item tag differs");
+                            player.setItemSlot(EquipmentSlot.MAINHAND,held);
+                            report.addProperty("nativeZiplineItem",zipline);
                             report.addProperty("ropeUuid",plungers.first().getUUID().toString());
                             report.addProperty("otherPlungerUuid",plungers.second().getUUID().toString());
                             report.addProperty("originalLauncherUses",2);

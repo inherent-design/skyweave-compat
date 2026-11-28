@@ -19,10 +19,17 @@ final class ClientRopeJourney {
     private final JsonArray samples=new JsonArray(),inputs=new JsonArray();
     private final boolean plunger,restart,preKeys;
     private final String landing;
+    private final boolean zipline;
+    private final boolean ziplineTravel;
     private final JsonArray camera=new JsonArray();
+    private final JsonArray captures=new JsonArray();
     private final java.lang.reflect.Field rope, otherPlunger;
     private final java.lang.reflect.Method mouse, hoverPair;
-    private boolean started,jumped,pressed,dismounted,finished,restartPressed,turnedDown;
+    private boolean started,jumped,pressed,dismounted,finished,restartPressed,turnedDown,ziplineAimed;
+    private boolean travelStarted,travelReleased,travelView;
+    private net.minecraft.world.phys.Vec3 travelStart,travelDirection;
+    private int travelHeld,renderFrames,savedCaptures;
+    private String requestedCapture;
     private int sequence,ticks,mouseHeld,jumpHeld,shiftHeld,rideTicks;
     private String spacePurpose="Space/wing-start";
     private record PendingKey(int key,int action,String purpose) {}
@@ -34,13 +41,29 @@ final class ClientRopeJourney {
         plunger=marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
         restart=marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
         landing=marker.has("ropeLanding")?marker.get("ropeLanding").getAsString():"";
+        zipline=marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean();
+        ziplineTravel=marker.has("ropeZiplineTravel") && marker.get("ropeZiplineTravel").getAsBoolean();
         preKeys=restart && marker.has("ropeKeyPhase") && marker.get("ropeKeyPhase").getAsString().equals("pre");
-        var type=Class.forName("dev.matejhozlar.climbableropes.client.ride."+(plunger?"PlungerClimbController":"StrandClimbController"));rope=type.getDeclaredField(plunger?"forwardPlunger":"climbingRope");rope.setAccessible(true);
-        if(plunger){otherPlunger=type.getDeclaredField("backwardPlunger");otherPlunger.setAccessible(true);var h=Class.forName("dev.matejhozlar.climbableropes.client.ride.PlungerRope");hoverPair=h.getDeclaredMethod("findHoveredPair",Minecraft.class,net.minecraft.client.player.LocalPlayer.class);hoverPair.setAccessible(true);}
+        var type=Class.forName("dev.matejhozlar.climbableropes.client.ride."+(zipline?"PlungerZiplineController":plunger?"PlungerClimbController":"StrandClimbController"));rope=type.getDeclaredField(zipline?"plungerA":plunger?"forwardPlunger":"climbingRope");rope.setAccessible(true);
+        if(plunger){otherPlunger=type.getDeclaredField(zipline?"plungerB":"backwardPlunger");otherPlunger.setAccessible(true);var h=Class.forName("dev.matejhozlar.climbableropes.client.ride.PlungerRope");hoverPair=h.getDeclaredMethod("findHoveredPair",Minecraft.class,net.minecraft.client.player.LocalPlayer.class);hoverPair.setAccessible(true);}
         else{otherPlunger=null;hoverPair=null;}
         mouse=MouseHandler.class.getDeclaredMethod("onPress",long.class,int.class,int.class,int.class);mouse.setAccessible(true);
         report.add("ropeSamples",samples);report.add("ropeInputs",inputs);report.addProperty("ropeKeyDelivery",preKeys?"client-tick-pre":"client-tick-post");report.addProperty("ropeScope","Original native Space flight start, hover/Use attach, "+(landing.equals("stowed")?"Jump detach without wing restart":restart?"Jump detach and deliberate post-detach wing start":"Shift dismount")+"; actual "+(plunger?"plunger pair":"strand")+" controller/source identity. No hardware or direct controller/flight/rope state writes.");
         report.add("ropeCamera",camera);
+        report.addProperty("ropeNativeController",type.getName());
+        report.add("ropeCaptures",captures);
+        if(ziplineTravel)net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent event)->{
+            if(event.getStage()!=net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
+            renderFrames++;
+            if(requestedCapture==null)return;
+            String name=requestedCapture;requestedCapture=null;
+            check(mc.player!=null && mc.level!=null && mc.screen==null,"Zipline capture lost its native world");
+            check(!Files.exists(root.resolve("screenshots").resolve(name)),"Preserve original zipline image");
+            var row=new JsonObject();row.addProperty("file",name);row.addProperty("renderFrame",renderFrames);row.addProperty("actorTick",mc.player.tickCount);row.addProperty("x",mc.player.getX());row.addProperty("y",mc.player.getY());row.addProperty("z",mc.player.getZ());row.addProperty("yaw",mc.player.getYRot());row.addProperty("pitch",mc.player.getXRot());row.addProperty("camera",mc.options.getCameraType().name());row.addProperty("nativeControllerActive",ropeValue()!=null);captures.add(row);
+            net.minecraft.client.Screenshot.grab(root.toFile(),name,mc.getMainRenderTarget(),message->mc.execute(()->{
+                check(Files.isRegularFile(root.resolve("screenshots").resolve(name)),"Native zipline capture was not written");savedCaptures++;
+            }));
+        });
     }
     void beforeTick() {
         if(pendingKeys.isEmpty())return;
@@ -52,6 +75,7 @@ final class ClientRopeJourney {
         if(jumpHeld>0 && --jumpHeld==0)key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_RELEASE);
         if(mouseHeld>0 && --mouseHeld==0)mouse(GLFW.GLFW_RELEASE);
         if(shiftHeld>0 && --shiftHeld==0)key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_RELEASE);
+        if(travelHeld>0 && --travelHeld==0){key(GLFW.GLFW_KEY_W,GLFW.GLFW_RELEASE);travelReleased=true;mc.player.turn(net.minecraft.util.Mth.wrapDegrees(-mc.player.getYRot())/.15,0);}
         var path=root.resolve("rope-state.json");if(!Files.isRegularFile(path))return false;
         var state=JsonParser.parseString(Files.readString(path)).getAsJsonObject();check(!state.has("error"),"Rope server failed: "+state);
         String phase=state.get("phase").getAsString();
@@ -70,10 +94,46 @@ final class ClientRopeJourney {
             check(mc.player.getY()>110 && !mc.player.onGround(),"Native wing start precondition differs");jumped=true;key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;
         }
         if(plunger){row.addProperty("plungerControllerPairMatches",riding);row.addProperty("nativePlungerHoverPair",hovered);}
+        if(ziplineTravel && riding) {
+            if(travelStart==null) {
+                travelStart=mc.player.position();
+                var a=loadedPlunger(expected);var b=loadedPlunger(expectedOther);
+                check(a!=null && b!=null,"Native travel source not loaded");
+                var direction=b.getAttachmentPos().subtract(a.getAttachmentPos());
+                check(direction.length()>30 && direction.x>0,"Native horizontal zipline frame differs");
+                travelDirection=direction.normalize();
+            }
+            double along=mc.player.position().subtract(travelStart).dot(travelDirection);
+            row.addProperty("nativeAlongRopeDistance",along);
+            if(rideTicks>=5 && !travelView) {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                mc.player.turn(net.minecraft.util.Mth.wrapDegrees(-mc.player.getYRot())/.15,(15.-mc.player.getXRot())/.15);
+                travelView=true;requestedCapture="zipline-attached-before-travel.png";
+            }
+            if(rideTicks>=12 && !travelStarted){travelStarted=true;mc.player.turn(net.minecraft.util.Mth.wrapDegrees(-90.-mc.player.getYRot())/.15,0);key(GLFW.GLFW_KEY_W,GLFW.GLFW_PRESS);travelHeld=35;}
+            if(rideTicks==55){check(travelReleased && along>=3,"Native zipline W input did not travel at least three blocks along the horizontal source");requestedCapture="zipline-after-native-travel.png";}
+        }
+        if(zipline && jumped && jumpHeld==0 && WingsuitState.flying(mc.player) && !pressed && !ziplineAimed) {
+            var a=loadedPlunger(expected);var b=loadedPlunger(expectedOther);
+            check(a!=null && b!=null,"Zipline aim source not loaded");
+            var target=a.getAttachmentPos().lerp(b.getAttachmentPos(),.5);
+            var eye=mc.player.getEyePosition();var delta=target.subtract(eye);
+            double yaw=Math.toDegrees(Math.atan2(-delta.x,delta.z));
+            double pitch=-Math.toDegrees(Math.atan2(delta.y,Math.sqrt(delta.x*delta.x+delta.z*delta.z)));
+            var look=new JsonObject();look.addProperty("operation","original-client-Entity.turn/zipline-aim");look.addProperty("actorTick",mc.player.tickCount);look.addProperty("eyeX",eye.x);look.addProperty("eyeY",eye.y);look.addProperty("eyeZ",eye.z);look.addProperty("targetX",target.x);look.addProperty("targetY",target.y);look.addProperty("targetZ",target.z);look.addProperty("pitchBefore",mc.player.getXRot());
+            mc.player.turn(net.minecraft.util.Mth.wrapDegrees(yaw-mc.player.getYRot())/.15,(pitch-mc.player.getXRot())/.15);
+            look.addProperty("pitchAfter",mc.player.getXRot());
+            hovered=hoveredPair(expected,expectedOther);look.addProperty("nativeHoverAfterTurn",hovered);
+            camera.add(look);ziplineAimed=true;
+            Files.writeString(root.resolve("zipline-hover-aim.json"),new GsonBuilder().setPrettyPrinting().create().toJson(look));
+            check(hovered,"Original native hover refused the aimed zipline pair");
+        }
         if(!pressed && jumped && jumpHeld==0 && !mc.options.keyJump.isDown() && WingsuitState.flying(mc.player) && (plunger || strand!=null) && hovered){
-            check(mc.player.getMainHandItem().isEmpty(),"Native empty-hand rope admission differs");pressed=true;mouse(GLFW.GLFW_PRESS);mouseHeld=3;
+            check(zipline?com.simibubi.create.AllTags.AllItemTags.CHAIN_RIDEABLE.matches(mc.player.getMainHandItem()):mc.player.getMainHandItem().isEmpty(),"Native held-item rope admission differs");pressed=true;mouse(GLFW.GLFW_PRESS);mouseHeld=3;
         }
         if(riding && rideTicks>=65 && state.get("rideTicks").getAsInt()>=65 && !dismounted){
+            if(ziplineTravel && (savedCaptures!=2 || requestedCapture!=null))return false;
+            if(ziplineTravel)check(travelStarted && travelReleased && mc.player.position().subtract(travelStart).dot(travelDirection)>=3,"Native along-rope travel incomplete");
             dismounted=true;
             if(restart){spacePurpose="Space/native-rope-jump";key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;}
             else{key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_PRESS);shiftHeld=3;}
@@ -106,11 +166,12 @@ final class ClientRopeJourney {
         return false;
     }
     private void key(int key,int action){
-        var request=new PendingKey(key,action,key==GLFW.GLFW_KEY_SPACE?spacePurpose:"Shift/native-dismount");
+        var request=new PendingKey(key,action,key==GLFW.GLFW_KEY_SPACE?spacePurpose:key==GLFW.GLFW_KEY_W?"W/native-zipline-travel":"Shift/native-dismount");
         if(preKeys){check(pendingKeys.size()<4,"Native pending-key bound exceeded");pendingKeys.add(request);}
         else dispatchKey(request,"client-tick-post");
     }
     private void dispatchKey(PendingKey key,String phase){check(mc.player!=null && mc.screen==null && mc.getOverlay()==null && mc.isWindowActive(),"Native rope keyboard input lost active game");mc.keyboardHandler.keyPress(mc.getWindow().getWindow(),key.key(),0,key.action(),0);input(key.purpose(),key.action(),phase);}
+    private Object ropeValue(){try{return rope.get(null);}catch(IllegalAccessException e){throw new IllegalStateException(e);}}
     private void mouse(int action)throws Exception{check(mc.screen==null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed(),"Native rope Use lost active captured game");mouse.invoke(mc.mouseHandler,mc.getWindow().getWindow(),GLFW.GLFW_MOUSE_BUTTON_RIGHT,action,0);input("MouseHandler.onPress/rope-Use",action);}
     private void input(String kind,int action){input(kind,action,"client-tick-post");}
     private void input(String kind,int action,String phase){var row=new JsonObject();row.addProperty("source",kind);row.addProperty("action",action);row.addProperty("actorTick",mc.player.tickCount);row.addProperty("deliveryPhase",phase);inputs.add(row);}
@@ -119,6 +180,14 @@ final class ClientRopeJourney {
         var pair=hoverPair.invoke(null,mc,mc.player);if(pair==null)return false;
         var a=pair.getClass().getDeclaredMethod("a");var b=pair.getClass().getDeclaredMethod("b");a.setAccessible(true);b.setAccessible(true);
         return pairMatches((LaunchedPlungerEntity)a.invoke(pair),(LaunchedPlungerEntity)b.invoke(pair),first,second);
+    }
+    private LaunchedPlungerEntity loadedPlunger(UUID id) {
+        int inspected=0;
+        for(var entity:mc.level.entitiesForRendering()) {
+            check(++inspected<512,"Zipline fixture entity bound exceeded");
+            if(entity instanceof LaunchedPlungerEntity plunger && id.equals(plunger.getUUID()))return plunger;
+        }
+        return null;
     }
     private static boolean pairMatches(LaunchedPlungerEntity a,LaunchedPlungerEntity b,UUID first,UUID second){
         return a!=null && b!=null && a!=b && a.isPlunged() && b.isPlunged() && a.getOther()==b && b.getOther()==a
