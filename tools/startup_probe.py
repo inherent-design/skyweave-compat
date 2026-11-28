@@ -18,6 +18,33 @@ from fixture_files import copy_owned, stage_configs, stage_replay
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def equipment_snapshot(source):
+    """Admit only the closed, bounded, exact three-player fixture snapshot."""
+    source = source.expanduser().resolve(strict=True)
+    marker = source / 'equipment-snapshot.json'
+    if marker.is_symlink() or marker.stat().st_size > 65536:
+        raise ValueError('Bounded original equipment snapshot marker required')
+    metadata = json.loads(marker.read_text())
+    files = metadata.get('files', {})
+    if (metadata.get('owner') != 'skyweave-parachutist-equipment-disk' or not metadata.get('nativeClosed')
+            or not metadata.get('nativePassed') or metadata.get('playerCount') != 3
+            or metadata.get('providerSha256') != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb'
+            or not isinstance(files, dict) or len(files) != 4
+            or 'parachutist-equipment-expected.nbt' not in files):
+        raise ValueError('Successful closed native three-player equipment snapshot required')
+    if set(p.name for p in source.iterdir()) != set(files) | {'equipment-snapshot.json'}:
+        raise ValueError('Unexpected equipment snapshot members')
+    for name, digest in files.items():
+        if name != 'parachutist-equipment-expected.nbt' and not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.dat', name):
+            raise ValueError('Foreign player snapshot filename')
+        path = source / name
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 1048576:
+            raise ValueError('Original bounded equipment snapshot member required')
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError('Equipment snapshot member digest changed')
+    return source, metadata
+
+
 def adq_ready(run):
     """An intermediate request trace is not the terminal native observation."""
     proof = run / 'adq-search-proof.json'
@@ -66,6 +93,8 @@ def main():
     parser.add_argument('--parachutist-equipment', action='store_true', help='Observe native Body/Back/Head equipment and wear with explicit Curios/backpack inputs; requires content kernel')
     parser.add_argument('--parachutist-equipment-use', choices=['original', 'repaired'], help='Exercise original game-mode Use with current Curios/backpack inputs; controlled server kernel only')
     parser.add_argument('--parachutist-curio-context', choices=['original', 'repaired'], help='Check native registered Body item callbacks without requiring Accessories')
+    parser.add_argument('--parachutist-equipment-disk', choices=['write', 'read'], help='Separate original three-player PlayerDataStorage write/read kernel, constructed actors only; no whole-save migration')
+    parser.add_argument('--parachutist-equipment-disk-input', type=Path, help='Exact closed snapshot produced by the independent write process; required only for read')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -169,6 +198,18 @@ def main():
         parser.error('--parachutist-equipment-use requires --parachutist-content')
     if args.parachutist_curio_context and not args.parachutist_content:
         parser.error('--parachutist-curio-context requires --parachutist-content')
+    disk_input = None
+    if args.parachutist_equipment_disk:
+        if (not args.parachutist_content or args.parachutist_data or args.parachutist_wingsuit
+                or args.parachutist_flight or args.parachutist_climbing or args.parachutist_equipment
+                or args.parachutist_equipment_use or args.parachutist_curio_context):
+            parser.error('--parachutist-equipment-disk requires its separate --parachutist-content profile')
+        if (args.parachutist_equipment_disk == 'read') != bool(args.parachutist_equipment_disk_input):
+            parser.error('Only equipment read requires --parachutist-equipment-disk-input')
+        if args.parachutist_equipment_disk_input:
+            disk_input = equipment_snapshot(args.parachutist_equipment_disk_input)
+    elif args.parachutist_equipment_disk_input:
+        parser.error('--parachutist-equipment-disk-input requires --parachutist-equipment-disk read')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
     if args.wingsuit_session_root:
@@ -197,6 +238,13 @@ def main():
         (run / 'mods').mkdir()
         (run / 'config').mkdir()
         (run / 'config/skyweave').mkdir()
+        if disk_input:
+            source, metadata = disk_input
+            (run / 'probe-world/playerdata').mkdir(parents=True)
+            for name in metadata['files']:
+                destination = run / name if name.endswith('.nbt') else run / 'probe-world/playerdata' / name
+                shutil.copy2(source / name, destination)
+            report['parachutistEquipmentDiskInput'] = metadata
         if args.parachutist_restart_metadata:
             source = args.parachutist_restart_metadata.resolve(strict=True)
             metadata = json.loads((source / 'metadata-snapshot.json').read_text())
@@ -439,6 +487,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentUse=' + args.parachutist_equipment_use)
         if args.parachutist_curio_context:
             command.insert(1, '-Dneighbors.probe.parachutistCurioContext=' + args.parachutist_curio_context)
+        if args.parachutist_equipment_disk:
+            command.insert(1, '-Dneighbors.probe.parachutistEquipmentDisk=' + args.parachutist_equipment_disk)
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -452,9 +502,9 @@ def main():
         done = False
         with log_path.open('w') as log:
             process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True)
-            if args.adq_search or args.adq_cargo or args.dh_data:
+            if args.adq_search or args.adq_cargo or args.dh_data or args.parachutist_equipment_disk:
                 (output / 'native-process.json').write_text(json.dumps({'pid':process.pid,'runtime':str(run),
-                    'scope':'Owned disposable ADQ native fixture; wrapper exit alone does not prove JVM termination'},indent=2)+'\n')
+                    'scope':'Owned disposable native fixture; wrapper exit alone does not prove JVM termination'},indent=2)+'\n')
             try:
                 deadline = time.monotonic() + (max(240,args.adq_max_ticks/20+120) if args.adq_search else 240)
                 while process.poll() is None and time.monotonic() < deadline:
@@ -548,6 +598,33 @@ def main():
             proof = run / 'parachutist-content-proof.json'
             report['parachutistContent'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native proof'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            if args.parachutist_equipment_disk:
+                disk = report['parachutistContent'].get('nativeEquipmentDisk', {})
+                for name in ['body', 'legacy-chest', 'legacy-back']:
+                    observed = run / ('parachutist-equipment-observed-' + name + '.nbt')
+                    if observed.is_file():
+                        copy_owned(observed, output / observed.name, output)
+                if process.returncode != 0 or not report['parachutistContent'].get('passed') or not disk.get('passed'):
+                    raise ValueError('Native equipment disk control did not complete; no snapshot admitted')
+                report['parachutistEquipmentDisk'] = disk
+                if args.parachutist_equipment_disk == 'write':
+                    snapshot = output / 'equipment-snapshot'; snapshot.mkdir()
+                    files = dict(disk['playerFiles'])
+                    files['parachutist-equipment-expected.nbt'] = disk['expectedSha256']
+                    if len(files) != 4 or len(disk['cases']) != 3:
+                        raise ValueError('Native equipment snapshot member count differs')
+                    for name, digest in files.items():
+                        path = run / name if name.endswith('.nbt') else run / 'probe-world/playerdata' / name
+                        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                            raise ValueError('Native equipment file changed during shutdown')
+                        shutil.copy2(path, snapshot / name)
+                    metadata = {'owner':'skyweave-parachutist-equipment-disk','nativeClosed':True,'nativePassed':True,
+                                'playerCount':3,'providerSha256':'3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                                'sourceRuntimeSha256':report['sha256'],'files':files,
+                                'scope':'Three native constructed-player files only; no chunks, whole save, connected login or Reliable Gliders conversion'}
+                    (snapshot / 'equipment-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')
+                    equipment_snapshot(snapshot)
+                    report['parachutistCapturedEquipment'] = metadata
         if args.parachutist_data:
             proof = run / 'parachutist-data-proof.json'
             report['parachutistData'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native data proof'}
@@ -629,7 +706,7 @@ def main():
                         if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
                             data_wingsuit = True
                             break
-                if args.parachutist_wingsuit == 'repaired' or data_wingsuit or (args.wingsuit_session_root and 'parachutist.wingsuit_only' in args.enable):
+                if args.parachutist_wingsuit == 'repaired' or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.wingsuit_only' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
@@ -653,7 +730,7 @@ def main():
                             if any(entry['modId'] == 'curios' for entry in metadata.get('mods', [])):
                                 expected += ['class/com/diggydwarff/parachutist/CuriosCompat$2.class']
                                 break
-                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root) and 'accessories_compat_layer.curios_bindings' in args.enable:
+                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
