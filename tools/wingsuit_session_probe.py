@@ -116,7 +116,7 @@ def prepare(args):
             enabled.add('parachutist.wingsuit_only')
         if not args.native_drink:
             enabled.add('parachutist.red_bull_removal')
-        if args.rope_lifecycle:
+        if args.rope_lifecycle or args.rope_transfer:
             enabled.add('parachutist.safe_landing')
         if not enabled <= keys:
             raise ValueError('Native rope fixture feature catalog changed')
@@ -156,6 +156,7 @@ def prepare(args):
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
     marker['ropePlunger'] = args.rope_plunger
+    marker['ropeTransfer'] = args.rope_transfer
     if args.rope_wing:
         marker['scope'] = 'Original static connector createRope fixture and native hover/Use/Shift attachment; observe flight/wear, not repaired policy, hardware or full-E0 proof'
         marker['finalFallResultObserver'] = False
@@ -278,6 +279,7 @@ def main():
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
     parser.add_argument('--rope-lifecycle', action='store_true', help='Separate rope safe-landing observation and post-journey adapter lifecycle kernel; requires --rope-wing --safe-landing')
     parser.add_argument('--rope-plunger', action='store_true', help='Separate native launcher/projectile pair and empty-hand plunger climb baseline; requires --rope-wing without --rope-lifecycle')
+    parser.add_argument('--rope-transfer', action='store_true', help='Observe actual wing episode across native rope transfer without the post-journey strand kernel; requires --rope-wing --safe-landing')
     parser.add_argument('--rope-config', type=Path, help='Read-only pack config directory; stage only seven exact rope/Create-Sable provider files')
     parser.add_argument('--flight-correction', action='store_true', help='Add an explicit native mid-flight correction negative; separate from climbing/equipment/UI modes')
     parser.add_argument('--safe-landing', action='store_true', help='Select the experimental server landing adapter in a new disposable fixture')
@@ -299,12 +301,14 @@ def main():
         parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
     if args.grapple_properties and not args.grapple_wing:
         parser.error('--grapple-properties requires --grapple-wing')
-    if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not args.rope_lifecycle or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
+    if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
         parser.error('--rope-wing requires its own unprotected native ownership observation')
     if args.rope_lifecycle and (not args.rope_wing or not args.safe_landing or args.native_canopies):
         parser.error('--rope-lifecycle requires the separate --rope-wing --safe-landing profile')
     if args.rope_plunger and (not args.rope_wing or args.rope_lifecycle):
         parser.error('--rope-plunger requires its separate --rope-wing baseline profile')
+    if args.rope_transfer and (not args.rope_wing or not args.safe_landing or args.rope_lifecycle):
+        parser.error('--rope-transfer requires its separate --rope-wing --safe-landing profile')
     if args.rope_wing and not args.run and not args.rope_config:
         parser.error('--rope-wing preparation requires --rope-config')
     if args.rope_config and not args.rope_wing:

@@ -33,7 +33,7 @@ public final class RopeSessionProbe {
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
-    private final boolean lifecycle, plunger;
+    private final boolean lifecycle, plunger, transfer;
     private RopePlungerSetup plungers;
     private ServerPlayer player;
     private MinecraftServer server;
@@ -51,8 +51,10 @@ public final class RopeSessionProbe {
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session") && marker.get("ropeWing").getAsBoolean(), "Unowned rope fixture");
             lifecycle = marker.has("ropeLifecycle") && marker.get("ropeLifecycle").getAsBoolean();
             plunger = marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
+            transfer = marker.has("ropeTransfer") && marker.get("ropeTransfer").getAsBoolean();
             check(!plunger || !lifecycle,"Plunger baseline cannot claim the strand lifecycle kernel");
-            check(marker.get("safeLanding").getAsBoolean()==lifecycle, "Baseline must omit safe landing; lifecycle profile must select it");
+            check(!transfer || !lifecycle,"Transfer observation and strand kernel are separate profiles");
+            check(marker.get("safeLanding").getAsBoolean()==(lifecycle || transfer), "Baseline must omit safe landing; lifecycle/transfer profile must select it");
             for (String id : java.util.List.of("skyweave_compat", "parachutist", "simulated", "sable", "create", "climbable_ropes")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
@@ -146,7 +148,7 @@ public final class RopeSessionProbe {
     }
     private JsonObject record(String operation){
         check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
-        if(lifecycle){
+        if(lifecycle || transfer){
             var episode=((design.inherent.skyweavecompat.parachutist.WingsuitLanding.Owner)player).skyweave$flightEpisode();
             row.addProperty("episodePresent",episode!=null);
             if(episode!=null)try{var motion=episode.getClass().getDeclaredField("motion");motion.setAccessible(true);row.addProperty("episodeMotion",motion.getBoolean(episode));}catch(Exception e){throw new IllegalStateException(e);}
