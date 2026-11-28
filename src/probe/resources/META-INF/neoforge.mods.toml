@@ -15,9 +15,6 @@ config="skyweave_encounter_probe.mixins.json"
 config="skyweave_world_scope_probe.mixins.json"
 
 [[mixins]]
-config="skyweave_curio_break_probe.mixins.json"
-
-[[mixins]]
 config="skyweave_adq_search_probe.mixins.json"
 
 [[mixins]]

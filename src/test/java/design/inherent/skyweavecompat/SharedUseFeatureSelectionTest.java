@@ -26,7 +26,7 @@ class SharedUseFeatureSelectionTest {
         }
     }
 
-    @Test void nativeInteractionIsCommonButGliderHookIsOptionalAndClientOnly() {
+    @Test void nativeInteractionIsIndependentOfRetiredGliderProviders() {
         var mods = new HashMap<>(Map.of("grapplemod", "1.1+1.21.1.neoforge"));
         for (boolean client : new boolean[]{false, true}) {
             var selection = FeatureSelection.select(only(true), mods, client);
@@ -41,11 +41,10 @@ class SharedUseFeatureSelectionTest {
             assertFalse(hooks.contains("client.SkyboundGliderUseMixin"));
             assertEquals(client ? 6 : 3, hooks.size());
         }
-        mods.put("reliable_gliders", "2.1.0+1.21.1");
-        assertTrue(FeatureSelection.select(only(true), mods, true).mixins(true).contains("client.SkyboundGliderUseMixin"));
-        assertFalse(FeatureSelection.select(only(true), mods, false).mixins(false).stream().anyMatch(s -> s.startsWith("client.")));
+        var originalClient = FeatureSelection.select(only(true), mods, true).mixins(true);
+        var originalServer = FeatureSelection.select(only(true), mods, false).mixins(false);
         mods.put("reliable_gliders", "future");
-        for (boolean client : new boolean[]{false, true})
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), mods, client));
+        assertEquals(originalClient, FeatureSelection.select(only(true), mods, true).mixins(true));
+        assertEquals(originalServer, FeatureSelection.select(only(true), mods, false).mixins(false));
     }
 }

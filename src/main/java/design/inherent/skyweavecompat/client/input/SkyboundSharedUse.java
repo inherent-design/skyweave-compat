@@ -66,11 +66,6 @@ public final class SkyboundSharedUse {
     public static void nativePollUp(IGlobalKeyObserver observer,net.minecraft.world.item.ItemStack stack,net.minecraft.world.entity.player.Player player,IGlobalKeyObserver.Keys key,boolean main){
         if(!replaces(observer,key))observer.onCustomKeyUp(stack,player,key,main);
     }
-    /** The optional glider adapter changes only shared hook Use, not unrelated item controls. */
-    public static boolean sharesHookUse(){
-        var owner=current();return owner!=null && (owner.player.getMainHandItem().getItem() instanceof GrapplehookItem || owner.player.getOffhandItem().getItem() instanceof GrapplehookItem)
-                && (matchesUse(ModKeys.THROW_OFF_HOOK) || matchesUse(ModKeys.THROW_MAIN_HOOK) || matchesUse(ModKeys.THROW_HOOKS.get()));
-    }
     private static byte action(){
         // Explicit single-hook mappings precede the unbound both-hook fallback, matching native poll order.
         if(matchesUse(ModKeys.THROW_OFF_HOOK) && NativeInputAdmission.active(ModKeys.THROW_OFF_HOOK))return 1;

@@ -17,7 +17,6 @@ public final class ProbeEntry {
         if (Boolean.getBoolean("neighbors.probe.dhData")) { new DhUsefulDataProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.adqCargo")) { new AdqCargoProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.adqSearch")) { new AdqSearchProbe(); return; }
-        if (!System.getProperty("neighbors.probe.curioBreak", "").isEmpty()) { new CurioBreakProbe(); return; }
         if (!System.getProperty("neighbors.probe.connector", "").isEmpty()) { new RopeConnectorRangeProbe(); return; }
         if (!System.getProperty("neighbors.probe.cookery", "").isEmpty()) { new CookeryInventoryProbe(); return; }
         if (!System.getProperty("neighbors.probe.worldScope", "").isEmpty()) { new WorldScopeProbe(); return; }

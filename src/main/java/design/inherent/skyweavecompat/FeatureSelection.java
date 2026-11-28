@@ -35,7 +35,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public String describe(Feature feature) {
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
-        if (feature == Feature.SKYBOUND_SHARED_USE && installed.containsKey("reliable_gliders")) contracts.put("reliable_gliders", "2.1.0+1.21.1");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
@@ -72,8 +71,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 throw DependencyVersions.unsupported(feature, "sable", DependencyVersions.exact("2.0.6"), mods.get("sable"));
             if (feature == Feature.IPN_TEXT_INPUT && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
                 throw DependencyVersions.unsupported(feature, "emi", DependencyVersions.exact("1.1.24+1.21.1+neoforge"), mods.get("emi"));
-            if (feature == Feature.SKYBOUND_SHARED_USE && mods.containsKey("reliable_gliders") && !mods.get("reliable_gliders").equals("2.1.0+1.21.1"))
-                throw DependencyVersions.unsupported(feature, "reliable_gliders", DependencyVersions.exact("2.1.0+1.21.1"), mods.get("reliable_gliders"));
             for (var entry : new java.util.TreeMap<>(required).entrySet()) {
                 String version = mods.get(entry.getKey()), expected = entry.getValue();
                 var contract = DependencyVersions.contract(entry.getKey(), expected);
@@ -120,7 +117,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case PARACHUTIST_DEDICATED_DEPLOYMENT, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, GLIDER_MOVES_RENDERING, GLIDER_PUNCHY_RENDERING, FLASHBACK_DH_LEVELS -> true;
+            case PARACHUTIST_DEDICATED_DEPLOYMENT, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
                     FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
@@ -150,8 +147,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
             case MURK_WATER -> Map.of("variantsandventures", "1.0.30", "sky_archipelago", "1.4");
             case MOVES_TOUCH_MOTION -> Map.of("punchy_moves", "1.0.9b", "touch_n_motion", "1.0.5");
-            case GLIDER_MOVES_RENDERING -> Map.of("punchy_moves", "1.0.9b", "reliable_gliders", "2.1.0+1.21.1");
-            case GLIDER_PUNCHY_RENDERING -> Map.of("punchy", "3.2b", "reliable_gliders", "2.1.0+1.21.1");
             case HELD_MATERIALS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "punchy", "3.2b");
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.4.0+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
@@ -244,8 +239,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case MOVES_OVERLAY_BONES -> List.of("client.MovesOverlayBoneMixin");
                 case COMBAT_ATTACK_PITCH -> List.of("client.CombatAdjustmentAccess", "client.CombatPitchMixin", "client.CombatArmViewMixin");
                 case MOVES_TOUCH_MOTION -> List.of("client.MovesTouchMotionApiMixin", "client.TouchMotionCapeInvoker");
-                case GLIDER_MOVES_RENDERING -> List.of("client.GliderMovesRenderingMixin");
-                case GLIDER_PUNCHY_RENDERING -> List.of("client.GliderPunchyRenderingMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
                 case ROPE_CONNECTOR_RANGES -> List.of("RopeConnectorRangeMixin");
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");
@@ -325,7 +318,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     var hooks=new ArrayList<>(List.of("interaction.SkyboundUsePacketScopeMixin","interaction.SkyboundUseGameModeMixin","interaction.SkyboundUseEntityResultMixin"));
                     if(client){
                         hooks.addAll(List.of("client.SkyboundUseCarriedSlotAccess","client.SkyboundSharedUseMixin","client.SkyboundGlobalUseMixin"));
-                        if(installed.containsKey("reliable_gliders"))hooks.add("client.SkyboundGliderUseMixin");
                     }
                     yield List.copyOf(hooks);
                 }

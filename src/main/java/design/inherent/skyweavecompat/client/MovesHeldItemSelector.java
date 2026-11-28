@@ -5,15 +5,15 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.spongepowered.asm.mixin.injection.selectors.*;
 
 /** The exact merged Moves wrapper, without an unrelated optional mod's bundled selector library. */
-@ITargetSelectorDynamic.SelectorId(namespace="skyweave",value="glidermoves")
-public final class GliderMovesSelector implements ITargetSelectorDynamic {
+@ITargetSelectorDynamic.SelectorId(namespace="skyweave",value="moveshelditem")
+public final class MovesHeldItemSelector implements ITargetSelectorDynamic {
     private static final String OWNER="net/minecraft/client/renderer/entity/layers/ItemInHandLayer";
     private static final String SOURCE="punchymoves.mixin.client.ItemInHandLayerMixin";
     private static final String DESC="(Lnet/minecraft/client/renderer/ItemInHandRenderer;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V";
-    private GliderMovesSelector() {}
-    public static GliderMovesSelector parse(String name,ISelectorContext context) {
-        if(!name.equals("item"))throw new IllegalArgumentException("Unknown pinned Moves glider callback: "+name);
-        return new GliderMovesSelector();
+    private MovesHeldItemSelector() {}
+    public static MovesHeldItemSelector parse(String name,ISelectorContext context) {
+        if(!name.equals("item"))throw new IllegalArgumentException("Unknown pinned Moves held-item callback: "+name);
+        return new MovesHeldItemSelector();
     }
     @Override public ITargetSelector next(){return null;}
     @Override public ITargetSelector configure(Configure request,String...args){request.checkArgs(args);return this;}

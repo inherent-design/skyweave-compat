@@ -17,8 +17,6 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
-        if(Boolean.getBoolean("skyweave_compat.probe.gliderPresentation")){new ClientGliderPresentationProbe();return;}
-        if(Boolean.getBoolean("skyweave_compat.probe.gliderVisual")){new ClientGliderVisualProbe();return;}
         if (Boolean.getBoolean("skyweave_compat.probe.dhLifecycle")) { new ClientDhLifecycleProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.adq")) { new ClientAdqProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.bowHandoff")) { new ClientBowHandoffProbe(); return; }

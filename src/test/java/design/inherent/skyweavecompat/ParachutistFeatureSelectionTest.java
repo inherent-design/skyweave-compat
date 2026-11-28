@@ -45,7 +45,7 @@ class ParachutistFeatureSelectionTest {
             return new design.inherent.reform.presentation.FormCatalog.Section(
                     design.inherent.reform.definition.FieldPath.ROOT.field(feature.key), entry.labelKey(), feature.key, "");
         }).toList();
-        assertEquals(128, sections.size());
+        assertEquals(127, sections.size());
         assertDoesNotThrow(() -> new design.inherent.reform.presentation.FormCatalog(sections));
     }
 }

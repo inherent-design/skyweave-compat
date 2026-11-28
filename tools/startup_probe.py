@@ -63,8 +63,6 @@ def main():
     parser.add_argument('--dh-worker-repair', action='store_true', help='With --dh-workers, enable only the executor retirement adaptation')
     parser.add_argument('--dh-workers', action='store_true', help='With --dh-data, inspect actual native executor queues, listeners and picker callback after server stop')
     parser.add_argument('--dh-queue', choices=['original', 'repaired'], help='Qualify exact optional DH worker startup and dedicated-server client exclusion; requires explicit DH artifact')
-    parser.add_argument('--curio-break', choices=['original','repaired'], help='Observe native equipment break custody and notification ownership')
-    parser.add_argument('--curio-break-slot', choices=['back','glider'], default='back', help='Native equipment slot; glider requires the authored slot subset')
     parser.add_argument('--adq-search', choices=['first-read','route'], help='Observe actual ADQ locate futures in a disposable island server; first-read aborts after one native chunk read')
     parser.add_argument('--adq-cargo', action='store_true', help='Qualify native board, cargo and payment on one real saved disposable offer; requires --adq-world')
     parser.add_argument('--adq-owned-observer', action='store_true', help='Observe the owned delivery bridge without writing its feature switch; supports actual default-selection controls')
@@ -91,7 +89,7 @@ def main():
     if args.dh_workers and not args.dh_data:
         parser.error('--dh-workers requires --dh-data')
     if args.adq_cargo and (not args.adq_world or args.adq_search or args.adq_capture_world or args.serve
-                          or args.cookery or args.connector or args.curio_break or args.scenario not in {'terrain','full'}):
+                          or args.cookery or args.connector or args.scenario not in {'terrain','full'}):
         parser.error('--adq-cargo requires a separate terrain/full saved ADQ world, without other fixture modes')
     if args.adq_trace == 'phases' and (args.adq_search!='route' or args.adq_lifetime or args.adq_fault or args.adq_admission):
         parser.error('Phase-only tracing requires a plain route without lifecycle/fault/admission instrumentation')
@@ -111,12 +109,10 @@ def main():
         parser.error('ADQ reopen requires the explicit disposable fixture marker')
     if args.adq_fault and (args.adq_search!='route' or 'delivery.structure_search' not in args.enable):
         parser.error('--adq-fault requires an explicitly enabled ADQ route fixture')
-    if args.adq_search and (args.scenario not in {'terrain','full'} or args.serve or args.cookery or args.connector or args.curio_break):
+    if args.adq_search and (args.scenario not in {'terrain','full'} or args.serve or args.cookery or args.connector):
         parser.error('--adq-search requires a separate terrain/full island fixture')
-    if args.dh_queue and (args.scenario != 'standalone' or args.cookery or args.connector or args.curio_break or args.adq_search or args.adq_cargo or args.serve):
+    if args.dh_queue and (args.scenario != 'standalone' or args.cookery or args.connector or args.adq_search or args.adq_cargo or args.serve):
         parser.error('--dh-queue requires a separate non-served standalone fixture')
-    if args.curio_break and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector):
-        parser.error('--curio-break requires a separate non-served standalone fixture')
     if args.cookery and args.scenario != 'standalone':
         parser.error('--cookery requires standalone')
     if args.connector and (args.scenario != 'standalone' or args.cookery or args.serve):
@@ -140,7 +136,7 @@ def main():
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
     if (args.replay_regions or args.replay_dh) and not(args.serve and args.islands):
         parser.error('Replay inputs require an owned served island fixture')
-    if args.parachutist_content and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.curio_break or args.dh_queue):
+    if args.parachutist_content and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.dh_queue):
         parser.error('--parachutist-content requires its own non-served standalone fixture')
     server = args.server.expanduser().resolve()
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
@@ -339,8 +335,6 @@ def main():
             + ('difficulty=peaceful\ngamemode=creative\n' if args.serve else ''))
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
-        if args.curio_break:
-            command[1:1] = ['-Dneighbors.probe.curioBreak=' + args.curio_break, '-Dneighbors.probe.curioBreakSlot=' + args.curio_break_slot]
         if args.dh_data:
             command[1:1] = ['-Dneighbors.probe.dhData=true', '-Dneighbors.probe.output=' + str(run / 'dh-data-proof.json')]
             if args.dh_workers: command.insert(1, '-Dneighbors.probe.dhWorkers=true')
@@ -390,7 +384,6 @@ def main():
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
-                            and (not args.curio_break or (run / 'curio-break-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
                             and (not args.adq_cargo or (run / 'adq-cargo-proof.json').is_file())
                             and (not args.adq_search or adq_ready(run))):
@@ -427,8 +420,7 @@ def main():
                 world=output/'adq-world';shutil.copytree(run/'probe-world',world)
                 (world/'skyweave-adq-fixture.json').write_text(json.dumps({'scope':'Disposable ADQ native qualification world; no personal source','seed':args.seed,'artifactSha256':report['sha256']}))
         if not args.serve and process.returncode == 0 and 'Done (' in text:
-            done = done or ((not args.curio_break or (run / 'curio-break-proof.json').is_file())
-                            and (not args.cookery or (run / 'cookery-proof.json').is_file())
+            done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
                             and (not args.dh_data or (run / 'dh-data-proof.json').is_file())
@@ -444,9 +436,6 @@ def main():
                       seconds=round(time.monotonic() - started, 2), transformed_targets=references,
                       active_lines=[line for line in text.splitlines() if 'Skyweave: Compatibility Patches active adaptations:' in line],
                       generated_config=sorted(p.name for p in (run / 'config').iterdir()))
-        if args.curio_break:
-            proof = run / 'curio-break-proof.json'
-            report['curioBreak'] = json.loads(proof.read_text()) if proof.is_file() else {'passed':False,'error':'Missing native proof'}
         if args.dh_data:
             report['dhData'] = json.loads((run / 'dh-data-proof.json').read_text()) if (run / 'dh-data-proof.json').is_file() else {'complete':False}
             if args.dh_data_capture and process.returncode == 0 and report['dhData'].get('complete') and report['dhData'].get('actualServerStopped'):
@@ -512,7 +501,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.curio_break or args.cookery or args.connector or args.dh_data or args.parachutist_content:
+            if args.cookery or args.connector or args.dh_data or args.parachutist_content:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 expected += ['class/' + name + '.class' for name in [
@@ -521,8 +510,6 @@ def main():
                     'net/minecraft/world/level/levelgen/feature/OreFeature',
                     'net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece',
                     'net/minecraft/world/level/chunk/status/ChunkStatusTasks']]
-                if args.curio_break:
-                    expected += ['class/'+name+'.class' for name in ['io/wispforest/accessories/networking/AccessoriesNetworking','top/theillusivec4/curios/mixin/CuriosImplMixinHooks','io/wispforest/accessories/data/EntitySlotLoader','top/theillusivec4/curios/common/data/CuriosEntityManager']]
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':
@@ -553,8 +540,6 @@ def main():
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
         if args.connector:
             report['passed'] = report['passed'] and report['connector'].get('passed', False)
-        if args.curio_break:
-            report['passed'] = report['passed'] and report['curioBreak'].get('passed',False)
         if args.dh_data:
             report['passed'] = report['passed'] and report['dhData'].get('complete',False)
             if args.dh_workers:

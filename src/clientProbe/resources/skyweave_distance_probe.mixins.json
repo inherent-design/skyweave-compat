@@ -41,13 +41,6 @@
     "DhLifecycleCpuPoolWitnessMixin",
     "DhLifecycleUploadFaultWitnessMixin",
     "DhLifecycleNetworkCloseWitnessMixin",
-    "DhLifecycleNetworkPayloadWitnessMixin",
-    "GliderVisualFirstPersonArmMixin",
-    "GliderVisualFirstPersonPassMixin",
-    "GliderVisualItemWitnessMixin",
-    "GliderVisualLayerWitnessMixin",
-    "GliderVisualModelWitnessMixin",
-    "GliderVisualQuadWitnessMixin",
-    "GliderVisualSodiumQuadWitnessMixin"
+    "DhLifecycleNetworkPayloadWitnessMixin"
   ]
 }

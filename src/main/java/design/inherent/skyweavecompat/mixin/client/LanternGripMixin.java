@@ -20,7 +20,7 @@ import punchymoves.client.compat.SpatialGuiCompat;
 /** Correct only the original Moves item-bone pose for the delivered managed lantern. */
 @Mixin(value = ItemInHandLayer.class, priority = 1500)
 abstract class LanternGripMixin {
-    @WrapOperation(method = "@skyweave:glidermoves(item)", at = @At(value = "INVOKE",
+    @WrapOperation(method = "@skyweave:moveshelditem(item)", at = @At(value = "INVOKE",
             target = "Lpunchymoves/client/render/HeldItemAnimation;apply(Lcom/mojang/blaze3d/vertex/PoseStack;Lpunchymoves/client/animation/LocomotionController$ItemPose;)V"),
             require = 1, allow = 1, remap = false)
     private void skyweave$lanternPose(PoseStack poses, ItemPose itemPose, Operation<Void> nativeApply,
