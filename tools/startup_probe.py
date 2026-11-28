@@ -84,6 +84,7 @@ def main():
     parser.add_argument('--enable', action='append', default=[], help='Explicit startup feature key to enable in this disposable fixture')
     parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
     parser.add_argument('--parachutist-data', choices=['matching', 'native'], help='Observe selected native data packs/recipes/tags; native explicitly expects no admitted policy data, including rejected/missing-bundle controls')
+    parser.add_argument('--parachutist-progression', action='store_true', help='Native loaded FTB/Questlog authored wingsuit predicates/rewards; requires the full data cohort, not progress/claim acceptance')
     parser.add_argument('--parachutist-capture-metadata', action='store_true', help='Retain only closed native flat-world level.dat/data-pack metadata from a successful data control')
     parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
@@ -180,6 +181,8 @@ def main():
         parser.error('Replay inputs require an owned served island fixture')
     if args.parachutist_content and (args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.connector or args.dh_queue):
         parser.error('--parachutist-content requires its own non-served standalone or full-cohort fixture')
+    if args.parachutist_progression and (args.scenario != 'full' or not args.parachutist_data):
+        parser.error('--parachutist-progression requires the full native quest/data cohort')
     if args.parachutist_data and (args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.connector or args.dh_queue):
         parser.error('--parachutist-data requires its own non-served standalone or full-cohort fixture')
     if (args.parachutist_capture_metadata or args.parachutist_restart_metadata) and not args.parachutist_data:
@@ -478,6 +481,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
         if args.parachutist_data:
             command.insert(1, '-Dneighbors.probe.parachutistData=' + args.parachutist_data)
+        if args.parachutist_progression:
+            command.insert(1, '-Dneighbors.probe.parachutistProgression=true')
         if args.parachutist_wingsuit:
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
         if args.parachutist_flight:

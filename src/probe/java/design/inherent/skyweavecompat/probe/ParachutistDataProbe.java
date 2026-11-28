@@ -97,6 +97,10 @@ final class ParachutistDataProbe {
                     .map(holder -> holder.id()).filter(id -> id.getNamespace().equals("parachutist"))
                     .map(Object::toString).sorted().toList()));
             result.addProperty("scope", "Actual server-data source IDs, recipe/advancement loaders and registry tags; read-only native control, not GUI, equipment transfer, saved migration, recipe-viewer rendering or elapsed gameplay");
+            if (Boolean.getBoolean("neighbors.probe.parachutistProgression")) {
+                var progression = ParachutistProgressionProbe.run(server); result.add("questDefinitions", progression);
+                check(progression.get("passed").getAsBoolean(), "Native authored quest definitions/matching failed");
+            }
             result.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); result.addProperty("passed", false); result.addProperty("error", failure.toString()); }
         try { Files.writeString(root.resolve("parachutist-data-proof.json"), result.toString()); }
