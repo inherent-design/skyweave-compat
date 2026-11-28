@@ -37,7 +37,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("curios")) contracts.put("curios", "9.6.0+1.21.1");
-        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("simulated")) contracts.putAll(ropeDependencies());
+        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
             for (var target : design.inherent.skyweavecompat.configuration.YungReplacementBindings.TARGETS)
@@ -61,7 +61,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
-            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && mods.containsKey("simulated")) required.putAll(ropeDependencies());
+            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
             if (feature == Feature.LINEAR_BOOTSTRAP && mods.containsKey("linearbearingsfix")) {
@@ -120,8 +120,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         };
     }
 
-    private static Map<String, String> ropeDependencies() {
-        return Map.of("simulated", "1.3.3", "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2");
+    private static Map<String, String> ropeDependencies(Map<String, String> installed) {
+        var required = new LinkedHashMap<>(Map.of("simulated", "1.3.3", "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2"));
+        if(installed.containsKey("climbable_ropes"))required.put("climbable_ropes", "2.2.3");
+        return required;
     }
 
     public static boolean clientOnly(Feature feature) {

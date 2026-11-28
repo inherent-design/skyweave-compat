@@ -81,7 +81,7 @@ class ParachutistFeatureSelectionTest {
     @Test void ropeHooksNeedTheExactOptionalStackOnBothPhysicalSides() {
         var feature = Feature.PARACHUTIST_WINGSUIT_ONLY;
         var mods = new java.util.HashMap<>(Map.of("parachutist", "1.1.0", "simulated", "1.3.3",
-                "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2"));
+                "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2", "climbable_ropes", "2.2.3"));
         for (boolean client : new boolean[]{false, true}) {
             var selection = FeatureSelection.select(only(feature, true), mods, client);
             assertTrue(selection.enabled(feature));
@@ -89,7 +89,7 @@ class ParachutistFeatureSelectionTest {
                     "parachutist.WingsuitRopeEligibilityMixin", "parachutist.WingsuitRopePacketMixin",
                     "parachutist.WingsuitRopeCorrectionMixin")));
             assertFalse(selection.mixins(client).stream().anyMatch(name -> name.contains("RopeClient")));
-            for (var id : java.util.List.of("simulated", "sable", "create", "veil")) {
+            for (var id : java.util.List.of("simulated", "sable", "create", "veil", "climbable_ropes")) {
                 var future = new java.util.HashMap<>(mods); future.put(id, "future");
                 assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), future, client));
                 assertTrue(FeatureSelection.select(only(feature, false), future, client).mixins(client).isEmpty());
@@ -98,6 +98,8 @@ class ParachutistFeatureSelectionTest {
                 var missing = new java.util.HashMap<>(mods); missing.remove(id);
                 assertFalse(FeatureSelection.select(only(feature, true), missing, client).enabled(feature));
             }
+            var noClimbingProducer=new java.util.HashMap<>(mods);noClimbingProducer.remove("climbable_ropes");
+            assertTrue(FeatureSelection.select(only(feature,true),noClimbingProducer,client).enabled(feature));
             var absent = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
             assertFalse(absent.mixins(client).stream().anyMatch(name -> name.contains("WingsuitRope")));
         }

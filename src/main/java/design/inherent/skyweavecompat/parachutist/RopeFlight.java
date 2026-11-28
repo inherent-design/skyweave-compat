@@ -31,13 +31,21 @@ public final class RopeFlight {
         private final ServerLevel level;
         private final ServerGamePacketListenerImpl connection;
         private final ServerRopeStrand rope;
+        private final PlungerRope plungers;
         private final Endpoint start, end;
         private int refreshedAt, lifetime;
         private boolean active;
 
         private State(ServerPlayer player, ServerRopeStrand rope, Endpoint start, Endpoint end, int lifetime) {
             level = player.serverLevel(); connection = player.connection; this.rope = rope;
+            plungers = null;
             this.start = start; this.end = end;
+            refresh(lifetime);
+        }
+
+        private State(ServerPlayer player, PlungerRope plungers, int lifetime) {
+            level=player.serverLevel(); connection=player.connection; this.plungers=plungers;
+            rope=null; start=null; end=null;
             refresh(lifetime);
         }
 
@@ -54,20 +62,29 @@ public final class RopeFlight {
         if (id == null || !connected(player)) return;
         var manager = ServerLevelRopeManager.getOrCreate(player.serverLevel());
         var rope = manager == null ? null : manager.getStrand(id);
+        if(rope!=null && player.serverLevel().getEntity(id)!=null)return;
         int lifetime = ServerChainConveyorHandler.hangingPlayers.getInt(player.getUUID());
         // The pinned native receiver sets twenty ticks. Another producer's larger
         // timeout must not become authority for our rope request.
-        if (lifetime <= 0 || lifetime > 20 || rope == null || !rope.isActive()) return;
+        if (lifetime <= 0 || lifetime > 20 || rope != null && !rope.isActive()) return;
         var previous = current(player);
-        if (previous != null && previous.rope == rope) {
+        if (previous != null && (rope != null && previous.rope == rope
+                || previous.plungers != null && previous.plungers.contains(id))) {
             previous.refresh(lifetime);
         } else {
-            var start = endpoint(player.serverLevel(), rope, RopeAttachmentPoint.START);
-            var end = endpoint(player.serverLevel(), rope, RopeAttachmentPoint.END);
-            if (start == null || end == null) return;
-            var next = new State(player, rope, start, end, lifetime);
+            State next;
+            if(rope!=null){
+                var start = endpoint(player.serverLevel(), rope, RopeAttachmentPoint.START);
+                var end = endpoint(player.serverLevel(), rope, RopeAttachmentPoint.END);
+                if (start == null || end == null) return;
+                next = new State(player, rope, start, end, lifetime);
+            } else {
+                var plungers=PlungerRope.capture(player.serverLevel(),id);
+                if(plungers==null)return;
+                next=new State(player,plungers,lifetime);
+            }
             // A different, distant request cannot replace a live admitted owner.
-            if (previous != null && previous.active && !near(player, rope)) return;
+            if (previous != null && previous.active && !near(player, next)) return;
             ((Owner)player).skyweave$ropeFlight(next);
         }
         blocked(player);
@@ -79,7 +96,7 @@ public final class RopeFlight {
         if (state == null) return false;
         // A request may precede the native accepted snap/movement packet. Keep it
         // pending, without changing flight, until the actual actor is near the rope.
-        if (!state.active && near(player, state.rope)) {
+        if (!state.active && near(player, state)) {
             state.active = true;
             if (OptionalIntegrations.enabled(Feature.PARACHUTIST_SAFE_LANDING)) WingsuitLanding.retire(player);
         }
@@ -95,17 +112,21 @@ public final class RopeFlight {
         var state = owner.skyweave$ropeFlight();
         if (state == null) return null;
         int elapsed = ServerChainConveyorHandler.ticks - state.refreshedAt;
-        var manager = ServerLevelRopeManager.getOrCreate(player.serverLevel());
         if (!connected(player) || state.level != player.serverLevel() || state.connection != player.connection
                 || elapsed < 0 || elapsed >= state.lifetime
                 || ServerChainConveyorHandler.hangingPlayers.getInt(player.getUUID()) <= 0
-                || manager == null || manager.getStrand(state.rope.getUUID()) != state.rope
-                || !state.rope.isActive()
-                || !matches(state.level, state.rope, RopeAttachmentPoint.START, state.start)
-                || !matches(state.level, state.rope, RopeAttachmentPoint.END, state.end)) {
+                || !currentSource(state)) {
             retire(player); return null;
         }
         return state;
+    }
+
+    private static boolean currentSource(State state) {
+        if(state.plungers!=null)return state.plungers.valid(state.level);
+        var manager=ServerLevelRopeManager.getOrCreate(state.level);
+        return manager!=null && manager.getStrand(state.rope.getUUID())==state.rope && state.rope.isActive()
+                && matches(state.level,state.rope,RopeAttachmentPoint.START,state.start)
+                && matches(state.level,state.rope,RopeAttachmentPoint.END,state.end);
     }
 
     private static boolean connected(ServerPlayer player) {
@@ -144,11 +165,12 @@ public final class RopeFlight {
         return holder != null && holder.getAttachedStrand() == rope ? owner : null;
     }
 
-    private static boolean near(ServerPlayer player, ServerRopeStrand rope) {
+    private static boolean near(ServerPlayer player, State state) {
         var eye = player.getEyePosition();
         // Pinned hover uses block reach +1 and accepts a radius up to two.
         // Farther producer requests remain pending until native movement arrives.
         double range = player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) + 3;
-        return RopeReach.near(rope.getPoints(), eye.x, eye.y, eye.z, range);
+        return state.plungers!=null ? state.plungers.near(eye,range)
+                : RopeReach.near(state.rope.getPoints(), eye.x, eye.y, eye.z, range);
     }
 }
