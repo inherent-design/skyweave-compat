@@ -56,6 +56,18 @@ The altimeter's clearance is a native collision/fluid ray from feet toward the d
 
 `InstrumentHud` retains level/Y/next-sample state without actor/session identity. Same-level replacement with a reset tick count is a concrete reproduction target, not a claimed native failure or completed fix. Native teleport/reset/GUI rules remain. Goggles' actual parent-head transform, equipment eligibility, reload and observer behavior need independent qualification.
 
+## Existing-save upgrade boundary
+
+This candidate does not convert Reliable Gliders items or slot contents. A `reliable_gliders:*` stack still requires its original item registry even after being moved out of equipment. Returning it to ordinary inventory is not sufficient preparation for removing that provider. Do not open the only copy of an existing save with the retired registry or occupied dedicated slot removed.
+
+Before a separately authorized upgrade, stop the original client/server normally and retain a restorable copy of the complete original save, exact provider cohort, configuration, and equipment preferences. Perform recovery in a separate copy with the original provider and slot data still installed. Include offline players, cosmetic/overflow equipment, nested backpacks and containers, graves, item entities, and mod-owned storage; a check of the operator's visible inventory is not a whole-save audit. Preserve names, wear, attachments, and other components. Do not bypass binding/unequip restrictions or silently destroy, refund, or substitute an item.
+
+An unresolved old-provider item, occupied retired slot, unknown storage owner, unreadable data, or incomplete inventory review blocks the upgrade. Retain the original cohort and save until a data-preserving recovery/conversion is selected and qualified. No conversion rate or automatic replacement is defined here. Fresh saves avoid that old-registry migration, but still require the candidate's complete gameplay and cohort qualification.
+
+Parachutist's own registered items and components remain available. Earlier chest-equipped suits must be recovered explicitly into ordinary storage and then Body equipment; the candidate must not grant flight from Chest or discard the saved stack. Earlier Back canopies remain inert and require original owner-approved removal, with their complete components retained. Attached canopies can use the preserved native detachment recipe. Controlled in-memory recovery and native slot insertion/extraction checks do not establish a disk upgrade. Keep the original save untouched until a separate copied-save stop/reopen, component comparison, and rollback check completes.
+
+Remove only the retired startup keys and provider-specific bindings during an approved upgrade; preserve unrelated selections and explicit opt-outs. The pack's two data ZIPs must match the chosen Compat artifact. To opt out, disable the corresponding startup switch and restart; do not replace generic Body/Back/Head slots or Accessories preferences. Reverting the provider change means restoring the matched original save and cohort together, not loading a newly written save under an older registry set.
+
 ## Rendering and remaining acceptance
 
 Native wingsuit cloth copies parent body/limb poses, while membranes use body-relative geometry and render during flight. Actual Moves/Fluid & Foolish/Touch/native poses, armor/backpack/cape, both skin models, held actions, tracked actors, reload, and relevant shader/material consumers must be inspected. No private renderer, copied animation, global arm restoration, or inherited synthetic-glider acceptance is selected. The native fabric cache already has bounded eviction and reload/logout cleanup; source does not establish a missing-cleanup leak.
