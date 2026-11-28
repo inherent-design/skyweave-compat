@@ -102,6 +102,11 @@ public final class ParachutistContentProbe {
                 canopy(server, report, System.getProperty("neighbors.probe.parachutistWingsuit").equals("repaired"));
             if (Boolean.getBoolean("neighbors.probe.parachutistFlight"))
                 report.add("nativeFlightBaseline", ParachutistFlightProbe.run(server));
+            if (Boolean.getBoolean("neighbors.probe.parachutistEquipment")) {
+                var equipment = new JsonObject();
+                report.add("nativeEquipment", equipment);
+                ParachutistEquipmentProbe.run(server, equipment);
+            }
             report.addProperty("scope", "Original native Item.use/controlled completeUsingItem, real event bus, creative builder, recipes/advancements/tags and fake server player; no timed/real-network/client/flight acceptance");
             report.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); report.addProperty("error", failure.toString()); }

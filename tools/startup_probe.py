@@ -56,6 +56,7 @@ def main():
     parser.add_argument('--parachutist-content', choices=['original', 'repaired'], help='Native optional drink/effect, creative and data retirement kernel; requires the explicit provider and probe JARs')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
+    parser.add_argument('--parachutist-equipment', action='store_true', help='Observe native Body/Back/Head equipment and wear with explicit Curios/backpack inputs; requires content kernel')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -145,6 +146,8 @@ def main():
         parser.error('--parachutist-wingsuit requires --parachutist-content')
     if args.parachutist_flight and not args.parachutist_content:
         parser.error('--parachutist-flight requires --parachutist-content')
+    if args.parachutist_equipment and not args.parachutist_content:
+        parser.error('--parachutist-equipment requires --parachutist-content')
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
     mod = args.mod or ROOT / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar'
@@ -371,6 +374,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
         if args.parachutist_flight:
             command.insert(1, '-Dneighbors.probe.parachutistFlight=true')
+        if args.parachutist_equipment:
+            command.insert(1, '-Dneighbors.probe.parachutistEquipment=true')
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -527,6 +532,9 @@ def main():
                 if args.parachutist_wingsuit == 'repaired':
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
+                if args.parachutist_equipment and 'accessories_compat_layer.curios_bindings' in args.enable:
+                    expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
+                                 'class/io/wispforest/accessories/data/EntitySlotLoader.class']
             report['expected_transformed_targets'] = sorted(expected)
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
