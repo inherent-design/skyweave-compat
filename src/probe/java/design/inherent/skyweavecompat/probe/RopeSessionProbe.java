@@ -33,7 +33,7 @@ public final class RopeSessionProbe {
     private final Path root;
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
-    private final boolean lifecycle, plunger, transfer, rearm;
+    private final boolean lifecycle, plunger, transfer, rearm, plungerLifecycle;
     private RopePlungerSetup plungers;
     private ServerPlayer player;
     private MinecraftServer server;
@@ -53,6 +53,8 @@ public final class RopeSessionProbe {
             plunger = marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
             transfer = marker.has("ropeTransfer") && marker.get("ropeTransfer").getAsBoolean();
             rearm = marker.has("ropeRearm") && marker.get("ropeRearm").getAsBoolean();
+            plungerLifecycle = marker.has("plungerLifecycle") && marker.get("plungerLifecycle").getAsBoolean();
+            check(!plungerLifecycle || plunger && transfer && !rearm,"Plunger lifecycle requires its separate transfer profile");
             check(!rearm || transfer,"Controlled re-arm requires the transfer profile");
             check(!plunger || !lifecycle,"Plunger baseline cannot claim the strand lifecycle kernel");
             check(!transfer || !lifecycle,"Transfer observation and strand kernel are separate profiles");
@@ -64,6 +66,8 @@ public final class RopeSessionProbe {
             }
             report.add("marker", marker); report.add("events", events);
             report.addProperty("scope", plunger ? "Native server game-mode launcher Use twice, original linked projectiles and block collisions; client original hover/empty-hand Use/Shift plunger climb. Actual entity pair/packet/flight/wear observation, no synced-data/controller/flight writes. Not native hardware or repaired policy acceptance." : "Native static connector createRope fixture, original client hover/Use/Shift ride and actual server packet/flight/wear observation. No fake controller or flight writes; packet receipt/TTL alone is NOT attachment authority. Baseline observation, not a repaired policy or rope item acquisition proof.");
+            if(plungerLifecycle)report.addProperty("scope","Original native plunger client journey followed by explicitly controlled native source API lifecycle kernel; no private adapter/controller/synced-data writes. Not additional player input, moving-host or real session replacement proof.");
+            if(rearm)report.addProperty("scope","Original native rope client journey plus one controlled original server stop/start; no private episode writes, not physical Jump or packet-order proof.");
             active = this;
         } catch (Exception e) { throw new IllegalStateException("Rope fixture admission failed",e); }
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -122,7 +126,7 @@ public final class RopeSessionProbe {
                     check(Files.size(command)<2048,"Rope command bound exceeded");var request=JsonParser.parseString(Files.readString(command)).getAsJsonObject();int next=request.get("sequence").getAsInt();
                     if(next>sequence){check(next==++sequence,"Nonsequential rope request");String op=request.get("operation").getAsString();
                         if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var entry=plunger?plungers.entry():new net.minecraft.world.phys.Vec3(.5,160,2.5);player.connection.teleport(entry.x,entry.y,entry.z,0,0);phase="flight";record("native-flight-input-ready");}
-                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));finished=true;phase="complete";report.addProperty("passed",true);}
+                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));if(plungerLifecycle)report.add("plungerLifecycleKernel",PlungerLifecycleProbe.run(player,plungers.first(),plungers.second()));finished=true;phase="complete";report.addProperty("passed",true);}
                     }
                 }
                 if(phase.equals("flight") || phase.equals("ride") || phase.equals("detached")) {
