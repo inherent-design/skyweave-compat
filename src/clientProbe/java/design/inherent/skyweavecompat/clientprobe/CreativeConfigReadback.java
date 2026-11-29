@@ -67,6 +67,7 @@ final class CreativeConfigReadback {
     void finish() {
         if(!Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace"))return;
         try {
+            if(!Boolean.getBoolean("skyweave_compat.probe.creativeConfigReadback"))capture("native_tracking_stopped");
             JsonObject trace=CreativeConfigTrace.snapshot();value.add("producerTrace",trace);
             var registrations=new HashSet<String>();int lookups=0,nativeLookups=0,structureErrors=0;
             for(var item:trace.getAsJsonArray("events")) {

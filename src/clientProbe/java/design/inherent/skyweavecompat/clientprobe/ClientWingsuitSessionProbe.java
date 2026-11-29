@@ -47,6 +47,7 @@ public final class ClientWingsuitSessionProbe {
     private ClientWingsuitPresentation presentation;
     private ClientWingsuitTrackingViewer trackingViewer;
     private CreativeConfigReadback creativeConfigReadback;
+    private boolean creativeConfigJoined;
     private boolean trackingPrimary;
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
@@ -109,7 +110,7 @@ public final class ClientWingsuitSessionProbe {
         } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }
         active = this; report.add("packetOrderJournal", packetOrderJournal);
         try {
-            if(Boolean.getBoolean("skyweave_compat.probe.creativeConfigReadback"))creativeConfigReadback=new CreativeConfigReadback(root,report,marker);
+            if(Boolean.getBoolean("skyweave_compat.probe.creativeConfigReadback") || Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace"))creativeConfigReadback=new CreativeConfigReadback(root,report,marker);
             if(marker.has("trackingRole") && marker.get("trackingRole").getAsString().equals("viewer"))trackingViewer=new ClientWingsuitTrackingViewer(root,report,marker);
             else if (marker.has("flightPresentation") && marker.get("flightPresentation").getAsBoolean()) presentation = new ClientWingsuitPresentation(root, report);
         }catch(Exception failure){throw new IllegalStateException("Refusing unmatched tracking viewer",failure);}
@@ -181,7 +182,15 @@ public final class ClientWingsuitSessionProbe {
             }
             check(!report.has("acquisitionReopenCancelled"),"Native acquisition reopen was cancelled");
             if (mc.player == null || mc.level == null || worldFrames < 3) return;
-            if(creativeConfigReadback!=null){if(mc.screen!=null)return;if(creativeConfigReadback.joined()){report.addProperty("passed",true);report.addProperty("scope","Native TCP login/config readback only; no flight/tracking gameplay acceptance");stop();}return;}
+            if(creativeConfigReadback!=null) {
+                if(mc.screen!=null)return;
+                if(!creativeConfigJoined)creativeConfigJoined=creativeConfigReadback.joined();
+                if(Boolean.getBoolean("skyweave_compat.probe.creativeConfigReadback")) {
+                    if(creativeConfigJoined){report.addProperty("passed",true);report.addProperty("scope","Native TCP login/config readback only; no flight/tracking gameplay acceptance");stop();}
+                    return;
+                }
+                if(!creativeConfigJoined)return;
+            }
             if(trackingViewer!=null){if(mc.screen!=null)return;if(trackingViewer.tick()){report.addProperty("passed",true);stop();trackingViewer.publishReady();}return;}
             // A native server failure must remain observable on a death or other GUI
             // screen; do not wait for the scene-wide tick bound after it is published.
