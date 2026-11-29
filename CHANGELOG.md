@@ -2,6 +2,200 @@
 
 Generated from Git history. Player-facing release summaries are in [release notes](RELEASE_NOTES.md).
 
+## v0.46.0 · 2026-11-29
+
+### Features
+
+- **parachutist:** Retire drink and preserve shared use ([30537a8](https://github.com/mannie-exe/skyweave-compat/commit/30537a8316130321989d04e9bf9e0c916edc2346))
+
+- Add optional wingsuit-only content policy ([7299960](https://github.com/mannie-exe/skyweave-compat/commit/72999601b6d9cbd4b4665b6f6625d95d580b9b1c))
+
+- Add experimental wingsuit safe landing ([c261751](https://github.com/mannie-exe/skyweave-compat/commit/c261751b8ebe54d3297536daf10c10e0abb86880))
+
+- Add canopy assemblies and backpack modules ([1766677](https://github.com/mannie-exe/skyweave-compat/commit/17666776718a750d6ac31438324b8ea43ec1b491))
+
+- **parachutist:** Admit dyeable assembly icons ([8c8ea60](https://github.com/mannie-exe/skyweave-compat/commit/8c8ea60244781233af4777ab54ca75ed0074e492))
+
+### Fixes
+
+- **runtime:** Port optional initialization and shared-use repairs ([ff203db](https://github.com/mannie-exe/skyweave-compat/commit/ff203db5c225f63928f8aafda87d85c34f10ef5d))
+
+- Bridge Flashback replay levels into DH ([bd2c78b](https://github.com/mannie-exe/skyweave-compat/commit/bd2c78be1652cb82f0b139fcdc544ead10dee410))
+
+- Retire wingsuit canopy controls and prompts ([b491db6](https://github.com/mannie-exe/skyweave-compat/commit/b491db6af08ba918bf9a3cddfc71da8a46700ce8))
+
+- Confine wingsuits to Body equipment ([8a02ba1](https://github.com/mannie-exe/skyweave-compat/commit/8a02ba1eb0b280bede7c663a529037b9f36b02fc))
+
+- **parachutist:** Bind policy data to startup switches ([eed4e90](https://github.com/mannie-exe/skyweave-compat/commit/eed4e902dc4f02f655e83ae52826295e03a600bb))
+
+- **parachutist:** Consume accepted Body equip prediction ([ad9c30a](https://github.com/mannie-exe/skyweave-compat/commit/ad9c30a058e6bbfb85356497d0623458b5e38a2b))
+
+- **parachutist:** Refresh instruments for each client player ([e05e33d](https://github.com/mannie-exe/skyweave-compat/commit/e05e33d253e6693431fface37aaee7648063b659))
+
+- **parachutist:** Preserve landing across predicted contact ([6c8e735](https://github.com/mannie-exe/skyweave-compat/commit/6c8e735d6507302162088e27391aa96501ee7adf))
+
+- **parachutist:** Stow server wingsuit on owned rope requests ([9874732](https://github.com/mannie-exe/skyweave-compat/commit/9874732eae8903335c06dbf5136db61335f73486))
+
+- **parachutist:** Validate native plunger rope stow ([cbd350e](https://github.com/mannie-exe/skyweave-compat/commit/cbd350e62a06b075bec9bd8675e94e3cf9841399))
+
+- **parachutist:** Decouple rope landing ownership ([9418739](https://github.com/mannie-exe/skyweave-compat/commit/9418739dfcefd4ed61b17152aa6529453072d17c))
+
+- **parachutist:** Require the Body equipment provider ([bc3b62d](https://github.com/mannie-exe/skyweave-compat/commit/bc3b62de00085457be73adf416889bb65e4fa4dd))
+
+- **parachutist:** Keep native flight rotation finite ([2efd346](https://github.com/mannie-exe/skyweave-compat/commit/2efd346554b40ab0c7550e73cc2b2d00c2eccf34))
+
+- **parachutist:** Cover native rotation retirement ([4d30e0a](https://github.com/mannie-exe/skyweave-compat/commit/4d30e0af4833705347277992f6b257f2c40f8148))
+
+- Keep canopy assembly guidance accurate ([d302fdc](https://github.com/mannie-exe/skyweave-compat/commit/d302fdcc5e09945a064b17369323bfd5dad53ee2))
+
+- Restrict ordinary Use in wing flight ([a98d9c5](https://github.com/mannie-exe/skyweave-compat/commit/a98d9c578b2871eab08b8468e535de3e6fbf2548))
+
+- Retire ongoing use in wing flight ([bc9e38f](https://github.com/mannie-exe/skyweave-compat/commit/bc9e38f3ae3a489fde73ac8f75a6675467126582))
+
+- Stow canopies during native climbing ([54cbdd6](https://github.com/mannie-exe/skyweave-compat/commit/54cbdd6187d70c1a8386d887e4b071041996734a))
+
+- Stow canopies during custom rope travel ([c4bd82e](https://github.com/mannie-exe/skyweave-compat/commit/c4bd82e157b5be5c9e17edb875e5a47f62eb7f30))
+
+- Use native canopy upgrade widget ([866972a](https://github.com/mannie-exe/skyweave-compat/commit/866972a906a50c2d087ce389f6fc3e6e55e8e085))
+
+### Refactoring
+
+- Retire Reliable Gliders integration ([f7ffbaf](https://github.com/mannie-exe/skyweave-compat/commit/f7ffbaf2f70ee750871853927d87beb7adea9276))
+
+- **parachutist:** Defer added landing protection ([f0b52b9](https://github.com/mannie-exe/skyweave-compat/commit/f0b52b9f5251f276c65fd295b0e4c99e5b6c4b1f))
+
+### Documentation
+
+- **release:** Record public 0.45.0 qualification ([3410de1](https://github.com/mannie-exe/skyweave-compat/commit/3410de1c243a402d099e0cd003c084519ab1ecb6))
+
+- **parachutist:** Define existing-save upgrade refusal ([49340a9](https://github.com/mannie-exe/skyweave-compat/commit/49340a9cfb94d91c0222fd444d6412434b88e5bc))
+
+- **parachutist:** Qualify installed Better Climbing ([37723df](https://github.com/mannie-exe/skyweave-compat/commit/37723df29f38e8d81ec14d164acd72aa4fc73c1f))
+
+- **parachutist:** Record saved acquisition readback ([ebf1814](https://github.com/mannie-exe/skyweave-compat/commit/ebf181401cf0707d3c384ad1f27d5e9f219b3a39))
+
+- **parachutist:** Record native instrument geometry ([0f23f54](https://github.com/mannie-exe/skyweave-compat/commit/0f23f54c5c8c63c06d22f59ed8eeb259c255b730))
+
+- **parachutist:** Qualify wide layered flight ([da1e7f8](https://github.com/mannie-exe/skyweave-compat/commit/da1e7f81c5941e7c3b58c7f3a9ae33adcb4f28f4))
+
+- **parachutist:** Record native tracking scope ([afeaf20](https://github.com/mannie-exe/skyweave-compat/commit/afeaf2008cb100122d112a24dd8fd9315e8663a5))
+
+- **parachutist:** Record dual-hook TCP qualification ([d5c0d33](https://github.com/mannie-exe/skyweave-compat/commit/d5c0d337c70323d533160490641919a19b69797a))
+
+- **parachutist:** Record powered-hook TCP qualification ([934fda1](https://github.com/mannie-exe/skyweave-compat/commit/934fda1c753a1dd0fd67da4fa902deee1297d6df))
+
+- **parachutist:** Record dual powered hook qualification ([9d762e0](https://github.com/mannie-exe/skyweave-compat/commit/9d762e02940c6afe52fed3cc4c1d35f637f0d5ff))
+
+- **parachutist:** Record native rope control qualification ([dffaa94](https://github.com/mannie-exe/skyweave-compat/commit/dffaa941f927a06b61dd0db5440f5208ab21a76d))
+
+- **parachutist:** Retire abandoned landing policy ([7b5b54d](https://github.com/mannie-exe/skyweave-compat/commit/7b5b54d082cd7d082525dd11ff0b3dc2510b5b87))
+
+- Clarify canopy deployment controls ([e103611](https://github.com/mannie-exe/skyweave-compat/commit/e103611f8233b3099ab3c519d36eedd7036e0501))
+
+### Build and verification
+
+- Trace native wingsuit landing damage ([9363634](https://github.com/mannie-exe/skyweave-compat/commit/9363634a0567a5283c6ec4a78ca7b779e924dfeb))
+
+- Qualify native wingsuit equipment sources ([1491b1a](https://github.com/mannie-exe/skyweave-compat/commit/1491b1a890059a0044c149805db8feb8df0d2e17))
+
+- **parachutist:** Qualify integrated climbing retirement ([1f6fe1b](https://github.com/mannie-exe/skyweave-compat/commit/1f6fe1b047dcfe3fba73fb650381edbc861ef606))
+
+- **parachutist:** Qualify Body-source landing controls ([cff2661](https://github.com/mannie-exe/skyweave-compat/commit/cff2661d5de4885fcf8715fca64689c8505609fe))
+
+- **parachutist:** Qualify client policy data boundary ([ed703a6](https://github.com/mannie-exe/skyweave-compat/commit/ed703a6b4bef97f55a823d9713a3eb696f5f527d))
+
+- **parachutist:** Qualify native equipment menus ([3851917](https://github.com/mannie-exe/skyweave-compat/commit/3851917445bf9a25d9b7acf4e1c60b3fa4bebcf2))
+
+- **parachutist:** Qualify current Body flight lifecycle ([1e27ef2](https://github.com/mannie-exe/skyweave-compat/commit/1e27ef26826208a4b44b1442cdeba559ac51e7dd))
+
+- **parachutist:** Qualify early flight packet order ([a8821ec](https://github.com/mannie-exe/skyweave-compat/commit/a8821ecb3786524b6bb7ac6e924c9a2825ed70a4))
+
+- **parachutist:** Qualify connected flight source lifetime ([0a19f91](https://github.com/mannie-exe/skyweave-compat/commit/0a19f915023466a61623ce2ed7080e76db664729))
+
+- **parachutist:** Reproduce rope flight authority mismatch ([0309e64](https://github.com/mannie-exe/skyweave-compat/commit/0309e6412f8353390b5fec471642f7581764629e))
+
+- **parachutist:** Reproduce native plunger flight wear ([902ed8d](https://github.com/mannie-exe/skyweave-compat/commit/902ed8d782b1733f590f5653dcaf03631770fbea))
+
+- **parachutist:** Observe independent rope transfer policy ([30ccd80](https://github.com/mannie-exe/skyweave-compat/commit/30ccd800267479eba05427adbb277e4c09758b9a))
+
+- **parachutist:** Qualify rope flight re-arming ([9f8d8a7](https://github.com/mannie-exe/skyweave-compat/commit/9f8d8a7bb63ccbf9c89f725209da2ac0b78c241e))
+
+- **parachutist:** Qualify plunger source lifecycle ([c5b9407](https://github.com/mannie-exe/skyweave-compat/commit/c5b940753454cd2daf08f3ed229bfeb21ebeedf8))
+
+- **parachutist:** Qualify native rope jump re-entry ([362800e](https://github.com/mannie-exe/skyweave-compat/commit/362800e11f0289c0c5caf49c14a69ae05c7cd8db))
+
+- **parachutist:** Qualify post-rope landings ([212f68d](https://github.com/mannie-exe/skyweave-compat/commit/212f68d0f35cbccca7998f6dc2b6e03d77c21c50))
+
+- **parachutist:** Cover equipment disk restarts ([100a195](https://github.com/mannie-exe/skyweave-compat/commit/100a1953973d58dea5a1028f0d0b2027d4848fdf))
+
+- **parachutist:** Qualify current server cohort ([3658a21](https://github.com/mannie-exe/skyweave-compat/commit/3658a2143f9cd57fe813687e1f88553afd569a02))
+
+- **parachutist:** Observe actual zipline travel ([38fb3b4](https://github.com/mannie-exe/skyweave-compat/commit/38fb3b4d21da0cb2a2eabe19f80748699959d94e))
+
+- **parachutist:** Qualify current client equipment ([df156dd](https://github.com/mannie-exe/skyweave-compat/commit/df156dd56a650910f17e3c4bad948c1dd54975ec))
+
+- **parachutist:** Observe native body-layer draws ([37080d3](https://github.com/mannie-exe/skyweave-compat/commit/37080d33aeb42377cd622523f4cbbd14ddd4dd13))
+
+- **parachutist:** Verify native quest predicates ([6da81fd](https://github.com/mannie-exe/skyweave-compat/commit/6da81fd8e264b99015b2a6d5c2e94bc5270f5768))
+
+- **parachutist:** Trace native pose ownership ([4fd45d7](https://github.com/mannie-exe/skyweave-compat/commit/4fd45d775b304eb34efb626db6e454bf3e2a32f0))
+
+- **parachutist:** Trace the invalid flight rotation ([850e4f0](https://github.com/mannie-exe/skyweave-compat/commit/850e4f0a4169d311a553519f1ede837323142702))
+
+- **parachutist:** Qualify native crafting and quest display ([cfb6fd7](https://github.com/mannie-exe/skyweave-compat/commit/cfb6fd70abe45a8d5a65a69982fad130147ac6e8))
+
+- **parachutist:** Verify native acquisition and reward claim ([bce4950](https://github.com/mannie-exe/skyweave-compat/commit/bce49500ccba1104fcaf4c33cffdbcf9f2cc5ea1))
+
+- **parachutist:** Observe native instrument geometry ([ada10dd](https://github.com/mannie-exe/skyweave-compat/commit/ada10dd102ff1e9d7d499a81e037f3542c6bfb12))
+
+- **parachutist:** Verify saved acquisition reopen ([8034924](https://github.com/mannie-exe/skyweave-compat/commit/8034924fcb88021f21c1393c354d89900d4beff4))
+
+- **parachutist:** Observe layered flight and reload ([01b2426](https://github.com/mannie-exe/skyweave-compat/commit/01b242668756ca8a80c0932886675f02d5007a43))
+
+- **parachutist:** Add native tracking observers ([54536f0](https://github.com/mannie-exe/skyweave-compat/commit/54536f09c3d045dd0673bee23424d106d484ae26))
+
+- **parachutist:** Inspect native config registry ([716f222](https://github.com/mannie-exe/skyweave-compat/commit/716f2221edf350a3f5662f4563b0c57542c4c0c1))
+
+- **parachutist:** Trace native config registration ([8185678](https://github.com/mannie-exe/skyweave-compat/commit/8185678bfbf265183cefdd3d6a767601cf64d108))
+
+- **parachutist:** Qualify full-cohort TCP tracking ([9069df0](https://github.com/mannie-exe/skyweave-compat/commit/9069df0652fc5241f3619bb0adb5d1b975ba7962))
+
+- **parachutist:** Exercise native dual hooks ([013b92e](https://github.com/mannie-exe/skyweave-compat/commit/013b92ea765cfce4c410a2871f823808d2c28ee8))
+
+- **parachutist:** Observe native powered hook operations ([fa4a3df](https://github.com/mannie-exe/skyweave-compat/commit/fa4a3dfcc059110d0637dc00483e32e449384c6d))
+
+- **parachutist:** Observe native rope controls ([4a37851](https://github.com/mannie-exe/skyweave-compat/commit/4a3785153e1bc5ff7263baed2aff99c7af9294df))
+
+- Qualify connected canopy sources ([c2fbcac](https://github.com/mannie-exe/skyweave-compat/commit/c2fbcaca2b5f226cff34c32c4ab9d175d705e7d3))
+
+- Qualify canopy crafting debit ([3771878](https://github.com/mannie-exe/skyweave-compat/commit/377187844a9e9ff1a99270fe4aada6e701eae21f))
+
+- Qualify connected canopy climbing ([4ba9294](https://github.com/mannie-exe/skyweave-compat/commit/4ba929462e12aa29a8cb533db67d8c8be07f24cb))
+
+- Qualify canopy lifecycle transitions ([2d06778](https://github.com/mannie-exe/skyweave-compat/commit/2d067785c805d0d1b47f49e2ea5368044a1c20af))
+
+- Qualify canopy custody across JVMs ([c6692cb](https://github.com/mannie-exe/skyweave-compat/commit/c6692cb4d010714435b36fa3745cb81ec92f9a1b))
+
+- Qualify owner canopy meshes and reload ([e9051b1](https://github.com/mannie-exe/skyweave-compat/commit/e9051b1ad25dd39737ce9327d9700be727d4943c))
+
+- Qualify tracked canopy rendering ([1d754be](https://github.com/mannie-exe/skyweave-compat/commit/1d754be687100d22736053f890dbc093ce4584f2))
+
+- Qualify canopy tracking reentry ([71e42d0](https://github.com/mannie-exe/skyweave-compat/commit/71e42d036c81695a07ab05c0536b7afda38b311e))
+
+- Qualify canopy entity interactions ([fbf2b91](https://github.com/mannie-exe/skyweave-compat/commit/fbf2b91a932fd276bebe3c20ae363a9cf7684cde))
+
+- Qualify deliberate hook canopy use ([31adffd](https://github.com/mannie-exe/skyweave-compat/commit/31adffdde82491fc2fea5a8d63b622286c07bd0c))
+
+- Qualify canopy instrument descent ([61fc756](https://github.com/mannie-exe/skyweave-compat/commit/61fc756fb94aadbffca0eb137af497c11263a0d5))
+
+- Qualify canopy playing render paths ([ded3776](https://github.com/mannie-exe/skyweave-compat/commit/ded37768c49f09299036c5307c41206e1371ef8f))
+
+- Qualify canopy acquisition choices ([2ae4a0f](https://github.com/mannie-exe/skyweave-compat/commit/2ae4a0f793b3162841f3d1403eb8cef28fda6f42))
+
+### Maintenance
+
+- Retire wingsuit flight during native climbing ([118a3ed](https://github.com/mannie-exe/skyweave-compat/commit/118a3ed91133714cbe78cd00cfdfa85c3bf17e44))
+
 ## v0.45.0 · 2026-11-27
 
 ### Features
