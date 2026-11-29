@@ -337,7 +337,7 @@ def run(args):
         process = subprocess.Popen(launch['command'], cwd=root, stdout=log, stderr=subprocess.STDOUT)
         (root / 'native-pid.json').write_text(json.dumps({'pid': process.pid, 'root': str(root)}) + '\n')
         try:
-            code = process.wait(timeout=360 if marker.get('trackingRole') == 'viewer' else 240)
+            code = process.wait(timeout=360 if marker.get('trackingRole') == 'viewer' or marker.get('canopyTrackingRole') in {'primary', 'viewer'} else 240)
         except subprocess.TimeoutExpired:
             process.terminate()
             try:
@@ -362,6 +362,8 @@ def run(args):
         reports = ['wingsuit-client-result.json', 'rope-server-trace.json']
     if marker.get('trackingRole') == 'viewer':
         reports = ['wingsuit-client-result.json', 'wingsuit-tracking-viewer.json']
+    if marker.get('canopyTrackingRole') == 'viewer':
+        reports = ['wingsuit-client-result.json', 'canopy-tracking-viewer.json']
     if marker.get('creativeConfigReadback', False):
         reports = ['wingsuit-client-result.json', 'creative-config-readback.json']
     if marker.get('creativeConfigTrace', False) and 'creative-config-readback.json' not in reports:

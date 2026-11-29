@@ -8,6 +8,7 @@ import shutil
 import sys
 import tomllib
 import uuid
+from copy import copy
 import zipfile
 from pathlib import Path
 from client_bootstrap import argument_file, packaged_bootstrap
@@ -123,6 +124,7 @@ def main():
     mode.add_argument('--reconnect', action='store_true', help='Separate actual TCP logout/login with bound rig/backpack; native player save/load and fresh H')
     mode.add_argument('--upgrade-menu', action='store_true', help='Native worn backpack screen removal/reinsertion, source retirement and inventory crafting recovery over TCP')
     mode.add_argument('--presentation', action='store_true', help='Actual native owner canopy/harness/pouch meshes and fabric across views and reload')
+    parser.add_argument('--tracking-viewer-root', type=Path, help='With managed presentation, prepare a reciprocal native spectator client; no synthetic player or remote input')
     parser.add_argument('--native-pouch-control', action='store_true', help='With presentation, explicitly disable equipment/backpack adapters and use original chest canopy as native pouch-positive control')
     parser.add_argument('--subject-name', default='E0CanopyProbe', help='Presentation only: native offline player name for actual default wide/slim skin selection; no skin override')
     args = parser.parse_args()
@@ -135,7 +137,27 @@ def main():
         if marker.get('owner') != 'skyweave-canopy-session' or not marker.get('canopySession'):
             raise ValueError('Expected a sealed canopy scene')
         return run(args)
-    prepare(args)
+    if args.tracking_viewer_root:
+        if not args.presentation or args.native_pouch_control or args.tracking_viewer_root.resolve() == args.root.resolve() or args.tracking_viewer_root.exists() or args.subject_name == 'E0CanopyViewer':
+            parser.error('Tracking requires managed presentation, distinct fresh roots, and separate actor/viewer names')
+        peer = copy(args)
+        peer.root = args.tracking_viewer_root
+        peer.subject_name = 'E0CanopyViewer'
+        prepare(args)
+        prepare(peer)
+        nonce = str(uuid.uuid4())
+        for path, other, role in [(args.root, peer.root, 'primary'), (peer.root, args.root, 'viewer')]:
+            path = path.resolve()
+            marker_path = path / 'wingsuit-client-fixture.json'
+            marker = json.loads(marker_path.read_text())
+            marker.update(canopyTrackingRole=role, trackingPeerRoot=str(other.resolve()), trackingNonce=nonce)
+            marker_path.write_text(json.dumps(marker, indent=2) + '\n')
+            launch_path = path / 'launch.json'
+            launch = json.loads(launch_path.read_text())
+            launch['configHashes']['wingsuit-client-fixture.json'] = digest(marker_path)
+            launch_path.write_text(json.dumps(launch, indent=2) + '\n')
+    else:
+        prepare(args)
     return 0
 
 

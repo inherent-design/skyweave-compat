@@ -34,7 +34,9 @@ public final class CanopySessionProbe {
     private static final List<String> LIFECYCLE_CASES = List.of("rig-dimension", "backpack-dimension", "rig-death", "backpack-death");
     private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
     private static final List<String> MENU_CASES=List.of("backpack-menu");
-    private boolean upgradeMenu,presentation,nativePouchControl;
+    private boolean upgradeMenu,presentation,nativePouchControl,tracking;
+    private ServerPlayer trackingViewer;
+    private int trackingActiveTicks;
     private net.minecraft.nbt.CompoundTag presentationGear;
     private ItemStack menuOriginal=ItemStack.EMPTY,menuSpare=ItemStack.EMPTY,menuBody=ItemStack.EMPTY,menuArmor=ItemStack.EMPTY;
     private boolean menuAdmissionChecked,menuRefusalInspected;
@@ -73,6 +75,14 @@ public final class CanopySessionProbe {
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
             presentation=marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean();
+            tracking=marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("primary");
+            if(tracking) {
+                check(presentation,"Tracking requires presentation");
+                var other=Path.of(marker.get("trackingPeerRoot").getAsString()).toRealPath();
+                var peer=JsonParser.parseString(Files.readString(other.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+                check(!other.equals(root) && peer.get("canopyTrackingRole").getAsString().equals("viewer") && peer.get("subjectName").getAsString().equals("E0CanopyViewer")
+                        && Path.of(peer.get("trackingPeerRoot").getAsString()).toRealPath().equals(root) && peer.get("inputs").equals(marker.get("inputs")) && peer.get("trackingNonce").equals(marker.get("trackingNonce")) && peer.get("tcpPort").equals(marker.get("tcpPort")),"Unmatched native server tracking pair");
+            }
             nativePouchControl=marker.has("nativePouchControl") && marker.get("nativePouchControl").getAsBoolean();
             upgradeMenu=marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean();
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
@@ -128,6 +138,11 @@ public final class CanopySessionProbe {
             player=next;respawnEvents++;checkClosedLifecycle();phase="lifecycle-settling";phaseAt=ticks;
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if(tracking && event.getEntity() instanceof ServerPlayer joined && joined.getGameProfile().getName().equals("E0CanopyViewer")) {
+                check(trackingViewer==null && !joined.connection.getConnection().isMemoryConnection(),"Unexpected native canopy viewer");
+                trackingViewer=joined;joined.setGameMode(GameType.SPECTATOR);joined.connection.teleport(.5,403,-9.5,0,0);
+                report.addProperty("viewerUuid",joined.getUUID().toString());write();return;
+            }
             check(event.getEntity() instanceof ServerPlayer && event.getEntity().getGameProfile().getName().equals(marker.has("subjectName")?marker.get("subjectName").getAsString():"E0CanopyProbe") && player == null, "Unexpected canopy actor");
             player = (ServerPlayer)event.getEntity();
             report.addProperty("uuid", player.getUUID().toString());
@@ -190,7 +205,12 @@ public final class CanopySessionProbe {
     }
     private void tick() {
         try {
-            check(++ticks < 4000, "Canopy fixture exceeded bounded server lifetime");
+            check(++ticks < (tracking?7200:4000), "Canopy fixture exceeded bounded server lifetime");
+            if(tracking && player!=null && !mode.equals("none")) {
+                check(++trackingActiveTicks<4000,"Active tracking exceeded original journey bound");
+                check(trackingViewer!=null && trackingViewer.isSpectator() && (!trackingViewer.hasDisconnected() || Files.isRegularFile(root.resolve("canopy-viewer-done.json"))),"Canopy tracking viewer lost its server owner");
+                if(ticks%5==0)trackingViewer.connection.teleport(player.getX(),player.getY()+3,player.getZ()-10,0,0);
+            }
             var command = root.resolve("canopy-command.json");
             if (Files.isRegularFile(command)) {
                 check(Files.size(command) < 4096, "Canopy command bound exceeded");
@@ -253,6 +273,7 @@ public final class CanopySessionProbe {
     private void begin(String name) {
         check(player != null && cases.size() < modes().size() && modes().get(cases.size()).equals(name)
                 && (phase.equals("joined") || phase.equals("case-complete")), "Wrong next canopy case");
+        if(tracking)check(trackingViewer!=null && !trackingViewer.hasDisconnected(),"Native viewer must join before source setup");
         mode = name; ParachuteState.reset(player); player.stopFallFlying(); player.setGameMode(GameType.SURVIVAL);
         rigCanopy = painted("blue_parachute"); packCanopy = painted("orange_parachute"); rig = item("parachutist:wingsuit");
         check(WingsuitRig.attach(rig, rigCanopy), "Native rig setup refused");
@@ -530,6 +551,7 @@ public final class CanopySessionProbe {
                 state.addProperty("moduleSlot",-1);for(int i=0;i<player.getInventory().items.size();i++)if(menuModuleMatches(player.getInventory().getItem(i)))state.addProperty("moduleSlot",i);
                 state.addProperty("blankCount",inventoryMatching(CanopyModule.blank(menuOriginal)));state.addProperty("assemblyCount",inventoryMatching(CanopyModule.canopy(menuOriginal)));
             }
+            if(tracking) {state.addProperty("actualPlayerCount",server.getPlayerCount());if(trackingViewer!=null)state.addProperty("viewerUuid",trackingViewer.getUUID().toString());}
             if(player!=null && presentation) {state.addProperty("fallDistance",player.fallDistance);state.addProperty("uuid",player.getUUID().toString());state.addProperty("entityId",player.getId());}
             if(player!=null && lifecycle) {state.addProperty("dimension",player.level().dimension().location().toString());state.addProperty("alive",player.isAlive());state.addProperty("fallDistance",player.fallDistance);state.addProperty("bindingPresent",((CanopySources.Owner)player).skyweave$canopyBinding()!=null);}
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }

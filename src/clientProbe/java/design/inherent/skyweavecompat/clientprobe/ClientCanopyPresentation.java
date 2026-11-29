@@ -22,6 +22,10 @@ import org.lwjgl.glfw.GLFW;
 /** Native H and resource reload drive the journey; geometry and texture callbacks are passive. */
 public final class ClientCanopyPresentation {
     private static ClientCanopyPresentation active;
+    private java.util.function.Supplier<AbstractClientPlayer> target=()->Minecraft.getInstance().player;
+    private boolean remote;
+    private final boolean tracking;
+    private Path peer;
     private final Minecraft mc=Minecraft.getInstance();
     private final Path root;
     private final JsonObject report,marker,windows=new JsonObject();
@@ -41,6 +45,8 @@ public final class ClientCanopyPresentation {
 
     ClientCanopyPresentation(Path root,JsonObject report,JsonArray inputs,JsonObject marker){
         this.root=root;this.report=report;this.inputs=inputs;this.marker=marker;
+        tracking=marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("primary");
+        if(tracking){try{peer=CanopyTrackingViewerFiles.peer(root,marker,"primary");}catch(Exception e){throw new IllegalStateException(e);}}
         nativeControl=marker.get("nativePouchControl").getAsBoolean();modes=nativeControl?List.of("native"):List.of("rig","backpack");active=this;
         report.add("canopyRenderWindows",windows);report.add("canopyCaptures",captures);report.add("inputs",inputs);
         report.addProperty("presentationScope","Actual TCP owner original H, native local-player cube compilation, registered fabric textures, three native camera types and resource reload. Separate original chest-canopy pouch-positive control. No synthetic player/pose/texture/visibility assignment, remote viewer, hardware, shader, full cohort or universal fitting claim.");
@@ -54,6 +60,16 @@ public final class ClientCanopyPresentation {
             if(end.has("passed") && end.get("passed").getAsBoolean()){report.addProperty("passed",true);report.addProperty("nativeWorldFrames",frames);return true;}return false;
         }
         if(mc.screen!=null || mc.getOverlay()!=null)return false;
+        if(tracking) {
+            var out=CanopyTrackingViewerFiles.descriptor(root,marker);out.addProperty("stage",stage);out.addProperty("label",stage.equals("capture")?currentLabel():label);out.addProperty("epoch",epoch);out.addProperty("stowed",stowed);out.add("expected",ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,mc.player.registryAccess()),expected).getOrThrow());
+            CanopyTrackingViewerFiles.publish(root.resolve("canopy-owner-view.json"),out);
+        }
+        if(stage.equals("await-viewer-finish")) {
+            if(!Files.isRegularFile(root.resolve("canopy-viewer-done.json")))return false;
+            var done=CanopyTrackingViewerFiles.read(root.resolve("canopy-viewer-done.json"),peer,marker);
+            check(done.get("passed").getAsBoolean() && done.get("windows").getAsInt()==modes.size()*7 && done.get("resultSha256").getAsString().equals(CanopyTrackingViewerFiles.hash(peer.resolve("wingsuit-client-result.json"))),"Unmatched completed native canopy viewer");
+            report.add("nativeCanopyViewerProof",done);request("finish");stage="finishing";return false;
+        }
         String phase=state.get("phase").getAsString();
         if(stage.equals("joining") && phase.equals("joined")){
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT)!=nativeControl,"Wrong actual client equipment control");
@@ -61,6 +77,8 @@ public final class ClientCanopyPresentation {
             var models=new JsonObject();
             for(int i=0;i<8;i++){String name="E0CanopyProbe"+(i==0?"":i);var uuid=UUID.nameUUIDFromBytes(("OfflinePlayer:"+name).getBytes(java.nio.charset.StandardCharsets.UTF_8));models.addProperty(name,net.minecraft.client.resources.DefaultPlayerSkin.get(uuid).model().toString());}
             report.add("nativeDefaultSkinCandidates",models);
+            if(tracking && !Files.isRegularFile(root.resolve("canopy-viewer-connected.json")))return false;
+            if(tracking)CanopyTrackingViewerFiles.read(root.resolve("canopy-viewer-connected.json"),peer,marker);
             request("begin");stage="ready";return false;
         }
         if(state.get("sequence").getAsInt()!=sequence)return false;
@@ -79,12 +97,12 @@ public final class ClientCanopyPresentation {
             Screenshot.grab(root.toFile(),name,mc.getMainRenderTarget(),message->mc.execute(()->{
                 try{check(Files.size(root.resolve("screenshots").resolve(name))>0,"Missing native view capture");captures.add("screenshots/"+name);captureDone=true;capturePending=false;}catch(Throwable failure){record(failure);}
             }));stage="capture";
-        }else if(stage.equals("capture") && captureDone && !capturePending){
-            if(stowed){if(++caseIndex<modes.size()){request("begin");stage="ready";}else{request("finish");stage="finishing";}}
+        }else if(stage.equals("capture") && captureDone && !capturePending && remoteAcknowledged(currentLabel())){
+            if(stowed){if(++caseIndex<modes.size()){request("begin");stage="ready";}else{if(tracking)stage="await-viewer-finish";else{request("finish");stage="finishing";}}}
             else if(++viewIndex<views.size())startView();
             else if(epoch==0){label=null;reload=mc.reloadResourcePacks();stage="reloading";}
             else{pulse();stage="closing";}
-        }else if(stage.equals("reloading") && reload.isDone()){
+        }else if(stage.equals("reloading") && reload.isDone() && remoteReloaded()){
             reload.join();check(ParachuteState.deployed(mc.player) && ItemStack.matches(expected,ParachuteState.equipped(mc.player)),"Native reload lost canopy source");epoch=1;viewIndex=0;startView();
         }else if(stage.equals("closing") && phase.equals("case-complete") && !ParachuteState.deployed(mc.player)){
             stowed=true;viewIndex=1;startView();
@@ -103,7 +121,7 @@ public final class ClientCanopyPresentation {
     public static void begin(Object layer,AbstractClientPlayer player,Map<String,ModelPart> roots){
         var a=active;if(a==null)return;
         JsonObject window=null;IdentityHashMap<ModelPart,String> parts=new IdentityHashMap<>();
-        if(a.label!=null && player==a.mc.player && a.mc.screen==null && a.mc.getOverlay()==null){
+        if(a.label!=null && player==a.target.get() && a.mc.screen==null && a.mc.getOverlay()==null){
             window=a.window();increment(window,"layerEntries",1);window.addProperty("skinModel",player.getSkin().model().toString());
             var ids=window.has("layerIds")?window.getAsJsonArray("layerIds"):new JsonArray();var id=new JsonPrimitive(System.identityHashCode(layer));if(!ids.contains(id))ids.add(id);window.add("layerIds",ids);
             parts=a.partsByLayer.computeIfAbsent(layer,key->{var result=new IdentityHashMap<ModelPart,String>();roots.forEach((name,part)->part.getAllParts().forEach(child->result.put(child,name)));return result;});
@@ -133,13 +151,26 @@ public final class ClientCanopyPresentation {
         }catch(Throwable failure){a.record(failure);}
     }
     private void verifyWindow(){
-        JsonObject w=windows.has(currentLabel())?windows.getAsJsonObject(currentLabel()):window();w.addProperty("measurementFirstFrame",measureStart);w.addProperty("measurementLastFrame",frames);w.addProperty("observedWorldFrames",frames-measureStart);check(frames-measureStart>=12,"Insufficient actual native world frames");
+        String keyLabel=remote?label:currentLabel();JsonObject w=windows.has(keyLabel)?windows.getAsJsonObject(keyLabel):window();w.addProperty("measurementFirstFrame",measureStart);w.addProperty("measurementLastFrame",frames);w.addProperty("observedWorldFrames",frames-measureStart);check(frames-measureStart>=12,"Insufficient actual native world frames");
         var calls=w.getAsJsonObject("compiledCalls");
-        if(views.get(viewIndex)==CameraType.FIRST_PERSON){check(w.get("layerEntries").getAsInt()==0,"Minimum native first-person unexpectedly renders owner layer");return;}
+        if(!remote && views.get(viewIndex)==CameraType.FIRST_PERSON){check(w.get("layerEntries").getAsInt()==0,"Minimum native first-person unexpectedly renders owner layer");return;}
         check(count(calls,"harness")>0,"Native harness did not compile");
         check(nativeControl?count(calls,"pack")>0 && count(calls,"packDetails")>0:count(calls,"pack")==0 && count(calls,"packDetails")==0,"Native pouch suppression/control differs");
         check(stowed?count(calls,"canopy")==0 && count(calls,"lines")==0:count(calls,"canopy")>0 && count(calls,"lines")>0,"Native deployed/stowed canopy or suspension lines differ");
-        var textures=w.getAsJsonObject("textures");check(textures.size()==1,"Missing/ambiguous native fabric texture");var tex=textures.entrySet().iterator().next().getValue().getAsJsonObject();String hash=tex.get("sha256").getAsString();String key=modes.get(caseIndex);if(!originalTexture.containsKey(key))originalTexture.put(key,hash);else check(originalTexture.get(key).equals(hash),"Native fabric pixels changed across view/reload/stow");
+        var textures=w.getAsJsonObject("textures");check(textures.size()==1,"Missing/ambiguous native fabric texture");var tex=textures.entrySet().iterator().next().getValue().getAsJsonObject();String hash=tex.get("sha256").getAsString();String key=remote?label.split("-e")[0]:modes.get(caseIndex);if(!originalTexture.containsKey(key))originalTexture.put(key,hash);else check(originalTexture.get(key).equals(hash),"Native fabric pixels changed across view/reload/stow");
+    }
+    void remoteTarget(java.util.function.Supplier<AbstractClientPlayer> target){this.target=target;remote=true;report.addProperty("presentationScope","Actual native TCP RemotePlayer cube compilation and registered fabric; passive spectator with fixture server camera following, exact selected payload and original resource reload. No synthetic player/pose/texture/visibility assignment, hardware, shaders or universal fitting claim.");}
+    void remoteStart(String name,ItemStack payload,boolean closed,int epoch){check(label==null,"Overlapping remote windows");label=name;expected=payload.copy();stowed=closed;this.epoch=epoch;measureStart=frames;}
+    boolean remoteReady(){check(error==null,"Remote native witness failed: "+error);return frames-measureStart>=14;}
+    void remoteVerify(){measureStart+=2;verifyWindow();label=null;}
+    int remoteWindowCount(){return windows.size();}
+    private boolean remoteAcknowledged(String name)throws Exception {
+        if(!tracking)return true;Path file=root.resolve("canopy-viewer-ack.json");if(!Files.isRegularFile(file))return false;
+        return CanopyTrackingViewerFiles.read(file,peer,marker).get("label").getAsString().equals(name);
+    }
+    private boolean remoteReloaded()throws Exception {
+        if(!tracking)return true;Path file=root.resolve("canopy-viewer-reloaded.json");if(!Files.isRegularFile(file))return false;
+        return CanopyTrackingViewerFiles.read(file,peer,marker).get("epoch").getAsInt()==caseIndex+1;
     }
     private void record(Throwable failure){if(error!=null)return;error=failure.toString();report.addProperty("canopyRenderError",error);try{Files.writeString(root.resolve("canopy-render-first-error.json"),report.toString());}catch(Exception ignored){}}
     private static void increment(JsonObject object,String key,int amount){object.addProperty(key,(object.has(key)?object.get(key).getAsInt():0)+amount);}

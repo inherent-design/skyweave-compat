@@ -32,6 +32,7 @@ final class ClientCanopySessionProbe {
     private boolean lifecycle,reconnect;
     private ClientCanopyUpgradeMenu upgradeMenu;
     private ClientCanopyPresentation presentation;
+    private ClientCanopyTrackingViewer canopyViewer;
     private net.minecraft.client.player.LocalPlayer lifecycleOld;
     private net.minecraft.client.multiplayer.ClientLevel lifecycleLevel;
     private net.minecraft.client.multiplayer.ClientPacketListener lifecycleConnection;
@@ -63,7 +64,8 @@ final class ClientCanopySessionProbe {
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
             if(marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean())upgradeMenu=new ClientCanopyUpgradeMenu(root,report,inputs);
-            if(marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean())presentation=new ClientCanopyPresentation(root,report,inputs,marker);
+            if(marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("viewer"))canopyViewer=new ClientCanopyTrackingViewer(root,report,inputs,marker);
+            else if(marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean())presentation=new ClientCanopyPresentation(root,report,inputs,marker);
             climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
@@ -103,7 +105,7 @@ final class ClientCanopySessionProbe {
     private void tick() {
         if (stopped) return;
         try {
-            check(++ticks < 4000, "Canopy client lifetime exceeded");
+            check(++ticks < (marker.has("canopyTrackingRole")?7200:4000), "Canopy client lifetime exceeded");
             check(!(mc.screen instanceof DisconnectedScreen) || reconnect && stage.equals("disconnecting"), "Native connection ended before canopy completion; inspect native disconnect reason");
             if (Files.exists(root.resolve("canopy-stop-requested"))) { fail("Caller stopped the owned canopy fixture"); return; }
             if (!connected && mc.screen instanceof TitleScreen title) {
@@ -121,6 +123,9 @@ final class ClientCanopySessionProbe {
                 var address = "127.0.0.1:" + marker.get("tcpPort").getAsInt();
                 ConnectScreen.startConnecting(title, mc, ServerAddress.parseString(address), new ServerData("Owned canopy fixture", address, ServerData.Type.OTHER), false, null);
                 return;
+            }
+            if(canopyViewer!=null && mc.player!=null && mc.level!=null && mc.screen==null) {
+                if(canopyViewer.tick()){report.addProperty("passed",true);stop();canopyViewer.publishDone();}return;
             }
             var stateFile = root.resolve("canopy-state.json"); if (!Files.isRegularFile(stateFile)) return;
             var state = JsonParser.parseString(Files.readString(stateFile)).getAsJsonObject();
