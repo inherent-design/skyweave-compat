@@ -4,6 +4,7 @@ package design.inherent.skyweavecompat.mixin.parachutist;
 import com.diggydwarff.parachutist.ParachuteState;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import design.inherent.skyweavecompat.parachutist.CanopySources;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Native canopy state and movement, with one authoritative source per deployment. */
 @Mixin(value = ParachuteState.class, remap = false)
 public abstract class ParachuteStateMixin {
+    @ModifyReturnValue(method = "invalidEnvironment", at = @At("RETURN"), require = 1, allow = 1)
+    private static boolean skyweave$climbing(boolean original, Player player) {
+        return original || player.onClimbable();
+    }
     @Inject(method = "equipped", at = @At("HEAD"), cancellable = true, require = 1, allow = 1)
     private static void skyweave$equipment(Player player, CallbackInfoReturnable<ItemStack> callback) {
         callback.setReturnValue(CanopySources.equipped(player));

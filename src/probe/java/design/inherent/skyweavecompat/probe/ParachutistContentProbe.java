@@ -59,8 +59,12 @@ public final class ParachutistContentProbe {
                 }
                 report.addProperty("inactiveModulePassiveIdentityNoRecipes", true);
             }
-            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("assembly")) {
+            if (java.util.Set.of("assembly", "environment").contains(System.getProperty("neighbors.probe.parachutistWingsuit", ""))) {
                 report.add("canopyAssembly", CanopyAssemblyProbe.run(server));
+                if (System.getProperty("neighbors.probe.parachutistWingsuit").equals("environment")) {
+                    var environment = CanopyEnvironmentProbe.run(server); report.add("canopyEnvironment", environment);
+                    check(environment.get("passed").getAsBoolean(), "Open canopy did not stow for native climbing/ride ownership");
+                }
                 report.addProperty("passed", true);
                 report.addProperty("scope", "Separate Canopy Assembly native kernel; old retirement assertions are not run");
                 return;

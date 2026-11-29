@@ -25,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 final class ClientCanopySessionProbe {
     private static final List<String> CASES = List.of("rig", "backpack", "both", "backpack-bound");
     private static final List<String> ACTION_CASES = List.of("rig-use", "backpack-use", "rig-sneak-use", "closed-rig-sneak-use", "wing-use");
+    private static final List<String> USE_CASES = List.of("wing-bow", "rig-apple", "backpack-apple", "rig-bow", "backpack-bow");
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
@@ -32,6 +33,7 @@ final class ClientCanopySessionProbe {
     private JsonObject marker;
     private boolean connected, focusSelected, stopped, capture;
     private boolean actions, unboundChecked, ongoing;
+    private boolean transitionUse;
     private int ticks, sequence, caseIndex, frames, keyHeld, stageAt, captureRequests, captureFinished;
     private int heldCode, mouseHeld;
     private java.lang.reflect.Method mousePress;
@@ -46,6 +48,7 @@ final class ClientCanopySessionProbe {
             check(marker.get("owner").getAsString().equals("skyweave-canopy-session") && marker.get("canopySession").getAsBoolean(), "Wrong canopy client root");
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
+            transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual client archive differs: " + id);
@@ -58,6 +61,7 @@ final class ClientCanopySessionProbe {
                 report.add("inputs", inputs);
             }
             if (ongoing) report.addProperty("scope", "Original mouse apple Use then Jump wing entry with Use held; actual client/server item state, count and hunger. Fixture hunger/equipment/teleport only, no hardware, hook or whole-cohort claim");
+            if (transitionUse) report.addProperty("scope", "Original H and mouse Use/release; preflight charged bow must retire in wing flight, while rig/backpack canopy apple and charged-bow effects remain native. TCP, explicit fixture equipment/hunger/ammo/teleport; no hardware, within-tick release, hit/damage, rendered-actor or whole-cohort claim");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy client", e); }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
@@ -120,11 +124,11 @@ final class ClientCanopySessionProbe {
                 check(toggle.getKey().getValue() == GLFW.GLFW_KEY_H, "This profile expects native deployment H");
                 check(mc.getConnection().hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Actual source channel missing");
                 report.addProperty("actualDeploymentKey", toggle.saveString());
-                if (actions) {
+                if (actions && !transitionUse) {
                     toggle.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_J));
                     KeyMapping.resetMapping(); report.addProperty("reboundDeploymentKey", toggle.saveString());
-                    check(mc.options.keyUse.getKey().getValue() == GLFW.GLFW_MOUSE_BUTTON_RIGHT, "Action fixture requires native right mouse Use");
                 }
+                if (actions) check(mc.options.keyUse.getKey().getValue() == GLFW.GLFW_MOUSE_BUTTON_RIGHT, "Action fixture requires native right mouse Use");
                 mc.options.setCameraType(actions ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK); // Explicit camera setup, not a tested F5 action.
             }
             if (stage.equals("joining") && state.get("phase").getAsString().equals("joined")) { request("begin"); stage = "ready"; return; }
@@ -166,12 +170,13 @@ final class ClientCanopySessionProbe {
     private ItemStack expected(JsonObject state) {
         return ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), state.get("canopy")).getOrThrow();
     }
-    private List<String> modes() { return ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
     private void actionTick(JsonObject state) throws Exception {
         String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
         var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("case", mode); row.addProperty("stage", stage); row.addProperty("serverPhase", phase);
         row.addProperty("clientCanopy", ParachuteState.deployed(mc.player)); row.addProperty("clientWing", com.diggydwarff.parachutist.WingsuitState.flying(mc.player)); row.addProperty("sneaking", mc.player.isShiftKeyDown());
         check(samples.size() < 2000, "Action journal bound exceeded"); samples.add(row);
+        if (transitionUse) { row.addProperty("usingItem", mc.player.isUsingItem()); row.addProperty("heldCount", mc.player.getMainHandItem().getCount()); row.addProperty("heldDamage", mc.player.getMainHandItem().getDamageValue()); transitionTick(state); return; }
         if (ongoing) { row.addProperty("usingItem", mc.player.isUsingItem()); row.addProperty("heldCount", mc.player.getMainHandItem().getCount()); ongoingTick(state); return; }
         if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f
                 && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
@@ -227,6 +232,44 @@ final class ClientCanopySessionProbe {
         } else if (stage.equals("ongoing-capture") && ticks - stageAt >= 4 && captureFinished == captureRequests) {
             check(!mc.options.keyUse.isDown(), "Ongoing Use release missing"); request("complete-action"); stage = "ongoing-completing";
         } else if (stage.equals("ongoing-completing") && phase.equals("case-complete")) { caseIndex++; request("finish"); stage = "finishing"; }
+    }
+    private void transitionTick(JsonObject state) throws Exception {
+        String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
+        boolean wing = mode.startsWith("wing-"), bow = mode.endsWith("bow");
+        if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f && state.get("fallDistance").getAsFloat() > .05f
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())
+                && mc.player.getMainHandItem().is(bow ? net.minecraft.world.item.Items.BOW : net.minecraft.world.item.Items.APPLE)) {
+            check(!com.diggydwarff.parachutist.WingsuitState.flying(mc.player), "Use started after wing entry");
+            if (wing) { mouse(GLFW.GLFW_PRESS); stage = "charging-before-wing"; }
+            else { press(); stage = "opening-for-use"; }
+        } else if (stage.equals("opening-for-use") && phase.equals("opened") && ParachuteState.deployed(mc.player)) {
+            opened = expected(state); check(!opened.isEmpty() && ItemStack.matches(opened, ParachuteState.equipped(mc.player)), "Use canopy source did not replicate");
+            mouse(GLFW.GLFW_PRESS); stage = "canopy-using";
+        } else if (stage.equals("charging-before-wing") && phase.equals("charged") && mc.player.isUsingItem()) {
+            press(mc.options.keyJump.getKey().getValue()); stage = "charged-wing-entering";
+        } else if (stage.equals("charged-wing-entering") && phase.equals("wing-entered") && com.diggydwarff.parachutist.WingsuitState.flying(mc.player)) {
+            stage = "charged-wing-watching";
+        } else if (stage.equals("canopy-using") && bow && phase.equals("charged")) {
+            check(ParachuteState.deployed(mc.player) && mc.player.isUsingItem() && ItemStack.matches(opened, ParachuteState.equipped(mc.player)), "Charged release lost actual canopy/use");
+            mouse(GLFW.GLFW_RELEASE); stage = "awaiting-native-shot";
+        } else if ((stage.equals("canopy-using") || stage.equals("awaiting-native-shot") || stage.equals("charged-wing-watching")) && phase.equals("used")) {
+            if (!stage.equals("awaiting-native-shot")) { check(mc.options.keyUse.isDown(), "Original Use was released before native barrier"); mouse(GLFW.GLFW_RELEASE); }
+            stage = "use-result-sync";
+        } else if (stage.equals("use-result-sync") && !mc.player.isUsingItem()
+                && mc.player.getMainHandItem().getCount() == state.get("heldCount").getAsInt()
+                && mc.player.getMainHandItem().getDamageValue() == state.get("heldDamage").getAsInt()
+                && mc.player.getFoodData().getFoodLevel() == state.get("food").getAsInt()) {
+            check(!mc.options.keyUse.isDown(), "Native release mapping is still held");
+            capture = true; stage = "transition-capture"; stageAt = ticks;
+        } else if (stage.equals("transition-capture") && ticks - stageAt >= 4 && captureFinished == captureRequests) {
+            if (ParachuteState.deployed(mc.player)) { press(); stage = "closing-transition"; }
+            else { request("complete-action"); stage = "transition-completing"; }
+        } else if (stage.equals("closing-transition") && !ParachuteState.deployed(mc.player) && !state.get("open").getAsBoolean()) {
+            request("complete-action"); stage = "transition-completing";
+        } else if (stage.equals("transition-completing") && phase.equals("case-complete")) {
+            if (++caseIndex < modes().size()) { request("begin"); stage = "ready"; }
+            else { request("finish"); stage = "finishing"; }
+        }
     }
     private void performUse(String mode) throws Exception {
         check(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().getX() == 0 && hit.getBlockPos().getZ() == 4

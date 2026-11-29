@@ -37,7 +37,7 @@ public final class WingsuitPolicyProbe {
             var before = node(original);
             var after = node(transformer.transformClassBytes(target, target, original));
             var changed = switch (name) {
-                case "ParachuteState" -> java.util.Set.of("equipped", "set");
+                case "ParachuteState" -> java.util.Set.of("equipped", "set", "invalidEnvironment");
                 case "ParachuteItem" -> java.util.Set.of("use", "getName", "appendHoverText");
                 case "WingsuitRig" -> java.util.Set.of("tooltip");
                 case "WingsuitItem" -> java.util.Set.of("use", "canElytraFly");
@@ -109,6 +109,13 @@ public final class WingsuitPolicyProbe {
                         java.util.Arrays.stream(inventoryRouting.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(op -> op >= 0).toArray());
                 assertTrue(java.util.Arrays.stream(inventoryRouting.instructions.toArray()).anyMatch(i -> i instanceof FieldInsnNode field
                         && field.owner.equals("net/minecraft/world/entity/EquipmentSlot") && field.name.equals("MAINHAND")));
+            }
+            if (name.equals("ParachuteState")) {
+                java.util.function.Function<MethodNode, java.util.List<String>> nativeCalls = method -> java.util.Arrays.stream(method.instructions.toArray())
+                        .filter(i -> i instanceof MethodInsnNode call && !call.name.contains("skyweave$"))
+                        .map(i -> { var call = (MethodInsnNode)i; return call.owner + "." + call.name + call.desc; }).toList();
+                assertEquals(nativeCalls.apply(method(before, "invalidEnvironment")), nativeCalls.apply(method(after, "invalidEnvironment")),
+                        "native environmental checks must remain once and in order before climbing exclusion");
             }
         }
         System.out.println("PASS: " + side + " exact equipment-policy transformations; native setter body/rig creation/key registration/roll/data preserved");
