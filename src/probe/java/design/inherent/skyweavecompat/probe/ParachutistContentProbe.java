@@ -65,6 +65,12 @@ public final class ParachutistContentProbe {
                 report.addProperty("scope", "Separate Canopy Assembly native kernel; old retirement assertions are not run");
                 return;
             }
+            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("crafting")) {
+                report.add("nativeCanopyCrafting", CanopyCraftingProbe.run(server));
+                report.addProperty("passed", true);
+                report.addProperty("scope", "Separate native crafting-menu debit/remainder kernel; no flight or connected-screen claim");
+                return;
+            }
             if (!System.getProperty("neighbors.probe.parachutistEquipmentDisk", "").isEmpty()) {
                 report.add("nativeEquipmentDisk", ParachutistEquipmentDiskProbe.run(server));
                 report.addProperty("scope", "Separate native player-data disk kernel; unrelated content/use/recipe kernels are not run");

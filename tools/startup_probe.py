@@ -87,7 +87,7 @@ def main():
     parser.add_argument('--parachutist-progression', action='store_true', help='Native loaded FTB/Questlog authored wingsuit predicates/rewards; requires the full data cohort, not progress/claim acceptance')
     parser.add_argument('--parachutist-capture-metadata', action='store_true', help='Retain only closed native flat-world level.dat/data-pack metadata from a successful data control')
     parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
-    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
+    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly', 'crafting'], help='Add native canopy/rig custody or crafting-menu controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -733,9 +733,12 @@ def main():
                         if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
                             data_wingsuit = True
                             break
-                if args.parachutist_wingsuit in {'repaired', 'assembly'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
+                if args.parachutist_wingsuit in {'repaired', 'assembly', 'crafting'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
+                    # The menu-only kernel never queries flight/deployment state. Keep its
+                    # exact native target inventory separate from the source/flight kernels.
+                    state_targets = ['ParachuteItem', 'WingsuitRig'] if args.parachutist_wingsuit == 'crafting' else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
-                                 for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
+                                 for name in state_targets]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
                     # Require each successor target only when its owning adapter exists in the selected archive.
                     with zipfile.ZipFile(args.mod) as artifact:
@@ -746,7 +749,7 @@ def main():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitItem.class']
                         if 'design/inherent/skyweavecompat/mixin/parachutist/ParachutistTabIconMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/Parachutist.class']
-                        if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
+                        if args.parachutist_wingsuit != 'crafting' and 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                         curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
                         canopy_curio = 'design/inherent/skyweavecompat/mixin/parachutist/ParachuteCurioMixin.class' in artifact.namelist()
