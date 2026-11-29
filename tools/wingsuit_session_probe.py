@@ -94,6 +94,11 @@ def prepare(args):
         raise ValueError('Rope restart requires the passive original flight-command observer')
     if args.rope_landing and 'RopeFallResultTraceMixin' not in roster['mixins']:
         raise ValueError('Rope landing requires the passive final fall-result observer')
+    if args.grapple_variant.endswith(('motor', 'rocket')):
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            selected = set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client'])
+        if not {'GrapplePoweredMotionAccess', 'GrappleMotorWitnessMixin', 'GrappleRocketWitnessMixin'} <= selected:
+            raise ValueError('Powered hook controls require actual original motor/rocket observers')
     if args.creative_config_trace:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -197,6 +202,7 @@ def prepare(args):
         marker['scope'] = 'Original registered HUD/query in static native columns and main/off/helmet/CuriosHead sources, GUI visibility and measured bounded work; not moving Sable bodies or universal cost'
     marker['grappleWing'] = args.grapple_wing
     marker['grappleVariant'] = args.grapple_variant
+    marker['grapplePowered'] = args.grapple_variant.endswith(('motor', 'rocket'))
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
     marker['ropePlunger'] = args.rope_plunger
@@ -228,7 +234,7 @@ def prepare(args):
             marker['scope'] = 'Native horizontal plunger pair and actual tagged wrench hover/Use zipline, original Shift release. Actual PlungerZiplineController and source identity; no private controller/flight writes, hardware or moving-host claim.'
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
-        marker['scope'] = f'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, selected {args.grapple_variant}-hook cohort through original per-item customization writer; no motor/rocket/rope or whole-E0 acceptance'
+        marker['scope'] = f'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, selected native {args.grapple_variant} profile through original per-item customization writer; no broader rope/action/whole-E0 acceptance'
     if not (args.client_policy or args.equipment or args.climbing):
         marker['flightCaseCount'] = 1 if args.grapple_wing else 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
         marker['flightEarlyPacket'] = args.flight_early_packet
@@ -253,6 +259,7 @@ def prepare(args):
            f'-Dskyweave_compat.probe.instrumentGeometry={str(args.instrument_geometry).lower()}', f'-Dneighbors.probe.instrumentGeometry={str(args.instrument_geometry).lower()}',
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
+           f'-Dskyweave_compat.probe.grapplePowered={str(args.grapple_variant.endswith(("motor", "rocket"))).lower()}',
            f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
            f'-Dneighbors.probe.ropeRestart={str(bool(args.rope_restart or args.rope_landing)).lower()}',
            f'-Dneighbors.probe.ropeLanding={str(bool(args.rope_landing)).lower()}',
@@ -380,7 +387,7 @@ def main():
     parser.add_argument('--progression', action='store_true', help='Actual synced client quest choices/book plus original server recipe/predicate kernels, no progress/claims')
     parser.add_argument('--instrument-geometry', action='store_true', help='Native instrument source/geometry/HUD/query control; requires instruments')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
-    parser.add_argument('--grapple-variant', choices=['single', 'dual'], default='single', help='Native per-item hook customization; requires --grapple-wing for dual')
+    parser.add_argument('--grapple-variant', choices=['single', 'dual', 'motor', 'rocket', 'dual-motor', 'dual-rocket'], default='single', help='Native per-item hook/module profile; nondefault selections require --grapple-wing')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
@@ -445,7 +452,7 @@ def main():
     if args.grapple_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.flight_early_packet or args.flight_correction or args.flight_lifetime or not args.run and not args.grapple_properties):
         parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
     if args.grapple_variant != 'single' and not args.grapple_wing:
-        parser.error('--grapple-variant dual requires --grapple-wing')
+        parser.error('--grapple-variant requires --grapple-wing')
     if args.grapple_properties and not args.grapple_wing:
         parser.error('--grapple-properties requires --grapple-wing')
     if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer or args.rope_landing) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):

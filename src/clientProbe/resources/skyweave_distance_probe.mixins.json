@@ -5,6 +5,9 @@
   "plugin": "design.inherent.skyweavecompat.clientprobe.ClientDistanceMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GrapplePoweredMotionAccess",
+    "GrappleMotorWitnessMixin",
+    "GrappleRocketWitnessMixin",
     "CreativeConfigRegistrationWitnessMixin",
     "CreativeConfigLookupWitnessMixin",
     "MouseTweaksWitnessMixin",
