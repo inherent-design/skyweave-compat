@@ -107,6 +107,9 @@ public final class ClientWingsuitPresentation {
         var self = active;
         if (self == null || !self.mc.isSameThread() || actor != self.mc.player || self.mc.screen != null) return;
         var row = new JsonObject(); row.addProperty("frame", self.frame); row.addProperty("actorTick", actor.tickCount);
+        row.addProperty("wingFlying", WingsuitState.flying(actor)); row.addProperty("fallFlying", actor.isFallFlying());
+        row.addProperty("suitEquipped", !WingsuitState.equipped(actor).isEmpty());
+        row.addProperty("suitDamage", WingsuitState.equipped(actor).getDamageValue());
         observedNumber(row, "acosInput", input); boolean finite = observedNumber(row, "acosOutput", output);
         if (!finite && !self.report.has("firstInvalidFlightAngle")) self.report.add("firstInvalidFlightAngle", row.deepCopy());
         if (self.flightAngles.size() < 256 && (!finite || actor.tickCount % 10 == 0)) self.flightAngles.add(row);
@@ -258,6 +261,7 @@ public final class ClientWingsuitPresentation {
 
     void complete() {
         check(!report.has("wingsuitPresentationError"), "Native body-layer observer failed");
+        check(!report.has("firstInvalidFlightAngle"), "Native flight rotation returned a nonfinite angle");
         var marker = report.getAsJsonObject("marker");
         if (marker.has("expectFlightRotation") && marker.get("expectFlightRotation").getAsBoolean())
             check(correctedCosines > 0, "No actual native flight cosine correction was exercised");
