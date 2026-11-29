@@ -92,6 +92,10 @@ Generated from Git history. Player-facing release summaries are in [release note
 
 - Clarify canopy deployment controls ([e103611](https://github.com/mannie-exe/skyweave-compat/commit/e103611f8233b3099ab3c519d36eedd7036e0501))
 
+- **release:** Generate 0.46.0 changelog ([98cd672](https://github.com/mannie-exe/skyweave-compat/commit/98cd6724fe36452f2eb6306a201d62c4affca8ab))
+
+- **release:** Record hosted bridge carry ([1ec5431](https://github.com/mannie-exe/skyweave-compat/commit/1ec5431c0903552bba9427fcb74a674db3bc57c2))
+
 ### Build and verification
 
 - Trace native wingsuit landing damage ([9363634](https://github.com/mannie-exe/skyweave-compat/commit/9363634a0567a5283c6ec4a78ca7b779e924dfeb))
