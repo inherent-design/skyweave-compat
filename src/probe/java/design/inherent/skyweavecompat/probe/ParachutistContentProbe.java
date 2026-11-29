@@ -75,6 +75,13 @@ public final class ParachutistContentProbe {
                 report.addProperty("scope", "Separate native crafting-menu debit/remainder kernel; no flight or connected-screen claim");
                 return;
             }
+            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("release")) {
+                var release = CanopyChargedReleaseProbe.run(server); report.add("nativeChargedRelease", release);
+                check(release.get("passed").getAsBoolean(), "Charged wing release before next actor tick produced ordinary effects");
+                report.addProperty("passed", true);
+                report.addProperty("scope", "Separate native actor charged-release boundary; no client packet scheduling claim");
+                return;
+            }
             if (!System.getProperty("neighbors.probe.parachutistEquipmentDisk", "").isEmpty()) {
                 report.add("nativeEquipmentDisk", ParachutistEquipmentDiskProbe.run(server));
                 report.addProperty("scope", "Separate native player-data disk kernel; unrelated content/use/recipe kernels are not run");

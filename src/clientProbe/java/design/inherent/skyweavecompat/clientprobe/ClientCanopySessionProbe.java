@@ -26,6 +26,7 @@ final class ClientCanopySessionProbe {
     private static final List<String> CASES = List.of("rig", "backpack", "both", "backpack-bound");
     private static final List<String> ACTION_CASES = List.of("rig-use", "backpack-use", "rig-sneak-use", "closed-rig-sneak-use", "wing-use");
     private static final List<String> USE_CASES = List.of("wing-bow", "rig-apple", "backpack-apple", "rig-bow", "backpack-bow");
+    private static final List<String> CLIMB_CASES = List.of("rig-ladder", "backpack-ladder", "exhausted-rig-ladder");
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
@@ -34,6 +35,8 @@ final class ClientCanopySessionProbe {
     private boolean connected, focusSelected, stopped, capture;
     private boolean actions, unboundChecked, ongoing;
     private boolean transitionUse;
+    private boolean climbing;
+    private int movementCode, movementTicks;
     private int ticks, sequence, caseIndex, frames, keyHeld, stageAt, captureRequests, captureFinished;
     private int heldCode, mouseHeld;
     private java.lang.reflect.Method mousePress;
@@ -49,6 +52,7 @@ final class ClientCanopySessionProbe {
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
+            climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual client archive differs: " + id);
@@ -62,6 +66,7 @@ final class ClientCanopySessionProbe {
             }
             if (ongoing) report.addProperty("scope", "Original mouse apple Use then Jump wing entry with Use held; actual client/server item state, count and hunger. Fixture hunger/equipment/teleport only, no hardware, hook or whole-cohort claim");
             if (transitionUse) report.addProperty("scope", "Original H and mouse Use/release; preflight charged bow must retire in wing flight, while rig/backpack canopy apple and charged-bow effects remain native. TCP, explicit fixture equipment/hunger/ammo/teleport; no hardware, within-tick release, hit/damage, rendered-actor or whole-cohort claim");
+            if (climbing) report.addProperty("scope", "Original H native deployment/descent into a real ladder, forward climb/strafe exit and fresh-H reentry over TCP; rig/backpack/exhausted-rig sources. Fixture equipment/ladder/teleport only; no hardware, custom ropes, actor presentation, shader or whole-cohort claim");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy client", e); }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
@@ -119,12 +124,13 @@ final class ClientCanopySessionProbe {
                     "Owned canopy window lost focus before gameplay input");
             if (keyHeld > 0 && --keyHeld == 0) key(heldCode, GLFW.GLFW_RELEASE);
             if (mouseHeld > 0 && --mouseHeld == 0) mouse(GLFW.GLFW_RELEASE);
+            if (movementTicks > 0 && --movementTicks == 0) { key(movementCode, GLFW.GLFW_RELEASE); movementCode = 0; }
             if (toggle == null) {
                 toggle = java.util.Arrays.stream(mc.options.keyMappings).filter(k -> k.getName().equals("key.parachutist.toggle")).findFirst().orElseThrow();
                 check(toggle.getKey().getValue() == GLFW.GLFW_KEY_H, "This profile expects native deployment H");
                 check(mc.getConnection().hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Actual source channel missing");
                 report.addProperty("actualDeploymentKey", toggle.saveString());
-                if (actions && !transitionUse) {
+                if (actions && !transitionUse && !climbing) {
                     toggle.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_J));
                     KeyMapping.resetMapping(); report.addProperty("reboundDeploymentKey", toggle.saveString());
                 }
@@ -170,12 +176,13 @@ final class ClientCanopySessionProbe {
     private ItemStack expected(JsonObject state) {
         return ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), state.get("canopy")).getOrThrow();
     }
-    private List<String> modes() { return transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
     private void actionTick(JsonObject state) throws Exception {
         String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
         var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("case", mode); row.addProperty("stage", stage); row.addProperty("serverPhase", phase);
         row.addProperty("clientCanopy", ParachuteState.deployed(mc.player)); row.addProperty("clientWing", com.diggydwarff.parachutist.WingsuitState.flying(mc.player)); row.addProperty("sneaking", mc.player.isShiftKeyDown());
         check(samples.size() < 2000, "Action journal bound exceeded"); samples.add(row);
+        if (climbing) { row.addProperty("onClimbable", mc.player.onClimbable()); row.addProperty("y", mc.player.getY()); climbingTick(state); return; }
         if (transitionUse) { row.addProperty("usingItem", mc.player.isUsingItem()); row.addProperty("heldCount", mc.player.getMainHandItem().getCount()); row.addProperty("heldDamage", mc.player.getMainHandItem().getDamageValue()); transitionTick(state); return; }
         if (ongoing) { row.addProperty("usingItem", mc.player.isUsingItem()); row.addProperty("heldCount", mc.player.getMainHandItem().getCount()); ongoingTick(state); return; }
         if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f
@@ -267,6 +274,38 @@ final class ClientCanopySessionProbe {
         } else if (stage.equals("closing-transition") && !ParachuteState.deployed(mc.player) && !state.get("open").getAsBoolean()) {
             request("complete-action"); stage = "transition-completing";
         } else if (stage.equals("transition-completing") && phase.equals("case-complete")) {
+            if (++caseIndex < modes().size()) { request("begin"); stage = "ready"; }
+            else { request("finish"); stage = "finishing"; }
+        }
+    }
+    private void climbingTick(JsonObject state) throws Exception {
+        String phase = state.get("phase").getAsString();
+        if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f && state.get("fallDistance").getAsFloat() > .05f
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
+            check(!mc.player.onClimbable() && !state.get("onClimbable").getAsBoolean(), "Canopy must deploy before ladder contact");
+            press(); stage = "opening-climb";
+        } else if (stage.equals("opening-climb") && phase.equals("opened") && ParachuteState.deployed(mc.player)) {
+            opened = expected(state); check(!opened.isEmpty() && ItemStack.matches(opened, ParachuteState.equipped(mc.player)), "Climb source did not replicate"); stage = "descending-to-ladder";
+        } else if (stage.equals("descending-to-ladder") && phase.equals("climb-ready") && mc.player.onClimbable()) {
+            check(!ParachuteState.deployed(mc.player), "Client retained canopy during ladder ownership");
+            movementCode = mc.options.keyUp.getKey().getValue(); key(movementCode, GLFW.GLFW_PRESS); movementTicks = 12; stage = "climbing-up";
+        } else if (stage.equals("climbing-up") && movementTicks == 0) {
+            check(!mc.options.keyUp.isDown(), "Forward climb input remained held"); request("inspect-climb"); stage = "inspecting-climb";
+        } else if (stage.equals("inspecting-climb") && phase.equals("walk-off")) {
+            movementCode = mc.options.keyRight.getKey().getValue(); key(movementCode, GLFW.GLFW_PRESS); movementTicks = 40; stage = "exiting-ladder";
+        } else if ((stage.equals("inspecting-climb") || stage.equals("exiting-ladder")) && phase.equals("freefall")) {
+            if (movementCode != 0) { key(movementCode, GLFW.GLFW_RELEASE); movementCode = movementTicks = 0; }
+            stage = "waiting-fresh-key";
+        } else if (stage.equals("waiting-fresh-key") && state.get("phaseTicks").getAsInt() >= 20 && mc.player.fallDistance > .05f
+                && !mc.player.onClimbable() && state.get("fallDistance").getAsFloat() > .05f) {
+            check(!ParachuteState.deployed(mc.player) && !com.diggydwarff.parachutist.WingsuitState.flying(mc.player), "Movement resumed automatically after ladder exit");
+            press(); stage = "reopening-climb";
+        } else if (stage.equals("reopening-climb") && phase.equals("reopened") && ParachuteState.deployed(mc.player)) {
+            check(ItemStack.matches(opened, expected(state)) && ItemStack.matches(opened, ParachuteState.equipped(mc.player)), "Fresh ladder reentry changed source payload");
+            capture = true; stage = "climb-capture"; stageAt = ticks;
+        } else if (stage.equals("climb-capture") && ticks - stageAt >= 4 && captureFinished == captureRequests) {
+            check(movementCode == 0 && !mc.options.keyUp.isDown() && !mc.options.keyRight.isDown(), "Movement keys leaked from ladder control"); press(); stage = "closing-climb";
+        } else if (stage.equals("closing-climb") && phase.equals("case-complete") && !ParachuteState.deployed(mc.player)) {
             if (++caseIndex < modes().size()) { request("begin"); stage = "ready"; }
             else { request("finish"); stage = "finishing"; }
         }
