@@ -77,14 +77,8 @@ final class ParachutistProgressionProbe {
                 if (id.getNamespace().equals("parachutist") && !(entry.getValue() instanceof com.diggydwarff.parachutist.WingsuitItem)) rejected.add(entry.getValue().getDefaultInstance());
             }
             for (var stack : rejected) check(!task.test(stack) && !(Boolean)journalTest.invoke(objective, stack), "Native authored objective accepted a retired/unrelated item");
-            // FTB's display-stack cache resolves client GUI classes. The dedicated
-            // server predicate control cannot establish client display choices.
-            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-                var displayed = new TreeSet<String>(); task.getValidDisplayItems().forEach(stack -> displayed.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
-                var expected = new TreeSet<String>(); positives.forEach(value -> expected.add(value.getAsString()));
-                check(displayed.equals(expected), "Native FTB display choices differ from the actual tag");
-                out.addProperty("nativeDisplayChoices", displayed.size());
-            } else out.addProperty("nativeDisplayChoices", "not exercised: client-only FTB display cache");
+            out.addProperty("nativeDisplayChoices", "not exercised: actual ClientQuestFile must be read on the client thread");
+            out.add("nativeCrafting", ParachutistCraftingProbe.run(server));
             check(objective.getUnits() == 0, "Predicate control changed journal progress");
             out.addProperty("ftbTask", task.getCodeString()); out.addProperty("journalId", quest.getId().toString());
             out.add("acceptedWingsuits", positives); out.addProperty("negativeCases", rejected.size());

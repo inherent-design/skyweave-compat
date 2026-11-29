@@ -41,6 +41,7 @@ public final class ClientWingsuitSessionProbe {
     private final java.util.Set<String> packetRequests = new java.util.HashSet<>();
     private final JsonArray packetOrderJournal = new JsonArray();
     private ClientInstrumentJourney instrumentJourney;
+    private ClientWingsuitProgressionJourney progressionJourney;
     private ClientGrappleWingJourney grappleJourney;
     private ClientRopeJourney ropeJourney;
     private ClientWingsuitPresentation presentation;
@@ -57,13 +58,15 @@ public final class ClientWingsuitSessionProbe {
                     ? java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "corrected-after-flight", "exhausted-after-flight")
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             earlyPacket = marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean();
+            boolean progression = marker.has("progression") && marker.get("progression").getAsBoolean();
             boolean instruments = marker.has("instruments") && marker.get("instruments").getAsBoolean();
             boolean rope = marker.has("ropeWing") && marker.get("ropeWing").getAsBoolean();
             if (rope) ropeJourney = new ClientRopeJourney(root,report);
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
             if(marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()){modeNames=java.util.List.of("wing-grapple-detach");grappleJourney=new ClientGrappleWingJourney(report);}
-            if (!climbing && !instruments && !rope) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
+            if (progression) progressionJourney = new ClientWingsuitProgressionJourney(root, report);
+            if (!climbing && !instruments && !rope && !progression) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
             check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected disposable profile");
@@ -81,6 +84,7 @@ public final class ClientWingsuitSessionProbe {
             enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
             check(enabled.getBoolean(null), "Native library handshake checks must be enabled");
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
+            if (progression) report.addProperty("scope", "Native synced client quest choices/book and original server recipe/predicate kernels; no flight/input/progress/reward claim acceptance");
             if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if(grappleJourney!=null)report.addProperty("scope","Native keyboard wingsuit start, original MouseHandler shared Use, actual hook/controller attachment, original Jump detach and native post-detach landing; owned single-hook minimum fixture, not full rope/motor/rocket or wholeE0 proof");
@@ -166,6 +170,11 @@ public final class ClientWingsuitSessionProbe {
             JsonObject state = Files.isRegularFile(statePath)
                     ? JsonParser.parseString(Files.readString(statePath)).getAsJsonObject() : null;
             check(state == null || !state.has("error"), "Server session failed: " + state);
+            if (progressionJourney != null) {
+                check(mc.isWindowActive(), "Quest fixture lost foreground");
+                if (progressionJourney.tick()) { report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames); stop(); }
+                return;
+            }
             if (mc.screen != null) return;
             check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
             check(!mc.isPaused(), "Native client paused");
