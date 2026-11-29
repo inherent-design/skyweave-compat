@@ -63,6 +63,10 @@
     "WingsuitModelSpaceWitnessMixin",
     "WingsuitCosineCorrectionWitnessMixin",
     "WingsuitArmorDrawWitnessMixin",
-    "WingsuitBackpackDrawWitnessMixin"
+    "WingsuitBackpackDrawWitnessMixin",
+    "CanopyLayerWitnessMixin",
+    "CanopyCubeWitnessMixin",
+    "CanopyTextureWitnessMixin",
+    "CanopyTextureMapAccess"
   ]
 }

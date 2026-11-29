@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if(mixin.endsWith(".CanopyLayerWitnessMixin") || mixin.endsWith(".CanopyCubeWitnessMixin") || mixin.endsWith(".CanopyTextureWitnessMixin") || mixin.endsWith(".CanopyTextureMapAccess"))return Boolean.getBoolean("skyweave_compat.probe.canopyPresentation") && configProvider("parachutist","1.1.0");
         if(mixin.endsWith(".GrappleRopeControlAccess") || mixin.endsWith(".GrappleRopeWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grappleRope") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".GrapplePoweredMotionAccess") || mixin.endsWith(".GrappleMotorWitnessMixin") || mixin.endsWith(".GrappleRocketWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grapplePowered") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".CreativeConfigRegistrationWitnessMixin") || mixin.endsWith(".CreativeConfigLookupWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace") && configProvider("creativecore","2.13.55") && configProvider("cmdcam","2.2.9");

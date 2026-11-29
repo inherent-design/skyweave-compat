@@ -34,7 +34,8 @@ public final class CanopySessionProbe {
     private static final List<String> LIFECYCLE_CASES = List.of("rig-dimension", "backpack-dimension", "rig-death", "backpack-death");
     private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
     private static final List<String> MENU_CASES=List.of("backpack-menu");
-    private boolean upgradeMenu;
+    private boolean upgradeMenu,presentation,nativePouchControl;
+    private net.minecraft.nbt.CompoundTag presentationGear;
     private ItemStack menuOriginal=ItemStack.EMPTY,menuSpare=ItemStack.EMPTY,menuBody=ItemStack.EMPTY,menuArmor=ItemStack.EMPTY;
     private boolean menuAdmissionChecked,menuRefusalInspected;
     private boolean lifecycle,reconnect;
@@ -71,6 +72,8 @@ public final class CanopySessionProbe {
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
+            presentation=marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean();
+            nativePouchControl=marker.has("nativePouchControl") && marker.get("nativePouchControl").getAsBoolean();
             upgradeMenu=marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean();
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
@@ -125,11 +128,11 @@ public final class CanopySessionProbe {
             player=next;respawnEvents++;checkClosedLifecycle();phase="lifecycle-settling";phaseAt=ticks;
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
-            check(event.getEntity() instanceof ServerPlayer && event.getEntity().getGameProfile().getName().equals("E0CanopyProbe") && player == null, "Unexpected canopy actor");
+            check(event.getEntity() instanceof ServerPlayer && event.getEntity().getGameProfile().getName().equals(marker.has("subjectName")?marker.get("subjectName").getAsString():"E0CanopyProbe") && player == null, "Unexpected canopy actor");
             player = (ServerPlayer)event.getEntity();
             report.addProperty("uuid", player.getUUID().toString());
             check(!player.connection.getConnection().isMemoryConnection(), "Canopy actor is not actual TCP");
-            check(player.connection.hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Client did not admit canopy source channel");
+            check(player.connection.hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE)!=nativePouchControl, "Canopy source channel differs from active/native control");
             if(reconnect && phase.equals("await-reconnect")) {
                 check(player!=lifecycleOld && player.connection!=lifecycleOld.connection && player.getUUID().equals(lifecycleOld.getUUID()),"Reconnect retained old actor/connection or changed identity");
                 check(!ParachuteState.deployed(lifecycleOld) && ((CanopySources.Owner)lifecycleOld).skyweave$canopyBinding()==null,"Native logout retained old source");
@@ -267,10 +270,10 @@ public final class CanopySessionProbe {
             player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, -1), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, 0), net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.SOUTH));
         }
-        player.connection.teleport(.5, upgradeMenu ? 400 : climbing || lifecycle ? 210 : 110, .5, climbing ? 180 : 0, climbing ? 0 : 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
-        body().setStackInSlot(0, bodyStack);
+        player.connection.teleport(.5, upgradeMenu || presentation ? 400 : climbing || lifecycle ? 210 : 110, .5, climbing ? 180 : 0, climbing ? 0 : 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
+        if(!nativePouchControl)body().setStackInSlot(0, bodyStack);
         var backpack = item("travelersbackpack:standard");
-        if (!name.equals("rig")) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
+        if (!name.equals("rig") && !nativePouchControl) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
         CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().setStackInSlot(0, backpack);
         check(!AttachmentUtils.getWearingBackpack(player).isEmpty(), "Native worn backpack authority missing");
         if(upgradeMenu) {
@@ -287,6 +290,7 @@ public final class CanopySessionProbe {
         }
         if (transitionUse) player.getInventory().clearContent();
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        if(nativePouchControl)player.setItemSlot(EquipmentSlot.CHEST,packCanopy.copy());
         if(upgradeMenu)menuArmor=player.getItemBySlot(EquipmentSlot.CHEST).copy();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (actions && !ongoing && !transitionUse && !climbing) {
@@ -306,15 +310,17 @@ public final class CanopySessionProbe {
             arrows = 0; itemFinishes = 0; useStartedAt = -1;
         }
         if (climbing) { climbTicks = 0; initialSuitDamage = bodyStack.getDamageValue(); check(!WingsuitState.flying(player), "Climb fixture started wing flight"); }
+        if(presentation) {check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT)!=nativePouchControl,"Wrong presentation equipment control");presentationGear=presentationSnapshot();}
         phase = "ready"; phaseAt = ticks; togglesAt = toggles.size(); first = null;
     }
     private void observe() {
         check(frames.size() < 2000, "Canopy journal bound exceeded");
         if (transitionUse || climbing) check(player.isAlive(), "Fixture actor died; inspect native deployment and movement before attributing failure");
-        boolean open = ParachuteState.deployed(player); var binding = ((CanopySources.Owner)player).skyweave$canopyBinding();
+        boolean open = ParachuteState.deployed(player); var binding = player instanceof CanopySources.Owner owner?owner.skyweave$canopyBinding():null;
         var frame = new JsonObject(); frame.addProperty("tick", ticks); frame.addProperty("case", mode); frame.addProperty("phase", phase);
         frame.addProperty("open", open); frame.addProperty("flying", WingsuitState.flying(player)); frame.addProperty("y", player.getY()); frame.addProperty("dy", player.getDeltaMovement().y);
         frame.addProperty("backpackSource", binding != null && binding.backpack()); frames.add(frame);
+        if(presentation) {observePresentation(frame,open,binding);return;}
         if(upgradeMenu) {observeMenu(frame,open,binding);return;}
         if(lifecycle) {observeLifecycle(frame,open,binding);return;}
         if (climbing) { observeClimbing(frame, open, binding); return; }
@@ -357,7 +363,24 @@ public final class CanopySessionProbe {
         }
     }
     private net.neoforged.neoforge.items.IItemHandlerModifiable body() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks(); }
-    private List<String> modes() { return upgradeMenu ? MENU_CASES : lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return presentation ? nativePouchControl?List.of("native"):List.of("rig","backpack") : upgradeMenu ? MENU_CASES : lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private net.minecraft.nbt.CompoundTag presentationSnapshot() {
+        var tag=new net.minecraft.nbt.CompoundTag();var lookup=player.registryAccess();
+        tag.put("chest",player.getItemBySlot(EquipmentSlot.CHEST).saveOptional(lookup));
+        tag.put("back",CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0).saveOptional(lookup));
+        CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").ifPresent(body->tag.put("body",body.getStacks().getStackInSlot(0).saveOptional(lookup)));return tag;
+    }
+    private void observePresentation(JsonObject frame,boolean open,CanopySources.Binding binding) {
+        check(player.isAlive() && !WingsuitState.flying(player) && presentationGear.equals(presentationSnapshot()),"Presentation changed actor/gear/native movement");
+        if(phase.equals("ready") && open) {
+            check(ParachuteState.fullyOpen(player) && (nativePouchControl?binding==null:binding!=null && binding.backpack()==mode.equals("backpack")),"Wrong native render source/control");
+            first=binding;phase="opened";phaseAt=ticks;
+        }else if(phase.equals("opened") && open)check(nativePouchControl?binding==null:binding==first && ItemStack.matches(first.canopy(),ParachuteState.equipped(player)),"Rendering changed bound source");
+        else if(phase.equals("opened") && !open) {
+            check(binding==null && toggles.size()-togglesAt==2,"Presentation close differs");
+            var done=new JsonObject();done.addProperty("case",mode);done.addProperty("passed",true);done.addProperty("nativeToggles",2);done.addProperty("gearExact",true);cases.add(done);phase="case-complete";phaseAt=ticks;
+        }
+    }
     private com.tiviacz.travelersbackpack.inventory.BackpackWrapper menuWrapper() {return AttachmentUtils.getBackpackWrapper(player,AttachmentUtils.LOAD_ALL.get());}
     private boolean menuModuleMatches(ItemStack stack) {
         if(stack.isEmpty() || menuOriginal.isEmpty())return false;
@@ -507,6 +530,7 @@ public final class CanopySessionProbe {
                 state.addProperty("moduleSlot",-1);for(int i=0;i<player.getInventory().items.size();i++)if(menuModuleMatches(player.getInventory().getItem(i)))state.addProperty("moduleSlot",i);
                 state.addProperty("blankCount",inventoryMatching(CanopyModule.blank(menuOriginal)));state.addProperty("assemblyCount",inventoryMatching(CanopyModule.canopy(menuOriginal)));
             }
+            if(player!=null && presentation) {state.addProperty("fallDistance",player.fallDistance);state.addProperty("uuid",player.getUUID().toString());state.addProperty("entityId",player.getId());}
             if(player!=null && lifecycle) {state.addProperty("dimension",player.level().dimension().location().toString());state.addProperty("alive",player.isAlive());state.addProperty("fallDistance",player.fallDistance);state.addProperty("bindingPresent",((CanopySources.Owner)player).skyweave$canopyBinding()!=null);}
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }
             if (player != null && actions) { state.addProperty("flying", WingsuitState.flying(player)); state.addProperty("sneaking", player.isShiftKeyDown()); state.addProperty("nativeToggles", toggles.size() - togglesAt); state.addProperty("placements", placements - placementsAt); }

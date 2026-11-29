@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tomllib
@@ -49,6 +50,10 @@ def prepare(args):
                      'reform': '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e'}.items():
         if mods[key]['sha256'] != sha:
             raise ValueError('Minimum original archive differs: ' + key)
+    with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as probe:
+        roster = json.loads(probe.read('skyweave_canopy_session_probe.mixins.json'))
+        if roster.get('mixins') != ['CanopyToggleWitness'] or 'design/inherent/skyweavecompat/probe/mixin/canopy/CanopyToggleWitness.class' not in probe.namelist():
+            raise ValueError('Exact native canopy-toggle observer roster required')
     policy = args.policy.resolve(strict=True)
     if digest(policy) != '899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda':
         raise ValueError('Unqualified assembly-policy input')
@@ -61,18 +66,20 @@ def prepare(args):
         shutil.copy2(source, root / 'mods' / name)
     config = root / 'config/skyweave'; (config / 'data-packs').mkdir(parents=True)
     shutil.copy2(policy, config / 'data-packs/parachutist-equipment.zip')
-    (config / 'skyweave_compat-features.properties').write_text('parachutist.equipment=true\nparachutist.backpack_canopy=true\nparachutist.red_bull_removal=false\n')
+    (config / 'skyweave_compat-features.properties').write_text('parachutist.equipment=' + str(not args.native_pouch_control).lower() + '\nparachutist.backpack_canopy=' + str(not args.native_pouch_control).lower() + '\nparachutist.red_bull_removal=false\n')
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
               'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
-              'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu,
+              'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'scope': 'Minimum actual TCP native-H source binding/withdrawal and snapshots; setup equipment and camera only. No shared Use, hardware, menu/disk, shader or whole-E0 claim',
               'transport': 'loopback TCP', 'policyDataInputs': {'parachutist-equipment.zip': digest(policy)}}
     if args.upgrade_menu:
         marker['scope'] = 'Native TCP backpack screen removal/reinsertion and inventory crafting recovery; fixture setup and read-only inspection only. No hardware, hostile-packet, fresh-JVM or whole-E0 claim'
+    if args.presentation:
+        marker['scope'] = 'Actual TCP owner canopy mesh/source/texture and view/reload observations; native chest pouch control is separate from rig/backpack qualification'
     (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
     vm, program = packaged_bootstrap(root)
     vm = [arg for arg in vm if not arg.startswith(('-Xmx', '-Xms')) and arg not in {'-XX:+UseG1GC', '-XX:+UseZGC', '-XX:+ZGenerational'}]
@@ -81,9 +88,10 @@ def prepare(args):
     vm += ['-Xms512M', '-Xmx12G', '-XX:+UseZGC', '-XX:+ZGenerational', '-Dmixin.debug.export=true',
            '-Dskyweave_compat.probe.canopySession=true', '-Dneighbors.probe.canopySession=true',
            '-Dneighbors.probe.wingsuitRoot=' + str(root), '-Dowo.handshake.enabled=true']
+    if args.presentation: vm.append('-Dskyweave_compat.probe.canopyPresentation=true')
     if sys.platform == 'darwin' and '-XstartOnFirstThread' not in vm:
         vm.append('-XstartOnFirstThread')
-    for key, value in [('--username', 'E0CanopyProbe'), ('--width', '960'), ('--height', '640')]:
+    for key, value in [('--username', args.subject_name), ('--width', '960'), ('--height', '640')]:
         if key in program:
             program[program.index(key) + 1] = value
         else:
@@ -114,7 +122,14 @@ def main():
     mode.add_argument('--lifecycle', action='store_true', help='Actual TCP rig/backpack dimension transfer and native death/automatic respawn; same-payload fresh H')
     mode.add_argument('--reconnect', action='store_true', help='Separate actual TCP logout/login with bound rig/backpack; native player save/load and fresh H')
     mode.add_argument('--upgrade-menu', action='store_true', help='Native worn backpack screen removal/reinsertion, source retirement and inventory crafting recovery over TCP')
+    mode.add_argument('--presentation', action='store_true', help='Actual native owner canopy/harness/pouch meshes and fabric across views and reload')
+    parser.add_argument('--native-pouch-control', action='store_true', help='With presentation, explicitly disable equipment/backpack adapters and use original chest canopy as native pouch-positive control')
+    parser.add_argument('--subject-name', default='E0CanopyProbe', help='Presentation only: native offline player name for actual default wide/slim skin selection; no skin override')
     args = parser.parse_args()
+    if not re.fullmatch(r'[A-Za-z0-9_]{1,16}', args.subject_name) or args.subject_name != 'E0CanopyProbe' and not args.presentation:
+        parser.error('Alternate bounded subject names require --presentation')
+    if args.native_pouch_control and not args.presentation:
+        parser.error('--native-pouch-control requires --presentation')
     if args.run:
         marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())
         if marker.get('owner') != 'skyweave-canopy-session' or not marker.get('canopySession'):

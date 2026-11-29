@@ -815,6 +815,10 @@ def main():
                         fixture_targets.remove('net/minecraft/world/level/levelgen/feature/OreFeature')
                         fixture_targets.remove('net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece')
                 expected += ['class/' + name + '.class' for name in fixture_targets]
+                if args.wingsuit_session_root and admitted and marker.get('canopySession', False) and marker.get('nativePouchControl', False):
+                    # The explicit CanopyToggleWitness still instruments original state when
+                    # equipment adapters are false; no shipping equipment targets are selected.
+                    expected += ['class/com/diggydwarff/parachutist/ParachuteState.class']
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':

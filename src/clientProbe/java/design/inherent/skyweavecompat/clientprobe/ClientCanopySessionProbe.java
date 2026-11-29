@@ -31,6 +31,7 @@ final class ClientCanopySessionProbe {
     private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
     private boolean lifecycle,reconnect;
     private ClientCanopyUpgradeMenu upgradeMenu;
+    private ClientCanopyPresentation presentation;
     private net.minecraft.client.player.LocalPlayer lifecycleOld;
     private net.minecraft.client.multiplayer.ClientLevel lifecycleLevel;
     private net.minecraft.client.multiplayer.ClientPacketListener lifecycleConnection;
@@ -62,6 +63,7 @@ final class ClientCanopySessionProbe {
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
             if(marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean())upgradeMenu=new ClientCanopyUpgradeMenu(root,report,inputs);
+            if(marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean())presentation=new ClientCanopyPresentation(root,report,inputs,marker);
             climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
@@ -138,6 +140,7 @@ final class ClientCanopySessionProbe {
                 if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (lifecycle ? modes().size()*2 : actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
                 return;
             }
+            if(presentation!=null && mc.player!=null && mc.level!=null) {if(presentation.tick(state,ticks))stop();return;}
             if(upgradeMenu!=null && mc.player!=null && mc.level!=null) {
                 if(upgradeMenu.tick(state,ticks))stop();
                 return;
