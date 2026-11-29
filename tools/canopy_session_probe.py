@@ -71,7 +71,7 @@ def prepare(args):
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
-              'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
+              'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
               'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'canopyTrackingTransitions': args.tracking_transitions, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
@@ -116,6 +116,7 @@ def main():
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--run', action='store_true')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--entity-use', action='store_true', help='Native TCP entity Use: main/off-hand shearing, armor transfer, wing refusal and foreign permission denial')
     mode.add_argument('--actions', action='store_true', help='Separate native rebound/SneakUse/block-placement and wing-restriction journey')
     mode.add_argument('--ongoing-use', action='store_true', help='Separate actual apple Use followed by native wing entry with Use held')
     mode.add_argument('--use-transitions', action='store_true', help='Separate charged bow retirement and native apple/bow Use in rig/backpack canopy modes')
