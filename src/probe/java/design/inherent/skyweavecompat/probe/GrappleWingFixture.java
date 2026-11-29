@@ -6,6 +6,7 @@ import com.google.gson.*;
 import com.yyon.grapplinghook.GrappleMod;
 import com.yyon.grapplinghook.content.entity.grapplinghook.GrapplinghookEntity;
 import com.yyon.grapplinghook.content.item.GrapplehookItem;
+import com.yyon.grapplinghook.content.customization.data.HookCustomization;
 import com.yyon.grapplinghook.content.registry.CustomizationProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,35 +21,40 @@ final class GrappleWingFixture {
     private ItemStack source;
     private int jointTicks,down,up,downReturns,upReturns,attachedId;
     private boolean detached;
+    private final boolean dual;
+    private int attachedSecondaryId;
+    GrappleWingFixture(String variant){check(variant.equals("single") || variant.equals("dual"),"Unknown native hook fixture variant");dual=variant.equals("dual");}
     void arrange(ServerPlayer player) {
         check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.SKYBOUND_SHARED_USE),"Server Shared Use adapter must be actually enabled");
         var items=BuiltInRegistries.ITEM.stream().filter(i->i instanceof GrapplehookItem).toList();check(items.size()==1,"Pinned hook registry differs");
         item=(GrapplehookItem)items.getFirst();source=item.getDefaultInstance();player.setItemSlot(EquipmentSlot.MAINHAND,source);
         var custom=item.getCustomizationsOrDefault(source);
-        check(!custom.get(CustomizationProperties.DOUBLE_HOOK_ATTACHED.get()) && !custom.get(CustomizationProperties.DETACH_HOOK_ON_KEY_UP.get()),"Fixture expects original single-hook/toggle defaults");
+        if(dual){custom=HookCustomization.copyAllFrom(custom);custom.set(CustomizationProperties.DOUBLE_HOOK_ATTACHED.get(),true);item.applyCustomizations(source,custom);custom=item.getCustomizationsOrDefault(source);}
+        check(custom.get(CustomizationProperties.DOUBLE_HOOK_ATTACHED.get())==dual && !custom.get(CustomizationProperties.DETACH_HOOK_ON_KEY_UP.get()),"Fixture requires selected native hook/toggle customizations");
         check(custom.get(CustomizationProperties.MAX_ROPE_LENGTH.get())>=20,"Native configured hook cannot reach the owned anchor");
         for(int x=-4;x<=4;x++)for(int z=-160;z<=20;z++)player.serverLevel().setBlock(new BlockPos(x,100,z),Blocks.STONE.defaultBlockState(),3);
-        for(int x=-2;x<=2;x++)for(int y=145;y<=185;y++)player.serverLevel().setBlock(new BlockPos(x,y,-12),Blocks.STONE.defaultBlockState(),3);
+        for(int x=dual?-16:-2;x<=(dual?16:2);x++)for(int y=145;y<=185;y++)player.serverLevel().setBlock(new BlockPos(x,y,-12),Blocks.STONE.defaultBlockState(),3);
     }
     private GrapplinghookEntity hook(ServerPlayer p){return item==null?null:item.getHookEntityMainHand(p);}
     void tick(ServerPlayer p,boolean flying){
-        check(p.getMainHandItem()==source,"Native hook source replaced");var hook=hook(p);
+        check(p.getMainHandItem()==source,"Native hook source replaced");var hook=hook(p);var other=item.getHookEntityOffHand(p);
+        if(other!=null){check(dual && other!=hook && other.level()==p.serverLevel() && other.shootingEntity==p && other.shootingEntityID==p.getId() && p.serverLevel().getEntity(other.getId())==other,"Native secondary hook has foreign identity");}
         if(hook!=null){check(hook.level()==p.serverLevel() && hook.shootingEntity==p && hook.shootingEntityID==p.getId() && p.serverLevel().getEntity(hook.getId())==hook,"Native hook has foreign actor/level/entity identity");
-            if(hook.isAttachedToAnything() && flying){jointTicks++;attachedId=hook.getId();}}
+            if(hook.isAttachedToAnything() && (!dual || other!=null && other.isAttachedToAnything()) && flying){jointTicks++;attachedId=hook.getId();if(dual)attachedSecondaryId=other.getId();}}
         if(attachedId!=0 && !item.hasHookEntity(p))detached=true;
     }
     JsonObject snapshot(ServerPlayer p){
-        var out=new JsonObject();var hook=hook(p);out.addProperty("stage",detached?"detached":jointTicks>=5?"detach":jointTicks>0?"attached":p.getFallFlyingTicks()>=3 && WingsuitState.flying(p)?"throw":"start");
+        var out=new JsonObject();var hook=hook(p);var other=item==null?null:item.getHookEntityOffHand(p);out.addProperty("variant",dual?"dual":"single");out.addProperty("secondaryHookId",other==null?0:other.getId());out.addProperty("lastAttachedSecondaryId",attachedSecondaryId);out.addProperty("secondaryAttached",other!=null && other.isAttachedToAnything());out.addProperty("secondaryOwnerMatches",other!=null && other.shootingEntity==p);out.addProperty("secondaryLevelMatches",other!=null && other.level()==p.serverLevel());out.addProperty("stage",detached?"detached":jointTicks>=5?"detach":jointTicks>0?"attached":p.getFallFlyingTicks()>=3 && WingsuitState.flying(p)?"throw":"start");
         out.addProperty("jointTicks",jointTicks);out.addProperty("detached",detached);out.addProperty("hookId",hook==null?0:hook.getId());out.addProperty("lastAttachedId",attachedId);
         out.addProperty("hookAlive",hook!=null && hook.isAlive());out.addProperty("attached",hook!=null && hook.isAttachedToAnything());out.addProperty("hookOwnerMatches",hook!=null && hook.shootingEntity==p);out.addProperty("hookLevelMatches",hook!=null && hook.level()==p.serverLevel());
-        if(item!=null){out.addProperty("hookStackReference",p.getMainHandItem()==source);out.addProperty("hookItem",BuiltInRegistries.ITEM.getKey(item).toString());out.addProperty("hookDamage",source.getDamageValue());out.addProperty("nativeMaxRopeLength",item.getCustomizationsOrDefault(source).get(CustomizationProperties.MAX_ROPE_LENGTH.get()));}
+        if(item!=null){out.addProperty("nativeDualHook",item.getCustomizationsOrDefault(source).get(CustomizationProperties.DOUBLE_HOOK_ATTACHED.get()));out.addProperty("hookStackReference",p.getMainHandItem()==source);out.addProperty("hookItem",BuiltInRegistries.ITEM.getKey(item).toString());out.addProperty("hookDamage",source.getDamageValue());out.addProperty("nativeMaxRopeLength",item.getCustomizationsOrDefault(source).get(CustomizationProperties.MAX_ROPE_LENGTH.get()));}
         out.addProperty("down",down);out.addProperty("up",up);out.addProperty("downReturns",downReturns);out.addProperty("upReturns",upReturns);
         GrappleMod.get().getServerPhysicsObserver().getMostRecentFrame(p).ifPresent(f->{out.addProperty("nativeFrameType",f.getPhysicsControllerType().toString());out.addProperty("nativeFrameSpeed",f.getSpeed());out.addProperty("nativeFrameRocket",f.isUsingRocket());});
         return out;
     }
     void key(String key,boolean pressed,boolean after){check(key.equals("THROW_BOTH_HOOKS"),"Unexpected original hook action");if(after){if(pressed)downReturns++;else upReturns++;}else{if(pressed)down++;else up++;}}
     void landed(ServerPlayer p,JsonArray trace,boolean protectedLanding){
-        check(jointTicks>=5 && detached && !item.hasHookEntity(p),"Hook/wing overlap or original detach missing");check(down==1 && up==1 && downReturns==1 && upReturns==1,"Native hook press/release duplicated or lost");
+        check(jointTicks>=5 && detached && (!dual || attachedSecondaryId!=0 && attachedSecondaryId!=attachedId) && !item.hasHookEntity(p),"Hook/wing overlap or original detach missing");check(down==1 && up==1 && downReturns==1 && upReturns==1,"Native hook press/release duplicated or lost");
         double fallDamage=0;for(var e:trace){var r=e.getAsJsonObject();if(r.get("operation").getAsString().equals("damage-post") && r.get("damageType").getAsString().equals("fall"))fallDamage+=r.get("damage").getAsDouble();}
         check(protectedLanding?fallDamage==0:fallDamage>0,"Actual post-detach fall damage differs from landing selection");
     }

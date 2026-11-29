@@ -93,7 +93,7 @@ public final class WingsuitSessionProbe {
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             if (marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean()) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
-            if (marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()) { modeNames=java.util.List.of("wing-grapple-detach"); grappleWing=new GrappleWingFixture(); }
+            if (marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()) { modeNames=java.util.List.of("wing-grapple-detach"); grappleWing=new GrappleWingFixture(marker.has("grappleVariant")?marker.get("grappleVariant").getAsString():"single"); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(!protection, "Custom safe landing is retired from the current candidate");
