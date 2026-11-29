@@ -25,6 +25,8 @@ final class ParachutistProgressionProbe {
     static JsonObject run(MinecraftServer server) {
         var out = new JsonObject();
         try {
+            boolean canopyChoices = Boolean.getBoolean("neighbors.probe.parachutistCanopyProgression");
+            String expectedTag = "create_skyweave:" + (canopyChoices ? "flight_equipment" : "wingsuits");
             check(server.isSameThread(), "Quest control left the native server thread");
             version("ftbquests", "2101.1.38"); version("questlog", "3.5.4");
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.FTB_ITEM_FILTERS), "Authored quest filter adaptation is inactive");
@@ -38,7 +40,7 @@ final class ParachutistProgressionProbe {
             check(task.getMaxProgress() == 1 && !task.consumesResources(), "Authored count/consumption changed");
             check(task.getItemStack().is(Items.PAPER), "Native task did not load the authored filter stack");
             var selector = task.getItemStack().get(DataComponents.CUSTOM_DATA).copyTag().getCompound("skyweave_compat:quest_items");
-            check(selector.getInt("schema") == 1 && selector.getString("tag").equals("create_skyweave:wingsuits"), "Loaded native selector differs");
+            check(selector.getInt("schema") == 1 && selector.getString("tag").equals(expectedTag), "Loaded native selector differs");
             var rewards = task.getQuest().getRewards();
             check(rewards.size() == 1 && rewards.iterator().next() instanceof ItemReward, "Native FTB reward shape changed");
             var reward = (ItemReward)rewards.iterator().next();
@@ -57,14 +59,19 @@ final class ParachutistProgressionProbe {
             check(journalBread.is(Items.BREAD) && journalBread.getCount() == 2, "Native journal reward changed");
             var journalTest = AbstractItemObjective.class.getDeclaredMethod("test", ItemStack.class); journalTest.setAccessible(true);
 
-            var tag = TagKey.create(Registries.ITEM, ResourceLocation.parse("create_skyweave:wingsuits"));
+            var tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(expectedTag));
             var tagged = server.registryAccess().registryOrThrow(Registries.ITEM).getTag(tag).orElseThrow();
-            check(tagged.size() == 17, "Native optional wingsuit tag family differs");
+            check(tagged.size() == (canopyChoices ? 18 : 17), "Native optional flight-equipment tag family differs");
             var positives = new JsonArray();
             for (var holder : tagged) {
                 var stack = holder.value().getDefaultInstance();
-                check(holder.value() instanceof com.diggydwarff.parachutist.WingsuitItem, "Foreign item admitted to wingsuit objective");
-                stack.set(DataComponents.CUSTOM_NAME, Component.literal("E0 named wing")); stack.setDamageValue(17);
+                boolean wing = holder.value() instanceof com.diggydwarff.parachutist.WingsuitItem;
+                check(wing || (canopyChoices && holder.value() == design.inherent.skyweavecompat.parachutist.CanopyModule.item()), "Foreign item admitted to flight-equipment objective");
+                if (wing) stack.setDamageValue(17);
+                else stack = design.inherent.skyweavecompat.parachutist.CanopyModule.create(
+                        BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:parachute")).getDefaultInstance(),
+                        BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:blank_upgrade")).getDefaultInstance());
+                stack.set(DataComponents.CUSTOM_NAME, Component.literal("E0 named flight equipment"));
                 var before = stack.copy();
                 check(task.test(stack) && (Boolean)journalTest.invoke(objective, stack), "Native authored objective refused a tagged wing");
                 check(ItemStack.matches(before, stack), "Native predicate changed the candidate stack");
@@ -81,7 +88,9 @@ final class ParachutistProgressionProbe {
             out.add("nativeCrafting", ParachutistCraftingProbe.run(server));
             check(objective.getUnits() == 0, "Predicate control changed journal progress");
             out.addProperty("ftbTask", task.getCodeString()); out.addProperty("journalId", quest.getId().toString());
-            out.add("acceptedWingsuits", positives); out.addProperty("negativeCases", rejected.size());
+            out.add(canopyChoices ? "acceptedEquipment" : "acceptedWingsuits", positives); out.addProperty("negativeCases", rejected.size());
+            out.addProperty("selectorTag", expectedTag);
+            out.addProperty("acceptedBackpackUpgrade", canopyChoices);
             out.addProperty("ftbLoadedTasks", file.getAllTasks().size()); out.addProperty("journalLoadedQuests", journal.getAllQuests().size());
             out.addProperty("progressWritten", false); out.addProperty("rewardsClaimed", false);
             out.addProperty("scope", "Original native loaded task, tag predicates and reward definitions with a fixture actor; display candidates only on a physical client. No connected acquisition, team progress, reward grant, GUI or saved-world migration acceptance.");

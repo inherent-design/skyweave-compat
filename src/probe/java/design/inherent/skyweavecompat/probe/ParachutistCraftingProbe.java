@@ -21,6 +21,19 @@ final class ParachutistCraftingProbe {
                 item(Items.STRING), item(Items.LEATHER), item(Items.STRING),
                 item(Items.LEATHER), item(Items.IRON_INGOT), item(Items.LEATHER))), rows);
         check(wing.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit"))) && wing.getCount() == 1, "Native wingsuit acquisition result differs");
+        if (Boolean.getBoolean("neighbors.probe.parachutistCanopyProgression")) {
+            var coupling = BuiltInRegistries.ITEM.get(ResourceLocation.parse("simulated:rope_coupling"));
+            check(coupling != Items.AIR, "Actual Simulated coupling is unavailable");
+            for (var wool : List.of(Items.WHITE_WOOL, Items.RED_WOOL)) {
+                var assembly = assemble(server, "parachutist:parachute", CraftingInput.of(3, 3, List.of(
+                        item(wool), item(wool), item(wool),
+                        item(Items.CHAIN), item(Items.LEATHER), item(Items.CHAIN),
+                        item(coupling), ItemStack.EMPTY, item(coupling))), rows);
+                check(assembly.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:parachute")))
+                        && assembly.getCount() == 1 && !com.diggydwarff.parachutist.FabricData.painted(assembly),
+                        "Assembly acquisition inherited ingredient color or changed its native neutral output");
+            }
+        }
         var altimeter = assemble(server, "parachutist:handheld_altimeter", CraftingInput.of(3, 3, List.of(
                 ItemStack.EMPTY, item(Items.GOLD_INGOT), ItemStack.EMPTY,
                 item(Items.GOLD_INGOT), item(Items.COMPASS), item(Items.GOLD_INGOT),

@@ -58,18 +58,18 @@ final class ParachutistDataProbe {
             }
             result.add("explicitAdmissionClassLoads", admission);
             result.addProperty("expectation", expectation); result.addProperty("providerPresent", provider);
-            result.addProperty("runtimeWingsuitOnly", wingsuit); result.addProperty("runtimeDrinkRemoval", drink);
-            result.addProperty("effectiveWingsuitData", matching && wingsuit);
+            result.addProperty("runtimeEquipmentPolicy", wingsuit); result.addProperty("runtimeDrinkRemoval", drink);
+            result.addProperty("effectiveEquipmentData", matching && wingsuit);
             result.addProperty("effectiveDrinkData", matching && drink);
             var selected = server.getPackRepository().getSelectedIds();
             result.add("selectedPacks", strings(selected));
-            check(selected.contains("skyweave_compat/parachutist-wingsuit-only") == (matching && wingsuit)
+            check(selected.contains("skyweave_compat/parachutist-equipment") == (matching && wingsuit)
                     && selected.contains("skyweave_compat/parachutist-red-bull-removal") == (matching && drink),
                     "Selected native policy pack IDs differ");
             var families = new JsonArray();
             var canopies = new java.util.ArrayList<String>(); canopies.add("parachute");
             for (var color : DyeColor.values()) canopies.add(color.getName() + "_parachute");
-            for (String name : canopies) families.add(retirement(server, name, provider, matching && wingsuit, true));
+            for (String name : canopies) families.add(assembly(server, name, provider, matching && wingsuit));
             result.add("canopies", families);
             result.add("drink", retirement(server, "red_bull", provider, matching && drink, false));
             var wings = new JsonArray();
@@ -106,6 +106,26 @@ final class ParachutistDataProbe {
         try { Files.writeString(root.resolve("parachutist-data-proof.json"), result.toString()); }
         catch (Exception failure) { throw new IllegalStateException("Cannot retain data qualification", failure); }
         return result;
+    }
+
+    private static JsonObject assembly(MinecraftServer server, String name, boolean provider, boolean policy) {
+        var id = ResourceLocation.fromNamespaceAndPath("parachutist", name);
+        var stack = BuiltInRegistries.ITEM.get(id).getDefaultInstance();
+        boolean recipe = server.getRecipeManager().byKey(id).isPresent();
+        boolean advancement = server.getAdvancements().get(ResourceLocation.parse("parachutist:recipes/tools/" + name)) != null;
+        boolean expected = provider && (!policy || (name.equals("parachute") && ModList.get().isLoaded("simulated")));
+        check(!stack.isEmpty() == provider && recipe == expected && advancement == expected,
+                "Native assembly recipe/advancement differs: " + id);
+        boolean back = stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse("curios:back")));
+        check(back == (provider && !policy), "Native crafting-only assembly Back tag differs: " + id);
+        check(!stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse("c:hidden_from_recipe_viewers"))),
+                "Assembly remains hidden by obsolete canopy-retirement data: " + id);
+        String source = server.getResourceManager().getResource(ResourceLocation.parse("parachutist:recipe/" + name + ".json"))
+                .map(resource -> resource.sourcePackId()).orElse("absent");
+        check(source.equals("skyweave_compat/parachutist-equipment") == policy, "Assembly winning source differs: " + id);
+        var row = new JsonObject(); row.addProperty("id", id.toString()); row.addProperty("recipe", recipe);
+        row.addProperty("advancement", advancement); row.addProperty("back", back); row.addProperty("recipeSource", source);
+        return row;
     }
 
     private static JsonObject retirement(MinecraftServer server, String name, boolean provider, boolean retired, boolean canopy) {
