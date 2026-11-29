@@ -61,7 +61,11 @@ final class RopePlungerSetup {
         check(result.consumesAction(),"Original launcher game-mode Use refused");
     }
 
-    Vec3 entry() { var mid=first.getAttachmentPos().lerp(second.getAttachmentPos(),.5);return mid.add(0,-player.getEyeHeight(),-3); }
+    Vec3 entry() { return entry(3); }
+    Vec3 entry(double distance) {
+        check(distance>0 && distance<=3,"Owned plunger fixture entry distance differs");
+        var mid=first.getAttachmentPos().lerp(second.getAttachmentPos(),.5);return mid.add(0,-player.getEyeHeight(),-distance);
+    }
     LaunchedPlungerEntity first() { return first; }
     LaunchedPlungerEntity second() { return second; }
     boolean valid(java.util.UUID id) {

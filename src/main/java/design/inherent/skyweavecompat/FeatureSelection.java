@@ -333,7 +333,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                             "parachutist.WingsuitUseResultMixin", "parachutist.WingsuitActionsMixin"));
                     hooks.add("parachutist.WingsuitCurioUseMixin");
                     hooks.add("parachutist.ParachuteCurioMixin");
-                    if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");
+                    if (installed.containsKey("simulated")) hooks.addAll(List.of("parachutist.WingsuitRopeEligibilityMixin",
+                            "parachutist.ParachuteRopeEligibilityMixin"));
                     if (client) hooks.addAll(List.of("client.ParachutistPouchMixin", "client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
                     yield List.copyOf(hooks);
                 }

@@ -2,6 +2,12 @@
 package design.inherent.skyweavecompat.probe;
 
 import com.diggydwarff.parachutist.WingsuitState;
+import com.diggydwarff.parachutist.ParachuteState;
+import com.diggydwarff.parachutist.WingsuitRig;
+import design.inherent.skyweavecompat.parachutist.CanopySources;
+import design.inherent.skyweavecompat.parachutist.RopeFlight;
+import design.inherent.skyweavecompat.parachutist.CanopyModule;
+import com.tiviacz.travelersbackpack.inventory.BackpackWrapper;
 import com.google.gson.*;
 import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBehavior;
 import dev.simulated_team.simulated.content.blocks.rope.strand.server.ServerLevelRopeManager;
@@ -34,7 +40,10 @@ public final class RopeSessionProbe {
     private final JsonObject report = new JsonObject();
     private final JsonArray events = new JsonArray();
     private final boolean lifecycle, plunger, transfer, rearm, plungerLifecycle, restart;
-    private final String landing;
+    private final String landing, canopy;
+    private CanopySources.Binding canopyBinding;
+    private int ownedRideTicks, openRideTicks;
+    private boolean reopened;
     private final boolean safeLanding;
     private final boolean zipline;
     private RopePlungerSetup plungers;
@@ -61,6 +70,10 @@ public final class RopeSessionProbe {
             plungerLifecycle = marker.has("plungerLifecycle") && marker.get("plungerLifecycle").getAsBoolean();
             restart = marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
             landing = marker.has("ropeLanding") ? marker.get("ropeLanding").getAsString() : "";
+            canopy=marker.has("ropeCanopy")?marker.get("ropeCanopy").getAsString():"";
+            check(canopy.isEmpty() || java.util.Set.of("rig","backpack").contains(canopy) && !restart && !lifecycle && !transfer && landing.isEmpty(),"Canopy rope profile overlaps wing control");
+            if(!canopy.isEmpty())check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT),"Canopy equipment adapter not admitted");
+            if(canopy.equals("backpack"))check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_BACKPACK),"Backpack canopy adapter not admitted");
             safeLanding=marker.get("safeLanding").getAsBoolean();
             zipline=marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean();
             check(!zipline || plunger && !lifecycle && !rearm && !plungerLifecycle && !restart,"Zipline requires its separate plunger profile");
@@ -83,6 +96,7 @@ public final class RopeSessionProbe {
             if(restart)report.addProperty("scope","Original native rope journey with keyboard Jump detach and deliberate post-detach wing start. Passive original flight-command and rope-packet order; no direct server start/stop, controller or episode writes. Native callbacks, not hardware or other movement-owner proof.");
             if(!landing.isEmpty())report.addProperty("scope","Original pre-tick keyboard wing/rope/Jump journey through a real supported landing. Optional explicit restart and one original client turn for dive; native final fall dispatcher/damage/replicated health. Owned platform/health fixture only; no server flight, damage, teleport-after-detach or episode writes.");
             if(zipline)report.addProperty("scope","Original horizontal plunger launcher pair, native tagged wrench hover/Use zipline and Shift release. Actual PlungerZiplineController/source identity, flight and wear; no private flight/controller writes, moving-host or tracked rendering claim.");
+            if(!canopy.isEmpty())report.addProperty("scope","Original H deployment, native hover/Use custom rope ride and Shift detach, actual server rope authority/stow, no automatic restart and fresh-H same-source reentry. Fixture equipment/source creation only; no private controller/flight writes, hardware or full E0 claim.");
             active = this;
         } catch (Exception e) { throw new IllegalStateException("Rope fixture admission failed",e); }
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -98,7 +112,14 @@ public final class RopeSessionProbe {
             check(body.getSlots()==1 && backSlots.getSlots()==1,"Actual native equipment capacities differ");
             check(body.insertItem(0,BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit")).getDefaultInstance(),false).isEmpty(),"Body suit refused");
             check(backSlots.insertItem(0,BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:standard")).getDefaultInstance(),false).isEmpty(),"Back backpack refused");
-            suit=body.getStackInSlot(0); back=backSlots.getStackInSlot(0).copy();
+            suit=body.getStackInSlot(0);
+            if(!canopy.isEmpty()) {
+                var payload=BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:blue_parachute")).getDefaultInstance();
+                if(canopy.equals("rig"))check(WingsuitRig.attach(suit,payload),"Native rope rig setup refused");
+                else BackpackWrapper.fromStack(backSlots.getStackInSlot(0)).getUpgrades().setStackInSlot(0,
+                    CanopyModule.create(payload,BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:blank_upgrade")).getDefaultInstance()));
+            }
+            back=backSlots.getStackInSlot(0).copy();
             armor=new ItemStack(Items.IRON_CHESTPLATE);armor.setDamageValue(17);player.setItemSlot(EquipmentSlot.CHEST,armor.copy());
             player.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
             if(plunger)plungers=new RopePlungerSetup(player,zipline);
@@ -144,12 +165,29 @@ public final class RopeSessionProbe {
                 if(Files.isRegularFile(command)) {
                     check(Files.size(command)<2048,"Rope command bound exceeded");var request=JsonParser.parseString(Files.readString(command)).getAsJsonObject();int next=request.get("sequence").getAsInt();
                     if(next>sequence){check(next==++sequence,"Nonsequential rope request");String op=request.get("operation").getAsString();
-                        if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var entry=plunger?plungers.entry():new net.minecraft.world.phys.Vec3(.5,160,2.5);player.connection.teleport(entry.x,entry.y,entry.z,0,0);phase="flight";record("native-flight-input-ready");}
-                        else {check(op.equals("finish") && sawFlight && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(restart && !landing.equals("stowed"))check(detachedFlightTicks>=12 && startCommands>=2,"Native post-detach wing restart incomplete");if(!landing.isEmpty())check(landed && fallEvents==1 && fallResults==1,"Native landing dispatch incomplete/duplicated");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));if(plungerLifecycle)report.add("plungerLifecycleKernel",PlungerLifecycleProbe.run(player,plungers.first(),plungers.second()));finished=true;phase="complete";report.addProperty("passed",true);}
+                        if(op.equals("start")){check(phase.equals("ready"),"Rope start outside ready");player.setGameMode(GameType.SURVIVAL);player.setNoGravity(false);player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var entry=plunger?plungers.entry(!canopy.isEmpty() && zipline?1.5:3):new net.minecraft.world.phys.Vec3(.5,160,2.5);player.connection.teleport(entry.x,entry.y,entry.z,0,0);phase="flight";record("native-flight-input-ready");}
+                        else {check(op.equals("finish") && (canopy.isEmpty()?sawFlight:reopened && !ParachuteState.deployed(player) && canopyBinding!=null && ownedRideTicks>=60 && openRideTicks==0) && sawRide && stopped && rideTicks>=60 && packetStarts>0 && packetStops==1 && (!rearm || rearmed),"Incomplete native rope journey");if(restart && !landing.equals("stowed"))check(detachedFlightTicks>=12 && startCommands>=2,"Native post-detach wing restart incomplete");if(!landing.isEmpty())check(landed && fallEvents==1 && fallResults==1,"Native landing dispatch incomplete/duplicated");if(lifecycle)report.add("lifecycleKernel",RopeLifecycleProbe.run(player,strand));if(plungerLifecycle)report.add("plungerLifecycleKernel",PlungerLifecycleProbe.run(player,plungers.first(),plungers.second()));finished=true;phase="complete";report.addProperty("passed",true);}
                     }
                 }
                 if(phase.equals("flight") || phase.equals("ride") || phase.equals("detached")) {
                     boolean flying=WingsuitState.flying(player);sawFlight|=flying;
+                    if(!canopy.isEmpty()) {
+                        boolean open=ParachuteState.deployed(player);
+                        var binding=((CanopySources.Owner)player).skyweave$canopyBinding();
+                        if(!sawRide && open && canopyBinding==null) {
+                            canopyBinding=binding;check(binding!=null && binding.backpack()==canopy.equals("backpack"),"Wrong rope canopy source");
+                        }
+                        if(!stopped && RopeFlight.blocked(player)) {
+                            ownedRideTicks++;if(open && ownedRideTicks>=3)openRideTicks++;
+                            if(ownedRideTicks>=3)check(!open && binding==null,"Canopy remained deployed on authoritative custom rope");
+                        }
+                        if(stopped && !reopened && open) {
+                            check(detachedTicks>=20 && !RopeFlight.blocked(player) && binding!=null && canopyBinding!=null
+                                && binding.backpack()==canopyBinding.backpack() && ItemStack.matches(binding.canopy(),canopyBinding.canopy()),"Early/changed rope canopy reentry");
+                            reopened=true;
+                        }
+                        check(suit.getDamageValue()==0,"Canopy rope journey damaged wing");
+                    }
                     if(stopped){detachedTicks++;if(flying)detachedFlightTicks++;}
                     if(sawRide && !stopped){rideTicks++;if(flying)wingRideTicks++;}
                     if(rearm && !rearmed && sawRide && !stopped && rideTicks==20) {
@@ -218,7 +256,7 @@ public final class RopeSessionProbe {
         if(result!=null){row.addProperty("returnedDistance",result[0]);row.addProperty("returnedMultiplier",result[1]);}
     }
     private JsonObject record(String operation){
-        check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
+        check(events.size()<4000,"Rope journal bound exceeded");var row=new JsonObject();row.addProperty("operation",operation);row.addProperty("serverTick",server.getTickCount());row.addProperty("phase",phase);row.addProperty("actorTick",player.tickCount);row.addProperty("wingFlying",WingsuitState.flying(player));row.addProperty("canopyOpen",ParachuteState.deployed(player));row.addProperty("ropeBlocked",!canopy.isEmpty() && RopeFlight.blocked(player));row.addProperty("ownedRideTicks",ownedRideTicks);row.addProperty("openRideTicks",openRideTicks);row.addProperty("fallFlying",player.isFallFlying());row.addProperty("onClimbable",player.onClimbable());row.addProperty("onGround",player.onGround());row.addProperty("passenger",player.isPassenger());row.addProperty("suitDamage",suit.getDamageValue());row.addProperty("sourceMatches",WingsuitState.equipped(player)==suit);row.addProperty("x",player.getX());row.addProperty("y",player.getY());row.addProperty("z",player.getZ());row.addProperty("fallDistance",player.fallDistance);row.addProperty("rideTicks",rideTicks);row.addProperty("wingRideTicks",wingRideTicks);row.addProperty("ropeOwnerLoaded",strand!=null && strand.isOwnerLoaded(player.serverLevel()));
         if(lifecycle || transfer || !landing.isEmpty()){
             row.addProperty("episodeTrackingAvailable",false);
             row.addProperty("episodePresent",false);
@@ -238,6 +276,6 @@ public final class RopeSessionProbe {
         if(!(phase.equals("flight") || restart && phase.equals("detached")) || player.onGround() || player.mainSupportingBlockPos.isPresent())return false;
         try{var t=net.minecraft.server.network.ServerGamePacketListenerImpl.class;var f=t.getDeclaredField("awaitingPositionFromClient");f.setAccessible(true);var y=t.getDeclaredField("firstGoodY");y.setAccessible(true);return f.get(player.connection)==null && Math.abs(y.getDouble(player.connection)-player.getY())<1;}catch(Exception e){throw new IllegalStateException(e);}
     }
-    private void write(){try{var state=new JsonObject();state.addProperty("phase",phase);state.addProperty("sequence",sequence);state.addProperty("nativeStartReady",player!=null && startReady());state.addProperty("rideTicks",rideTicks);state.addProperty("packetStarts",packetStarts);state.addProperty("packetStops",packetStops);if(!landing.isEmpty()){state.addProperty("serverHealth",player.getHealth());state.addProperty("landed",landed);}if(restart){state.addProperty("serverWingFlying",WingsuitState.flying(player));state.addProperty("serverFallFlying",player.isFallFlying());state.addProperty("detachedTicks",detachedTicks);state.addProperty("detachedFlightTicks",detachedFlightTicks);state.addProperty("startCommands",startCommands);}if(strand!=null)state.addProperty("ropeUuid",strand.getUUID().toString());else if(plunger && plungers.first()!=null && plungers.second()!=null){state.addProperty("ropeUuid",plungers.first().getUUID().toString());state.addProperty("otherPlungerUuid",plungers.second().getUUID().toString());}if(report.has("error"))state.add("error",report.get("error"));var path=root.resolve("rope-state.json");Files.writeString(root.resolve("rope-state.json.tmp"),state.toString());Files.move(root.resolve("rope-state.json.tmp"),path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);if(finished || ticks%20==0 || report.has("nativeServerStopping"))Files.writeString(root.resolve("rope-server-trace.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){throw new IllegalStateException(e);}}
+    private void write(){try{var state=new JsonObject();state.addProperty("phase",phase);state.addProperty("sequence",sequence);state.addProperty("nativeStartReady",player!=null && startReady());state.addProperty("rideTicks",rideTicks);state.addProperty("canopyOpen",player!=null && ParachuteState.deployed(player));state.addProperty("airborneFalling",player!=null && !player.onGround() && player.fallDistance>.05f);state.addProperty("ownedRideTicks",ownedRideTicks);state.addProperty("detachedTicks",detachedTicks);state.addProperty("reopened",reopened);state.addProperty("packetStarts",packetStarts);state.addProperty("packetStops",packetStops);if(!landing.isEmpty()){state.addProperty("serverHealth",player.getHealth());state.addProperty("landed",landed);}if(restart){state.addProperty("serverWingFlying",WingsuitState.flying(player));state.addProperty("serverFallFlying",player.isFallFlying());state.addProperty("detachedTicks",detachedTicks);state.addProperty("detachedFlightTicks",detachedFlightTicks);state.addProperty("startCommands",startCommands);}if(strand!=null)state.addProperty("ropeUuid",strand.getUUID().toString());else if(plunger && plungers.first()!=null && plungers.second()!=null){state.addProperty("ropeUuid",plungers.first().getUUID().toString());state.addProperty("otherPlungerUuid",plungers.second().getUUID().toString());}if(report.has("error"))state.add("error",report.get("error"));var path=root.resolve("rope-state.json");Files.writeString(root.resolve("rope-state.json.tmp"),state.toString());Files.move(root.resolve("rope-state.json.tmp"),path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);if(finished || ticks%20==0 || report.has("nativeServerStopping"))Files.writeString(root.resolve("rope-server-trace.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){throw new IllegalStateException(e);}}
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

@@ -2,6 +2,7 @@
 package design.inherent.skyweavecompat.clientprobe;
 
 import com.diggydwarff.parachutist.WingsuitState;
+import com.diggydwarff.parachutist.ParachuteState;
 import com.google.gson.*;
 import dev.simulated_team.simulated.content.blocks.rope.strand.client.ClientLevelRopeManager;
 import dev.simulated_team.simulated.content.blocks.rope.strand.client.ZiplineClientManager;
@@ -18,13 +19,17 @@ final class ClientRopeJourney {
     private final Path root;
     private final JsonArray samples=new JsonArray(),inputs=new JsonArray();
     private final boolean plunger,restart,preKeys;
-    private final String landing;
+    private final String landing, canopy;
+    private boolean canopyReopenPressed,canopyClosePressed;
+    private int canopyCloseWait,canopyExitHeld;
+    private boolean canopyExited;
     private final boolean zipline;
     private final boolean ziplineTravel;
     private final JsonArray camera=new JsonArray();
     private final JsonArray captures=new JsonArray();
     private final java.lang.reflect.Field rope, otherPlunger;
-    private final java.lang.reflect.Method mouse, hoverPair;
+    private final java.lang.reflect.Method mouse, hoverPair, nativeAnchor;
+    private final net.neoforged.neoforge.common.ModConfigSpec.DoubleValue nativeLeash;
     private boolean started,jumped,pressed,dismounted,finished,restartPressed,turnedDown,ziplineAimed;
     private boolean travelStarted,travelReleased,travelView;
     private net.minecraft.world.phys.Vec3 travelStart,travelDirection;
@@ -38,11 +43,16 @@ final class ClientRopeJourney {
     ClientRopeJourney(Path root,JsonObject report)throws Exception{
         this.root=root;
         var marker=JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+        canopy=marker.has("ropeCanopy")?marker.get("ropeCanopy").getAsString():"";
         plunger=marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean();
         restart=marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean();
         landing=marker.has("ropeLanding")?marker.get("ropeLanding").getAsString():"";
         zipline=marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean();
         ziplineTravel=marker.has("ropeZiplineTravel") && marker.get("ropeZiplineTravel").getAsBoolean();
+        if(zipline && !canopy.isEmpty()) {
+            nativeAnchor=Class.forName("dev.matejhozlar.climbableropes.client.ride.ClimbPhysics").getMethod("anchor",net.minecraft.world.entity.player.Player.class);
+            nativeLeash=(net.neoforged.neoforge.common.ModConfigSpec.DoubleValue)Class.forName("dev.matejhozlar.climbableropes.ClimbableRopesConfig").getField("MAX_LEASH_DISTANCE").get(null);
+        } else {nativeAnchor=null;nativeLeash=null;}
         preKeys=restart && marker.has("ropeKeyPhase") && marker.get("ropeKeyPhase").getAsString().equals("pre");
         var type=Class.forName("dev.matejhozlar.climbableropes.client.ride."+(zipline?"PlungerZiplineController":plunger?"PlungerClimbController":"StrandClimbController"));rope=type.getDeclaredField(zipline?"plungerA":plunger?"forwardPlunger":"climbingRope");rope.setAccessible(true);
         if(plunger){otherPlunger=type.getDeclaredField(zipline?"plungerB":"backwardPlunger");otherPlunger.setAccessible(true);var h=Class.forName("dev.matejhozlar.climbableropes.client.ride.PlungerRope");hoverPair=h.getDeclaredMethod("findHoveredPair",Minecraft.class,net.minecraft.client.player.LocalPlayer.class);hoverPair.setAccessible(true);}
@@ -72,7 +82,8 @@ final class ClientRopeJourney {
     }
     boolean tick()throws Exception{
         check(++ticks<700,"Native rope client deadline exceeded");
-        if(jumpHeld>0 && --jumpHeld==0)key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_RELEASE);
+        if(canopyExitHeld>0 && --canopyExitHeld==0)key(GLFW.GLFW_KEY_D,GLFW.GLFW_RELEASE);
+        if(jumpHeld>0 && --jumpHeld==0)key(canopy.isEmpty()?GLFW.GLFW_KEY_SPACE:GLFW.GLFW_KEY_H,GLFW.GLFW_RELEASE);
         if(mouseHeld>0 && --mouseHeld==0)mouse(GLFW.GLFW_RELEASE);
         if(shiftHeld>0 && --shiftHeld==0)key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_RELEASE);
         if(travelHeld>0 && --travelHeld==0){key(GLFW.GLFW_KEY_W,GLFW.GLFW_RELEASE);travelReleased=true;mc.player.turn(net.minecraft.util.Mth.wrapDegrees(-mc.player.getYRot())/.15,0);}
@@ -89,11 +100,21 @@ final class ClientRopeJourney {
         boolean riding=plunger?pairMatches((LaunchedPlungerEntity)value,(LaunchedPlungerEntity)otherPlunger.get(null),expected,expectedOther):expected.equals(actual) && strand!=null && expected.equals(strand.getUuid());
         boolean hovered=plunger?hoveredPair(expected,expectedOther):expected.equals(ZiplineClientManager.hoveringRope);
         if(riding)rideTicks++;
-        var row=new JsonObject();row.addProperty("actorTick",mc.player.tickCount);row.addProperty("phase",phase);row.addProperty("expectedRope",expected.toString());row.addProperty("actualRope",actual==null?"":actual.toString());row.addProperty("strandPresent",strand!=null);row.addProperty("hoverRope",ZiplineClientManager.hoveringRope==null?"":ZiplineClientManager.hoveringRope.toString());row.addProperty("riding",riding);row.addProperty("rideTicks",rideTicks);row.addProperty("wingFlying",WingsuitState.flying(mc.player));row.addProperty("fallFlying",mc.player.isFallFlying());row.addProperty("onClimbable",mc.player.onClimbable());row.addProperty("suitDamage",WingsuitState.equipped(mc.player).getDamageValue());row.addProperty("x",mc.player.getX());row.addProperty("y",mc.player.getY());row.addProperty("z",mc.player.getZ());check(samples.size()<1000,"Rope sample bound exceeded");samples.add(row);
-        if(phase.equals("flight") && !jumped && state.get("nativeStartReady").getAsBoolean() && WingsuitState.canFly(mc.player)){
-            check(mc.player.getY()>110 && !mc.player.onGround(),"Native wing start precondition differs");jumped=true;key(GLFW.GLFW_KEY_SPACE,GLFW.GLFW_PRESS);jumpHeld=3;
+        var row=new JsonObject();row.addProperty("actorTick",mc.player.tickCount);row.addProperty("phase",phase);row.addProperty("expectedRope",expected.toString());row.addProperty("actualRope",actual==null?"":actual.toString());row.addProperty("strandPresent",strand!=null);row.addProperty("hoverRope",ZiplineClientManager.hoveringRope==null?"":ZiplineClientManager.hoveringRope.toString());row.addProperty("riding",riding);row.addProperty("rideTicks",rideTicks);row.addProperty("wingFlying",WingsuitState.flying(mc.player));row.addProperty("canopyOpen",ParachuteState.deployed(mc.player));row.addProperty("fallFlying",mc.player.isFallFlying());row.addProperty("onClimbable",mc.player.onClimbable());row.addProperty("onGround",mc.player.onGround());row.addProperty("suitDamage",WingsuitState.equipped(mc.player).getDamageValue());row.addProperty("x",mc.player.getX());row.addProperty("y",mc.player.getY());row.addProperty("z",mc.player.getZ());check(samples.size()<1000,"Rope sample bound exceeded");samples.add(row);
+        if(phase.equals("flight") && !jumped && state.get("nativeStartReady").getAsBoolean() && (canopy.isEmpty()?WingsuitState.canFly(mc.player):mc.player.fallDistance>.05f)){
+            check(mc.player.getY()>110 && !mc.player.onGround(),"Native wing start precondition differs");jumped=true;key(canopy.isEmpty()?GLFW.GLFW_KEY_SPACE:GLFW.GLFW_KEY_H,GLFW.GLFW_PRESS);jumpHeld=3;
         }
         if(plunger){row.addProperty("plungerControllerPairMatches",riding);row.addProperty("nativePlungerHoverPair",hovered);}
+        if(zipline && !canopy.isEmpty()) {
+            var a=loadedPlunger(expected);var b=loadedPlunger(expectedOther);
+            if(a!=null && b!=null) {
+                var anchor=(net.minecraft.world.phys.Vec3)nativeAnchor.invoke(null,mc.player);
+                var start=a.getAttachmentPos();var direction=b.getAttachmentPos().subtract(start);
+                var closest=start.add(direction.scale(net.minecraft.util.Mth.clamp(anchor.subtract(start).dot(direction)/direction.lengthSqr(),0,1)));
+                row.addProperty("nativeAnchorDistance",anchor.distanceTo(closest));
+                row.addProperty("nativeMaxLeashDistance",nativeLeash.get());
+            }
+        }
         if(ziplineTravel && riding) {
             if(travelStart==null) {
                 travelStart=mc.player.position();
@@ -113,7 +134,7 @@ final class ClientRopeJourney {
             if(rideTicks>=12 && !travelStarted){travelStarted=true;mc.player.turn(net.minecraft.util.Mth.wrapDegrees(-90.-mc.player.getYRot())/.15,0);key(GLFW.GLFW_KEY_W,GLFW.GLFW_PRESS);travelHeld=35;}
             if(rideTicks==55){check(travelReleased && along>=3,"Native zipline W input did not travel at least three blocks along the horizontal source");requestedCapture="zipline-after-native-travel.png";}
         }
-        if(zipline && jumped && jumpHeld==0 && WingsuitState.flying(mc.player) && !pressed && !ziplineAimed) {
+        if(zipline && jumped && jumpHeld==0 && movementActive() && !pressed && !ziplineAimed) {
             var a=loadedPlunger(expected);var b=loadedPlunger(expectedOther);
             check(a!=null && b!=null,"Zipline aim source not loaded");
             var target=a.getAttachmentPos().lerp(b.getAttachmentPos(),.5);
@@ -128,7 +149,7 @@ final class ClientRopeJourney {
             Files.writeString(root.resolve("zipline-hover-aim.json"),new GsonBuilder().setPrettyPrinting().create().toJson(look));
             check(hovered,"Original native hover refused the aimed zipline pair");
         }
-        if(!pressed && jumped && jumpHeld==0 && !mc.options.keyJump.isDown() && WingsuitState.flying(mc.player) && (plunger || strand!=null) && hovered){
+        if(!pressed && jumped && jumpHeld==0 && !mc.options.keyJump.isDown() && movementActive() && (plunger || strand!=null) && hovered){
             check(zipline?com.simibubi.create.AllTags.AllItemTags.CHAIN_RIDEABLE.matches(mc.player.getMainHandItem()):mc.player.getMainHandItem().isEmpty(),"Native held-item rope admission differs");pressed=true;mouse(GLFW.GLFW_PRESS);mouseHeld=3;
         }
         if(riding && rideTicks>=65 && state.get("rideTicks").getAsInt()>=65 && !dismounted){
@@ -139,7 +160,16 @@ final class ClientRopeJourney {
             else{key(GLFW.GLFW_KEY_LEFT_SHIFT,GLFW.GLFW_PRESS);shiftHeld=3;}
         }
         if(dismounted && actual==null && state.get("packetStops").getAsInt()==1 && mouseHeld==0 && shiftHeld==0 && jumpHeld==0 && !mc.options.keyJump.isDown() && !finished){
-            if(!restart){finished=true;send("finish");}
+            if(!canopy.isEmpty()) {
+                if(!canopyExited) {canopyExited=true;key(GLFW.GLFW_KEY_D,GLFW.GLFW_PRESS);canopyExitHeld=14;}
+                if(!canopyReopenPressed && canopyExitHeld==0 && state.get("detachedTicks").getAsInt()>=20
+                        && state.get("airborneFalling").getAsBoolean() && !mc.player.onGround() && mc.player.fallDistance>.05f) {
+                    check(!ParachuteState.deployed(mc.player) && !state.get("canopyOpen").getAsBoolean(),"Canopy automatically reopened after rope");
+                    canopyReopenPressed=true;key(GLFW.GLFW_KEY_H,GLFW.GLFW_PRESS);jumpHeld=3;
+                } else if(canopyReopenPressed && !canopyClosePressed && jumpHeld==0 && state.get("reopened").getAsBoolean() && ParachuteState.deployed(mc.player) && ++canopyCloseWait>=10) {
+                    canopyClosePressed=true;key(GLFW.GLFW_KEY_H,GLFW.GLFW_PRESS);jumpHeld=3;
+                } else if(canopyClosePressed && jumpHeld==0 && !state.get("canopyOpen").getAsBoolean() && !ParachuteState.deployed(mc.player)) {finished=true;send("finish");}
+            } else if(!restart){finished=true;send("finish");}
             else {
                 boolean serverFlying=state.get("serverWingFlying").getAsBoolean();
                 row.addProperty("serverWingFlying",serverFlying);row.addProperty("detachedTicks",state.get("detachedTicks").getAsInt());
@@ -165,8 +195,9 @@ final class ClientRopeJourney {
         }
         return false;
     }
+    private boolean movementActive(){return canopy.isEmpty()?WingsuitState.flying(mc.player):ParachuteState.deployed(mc.player);}
     private void key(int key,int action){
-        var request=new PendingKey(key,action,key==GLFW.GLFW_KEY_SPACE?spacePurpose:key==GLFW.GLFW_KEY_W?"W/native-zipline-travel":"Shift/native-dismount");
+        var request=new PendingKey(key,action,key==GLFW.GLFW_KEY_D?"D/native-rope-endpoint-exit":key==GLFW.GLFW_KEY_H?"H/canopy-toggle":key==GLFW.GLFW_KEY_SPACE?spacePurpose:key==GLFW.GLFW_KEY_W?"W/native-zipline-travel":"Shift/native-dismount");
         if(preKeys){check(pendingKeys.size()<4,"Native pending-key bound exceeded");pendingKeys.add(request);}
         else dispatchKey(request,"client-tick-post");
     }

@@ -149,6 +149,8 @@ def prepare(args):
             enabled.add('parachutist.equipment')
         if not args.native_drink:
             enabled.add('parachutist.red_bull_removal')
+        if args.rope_canopy == 'backpack':
+            enabled.add('parachutist.backpack_canopy')
         if not enabled <= keys:
             raise ValueError('Native rope fixture feature catalog changed')
         (config / 'skyweave_compat-features.properties').write_text(
@@ -162,7 +164,8 @@ def prepare(args):
             shutil.copy2(path, config / 'data-packs' / name)
     # Pinned Minecraft 1.21.1 native options schema; string key names must not enter legacy numeric-key migration.
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n' +
-        ('key_key.inventory:key.keyboard.h\n' if args.client_policy else ''))
+        ('key_key.inventory:key.keyboard.h\n' if args.client_policy else '') +
+        ('key_accessories.key.open_accessories_screen:key.keyboard.unknown\n' if args.rope_canopy else ''))
     marker = {'owner': 'skyweave-wingsuit-session', 'scope': ('Disposable native client control/tooltip inspection; no world or gameplay acceptance' if args.client_policy else 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance'),
               'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'inputs': mods, 'transport': ('native client UI only' if args.client_policy else ('integrated' if args.tcp_port is None else 'loopback TCP'))}
@@ -211,6 +214,7 @@ def prepare(args):
     marker['grapplePowered'] = args.grapple_variant.endswith(('motor', 'rocket'))
     marker['grappleRope'] = args.grapple_variant.endswith('retract')
     marker['ropeWing'] = args.rope_wing
+    marker['ropeCanopy'] = args.rope_canopy or ''
     marker['ropeLifecycle'] = args.rope_lifecycle
     marker['ropePlunger'] = args.rope_plunger
     marker['ropeZipline'] = args.rope_zipline
@@ -239,6 +243,8 @@ def prepare(args):
             marker['finalFallResultObserver'] = True
         if args.rope_zipline:
             marker['scope'] = 'Native horizontal plunger pair and actual tagged wrench hover/Use zipline, original Shift release. Actual PlungerZiplineController and source identity; no private controller/flight writes, hardware or moving-host claim.'
+    if args.rope_canopy:
+        marker['scope'] = 'Original H canopy deploy, native hover/Use/ride and dismount, server-owned rope stow and fresh-H same-source reentry; fixture sources/lateral exit only, not hardware or full E0 acceptance'
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = f'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, selected native {args.grapple_variant} profile through original per-item customization writer; no broader rope/action/whole-E0 acceptance'
@@ -404,6 +410,7 @@ def main():
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-permission', choices=['none', 'deny', 'consume'], default='none', help='Server-only native RightClickItem permission owner; separate single-hook refusal control')
     parser.add_argument('--grapple-properties', type=Path)
+    parser.add_argument('--rope-canopy', choices=['rig', 'backpack'], help='Original H canopy deployment, native rope attach/stow and fresh-H reentry; requires separate --rope-wing profile')
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
     parser.add_argument('--rope-lifecycle', action='store_true', help='Separate native rope ownership and post-journey lifecycle kernel; requires --rope-wing')
     parser.add_argument('--rope-plunger', action='store_true', help='Separate native launcher/projectile pair and empty-hand plunger climb baseline; requires --rope-wing without --rope-lifecycle')
@@ -473,6 +480,8 @@ def main():
         parser.error('--grapple-properties requires --grapple-wing')
     if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer or args.rope_landing) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
         parser.error('--rope-wing requires its own unprotected native ownership observation')
+    if args.rope_canopy and (not args.rope_wing or args.native_canopies or args.rope_lifecycle or args.rope_transfer or args.rope_rearm or args.rope_restart or args.rope_landing or args.plunger_lifecycle):
+        parser.error('--rope-canopy requires its separate active --rope-wing profile')
     if args.rope_lifecycle and (not args.rope_wing or args.native_canopies):
         parser.error('--rope-lifecycle requires the separate --rope-wing profile')
     if args.rope_plunger and (not args.rope_wing or args.rope_lifecycle):

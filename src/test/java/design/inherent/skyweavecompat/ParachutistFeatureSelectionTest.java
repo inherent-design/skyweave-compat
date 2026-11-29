@@ -134,7 +134,7 @@ class ParachutistFeatureSelectionTest {
             var selection = FeatureSelection.select(only(feature, true), mods, client);
             assertTrue(selection.enabled(feature));
             assertTrue(selection.mixins(client).containsAll(java.util.List.of("parachutist.WingsuitRopeStateMixin",
-                    "parachutist.WingsuitRopeEligibilityMixin", "parachutist.WingsuitRopePacketMixin",
+                    "parachutist.WingsuitRopeEligibilityMixin", "parachutist.ParachuteRopeEligibilityMixin", "parachutist.WingsuitRopePacketMixin",
                     "parachutist.WingsuitRopeCorrectionMixin")));
             assertFalse(selection.mixins(client).stream().anyMatch(name -> name.contains("RopeClient")));
             for (var id : java.util.List.of("simulated", "sable", "create", "veil", "climbable_ropes")) {
@@ -149,7 +149,10 @@ class ParachutistFeatureSelectionTest {
             var noClimbingProducer=new java.util.HashMap<>(mods);noClimbingProducer.remove("climbable_ropes");
             assertTrue(FeatureSelection.select(only(feature,true),noClimbingProducer,client).enabled(feature));
             var absent = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0"), client);
-            assertFalse(absent.mixins(client).stream().anyMatch(name -> name.contains("WingsuitRope")));
+            assertFalse(absent.mixins(client).stream().anyMatch(name -> name.contains("Rope")));
+            var noRope = FeatureSelection.select(only(feature, true), Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1"), client);
+            assertTrue(noRope.enabled(feature));
+            assertFalse(noRope.mixins(client).stream().anyMatch(name -> name.contains("Rope")));
         }
     }
 

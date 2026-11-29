@@ -100,6 +100,7 @@ public final class ClientWingsuitSessionProbe {
             if(ropeJourney!=null && marker.has("ropeRestart") && marker.get("ropeRestart").getAsBoolean())report.addProperty("scope","Native original keyboard wing start, hover/Use rope attach, Jump detach and deliberate wing restart; actual client controller and server flight-command order. No direct controller/flight writes, hardware or full-E0 proof.");
             if(ropeJourney!=null && marker.has("ropeLanding") && !marker.get("ropeLanding").getAsString().isEmpty())report.addProperty("scope","Native pre-tick rope keyboard journey through actual supported landing, selected restart/stowed control, original client camera turn, final fall dispatch and replicated health. No direct flight/controller/damage writes or hardware/full-E0 proof.");
             if(ropeJourney!=null && marker.has("ropeZipline") && marker.get("ropeZipline").getAsBoolean())report.addProperty("scope","Native horizontal plunger launcher pair, tagged wrench hover/Use zipline and Shift release; actual controller/source, flight and wear. No hardware, moving-host, tracked rendering or whole-E0 claim.");
+            if(ropeJourney!=null && marker.has("ropeCanopy") && !marker.get("ropeCanopy").getAsString().isEmpty())report.addProperty("scope",marker.get("scope").getAsString());
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);
@@ -206,6 +207,10 @@ public final class ClientWingsuitSessionProbe {
             if(instrumentJourney!=null && instrumentJourney.allowsScreens()) {
                 check(mc.isWindowActive(),"Instrument geometry lost foreground");
                 if(instrumentJourney.tick()){report.addProperty("passed",true);report.addProperty("worldFrames",worldFrames);stop();}return;
+            }
+            if(ropeJourney!=null && Files.isRegularFile(root.resolve("rope-state.json"))) {
+                var ropeState=JsonParser.parseString(Files.readString(root.resolve("rope-state.json"))).getAsJsonObject();
+                check(!ropeState.has("error"),"Rope server failed: "+ropeState);
             }
             if (mc.screen != null) return;
             // Waiting for the passive viewer after the final native input performs no further gameplay action.
