@@ -67,7 +67,7 @@ def prepare(args):
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
               'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
-              'canopyClimbing': args.climbing,
+              'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'scope': 'Minimum actual TCP native-H source binding/withdrawal and snapshots; setup equipment and camera only. No shared Use, hardware, menu/disk, shader or whole-E0 claim',
               'transport': 'loopback TCP', 'policyDataInputs': {'parachutist-equipment.zip': digest(policy)}}
@@ -109,6 +109,8 @@ def main():
     mode.add_argument('--ongoing-use', action='store_true', help='Separate actual apple Use followed by native wing entry with Use held')
     mode.add_argument('--use-transitions', action='store_true', help='Separate charged bow retirement and native apple/bow Use in rig/backpack canopy modes')
     mode.add_argument('--climbing', action='store_true', help='Native H descent into ladder, climb/exit and fresh-key reentry for rig/backpack/exhausted-rig sources')
+    mode.add_argument('--lifecycle', action='store_true', help='Actual TCP rig/backpack dimension transfer and native death/automatic respawn; same-payload fresh H')
+    mode.add_argument('--reconnect', action='store_true', help='Separate actual TCP logout/login with bound rig/backpack; native player save/load and fresh H')
     args = parser.parse_args()
     if args.run:
         marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())

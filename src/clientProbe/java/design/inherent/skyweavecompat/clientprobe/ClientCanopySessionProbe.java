@@ -27,6 +27,12 @@ final class ClientCanopySessionProbe {
     private static final List<String> ACTION_CASES = List.of("rig-use", "backpack-use", "rig-sneak-use", "closed-rig-sneak-use", "wing-use");
     private static final List<String> USE_CASES = List.of("wing-bow", "rig-apple", "backpack-apple", "rig-bow", "backpack-bow");
     private static final List<String> CLIMB_CASES = List.of("rig-ladder", "backpack-ladder", "exhausted-rig-ladder");
+    private static final List<String> LIFECYCLE_CASES = List.of("rig-dimension", "backpack-dimension", "rig-death", "backpack-death");
+    private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
+    private boolean lifecycle,reconnect;
+    private net.minecraft.client.player.LocalPlayer lifecycleOld;
+    private net.minecraft.client.multiplayer.ClientLevel lifecycleLevel;
+    private net.minecraft.client.multiplayer.ClientPacketListener lifecycleConnection;
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
@@ -52,6 +58,8 @@ final class ClientCanopySessionProbe {
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
+            reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
+            lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
             climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
@@ -67,6 +75,8 @@ final class ClientCanopySessionProbe {
             if (ongoing) report.addProperty("scope", "Original mouse apple Use then Jump wing entry with Use held; actual client/server item state, count and hunger. Fixture hunger/equipment/teleport only, no hardware, hook or whole-cohort claim");
             if (transitionUse) report.addProperty("scope", "Original H and mouse Use/release; preflight charged bow must retire in wing flight, while rig/backpack canopy apple and charged-bow effects remain native. TCP, explicit fixture equipment/hunger/ammo/teleport; no hardware, within-tick release, hit/damage, rendered-actor or whole-cohort claim");
             if (climbing) report.addProperty("scope", "Original H native deployment/descent into a real ladder, forward climb/strafe exit and fresh-H reentry over TCP; rig/backpack/exhausted-rig sources. Fixture equipment/ladder/teleport only; no hardware, custom ropes, actor presentation, shader or whole-cohort claim");
+            if(lifecycle) {report.add("inputs",inputs);report.addProperty("scope","Actual TCP original H deployment; native dimension/automatic-respawn actor replacement and source retirement, twenty closed server ticks, fresh-H exact-payload reentry. Fixture equipment, keepInventory and native transition initiation only; no portal-block/reconnect/fresh-JVM/default death-drop/remote-render/full-E0 claim.");}
+            if(reconnect)report.addProperty("scope","Original H with actual TCP native logout/login on the same client/server JVMs; new client level/player/connection, exact loaded source, retired tracked payload, twenty closed ticks and fresh-H same-payload reentry. Network close initiation only, no synchronous ClientTick world disconnect, fresh-JVM, hardware, remote rendering or full-E0 claim.");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy client", e); }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
@@ -90,7 +100,7 @@ final class ClientCanopySessionProbe {
         if (stopped) return;
         try {
             check(++ticks < 4000, "Canopy client lifetime exceeded");
-            check(!(mc.screen instanceof DisconnectedScreen), "Native connection ended before canopy completion; inspect native disconnect reason");
+            check(!(mc.screen instanceof DisconnectedScreen) || reconnect && stage.equals("disconnecting"), "Native connection ended before canopy completion; inspect native disconnect reason");
             if (Files.exists(root.resolve("canopy-stop-requested"))) { fail("Caller stopped the owned canopy fixture"); return; }
             if (!connected && mc.screen instanceof TitleScreen title) {
                 var ready = new JsonObject(); ready.addProperty("pid", ProcessHandle.current().pid()); ready.addProperty("root", root.toRealPath().toString());
@@ -112,11 +122,18 @@ final class ClientCanopySessionProbe {
             var state = JsonParser.parseString(Files.readString(stateFile)).getAsJsonObject();
             var serverReport = JsonParser.parseString(Files.readString(root.resolve("wingsuit-server-trace.json"))).getAsJsonObject();
             check(!serverReport.has("error"), "Server canopy fixture failed: " + serverReport.get("error"));
+            if(reconnect && stage.equals("disconnecting") && mc.screen instanceof DisconnectedScreen && mc.level==null && mc.player==null
+                    && state.get("phase").getAsString().equals("await-reconnect")) {
+                check(mc.isWindowActive(),"Reconnect lost its owned window");
+                var address="127.0.0.1:"+marker.get("tcpPort").getAsInt();
+                ConnectScreen.startConnecting(new TitleScreen(),mc,ServerAddress.parseString(address),new ServerData("Owned canopy reconnect",address,ServerData.Type.OTHER),false,null);
+                stage="transitioning";return;
+            }
             if (stage.equals("finishing")) {
                 var terminal = root.resolve("wingsuit-server-trace.json");
                 var value = JsonParser.parseString(Files.readString(terminal)).getAsJsonObject();
                 if (value.has("error")) throw new AssertionError(value.get("error"));
-                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
+                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (lifecycle ? modes().size()*2 : actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
                 return;
             }
             if (mc.player == null || mc.level == null || mc.screen != null) return;
@@ -139,6 +156,7 @@ final class ClientCanopySessionProbe {
             }
             if (stage.equals("joining") && state.get("phase").getAsString().equals("joined")) { request("begin"); stage = "ready"; return; }
             if (state.get("sequence").getAsInt() != sequence) return;
+            if(lifecycle) {lifecycleTick(state);return;}
             if (actions) { actionTick(state); return; }
             String serverPhase = state.get("phase").getAsString();
             if (stage.equals("ready") && serverPhase.equals("ready") && mc.player.fallDistance > .05f && frames > 5
@@ -176,7 +194,36 @@ final class ClientCanopySessionProbe {
     private ItemStack expected(JsonObject state) {
         return ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), state.get("canopy")).getOrThrow();
     }
-    private List<String> modes() { return climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private void lifecycleTick(JsonObject state) throws Exception {
+        String phase=state.get("phase").getAsString(),mode=modes().get(caseIndex);
+        var row=new JsonObject();row.addProperty("tick",ticks);row.addProperty("stage",stage);row.addProperty("serverPhase",phase);row.addProperty("case",mode);
+        row.addProperty("dimension",mc.level.dimension().location().toString());row.addProperty("clientOpen",ParachuteState.deployed(mc.player));row.addProperty("trackedPayloadEmpty",((design.inherent.skyweavecompat.parachutist.CanopySources.Owner)mc.player).skyweave$trackedCanopy().isEmpty());
+        check(samples.size()<2000,"Lifecycle client journal bound exceeded");samples.add(row);
+        if(stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance>.05f && state.get("fallDistance").getAsFloat()>.05f
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
+            press();stage="opening";
+        } else if(stage.equals("opening") && phase.equals("opened") && ParachuteState.deployed(mc.player)) {
+            opened=expected(state);check(!opened.isEmpty() && ItemStack.matches(opened,ParachuteState.equipped(mc.player)),"Initial lifecycle source not replicated");stage="opened";stageAt=ticks;capture=true;
+        } else if(stage.equals("opened") && ticks-stageAt>12 && captureFinished==captureRequests) {
+            lifecycleOld=mc.player;lifecycleLevel=mc.level;lifecycleConnection=mc.getConnection();request("transition");stage=reconnect?"disconnecting-prepare":"transitioning";
+        } else if(stage.equals("disconnecting-prepare") && phase.equals("disconnecting-ready")) {
+            // Close only the native network connection; normal outer-loop handling owns level teardown.
+            mc.getConnection().getConnection().disconnect(net.minecraft.network.chat.Component.literal("Owned canopy reconnect"));stage="disconnecting";
+        } else if(stage.equals("transitioning") && phase.equals("lifecycle-closed") && mc.player.isAlive()
+                && mc.level.dimension().location().toString().equals(state.get("dimension").getAsString())
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
+            check((reconnect?mc.getConnection()!=lifecycleConnection:mc.getConnection()==lifecycleConnection) && mc.player!=lifecycleOld,"Native lifecycle actor/connection replacement differs");
+            check(mode.endsWith("dimension") || reconnect?mc.level!=lifecycleLevel:mc.level==lifecycleLevel,"Native client level replacement differs");
+            check(!ParachuteState.deployed(mc.player) && ((design.inherent.skyweavecompat.parachutist.CanopySources.Owner)mc.player).skyweave$trackedCanopy().isEmpty(),"Client retained retired lifecycle state/payload");
+            if(mc.player.fallDistance>.05f && state.get("fallDistance").getAsFloat()>.05f) {press();stage="reopening";}
+        } else if(stage.equals("reopening") && phase.equals("reopened") && ParachuteState.deployed(mc.player)) {
+            check(ItemStack.matches(opened,expected(state)) && ItemStack.matches(opened,ParachuteState.equipped(mc.player)),"Lifecycle reentry source/payload differs");stage="reopened";stageAt=ticks;capture=true;
+        } else if(stage.equals("reopened") && ticks-stageAt>12 && captureFinished==captureRequests) {press();stage="closing";}
+        else if(stage.equals("closing") && phase.equals("case-complete") && !ParachuteState.deployed(mc.player)) {
+            if(++caseIndex<modes().size()){request("begin");stage="ready";}else{request("finish");stage="finishing";}
+        }
+    }
     private void actionTick(JsonObject state) throws Exception {
         String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
         var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("case", mode); row.addProperty("stage", stage); row.addProperty("serverPhase", phase);
@@ -328,7 +375,7 @@ final class ClientCanopySessionProbe {
     private void key(int code, int action) {
         check(mc.player != null && mc.screen == null && mc.isWindowActive(), "Canopy input no longer has its game/window owner");
         mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), code, 0, action, 0);
-        if (actions) { var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("source", "KeyboardHandler.keyPress"); row.addProperty("key", code); row.addProperty("action", action); inputs.add(row); }
+        if (actions || lifecycle) { var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("source", "KeyboardHandler.keyPress"); row.addProperty("key", code); row.addProperty("action", action); inputs.add(row); }
     }
     private void request(String operation) throws Exception {
         var value = new JsonObject(); value.addProperty("sequence", ++sequence); value.add("nonce", marker.get("nonce"));
