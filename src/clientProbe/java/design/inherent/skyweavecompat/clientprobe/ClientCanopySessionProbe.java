@@ -33,6 +33,7 @@ final class ClientCanopySessionProbe {
     private ClientCanopyUpgradeMenu upgradeMenu;
     private ClientCanopyPresentation presentation;
     private ClientCanopyEntityUse entityUse;
+    private ClientCanopyGrapple grappleCanopy;
     private ClientCanopyTrackingViewer canopyViewer;
     private ClientCanopyTrackingTransitions trackingTransitions;
     private net.minecraft.client.player.LocalPlayer lifecycleOld;
@@ -65,6 +66,7 @@ final class ClientCanopySessionProbe {
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
+            if(marker.has("canopyGrapple") && !marker.get("canopyGrapple").isJsonNull())grappleCanopy=new ClientCanopyGrapple(root,report,inputs,marker);
             if(marker.has("canopyEntityUse") && marker.get("canopyEntityUse").getAsBoolean())entityUse=new ClientCanopyEntityUse(root,report,inputs,marker);
             if(marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean())upgradeMenu=new ClientCanopyUpgradeMenu(root,report,inputs);
             if(marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("viewer"))canopyViewer=new ClientCanopyTrackingViewer(root,report,inputs,marker);
@@ -149,6 +151,7 @@ final class ClientCanopySessionProbe {
                 if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (lifecycle ? modes().size()*2 : actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
                 return;
             }
+            if(grappleCanopy!=null && mc.player!=null && mc.level!=null) {if(grappleCanopy.tick(state,ticks))stop();return;}
             if(entityUse!=null && mc.player!=null && mc.level!=null) {if(entityUse.tick(state,ticks))stop();return;}
             if(trackingTransitions!=null && mc.player!=null && mc.level!=null) {if(trackingTransitions.tick(state,ticks))stop();return;}
             if(presentation!=null && mc.player!=null && mc.level!=null) {if(presentation.tick(state,ticks))stop();return;}

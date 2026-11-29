@@ -25,14 +25,16 @@ final class GrappleWingFixture {
     private final boolean dual,motor,rocket;
     private final String variant;
     private final String permission;
+    private final boolean expectedSharedUse;
     private final JsonArray permissionRows = new JsonArray();
     private int permissionTicks;
     private Object lastRocketFrame;
     private int rocketFramesWhileFlying;
     private int attachedSecondaryId;
-    GrappleWingFixture(String variant,String permission){check(java.util.Set.of("single","dual","motor","rocket","dual-motor","dual-rocket","retract","dual-retract").contains(variant),"Unknown native hook fixture variant");check(java.util.Set.of("none","deny","consume").contains(permission) && (permission.equals("none") || variant.equals("single")),"Invalid hook permission fixture");this.permission=permission;this.variant=variant;dual=variant.startsWith("dual");motor=variant.endsWith("motor");rocket=variant.endsWith("rocket");}
+    GrappleWingFixture(String variant,String permission){this(variant,permission,true);}
+    GrappleWingFixture(String variant,String permission,boolean expectedSharedUse){this.expectedSharedUse=expectedSharedUse;check(java.util.Set.of("single","dual","motor","rocket","dual-motor","dual-rocket","retract","dual-retract").contains(variant),"Unknown native hook fixture variant");check(java.util.Set.of("none","deny","consume").contains(permission) && (permission.equals("none") || variant.equals("single")),"Invalid hook permission fixture");this.permission=permission;this.variant=variant;dual=variant.startsWith("dual");motor=variant.endsWith("motor");rocket=variant.endsWith("rocket");}
     void arrange(ServerPlayer player) {
-        check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.SKYBOUND_SHARED_USE),"Server Shared Use adapter must be actually enabled");
+        check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.SKYBOUND_SHARED_USE)==expectedSharedUse,"Server Shared Use control differs");
         var items=BuiltInRegistries.ITEM.stream().filter(i->i instanceof GrapplehookItem).toList();check(items.size()==1,"Pinned hook registry differs");
         item=(GrapplehookItem)items.getFirst();source=item.getDefaultInstance();player.setItemSlot(EquipmentSlot.MAINHAND,source);
         var custom=item.getCustomizationsOrDefault(source);

@@ -41,8 +41,15 @@ def prepare(args):
                 mods[key] = {'path': str(source), 'sha256': digest(source), 'version': item['version']}
         files[source.name] = source
     required = {'skyweave_compat', 'reform', 'parachutist', 'curios', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
+    if args.grapple_canopy:
+        required |= {'grapplemod', 'yet_another_config_lib_v3'}
+        for key, sha in {'grapplemod': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248', 'yet_another_config_lib_v3': 'b5c30321b46cfaa521645a04aff89d2804d8167a25bb23ad4b1ae8da73093a2f'}.items():
+            if key not in mods or mods[key]['sha256'] != sha:
+                raise ValueError('Exact native hook provider required: ' + key)
+        if not args.grapple_properties or digest(args.grapple_properties.resolve(strict=True)) != 'a276d6cf52e6c35e837a0efad7e0ae9483937c520ee370d63752704e4a7e8f1f':
+            raise ValueError('Exact original grapple property input required')
     if set(mods) != required:
-        raise ValueError('This minimum control requires exactly its seven explicit gameplay/library/probe artifacts')
+        raise ValueError('This minimum control requires exactly its selected explicit gameplay/library/probe artifacts')
     for key, version in {'reform': '0.4.0', 'parachutist': '1.1.0', 'curios': '9.6.0+1.21.1', 'travelersbackpack': '10.1.41'}.items():
         if mods[key]['version'] != version:
             raise ValueError('Unsupported minimum artifact: ' + key)
@@ -55,6 +62,10 @@ def prepare(args):
         roster = json.loads(probe.read('skyweave_canopy_session_probe.mixins.json'))
         if roster.get('mixins') != ['CanopyToggleWitness'] or 'design/inherent/skyweavecompat/probe/mixin/canopy/CanopyToggleWitness.class' not in probe.namelist():
             raise ValueError('Exact native canopy-toggle observer roster required')
+        if args.grapple_canopy:
+            hook_roster = json.loads(probe.read('skyweave_wingsuit_session_probe.mixins.json'))
+            if 'GrappleWingKeyTraceMixin' not in hook_roster['mixins']:
+                raise ValueError('Original native hook key observer required')
     policy = args.policy.resolve(strict=True)
     if digest(policy) != '899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda':
         raise ValueError('Unqualified assembly-policy input')
@@ -68,10 +79,14 @@ def prepare(args):
     config = root / 'config/skyweave'; (config / 'data-packs').mkdir(parents=True)
     shutil.copy2(policy, config / 'data-packs/parachutist-equipment.zip')
     (config / 'skyweave_compat-features.properties').write_text('parachutist.equipment=' + str(not args.native_pouch_control).lower() + '\nparachutist.backpack_canopy=' + str(not args.native_pouch_control).lower() + '\nparachutist.red_bull_removal=false\n')
+    if args.grapple_canopy:
+        with (config / 'skyweave_compat-features.properties').open('a') as out:
+            out.write('grapplemod.shared_use=' + str(not args.native_shared_use).lower() + '\n')
+        shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
-              'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
+              'canopyGrapple': args.grapple_canopy, 'grappleWing': bool(args.grapple_canopy), 'nativeSharedUse': args.native_shared_use, 'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
               'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'canopyTrackingTransitions': args.tracking_transitions, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
@@ -116,6 +131,9 @@ def main():
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--run', action='store_true')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--grapple-canopy', choices=['rig-first', 'backpack-wing-first', 'backpack-first'], help='Native single-hook attachment with rig/BP canopy, dedicated H transition/detach/reentry')
+    parser.add_argument('--native-shared-use', action='store_true', help='With canopy-first hook control, explicit Shared Use false and original native poll behavior')
+    parser.add_argument('--grapple-properties', type=Path)
     mode.add_argument('--entity-use', action='store_true', help='Native TCP entity Use: main/off-hand shearing, armor transfer, wing refusal and foreign permission denial')
     mode.add_argument('--actions', action='store_true', help='Separate native rebound/SneakUse/block-placement and wing-restriction journey')
     mode.add_argument('--ongoing-use', action='store_true', help='Separate actual apple Use followed by native wing entry with Use held')
@@ -136,6 +154,10 @@ def main():
         parser.error('--native-pouch-control requires --presentation')
     if args.tracking_transitions and (not args.presentation or not args.tracking_viewer_root):
         parser.error('--tracking-transitions requires --presentation and a fresh --tracking-viewer-root')
+    if args.native_shared_use and args.grapple_canopy not in {'rig-first', 'backpack-first'}:
+        parser.error('--native-shared-use requires a canopy-first hook profile')
+    if args.grapple_properties and not args.grapple_canopy:
+        parser.error('--grapple-properties requires --grapple-canopy')
     if args.run:
         marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())
         if marker.get('owner') != 'skyweave-canopy-session' or not marker.get('canopySession'):

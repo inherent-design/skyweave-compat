@@ -892,7 +892,8 @@ def main():
                     if marker.get('grappleWing', False):
                         expected += ['class/com/yyon/grapplinghook/content/item/GrapplehookItem.class']
                         if 'grapplemod.shared_use' in args.enable:
-                            expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class']
+                            expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class',
+                                         'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('ropeWing', False):
                         expected += ['class/dev/simulated_team/simulated/network/packets/RopeRidingPacket.class']
                         if 'parachutist.equipment' in args.enable:
