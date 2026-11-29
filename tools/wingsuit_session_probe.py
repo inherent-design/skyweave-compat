@@ -42,6 +42,9 @@ def prepare(args):
                 'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
     if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    if args.creative_config_readback and any(key not in mods or mods[key]['version'] != version
+                                            for key, version in {'creativecore': '2.13.55', 'cmdcam': '2.2.9'}.items()):
+        raise ValueError('Config readback requires explicit exact CreativeCore 2.13.55 and CMDcam 2.2.9 inputs')
     if args.acquisition and not args.progression:
         parser.error('--acquisition requires --progression')
     if args.progression and (not {'ftbquests', 'questlog'} <= mods.keys() or mods['ftbquests']['version'] != '2101.1.38' or mods['questlog']['version'] != '3.5.4'):
@@ -167,6 +170,7 @@ def prepare(args):
     marker['flightPresentation'] = args.flight_presentation
     marker['presentationLayers'] = args.presentation_layers
     marker['trackingRole'] = args.tracking_role
+    marker['creativeConfigReadback'] = args.creative_config_readback
     if args.tracking_role != 'none':
         marker['trackingPeerRoot'] = str(args.tracking_peer_root.resolve())
         marker['trackingNonce'] = args.tracking_nonce
@@ -236,6 +240,7 @@ def prepare(args):
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
            f'-Dskyweave_compat.probe.wingsuitPresentationLayers={str(args.presentation_layers).lower()}',
+           f'-Dskyweave_compat.probe.creativeConfigReadback={str(args.creative_config_readback).lower()}',
            '-Dowo.handshake.enabled=true',
            f'-Dskyweave_compat.probe.instrumentGeometry={str(args.instrument_geometry).lower()}', f'-Dneighbors.probe.instrumentGeometry={str(args.instrument_geometry).lower()}',
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
@@ -323,6 +328,8 @@ def run(args):
         reports = ['wingsuit-client-result.json', 'rope-server-trace.json']
     if marker.get('trackingRole') == 'viewer':
         reports = ['wingsuit-client-result.json', 'wingsuit-tracking-viewer.json']
+    if marker.get('creativeConfigReadback', False):
+        reports = ['wingsuit-client-result.json', 'creative-config-readback.json']
     for name in reports:
         path = root / name
         if path.exists():
@@ -343,6 +350,7 @@ def main():
     parser.add_argument('--tracking-role', choices=['none', 'primary', 'viewer'], default='none', help='Owned actual two-native-client TCP presentation control')
     parser.add_argument('--tracking-peer-root', type=Path)
     parser.add_argument('--tracking-nonce', help='Explicit correlation for reciprocal primary/viewer roots')
+    parser.add_argument('--creative-config-readback', action='store_true', help='Read-only exact CreativeCore/CMDcam native login discriminator; passive viewer only, no flight acceptance')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
     parser.add_argument('--equipment-menu', action='store_true', help='Actual original Accessories screen/slot callbacks; requires --equipment')
     parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
@@ -396,6 +404,8 @@ def main():
             parser.error('Tracking equipment/reload observation belongs to the passive viewer')
     elif args.tracking_peer_root or args.tracking_nonce:
         parser.error('Tracking peer/nonce require an explicit tracking-role')
+    if args.creative_config_readback and args.tracking_role != 'viewer':
+        parser.error('--creative-config-readback requires a passive TCP tracking viewer')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
     if args.flight_early_packet and (args.client_policy or args.equipment or args.climbing or args.tcp_port is None):
