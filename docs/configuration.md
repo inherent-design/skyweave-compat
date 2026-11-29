@@ -168,7 +168,7 @@ The island preset is never chosen automatically. Generation-related settings and
 
 These experimental switches target **Parachutist 1.1.0**, apply on both physical sides, and default to `false`. Restart the client/server after changing them. This candidate work has not changed the playing pack or converted saved equipment.
 
-Added fall protection is deferred. Earlier private E0 configurations must remove the retired `parachutist.safe_landing` line, including an explicit `false`; unknown switches are refused rather than silently applied. The mechanic and its evidence remain in the preserved development history, and its additional qualification is not a release gate.
+Added wingsuit fall protection is retired, not deferred. Earlier private E0 configurations must remove the retired `parachutist.safe_landing` line, including an explicit `false`; unknown switches are refused rather than silently applied. The dedicated safe-landing archive branch has been removed. Historical commits and test records retain their original attribution; no restoration or additional immunity qualification is selected. Native parachute protection is separate and remains provider-owned.
 
 Wingsuit-only also requires **Curios 9.6.0+1.21.1**, which supplies its sole Body equipment source. Without Curios, the switch is inactive and reports the missing provider; its hooks and policy data are not selected. Native Chest and canopy behavior then remain available. Red Bull removal remains independently selectable. Native landing and fall damage receive no added Compat treatment. Accessories and its bridge are not prerequisites, and this admission rule changes neither their behavior nor equipment preferences.
 
