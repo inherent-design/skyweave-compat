@@ -20,12 +20,19 @@ final class ClientCanopyTrackingViewer {
     private final ClientCanopyPresentation witness;
     private final JsonArray payloads=new JsonArray();
     private UUID subject;
+    private final boolean transitions;
+    private AbstractClientPlayer oldActor;
+    private int absentFrame=-1,transitionAt;
+    private String transitionStage="";
+    private final JsonArray trackingEvents=new JsonArray(),trackingWaits=new JsonArray();
     private String label,lastLabel;
     private boolean connected,pending,captured,finishing;
     private int reloads,ticks;
     private CompletableFuture<Void> reload;
     ClientCanopyTrackingViewer(Path root,JsonObject report,JsonArray inputs,JsonObject marker)throws Exception {
         this.root=root;this.marker=marker;this.report=report;primary=CanopyTrackingViewerFiles.peer(root,marker,"viewer");
+        transitions=marker.has("canopyTrackingTransitions") && marker.get("canopyTrackingTransitions").getAsBoolean();
+        if(transitions){report.add("nativeTrackingTransitions",trackingEvents);report.add("nativeTrackingWaits",trackingWaits);}
         witness=new ClientCanopyPresentation(root,report,inputs,marker);witness.remoteTarget(this::target);
         report.add("nativeTrackedCanopyPayloads",payloads);
     }
@@ -44,6 +51,7 @@ final class ClientCanopyTrackingViewer {
         var path=primary.resolve("canopy-state.json");if(!Files.isRegularFile(path))return false;
         var server=CanopyTrackingViewerFiles.json(path);if(!server.has("uuid"))return false;
         var id=UUID.fromString(server.get("uuid").getAsString());check(subject==null || subject.equals(id),"Native tracked subject changed UUID");subject=id;
+        if(transitions){if(mc.getOverlay()!=null)return false;return transitionTick(server);}
         var actor=target();if(actor==null)return false;
         check(actor instanceof RemotePlayer && actor!=mc.player && actor.getId()==server.get("entityId").getAsInt() && mc.getConnection().getPlayerInfo(subject)!=null,"Subject is not the actual TCP RemotePlayer/info identity");
         report.addProperty("nativeTrackedClass",actor.getClass().getName());report.addProperty("nativeTrackedUuid",subject.toString());report.addProperty("nativeTrackedEntityId",actor.getId());
@@ -75,6 +83,57 @@ final class ClientCanopyTrackingViewer {
         if(!captured && !pending && witness.remoteReady()) {
             witness.remoteVerify();pending=true;String name="canopy-tracked-"+label+".png";
             Screenshot.grab(root.toFile(),name,mc.getMainRenderTarget(),message->mc.execute(()->{check(Files.isRegularFile(root.resolve("screenshots").resolve(name)),"Tracked capture missing");captured=true;pending=false;}));return false;
+        }
+        if(captured && !pending){var out=CanopyTrackingViewerFiles.descriptor(root,marker);out.addProperty("label",label);out.addProperty("frames",14);CanopyTrackingViewerFiles.publish(primary.resolve("canopy-viewer-ack.json"),out);lastLabel=label;label=null;captured=false;}
+        return false;
+    }
+    private boolean transitionTick(JsonObject server)throws Exception {
+        var file=primary.resolve("canopy-owner-view.json");if(!Files.isRegularFile(file))return false;
+        var owner=CanopyTrackingViewerFiles.read(file,primary,marker);String stage=owner.get("stage").getAsString(),mode=owner.get("case").getAsString();
+        if(!stage.equals(transitionStage)){transitionStage=stage;transitionAt=ticks;absentFrame=-1;}
+        if(stage.equals("await-viewer-finish")){check(witness.remoteWindowCount()==6 && label==null && !pending && trackingEvents.size()==2,"Incomplete native tracking transitions");finishing=true;return true;}
+        var actor=target();
+        if(stage.equals("await-departure")) {
+            check(server.get("open").getAsBoolean(),"Departure changed the server canopy");
+            if(actor!=null || server.get("nativeTrackingStops").getAsInt()<1)return false;
+            check(oldActor!=null && oldActor.isRemoved(),"Tracking departure did not retire original native entity");
+            if(absentFrame<0)absentFrame=witness.remoteFrames();
+            if(witness.remoteFrames()-absentFrame>=12 && !(mode+"-departed").equals(lastLabel)) {
+                var out=CanopyTrackingViewerFiles.descriptor(root,marker);out.addProperty("label",mode+"-departed");out.addProperty("absentFrames",witness.remoteFrames()-absentFrame);out.addProperty("oldActorRemoved",true);out.addProperty("oldActorIdentity",System.identityHashCode(oldActor));out.addProperty("nativeServerStops",server.get("nativeTrackingStops").getAsInt());trackingEvents.add(out.deepCopy());CanopyTrackingViewerFiles.publish(primary.resolve("canopy-viewer-ack.json"),out);lastLabel=mode+"-departed";
+            }return false;
+        }
+        String suffix=stage.equals("await-open-view")?"opened":stage.equals("await-return")?"returned":stage.equals("await-withdrawal")?"withdrawn":null;
+        if(suffix==null)return false;
+        String next=mode+"-"+suffix;if(next.equals(lastLabel))return false;
+        if(actor==null){check(ticks-transitionAt<80,"Native tracked actor did not arrive");return false;}
+        check(actor instanceof RemotePlayer && actor!=mc.player && actor.getId()==server.get("entityId").getAsInt() && mc.getConnection().getPlayerInfo(subject)!=null,"Transition target is not actual native RemotePlayer/info");
+        report.addProperty("nativeTrackedClass",actor.getClass().getName());report.addProperty("nativeTrackedUuid",subject.toString());report.addProperty("nativeTrackedEntityId",actor.getId());
+        boolean closed=suffix.equals("withdrawn");
+        if(closed && (!server.get("phase").getAsString().equals("tracking-retired") || server.get("phaseTicks").getAsInt()<20))return false;
+        ItemStack expected=ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,actor.registryAccess()),closed?server.get("canopy"):owner.get("expected")).getOrThrow();
+        var tracked=((CanopySources.Owner)actor).skyweave$trackedCanopy();
+        boolean sourceMatches=(closed?tracked.isEmpty():ItemStack.matches(tracked,expected)) && ParachuteState.deployed(actor)!=closed && ItemStack.matches(ParachuteState.equipped(actor),expected);
+        if(!sourceMatches && label==null){
+            if(trackingWaits.size()<128){var wait=new JsonObject();wait.addProperty("case",mode);wait.addProperty("stage",stage);wait.addProperty("tick",ticks);wait.addProperty("remoteOpen",ParachuteState.deployed(actor));wait.addProperty("trackedEmpty",tracked.isEmpty());wait.addProperty("serverOpen",server.get("open").getAsBoolean());wait.add("expected",closed?server.get("canopy"):owner.get("expected"));trackingWaits.add(wait);}
+            check(ticks-transitionAt<80,"Native tracked canopy source/state failed to synchronize");return false;
+        }
+        check(sourceMatches,"Established tracked source changed during native geometry window");
+        if(label==null){
+            if(suffix.equals("opened"))oldActor=actor;
+            if(suffix.equals("returned")) {
+                if(trackingWaits.size()<128){var arrival=new JsonObject();arrival.addProperty("case",mode);arrival.addProperty("stage",stage);arrival.addProperty("tick",ticks);arrival.addProperty("oldActorIdentity",oldActor==null?0:System.identityHashCode(oldActor));arrival.addProperty("newActorIdentity",System.identityHashCode(actor));arrival.addProperty("sameActor",oldActor==actor);arrival.addProperty("oldRemoved",oldActor!=null && oldActor.isRemoved());arrival.addProperty("nativeStarts",server.get("nativeTrackingStarts").getAsInt());arrival.addProperty("nativeStops",server.get("nativeTrackingStops").getAsInt());trackingWaits.add(arrival);}
+                // The independent server file can lag its original network pairing packets.
+                // Require the same event proof before measurement, after a bounded receipt barrier.
+                if(server.get("nativeTrackingStarts").getAsInt()<1){check(ticks-transitionAt<80,"Native pairing event receipt did not arrive");return false;}
+                check(oldActor!=null && oldActor!=actor && oldActor.isRemoved(),"Tracking return reused original client entity");
+            }
+            var row=new JsonObject();row.addProperty("label",next);row.addProperty("deployed",!closed);row.addProperty("trackedEmpty",tracked.isEmpty());row.addProperty("actorIdentity",System.identityHashCode(actor));row.addProperty("nativeStarts",server.get("nativeTrackingStarts").getAsInt());row.addProperty("nativeStops",server.get("nativeTrackingStops").getAsInt());row.addProperty("skin",actor.getSkin().model().toString());row.add("expected",closed?server.get("canopy"):owner.get("expected"));payloads.add(row);
+            label=next;witness.remoteStart(label,expected,closed,0);return false;
+        }
+        check(label.equals(next),"Transition advanced before viewer acknowledgment");
+        if(!captured && !pending && witness.remoteReady()) {
+            witness.remoteVerify();pending=true;String name="canopy-tracked-"+label+".png";
+            Screenshot.grab(root.toFile(),name,mc.getMainRenderTarget(),message->mc.execute(()->{check(Files.isRegularFile(root.resolve("screenshots").resolve(name)),"Tracked transition capture missing");captured=true;pending=false;}));return false;
         }
         if(captured && !pending){var out=CanopyTrackingViewerFiles.descriptor(root,marker);out.addProperty("label",label);out.addProperty("frames",14);CanopyTrackingViewerFiles.publish(primary.resolve("canopy-viewer-ack.json"),out);lastLabel=label;label=null;captured=false;}
         return false;

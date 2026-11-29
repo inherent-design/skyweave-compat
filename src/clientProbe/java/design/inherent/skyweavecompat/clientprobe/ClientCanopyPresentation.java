@@ -154,6 +154,7 @@ public final class ClientCanopyPresentation {
         String keyLabel=remote?label:currentLabel();JsonObject w=windows.has(keyLabel)?windows.getAsJsonObject(keyLabel):window();w.addProperty("measurementFirstFrame",measureStart);w.addProperty("measurementLastFrame",frames);w.addProperty("observedWorldFrames",frames-measureStart);check(frames-measureStart>=12,"Insufficient actual native world frames");
         var calls=w.getAsJsonObject("compiledCalls");
         if(!remote && views.get(viewIndex)==CameraType.FIRST_PERSON){check(w.get("layerEntries").getAsInt()==0,"Minimum native first-person unexpectedly renders owner layer");return;}
+        if(remote && expected.isEmpty()){check(w.get("layerEntries").getAsInt()>0 && calls.size()==0 && w.getAsJsonObject("textures").size()==0,"No-source remote layer compiled stale geometry or texture");return;}
         check(count(calls,"harness")>0,"Native harness did not compile");
         check(nativeControl?count(calls,"pack")>0 && count(calls,"packDetails")>0:count(calls,"pack")==0 && count(calls,"packDetails")==0,"Native pouch suppression/control differs");
         check(stowed?count(calls,"canopy")==0 && count(calls,"lines")==0:count(calls,"canopy")>0 && count(calls,"lines")>0,"Native deployed/stowed canopy or suspension lines differ");
@@ -163,6 +164,7 @@ public final class ClientCanopyPresentation {
     void remoteStart(String name,ItemStack payload,boolean closed,int epoch){check(label==null,"Overlapping remote windows");label=name;expected=payload.copy();stowed=closed;this.epoch=epoch;measureStart=frames;}
     boolean remoteReady(){check(error==null,"Remote native witness failed: "+error);return frames-measureStart>=14;}
     void remoteVerify(){measureStart+=2;verifyWindow();label=null;}
+    int remoteFrames(){return frames;}
     int remoteWindowCount(){return windows.size();}
     private boolean remoteAcknowledged(String name)throws Exception {
         if(!tracking)return true;Path file=root.resolve("canopy-viewer-ack.json");if(!Files.isRegularFile(file))return false;

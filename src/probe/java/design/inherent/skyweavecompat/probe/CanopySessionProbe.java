@@ -36,6 +36,10 @@ public final class CanopySessionProbe {
     private static final List<String> MENU_CASES=List.of("backpack-menu");
     private boolean upgradeMenu,presentation,nativePouchControl,tracking;
     private ServerPlayer trackingViewer;
+    private boolean trackingTransitions,viewerAway;
+    private int nativeTrackingStarts,nativeTrackingStops,trackingStartsAt,trackingStopsAt;
+    private ItemStack withdrawnSource=ItemStack.EMPTY;
+    private final java.util.Map<Integer,ItemStack> trackingRecovered=new java.util.LinkedHashMap<>();
     private int trackingActiveTicks;
     private net.minecraft.nbt.CompoundTag presentationGear;
     private ItemStack menuOriginal=ItemStack.EMPTY,menuSpare=ItemStack.EMPTY,menuBody=ItemStack.EMPTY,menuArmor=ItemStack.EMPTY;
@@ -76,6 +80,8 @@ public final class CanopySessionProbe {
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
             presentation=marker.has("canopyPresentation") && marker.get("canopyPresentation").getAsBoolean();
             tracking=marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("primary");
+            trackingTransitions=marker.has("canopyTrackingTransitions") && marker.get("canopyTrackingTransitions").getAsBoolean();
+            check(!trackingTransitions || tracking,"Transitions require paired primary");
             if(tracking) {
                 check(presentation,"Tracking requires presentation");
                 var other=Path.of(marker.get("trackingPeerRoot").getAsString()).toRealPath();
@@ -155,6 +161,8 @@ public final class CanopySessionProbe {
             } else phase = "joined";
             write();
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking event)->{if(tracking && event.getEntity()==trackingViewer && event.getTarget()==player)nativeTrackingStarts++;});
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.StopTracking event)->{if(tracking && event.getEntity()==trackingViewer && event.getTarget()==player)nativeTrackingStops++;});
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             if(event.getEntity()==player && reconnect && phase.equals("disconnecting-ready") && !finished) {
                 logoutEvents++;player=null;phase="await-reconnect";phaseAt=ticks;write();return;
@@ -209,7 +217,7 @@ public final class CanopySessionProbe {
             if(tracking && player!=null && !mode.equals("none")) {
                 check(++trackingActiveTicks<4000,"Active tracking exceeded original journey bound");
                 check(trackingViewer!=null && trackingViewer.isSpectator() && (!trackingViewer.hasDisconnected() || Files.isRegularFile(root.resolve("canopy-viewer-done.json"))),"Canopy tracking viewer lost its server owner");
-                if(ticks%5==0)trackingViewer.connection.teleport(player.getX(),player.getY()+3,player.getZ()-10,0,0);
+                if(ticks%5==0 && !trackingViewer.hasDisconnected())trackingViewer.connection.teleport(player.getX()+(viewerAway?512:0),player.getY()+3,player.getZ()-10,0,0);
             }
             var command = root.resolve("canopy-command.json");
             if (Files.isRegularFile(command)) {
@@ -219,7 +227,20 @@ public final class CanopySessionProbe {
                     check(next == sequence + 1 && value.get("nonce").equals(marker.get("nonce")), "Wrong canopy request ordering/owner");
                     sequence = next; String operation = value.get("operation").getAsString();
                     if (operation.equals("begin")) begin(value.get("case").getAsString());
-                    else if(operation.equals("inspect-menu-refusal")) {
+                    else if(operation.equals("tracking-depart") || operation.equals("tracking-return")) {
+                        check(trackingTransitions && ParachuteState.deployed(player) && first==((CanopySources.Owner)player).skyweave$canopyBinding(),"Tracking transition lost its original deployed source");
+                        boolean leaving=operation.equals("tracking-depart");check(phase.equals(leaving?"opened":"tracking-away"),"Unexpected tracking phase");
+                        viewerAway=leaving;phase=leaving?"tracking-away":"tracking-returning";phaseAt=ticks;
+                    } else if(operation.equals("tracking-withdraw")) {
+                        check(trackingTransitions && phase.equals("tracking-returning") && !viewerAway && nativeTrackingStarts-trackingStartsAt>=1 && nativeTrackingStops-trackingStopsAt>=1,"Source withdrawal before native tracking reentry");
+                        check(ParachuteState.deployed(player) && first==((CanopySources.Owner)player).skyweave$canopyBinding() && player.getInventory().getItem(mode.equals("rig")?9:10).isEmpty(),"Source withdrawal lost original binding or inventory destination");
+                        if(mode.equals("rig")){withdrawnSource=body().getStackInSlot(0);body().setStackInSlot(0,ItemStack.EMPTY);}
+                        else {check(mode.equals("backpack"),"Unexpected tracking source");withdrawnSource=AttachmentUtils.getBackpackWrapper(player,AttachmentUtils.UPGRADES_ONLY.get()).getUpgrades().extractItem(0,1,false);}
+                        check(!withdrawnSource.isEmpty(),"No native source was withdrawn");player.getInventory().setItem(mode.equals("rig")?9:10,withdrawnSource);trackingRecovered.put(mode.equals("rig")?9:10,withdrawnSource.copy());presentationGear=presentationSnapshot();phase="tracking-withdrawing";phaseAt=ticks;
+                    } else if(operation.equals("tracking-complete")) {
+                        check(trackingTransitions && phase.equals("tracking-retired") && ticks-phaseAt>=20 && !ParachuteState.deployed(player) && ((CanopySources.Owner)player).skyweave$canopyBinding()==null && trackingRecovered.entrySet().stream().allMatch(e->ItemStack.matches(player.getInventory().getItem(e.getKey()),e.getValue())) && toggles.size()-togglesAt==1,"Tracked source retirement/custody/no-failover differs");
+                        var done=new JsonObject();done.addProperty("case",mode);done.addProperty("passed",true);done.addProperty("nativeToggles",1);done.addProperty("trackingStarts",nativeTrackingStarts-trackingStartsAt);done.addProperty("trackingStops",nativeTrackingStops-trackingStopsAt);done.addProperty("closedTicks",ticks-phaseAt);done.addProperty("withdrawnSourceExact",true);var recovered=new JsonArray();trackingRecovered.forEach((slot,expected)->{var row=new JsonObject();row.addProperty("slot",slot);row.add("expected",stackJson(expected));row.add("observed",stackJson(player.getInventory().getItem(slot)));recovered.add(row);});done.add("recoveredItems",recovered);cases.add(done);phase="case-complete";phaseAt=ticks;
+                    } else if(operation.equals("inspect-menu-refusal")) {
                         check(upgradeMenu && phase.equals("recovered") && ticks-phaseAt>=10 && toggles.size()-togglesAt==3 && !ParachuteState.deployed(player) && ((CanopySources.Owner)player).skyweave$canopyBinding()==null && ParachuteState.equipped(player).isEmpty(),"Loose assembly source/toggle refusal differs");
                         menuRefusalInspected=true;
                     } else if(operation.equals("transition")) {
@@ -274,6 +295,7 @@ public final class CanopySessionProbe {
         check(player != null && cases.size() < modes().size() && modes().get(cases.size()).equals(name)
                 && (phase.equals("joined") || phase.equals("case-complete")), "Wrong next canopy case");
         if(tracking)check(trackingViewer!=null && !trackingViewer.hasDisconnected(),"Native viewer must join before source setup");
+        if(trackingTransitions){viewerAway=false;trackingStartsAt=nativeTrackingStarts;trackingStopsAt=nativeTrackingStops;withdrawnSource=ItemStack.EMPTY;}
         mode = name; ParachuteState.reset(player); player.stopFallFlying(); player.setGameMode(GameType.SURVIVAL);
         rigCanopy = painted("blue_parachute"); packCanopy = painted("orange_parachute"); rig = item("parachutist:wingsuit");
         check(WingsuitRig.attach(rig, rigCanopy), "Native rig setup refused");
@@ -294,7 +316,7 @@ public final class CanopySessionProbe {
         player.connection.teleport(.5, upgradeMenu || presentation ? 400 : climbing || lifecycle ? 210 : 110, .5, climbing ? 180 : 0, climbing ? 0 : 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
         if(!nativePouchControl)body().setStackInSlot(0, bodyStack);
         var backpack = item("travelersbackpack:standard");
-        if (!name.equals("rig") && !nativePouchControl) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
+        if ((!name.equals("rig") || trackingTransitions) && !nativePouchControl) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
         CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().setStackInSlot(0, backpack);
         check(!AttachmentUtils.getWearingBackpack(player).isEmpty(), "Native worn backpack authority missing");
         if(upgradeMenu) {
@@ -393,6 +415,12 @@ public final class CanopySessionProbe {
     }
     private void observePresentation(JsonObject frame,boolean open,CanopySources.Binding binding) {
         check(player.isAlive() && !WingsuitState.flying(player) && presentationGear.equals(presentationSnapshot()),"Presentation changed actor/gear/native movement");
+        if(trackingTransitions && !phase.equals("ready") && !phase.equals("opened")) {
+            if(phase.equals("tracking-away") || phase.equals("tracking-returning"))check(open && binding==first && ItemStack.matches(first.canopy(),ParachuteState.equipped(player)),"Tracking changed native source/flight");
+            else if(phase.equals("tracking-withdrawing") && !open){check(binding==null && toggles.size()-togglesAt==1,"Native source loss retained binding or issued a toggle");phase="tracking-retired";phaseAt=ticks;}
+            else if(phase.equals("tracking-retired"))check(!open && binding==null && trackingRecovered.entrySet().stream().allMatch(e->ItemStack.matches(player.getInventory().getItem(e.getKey()),e.getValue())),"Source loss resumed or lost withdrawn equipment");
+            return;
+        }
         if(phase.equals("ready") && open) {
             check(ParachuteState.fullyOpen(player) && (nativePouchControl?binding==null:binding!=null && binding.backpack()==mode.equals("backpack")),"Wrong native render source/control");
             first=binding;phase="opened";phaseAt=ticks;
@@ -551,7 +579,7 @@ public final class CanopySessionProbe {
                 state.addProperty("moduleSlot",-1);for(int i=0;i<player.getInventory().items.size();i++)if(menuModuleMatches(player.getInventory().getItem(i)))state.addProperty("moduleSlot",i);
                 state.addProperty("blankCount",inventoryMatching(CanopyModule.blank(menuOriginal)));state.addProperty("assemblyCount",inventoryMatching(CanopyModule.canopy(menuOriginal)));
             }
-            if(tracking) {state.addProperty("actualPlayerCount",server.getPlayerCount());if(trackingViewer!=null)state.addProperty("viewerUuid",trackingViewer.getUUID().toString());}
+            if(tracking) {state.addProperty("nativeTrackingStarts",nativeTrackingStarts-trackingStartsAt);state.addProperty("nativeTrackingStops",nativeTrackingStops-trackingStopsAt);state.addProperty("viewerAway",viewerAway);state.addProperty("actualPlayerCount",server.getPlayerCount());if(trackingViewer!=null)state.addProperty("viewerUuid",trackingViewer.getUUID().toString());}
             if(player!=null && presentation) {state.addProperty("fallDistance",player.fallDistance);state.addProperty("uuid",player.getUUID().toString());state.addProperty("entityId",player.getId());}
             if(player!=null && lifecycle) {state.addProperty("dimension",player.level().dimension().location().toString());state.addProperty("alive",player.isAlive());state.addProperty("fallDistance",player.fallDistance);state.addProperty("bindingPresent",((CanopySources.Owner)player).skyweave$canopyBinding()!=null);}
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }

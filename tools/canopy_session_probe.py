@@ -73,7 +73,7 @@ def prepare(args):
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
               'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
-              'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
+              'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'canopyTrackingTransitions': args.tracking_transitions, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'scope': 'Minimum actual TCP native-H source binding/withdrawal and snapshots; setup equipment and camera only. No shared Use, hardware, menu/disk, shader or whole-E0 claim',
               'transport': 'loopback TCP', 'policyDataInputs': {'parachutist-equipment.zip': digest(policy)}}
@@ -124,6 +124,7 @@ def main():
     mode.add_argument('--reconnect', action='store_true', help='Separate actual TCP logout/login with bound rig/backpack; native player save/load and fresh H')
     mode.add_argument('--upgrade-menu', action='store_true', help='Native worn backpack screen removal/reinsertion, source retirement and inventory crafting recovery over TCP')
     mode.add_argument('--presentation', action='store_true', help='Actual native owner canopy/harness/pouch meshes and fabric across views and reload')
+    parser.add_argument('--tracking-transitions', action='store_true', help='With paired presentation, native tracking departure/reentry and bound-source withdrawal; no ordinary owner-view replay')
     parser.add_argument('--tracking-viewer-root', type=Path, help='With managed presentation, prepare a reciprocal native spectator client; no synthetic player or remote input')
     parser.add_argument('--native-pouch-control', action='store_true', help='With presentation, explicitly disable equipment/backpack adapters and use original chest canopy as native pouch-positive control')
     parser.add_argument('--subject-name', default='E0CanopyProbe', help='Presentation only: native offline player name for actual default wide/slim skin selection; no skin override')
@@ -132,6 +133,8 @@ def main():
         parser.error('Alternate bounded subject names require --presentation')
     if args.native_pouch_control and not args.presentation:
         parser.error('--native-pouch-control requires --presentation')
+    if args.tracking_transitions and (not args.presentation or not args.tracking_viewer_root):
+        parser.error('--tracking-transitions requires --presentation and a fresh --tracking-viewer-root')
     if args.run:
         marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())
         if marker.get('owner') != 'skyweave-canopy-session' or not marker.get('canopySession'):
