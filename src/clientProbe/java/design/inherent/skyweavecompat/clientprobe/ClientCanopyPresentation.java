@@ -72,6 +72,7 @@ public final class ClientCanopyPresentation {
         }
         String phase=state.get("phase").getAsString();
         if(stage.equals("joining") && phase.equals("joined")){
+            if(!ClientCanopyPlaying.admit(marker,report,root))return false;
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT)!=nativeControl,"Wrong actual client equipment control");
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_BACKPACK)!=nativeControl,"Wrong actual client backpack control");
             var models=new JsonObject();
@@ -122,7 +123,12 @@ public final class ClientCanopyPresentation {
         var a=active;if(a==null)return;
         JsonObject window=null;IdentityHashMap<ModelPart,String> parts=new IdentityHashMap<>();
         if(a.label!=null && player==a.target.get() && a.mc.screen==null && a.mc.getOverlay()==null){
-            window=a.window();increment(window,"layerEntries",1);window.addProperty("skinModel",player.getSkin().model().toString());
+            window=a.window();
+            if(a.marker.has("canopyPlaying") && ClientCanopyPlaying.shadow()){
+                if(!window.has("shadow")){var shadow=new JsonObject();shadow.addProperty("layerEntries",0);shadow.add("compiledCalls",new JsonObject());shadow.add("compiledCubes",new JsonObject());shadow.add("samples",new JsonArray());shadow.add("textures",new JsonObject());window.add("shadow",shadow);}
+                window=window.getAsJsonObject("shadow");
+            }
+            increment(window,"layerEntries",1);window.addProperty("skinModel",player.getSkin().model().toString());
             var ids=window.has("layerIds")?window.getAsJsonArray("layerIds"):new JsonArray();var id=new JsonPrimitive(System.identityHashCode(layer));if(!ids.contains(id))ids.add(id);window.add("layerIds",ids);
             parts=a.partsByLayer.computeIfAbsent(layer,key->{var result=new IdentityHashMap<ModelPart,String>();roots.forEach((name,part)->part.getAllParts().forEach(child->result.put(child,name)));return result;});
         }
@@ -152,7 +158,14 @@ public final class ClientCanopyPresentation {
     }
     private void verifyWindow(){
         String keyLabel=remote?label:currentLabel();JsonObject w=windows.has(keyLabel)?windows.getAsJsonObject(keyLabel):window();w.addProperty("measurementFirstFrame",measureStart);w.addProperty("measurementLastFrame",frames);w.addProperty("observedWorldFrames",frames-measureStart);check(frames-measureStart>=12,"Insufficient actual native world frames");
+        if(marker.has("canopyPlaying")){try{w.add("playingShaderState",ClientCanopyPlaying.retained(marker));}catch(Exception failure){throw new IllegalStateException("Cannot verify actual retained shader owner",failure);}}
         var calls=w.getAsJsonObject("compiledCalls");
+        if(w.has("shadow")){
+            var shadow=w.getAsJsonObject("shadow");var sc=shadow.getAsJsonObject("compiledCalls");check(shadow.get("layerEntries").getAsInt()>0 && count(sc,"harness")>0,"Native Iris shadow pass lost harness");
+            check(nativeControl?count(sc,"pack")>0 && count(sc,"packDetails")>0:count(sc,"pack")==0 && count(sc,"packDetails")==0,"Native shadow pouch suppression differs");
+            check(stowed?count(sc,"canopy")==0 && count(sc,"lines")==0:count(sc,"canopy")>0 && count(sc,"lines")>0,"Native shadow deployed/stowed geometry differs");
+            check(shadow.getAsJsonObject("textures").size()==1,"Native shadow fabric source missing");shadow.addProperty("nativeGeometryChecksPassed",true);
+        }
         if(!remote && views.get(viewIndex)==CameraType.FIRST_PERSON){check(w.get("layerEntries").getAsInt()==0,"Minimum native first-person unexpectedly renders owner layer");return;}
         if(remote && expected.isEmpty()){check(w.get("layerEntries").getAsInt()>0 && calls.size()==0 && w.getAsJsonObject("textures").size()==0,"No-source remote layer compiled stale geometry or texture");return;}
         check(count(calls,"harness")>0,"Native harness did not compile");

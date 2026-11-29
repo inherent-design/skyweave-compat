@@ -79,7 +79,8 @@ final class ClientCanopySessionProbe {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual client archive differs: " + id);
             }
-            check(!net.neoforged.fml.ModList.get().isLoaded("dynamic_fps"), "This explicit minimum control requires Dynamic FPS absent");
+            if(marker.has("canopyPlaying"))ClientCanopyPlaying.timing(report);
+            else check(!net.neoforged.fml.ModList.get().isLoaded("dynamic_fps"), "This explicit minimum control requires Dynamic FPS absent");
             report.addProperty("scope", "Original native KeyboardHandler deployment/retraction with actual TCP source replication and source withdrawal; fixture equipment, teleport, camera, and file setup only. No physical hardware, real menu/disk, shared Use, remote viewer, shaders, or full E0 claim");
             if (actions) {
                 report.addProperty("scope", "Native KeyMapping rebind to J, H rejection, original keyboard/MouseHandler callbacks and TCP block placement/debit; SneakUse and wing/canopy policy. Fixture equipment/wall/teleport only; no hardware, Controls-screen interaction, menu, grapple, remote viewer or whole-cohort claim");
