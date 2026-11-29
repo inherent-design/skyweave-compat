@@ -45,12 +45,17 @@ public final class ClientWingsuitSessionProbe {
     private ClientGrappleWingJourney grappleJourney;
     private ClientRopeJourney ropeJourney;
     private ClientWingsuitPresentation presentation;
+    private ClientWingsuitTrackingViewer trackingViewer;
+    private boolean trackingPrimary;
     private java.util.List<String> modeNames;
     private final java.util.Set<String> jumped = new java.util.HashSet<>();
 
     ClientWingsuitSessionProbe() {
         try {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+            String role=marker.has("trackingRole")?marker.get("trackingRole").getAsString():"none";
+            check(java.util.List.of("none","primary","viewer").contains(role),"Unknown tracking role");trackingPrimary=role.equals("primary");
+            boolean viewer=role.equals("viewer");
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             flightCorrection = marker.has("flightCorrection") && marker.get("flightCorrection").getAsBoolean();
             flightLifetime = marker.has("flightLifetime") && marker.get("flightLifetime").getAsBoolean();
@@ -69,7 +74,7 @@ public final class ClientWingsuitSessionProbe {
             if (!climbing && !instruments && !rope && !progression) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
-            check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected disposable profile");
+            check(mc.getUser().getName().equals(viewer?"E0WingViewer":"E0WingProbe"), "Unexpected disposable profile");
             for (var pair : java.util.Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet()) {
                 var file = ModList.get().getModFileById(pair.getKey()).getFile().getFilePath();
                 check(hash(file).equals(marker.get(pair.getValue()).getAsString()), "Loaded archive mismatch: " + pair.getKey());
@@ -102,7 +107,10 @@ public final class ClientWingsuitSessionProbe {
             } else report.addProperty("dynamicFps", "absent in explicit minimum cohort");
         } catch (Exception e) { throw new IllegalStateException("Refusing client outside owned session", e); }
         active = this; report.add("packetOrderJournal", packetOrderJournal);
-        if (marker.has("flightPresentation") && marker.get("flightPresentation").getAsBoolean()) presentation = new ClientWingsuitPresentation(root, report);
+        try {
+            if(marker.has("trackingRole") && marker.get("trackingRole").getAsString().equals("viewer"))trackingViewer=new ClientWingsuitTrackingViewer(root,report,marker);
+            else if (marker.has("flightPresentation") && marker.get("flightPresentation").getAsBoolean()) presentation = new ClientWingsuitPresentation(root, report);
+        }catch(Exception failure){throw new IllegalStateException("Refusing unmatched tracking viewer",failure);}
         if (earlyPacket) report.addProperty("packetOrderScope", "One explicit authenticated START_FALL_FLYING plus same-target position packet after original teleport handling; adversarial order, not native keyboard/physical input. Other cases retain original keyboard and movement.");
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
@@ -122,7 +130,7 @@ public final class ClientWingsuitSessionProbe {
         if (stopped || mc.getOverlay() != null) return;
         try {
             observeFocus();
-            check(++ticks < 2000, "Client session tick bound exceeded");
+            check(++ticks < (trackingViewer==null?2000:7200), "Client session tick bound exceeded");
             if (opened && mc.screen != null && mc.screen.getClass().getSimpleName().endsWith("DisconnectedScreen"))
                 throw new AssertionError("Native connection refused: " + mc.screen.getNarrationMessage().getString());
             if (!opened && mc.screen instanceof TitleScreen) {
@@ -170,6 +178,7 @@ public final class ClientWingsuitSessionProbe {
             }
             check(!report.has("acquisitionReopenCancelled"),"Native acquisition reopen was cancelled");
             if (mc.player == null || mc.level == null || worldFrames < 3) return;
+            if(trackingViewer!=null){if(mc.screen!=null)return;if(trackingViewer.tick()){report.addProperty("passed",true);stop();trackingViewer.publishReady();}return;}
             // A native server failure must remain observable on a death or other GUI
             // screen; do not wait for the scene-wide tick bound after it is published.
             Path statePath = root.resolve("wingsuit-server-state.json");
@@ -186,8 +195,11 @@ public final class ClientWingsuitSessionProbe {
                 if(instrumentJourney.tick()){report.addProperty("passed",true);report.addProperty("worldFrames",worldFrames);stop();}return;
             }
             if (mc.screen != null) return;
-            check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
+            // Waiting for the passive viewer after the final native input performs no further gameplay action.
+            boolean passiveTrackingFinish=trackingPrimary && state!=null && state.get("phase").getAsString().equals("complete");
+            if(!passiveTrackingFinish)check(mc.isWindowActive(), "Owned fixture window lost focus before native input");
             check(!mc.isPaused(), "Native client paused");
+            if(trackingPrimary && !Files.isRegularFile(root.resolve("tracking-viewer-connected.json")))return;
             if (presentation != null) presentation.tick();
             if (instrumentJourney != null) {
                 if (instrumentJourney.tick()) { report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames); stop(); }
@@ -269,6 +281,13 @@ public final class ClientWingsuitSessionProbe {
                 check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
                 check(jumped.size() == (grappleJourney!=null ? 1 : (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0)) && worldFrames > 20, "Native input/render progress incomplete");
                 if(grappleJourney!=null)grappleJourney.complete();
+                if(trackingPrimary){
+                    var ready=root.resolve("tracking-viewer-done.json");if(!Files.isRegularFile(ready))return;
+                    var proof=JsonParser.parseString(Files.readString(ready)).getAsJsonObject();var peer=Path.of(marker.get("trackingPeerRoot").getAsString()).toRealPath();
+                    check(proof.get("owner").getAsString().equals("skyweave-tracked-viewer") && proof.get("trackingNonce").equals(marker.get("trackingNonce"))
+                            && Path.of(proof.get("viewerRoot").getAsString()).toRealPath().equals(peer) && proof.get("subjectUuid").getAsString().equals(mc.player.getUUID().toString())
+                            && hash(peer.resolve("wingsuit-client-result.json")).equals(proof.get("resultSha256").getAsString()),"Unmatched completed tracking viewer");report.add("nativeTrackingViewerProof",proof);
+                }
                 if(presentation!=null && !presentation.finishReady())return;
                 if (presentation != null) presentation.complete();
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
@@ -356,7 +375,7 @@ public final class ClientWingsuitSessionProbe {
     }
     private void stop() {
         stopped = true;
-        if (mc.player != null && mc.screen == null) { key(GLFW.GLFW_RELEASE); mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_W, 0, GLFW.GLFW_RELEASE, 0); }
+        if (trackingViewer==null && mc.player != null && mc.screen == null) { key(GLFW.GLFW_RELEASE); mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_W, 0, GLFW.GLFW_RELEASE, 0); }
         report.addProperty("ticks", ticks); report.addProperty("worldFrames", worldFrames);
         try { Files.writeString(root.resolve("wingsuit-client-result.json"), report.toString()); }
         catch (Exception e) { throw new IllegalStateException(e); }

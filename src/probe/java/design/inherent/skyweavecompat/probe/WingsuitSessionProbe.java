@@ -42,6 +42,9 @@ public final class WingsuitSessionProbe {
     private final IdentityHashMap<Object, Integer> episodes = new IdentityHashMap<>();
     private MinecraftServer server;
     private ServerPlayer player;
+    private ServerPlayer trackingViewer;
+    private boolean tracking;
+    private Path trackingViewerRoot;
     private String phase = "await-join", mode = "none";
     private int sequence, startedAt, worldTicks, starts, movements, fallEvents, sourceCounter;
     private boolean flew, exhausted, finished, protection, climbing;
@@ -73,6 +76,14 @@ public final class WingsuitSessionProbe {
                 check(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))).equals(marker.get(pair.getValue()).getAsString()), "Loaded server archive differs: " + pair.getKey());
             }
             report.add("marker", marker);
+            tracking=marker.has("trackingRole") && marker.get("trackingRole").getAsString().equals("primary");
+            if(tracking){
+                trackingViewerRoot=Path.of(marker.get("trackingPeerRoot").getAsString()).toRealPath();
+                var peer=JsonParser.parseString(Files.readString(trackingViewerRoot.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+                check(peer.get("trackingRole").getAsString().equals("viewer") && peer.get("trackingNonce").equals(marker.get("trackingNonce"))
+                        && Path.of(peer.get("trackingPeerRoot").getAsString()).toRealPath().equals(root) && peer.get("tcpPort").equals(marker.get("tcpPort")),"Unmatched native tracking pair");
+                report.addProperty("trackingScope","Original primary input with a second actual TCP spectator; native tracking/equipment packets, no synthetic player spawn");
+            }
             climbing = marker.has("climbing") && marker.get("climbing").getAsBoolean();
             expectClimbingRetirement = marker.has("expectClimbingRetirement") && marker.get("expectClimbingRetirement").getAsBoolean();
             flightCorrection = marker.has("flightCorrection") && marker.get("flightCorrection").getAsBoolean();
@@ -117,6 +128,11 @@ public final class WingsuitSessionProbe {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (!(event.getEntity() instanceof ServerPlayer joined)) return;
+            if(tracking && joined.getGameProfile().getName().equals("E0WingViewer")){
+                check(trackingViewer==null && !joined.connection.getConnection().isMemoryConnection(),"Duplicate/nonTCP tracking viewer");
+                trackingViewer=joined;joined.setGameMode(GameType.SPECTATOR);joined.connection.teleport(.5,162,-6.5,0,15);
+                report.addProperty("trackingViewerUuid",joined.getUUID().toString());report.addProperty("trackingViewerMemoryConnection",false);write();return;
+            }
             check(joined.getGameProfile().getName().equals("E0WingProbe"), "Unexpected fixture player");
             check(player == null, "Only one baseline fixture actor is admitted");
             player = joined; server = joined.server;
@@ -163,9 +179,16 @@ public final class WingsuitSessionProbe {
     }
 
     private void tick(MinecraftServer value) {
-        if (player == null || server != value || finished) return;
+        if (player == null || server != value) return;
+        if(finished){if(tracking && !player.hasDisconnected() && trackingViewer!=null && !trackingViewer.hasDisconnected() && value.getTickCount()%5==0)trackingViewer.connection.teleport(player.getX(),player.getY()+1,player.getZ()-6,0,15);return;}
         try {
-            check(value.getPlayerCount() == 1 && player.serverLevel() == value.overworld(), "Fixture actor/level changed");
+            if(tracking){
+                if(trackingViewer!=null && !trackingViewer.hasDisconnected() && value.getTickCount()%5==0)
+                    trackingViewer.connection.teleport(player.getX(),player.getY()+1,player.getZ()-6,0,15);
+                check(trackingViewer!=null && !trackingViewer.hasDisconnected() && trackingViewer.isSpectator()
+                        && !player.connection.getConnection().isMemoryConnection(),"Native TCP tracking viewer/primary missing");
+            }
+            check(value.getPlayerCount() == (tracking?2:1) && player.serverLevel() == value.overworld(), "Fixture actor/level changed");
             check(++worldTicks <= 1600, "Session tick bound exceeded");
             if (phase.equals("waiting-spawn-grace") && spawnGrace() <= 0) {
                 phase = "ready"; record("native-spawn-grace-ended");
@@ -445,6 +468,7 @@ public final class WingsuitSessionProbe {
     private void write() {
         try {
             var state = new JsonObject(); state.addProperty("phase", phase); state.addProperty("case", mode);
+            if(tracking && player!=null){state.addProperty("trackingSubjectUuid",player.getUUID().toString());state.addProperty("trackingSubjectEntityId",player.getId());state.addProperty("trackingSubjectOnGround",player.onGround());state.addProperty("trackingActualPlayers",server.getPlayerCount());}
             state.addProperty("sequence", sequence); state.addProperty("completedCases", cases.size());
             if (player != null) { state.addProperty("nativeStartReady", nativeStartReady()); state.add("equipment", equipment(player)); state.addProperty("y", player.getY()); state.addProperty("wingFlying", WingsuitState.flying(player)); state.addProperty("health", player.getHealth()); state.addProperty("suitDamage", WingsuitState.equipped(player).getDamageValue()); state.addProperty("onClimbable", player.onClimbable()); }
             if(player!=null && grappleWing!=null)state.add("grapple",grappleWing.snapshot(player));

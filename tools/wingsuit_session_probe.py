@@ -166,6 +166,10 @@ def prepare(args):
     marker['safeLanding'] = args.safe_landing
     marker['flightPresentation'] = args.flight_presentation
     marker['presentationLayers'] = args.presentation_layers
+    marker['trackingRole'] = args.tracking_role
+    if args.tracking_role != 'none':
+        marker['trackingPeerRoot'] = str(args.tracking_peer_root.resolve())
+        marker['trackingNonce'] = args.tracking_nonce
     marker['expectedPresentationSkin'] = 'WIDE' if args.presentation_profile == 'wide' else 'SLIM'
     marker['expectFlightRotation'] = args.expect_flight_rotation
     marker['acquisition'] = args.acquisition
@@ -242,14 +246,14 @@ def prepare(args):
            f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
-           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments or args.rope_wing)).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments or args.rope_wing or args.tracking_role == "viewer")).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
            f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            f'-Dneighbors.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
            '-Dneighbors.probe.wingsuitRoot=' + str(root)]
     if sys.platform == 'darwin' and '-XstartOnFirstThread' not in vm:
         vm.append('-XstartOnFirstThread')
-    for key, value in [('--username', 'E0WingProbe'), ('--width', '960'), ('--height', '640')]:
+    for key, value in [('--username', 'E0WingViewer' if args.tracking_role == 'viewer' else 'E0WingProbe'), ('--width', '960'), ('--height', '640')]:
         if key in program:
             program[program.index(key) + 1] = value
         else:
@@ -294,7 +298,7 @@ def run(args):
         process = subprocess.Popen(launch['command'], cwd=root, stdout=log, stderr=subprocess.STDOUT)
         (root / 'native-pid.json').write_text(json.dumps({'pid': process.pid, 'root': str(root)}) + '\n')
         try:
-            code = process.wait(timeout=240)
+            code = process.wait(timeout=360 if marker.get('trackingRole') == 'viewer' else 240)
         except subprocess.TimeoutExpired:
             process.terminate()
             try:
@@ -317,6 +321,8 @@ def run(args):
         reports = ['wingsuit-client-result.json', 'instrument-geometry-server.json']
     if marker.get('ropeWing', False):
         reports = ['wingsuit-client-result.json', 'rope-server-trace.json']
+    if marker.get('trackingRole') == 'viewer':
+        reports = ['wingsuit-client-result.json', 'wingsuit-tracking-viewer.json']
     for name in reports:
         path = root / name
         if path.exists():
@@ -334,6 +340,9 @@ def main():
     parser.add_argument('--java', type=Path)
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--tcp-port', type=int, metavar='1024..65535')
+    parser.add_argument('--tracking-role', choices=['none', 'primary', 'viewer'], default='none', help='Owned actual two-native-client TCP presentation control')
+    parser.add_argument('--tracking-peer-root', type=Path)
+    parser.add_argument('--tracking-nonce', help='Explicit correlation for reciprocal primary/viewer roots')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
     parser.add_argument('--equipment-menu', action='store_true', help='Actual original Accessories screen/slot callbacks; requires --equipment')
     parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
@@ -376,6 +385,17 @@ def main():
         parser.error('--safe-landing is retired; the current candidate preserves native landing behavior')
     if args.tcp_port is not None and not 1024 <= args.tcp_port <= 65535:
         parser.error('--tcp-port must be a loopback fixture port from 1024 to 65535')
+    if args.tracking_role != 'none':
+        if args.tcp_port is None or not args.flight_presentation or not args.flight_lifetime or not args.tracking_peer_root or not args.tracking_nonce or not re.fullmatch(r'[a-zA-Z0-9-]{16,80}', args.tracking_nonce):
+            parser.error('Tracking requires TCP, flight-presentation/lifetime, peer root and a 16..80 character nonce')
+        if args.tracking_peer_root.resolve() == args.root.resolve():
+            parser.error('Tracking requires distinct primary and viewer roots')
+        if args.tracking_role == 'viewer' and (not args.presentation_layers or args.expect_flight_rotation):
+            parser.error('Passive viewer requires presentation-layers and cannot own the local rotation fixture')
+        if args.tracking_role == 'primary' and args.presentation_layers:
+            parser.error('Tracking equipment/reload observation belongs to the passive viewer')
+    elif args.tracking_peer_root or args.tracking_nonce:
+        parser.error('Tracking peer/nonce require an explicit tracking-role')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
     if args.flight_early_packet and (args.client_policy or args.equipment or args.climbing or args.tcp_port is None):

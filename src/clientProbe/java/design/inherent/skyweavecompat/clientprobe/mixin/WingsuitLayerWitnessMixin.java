@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = WingsuitLayer.class, remap = false)
 abstract class WingsuitLayerWitnessMixin {
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At("HEAD"), require = 1)
-    private void before(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float a, float b, float c, float d, float e, float f, CallbackInfo callback) { ClientWingsuitPresentation.layerOwner(this,player);ClientWingsuitPresentation.begin(player, pose); }
+    private void before(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float a, float b, float c, float d, float e, float f, CallbackInfo callback) { ClientWingsuitPresentation.layerOwner(this,player,pose);ClientWingsuitPresentation.begin(player, pose); }
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At("RETURN"), require = 1)
     private void after(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float a, float b, float c, float d, float e, float f, CallbackInfo callback) { ClientWingsuitPresentation.end(player, pose); }
     @WrapOperation(method = "part", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/geom/ModelPart;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"), require = 1, allow = 1)

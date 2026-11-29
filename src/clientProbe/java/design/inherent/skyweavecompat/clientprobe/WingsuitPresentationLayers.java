@@ -19,6 +19,7 @@ final class WingsuitPresentationLayers {
     private final Minecraft mc=Minecraft.getInstance();
     private final Path root;
     private final JsonObject report;
+    private final java.util.function.Supplier<AbstractClientPlayer> watched;
     private final JsonArray rows=new JsonArray();
     private final Map<String,Integer> counts=new TreeMap<>();
     private final Set<Object> wingOwners=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -29,11 +30,15 @@ final class WingsuitPresentationLayers {
     private boolean capturePending,captured,newPostReloadOwner;
 
     WingsuitPresentationLayers(Path root,JsonObject report) {
+        this(root,report,()->Minecraft.getInstance().player);
+    }
+    WingsuitPresentationLayers(Path root,JsonObject report,java.util.function.Supplier<AbstractClientPlayer> watched) {
         this.root=root;this.report=report;
+        this.watched=watched;
         report.add("nativeEquipmentLayerDraws",rows);
         report.addProperty("equipmentLayerScope","Actual local armor/backpack/cape consumers with Body wingsuit, original flight input and native profile model. Generated checker cape changes only cape texture input; no pose/matrix replacement. Original resource reload/new wingsuit layer owner; no tracked player or shader acceptance.");
     }
-    ResourceLocation cape(UUID actor){return mc.player!=null && mc.player.getUUID().equals(actor)?cape:null;}
+    ResourceLocation cape(UUID actor){var target=watched.get();return target!=null && target.getUUID().equals(actor)?cape:null;}
     void tick() {
         if(cape==null) {
             var image=new com.mojang.blaze3d.platform.NativeImage(64,32,false);
@@ -43,13 +48,13 @@ final class WingsuitPresentationLayers {
         }
     }
     void owner(Object owner,AbstractClientPlayer actor) {
-        if(actor==mc.player && !WingsuitState.equipped(actor).isEmpty()){wingOwners.add(owner);if(epoch==1 && !beforeReloadOwners.contains(owner))newPostReloadOwner=true;}
+        if(actor==watched.get() && !WingsuitState.equipped(actor).isEmpty()){wingOwners.add(owner);if(epoch==1 && !beforeReloadOwners.contains(owner))newPostReloadOwner=true;}
     }
-    void wing(AbstractClientPlayer actor) {if(epoch==1 && actor==mc.player && !WingsuitState.equipped(actor).isEmpty())afterReloadWings++;}
+    void wing(AbstractClientPlayer actor) {if(epoch==1 && actor==watched.get() && !WingsuitState.equipped(actor).isEmpty())afterReloadWings++;}
     void draw(String kind,LivingEntity actor,PoseStack pose) {
-        if(actor!=mc.player || mc.screen!=null || mc.getOverlay()!=null || WingsuitState.equipped(mc.player).isEmpty())return;
+        var player=watched.get();if(player==null || actor!=player || mc.screen!=null || mc.getOverlay()!=null || WingsuitState.equipped(player).isEmpty())return;
         try {
-            var player=mc.player;var marker=report.getAsJsonObject("marker");
+            var marker=report.getAsJsonObject("marker");
             check(player.getSkin().model().name().equals(marker.get("expectedPresentationSkin").getAsString()),"Actual native skin model differs from requested profile");
             var chest=BuiltInRegistries.ITEM.getKey(player.getItemBySlot(EquipmentSlot.CHEST).getItem()).toString();
             var back=CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0);

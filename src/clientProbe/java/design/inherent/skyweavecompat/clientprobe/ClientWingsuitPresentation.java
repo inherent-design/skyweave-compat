@@ -221,12 +221,13 @@ public final class ClientWingsuitPresentation {
         } catch (Throwable failure) { self.failed(failure); }
     }
 
-    public static net.minecraft.resources.ResourceLocation cape(java.util.UUID actor){return active!=null && active.equipmentLayers!=null?active.equipmentLayers.cape(actor):null;}
-    public static void equipmentLayer(String kind,net.minecraft.world.entity.LivingEntity actor,PoseStack pose){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.draw(kind,actor,pose);}
-    public static void layerOwner(Object owner,AbstractClientPlayer actor){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.owner(owner,actor);}
+    public static net.minecraft.resources.ResourceLocation cape(java.util.UUID actor){var result=active!=null && active.equipmentLayers!=null?active.equipmentLayers.cape(actor):null;return result==null?ClientWingsuitTrackingViewer.cape(actor):result;}
+    public static void equipmentLayer(String kind,net.minecraft.world.entity.LivingEntity actor,PoseStack pose){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.draw(kind,actor,pose);ClientWingsuitTrackingViewer.layer(kind,actor,pose);}
+    public static void layerOwner(Object owner,AbstractClientPlayer actor,PoseStack pose){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.owner(owner,actor);ClientWingsuitTrackingViewer.begin(owner,actor,pose);}
     boolean finishReady(){return equipmentLayers==null || equipmentLayers.finishReady();}
 
     public static void part(ModelPart limb, boolean slim, boolean arm) {
+        ClientWingsuitTrackingViewer.part(limb);
         var self = active; if (self == null || self.current == null) return;
         self.parts++;
         var row = new JsonObject(); row.addProperty("arm", arm); row.addProperty("slim", slim);
@@ -235,10 +236,11 @@ public final class ClientWingsuitPresentation {
         self.current.getAsJsonArray("limbs").add(row);
     }
 
-    public static void quad() { if (active != null && active.current != null) active.quads++; }
-    public static void vertex() { if (active != null && active.current != null) active.vertices++; }
+    public static void quad() { ClientWingsuitTrackingViewer.quad();if (active != null && active.current != null) active.quads++; }
+    public static void vertex() { ClientWingsuitTrackingViewer.vertex();if (active != null && active.current != null) active.vertices++; }
 
     public static void end(AbstractClientPlayer player, PoseStack pose) {
+        ClientWingsuitTrackingViewer.end(player,pose);
         var self = active; if (self == null || self.current == null || player != self.mc.player) return;
         try {
             boolean cloth = self.current.get("equipped").getAsBoolean() && self.current.get("visible").getAsBoolean();
