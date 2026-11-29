@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if(mixin.endsWith(".GrappleRopeControlAccess") || mixin.endsWith(".GrappleRopeWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grappleRope") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".GrapplePoweredMotionAccess") || mixin.endsWith(".GrappleMotorWitnessMixin") || mixin.endsWith(".GrappleRocketWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grapplePowered") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".CreativeConfigRegistrationWitnessMixin") || mixin.endsWith(".CreativeConfigLookupWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace") && configProvider("creativecore","2.13.55") && configProvider("cmdcam","2.2.9");
         if(mixin.endsWith(".WingsuitArmorDrawWitnessMixin") || mixin.endsWith(".WingsuitBackpackDrawWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");

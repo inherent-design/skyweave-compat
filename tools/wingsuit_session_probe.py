@@ -99,6 +99,11 @@ def prepare(args):
             selected = set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client'])
         if not {'GrapplePoweredMotionAccess', 'GrappleMotorWitnessMixin', 'GrappleRocketWitnessMixin'} <= selected:
             raise ValueError('Powered hook controls require actual original motor/rocket observers')
+    if args.grapple_variant.endswith('retract'):
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            selected = set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client'])
+        if not {'GrappleRopeControlAccess', 'GrappleRopeWitnessMixin'} <= selected:
+            raise ValueError('Retraction/swing controls require actual original rope operation observers')
     if args.creative_config_trace:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -203,6 +208,7 @@ def prepare(args):
     marker['grappleWing'] = args.grapple_wing
     marker['grappleVariant'] = args.grapple_variant
     marker['grapplePowered'] = args.grapple_variant.endswith(('motor', 'rocket'))
+    marker['grappleRope'] = args.grapple_variant.endswith('retract')
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
     marker['ropePlunger'] = args.rope_plunger
@@ -260,6 +266,7 @@ def prepare(args):
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
            f'-Dskyweave_compat.probe.grapplePowered={str(args.grapple_variant.endswith(("motor", "rocket"))).lower()}',
+           f'-Dskyweave_compat.probe.grappleRope={str(args.grapple_variant.endswith("retract")).lower()}',
            f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
            f'-Dneighbors.probe.ropeRestart={str(bool(args.rope_restart or args.rope_landing)).lower()}',
            f'-Dneighbors.probe.ropeLanding={str(bool(args.rope_landing)).lower()}',
@@ -387,7 +394,7 @@ def main():
     parser.add_argument('--progression', action='store_true', help='Actual synced client quest choices/book plus original server recipe/predicate kernels, no progress/claims')
     parser.add_argument('--instrument-geometry', action='store_true', help='Native instrument source/geometry/HUD/query control; requires instruments')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
-    parser.add_argument('--grapple-variant', choices=['single', 'dual', 'motor', 'rocket', 'dual-motor', 'dual-rocket'], default='single', help='Native per-item hook/module profile; nondefault selections require --grapple-wing')
+    parser.add_argument('--grapple-variant', choices=['single', 'dual', 'motor', 'rocket', 'dual-motor', 'dual-rocket', 'retract', 'dual-retract'], default='single', help='Native per-item hook/module profile and original-input control; nondefault selections require --grapple-wing')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
