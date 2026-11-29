@@ -17,8 +17,14 @@ public final class SkyweaveCompat {
         var selection = OptionalIntegrations.selection();
         design.inherent.skyweavecompat.parachutist.CanopyModule.register(modBus,
                 selection.enabled(Feature.PARACHUTIST_BACKPACK));
-        if (selection.enabled(Feature.PARACHUTIST_EQUIPMENT))
+        if (selection.enabled(Feature.PARACHUTIST_EQUIPMENT)) {
             design.inherent.skyweavecompat.parachutist.CanopySources.register(modBus);
+            design.inherent.skyweavecompat.parachutist.WingsuitActions.register();
+            // Physical clients install a dual client/integrated-server dispatcher.
+            // Do not overwrite it if mod constructors run in a different order.
+            if (selection.enabled(Feature.SKYBOUND_SHARED_USE) && net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer())
+                design.inherent.skyweavecompat.parachutist.WingsuitActions.hookAttempt = design.inherent.skyweavecompat.interaction.SkyboundUseServer::ownsAttempt;
+        }
         if (selection.enabled(Feature.PARACHUTIST_RED_BULL) || selection.enabled(Feature.PARACHUTIST_EQUIPMENT))
             design.inherent.skyweavecompat.parachutist.ParachutistContent.register(modBus,
                     selection.enabled(Feature.PARACHUTIST_RED_BULL), selection.enabled(Feature.PARACHUTIST_EQUIPMENT));

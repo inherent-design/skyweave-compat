@@ -69,7 +69,7 @@ public final class WingsuitSessionProbe {
             protection = marker.has("safeLanding") && marker.get("safeLanding").getAsBoolean();
             wingsuitPolicy = marker.get("wingsuitOnly").getAsBoolean(); drinkRemoval = marker.get("drinkRemoval").getAsBoolean();
             var policyInputs = marker.getAsJsonObject("policyDataInputs");
-            check(policyInputs.get("parachutist-wingsuit-only.zip").getAsString().equals("60627e6acd97d5cfeb4402c994fc949feee5e89be92e2df3d019359b662fbd7b")
+            check(policyInputs.get("parachutist-equipment.zip").getAsString().equals("899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda")
                     && policyInputs.get("parachutist-red-bull-removal.zip").getAsString().equals("0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069"), "Wrong declared current flight policy inputs");
             for (var pair : java.util.Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet()) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(pair.getKey()).getFile().getFilePath();
@@ -139,7 +139,7 @@ public final class WingsuitSessionProbe {
             report.addProperty("uuid", joined.getUUID().toString());
             report.addProperty("memoryConnection", joined.connection.getConnection().isMemoryConnection());
             var packs = server.getPackRepository().getSelectedIds();
-            check(packs.contains("skyweave_compat/parachutist-wingsuit-only") == wingsuitPolicy
+            check(packs.contains("skyweave_compat/parachutist-equipment") == wingsuitPolicy
                     && packs.contains("skyweave_compat/parachutist-red-bull-removal") == drinkRemoval, "Native flight data admission differs");
             var packIds = new JsonArray(); packs.forEach(packIds::add); report.add("nativeServerDataPacks", packIds);
             phase = "waiting-spawn-grace"; record("login"); write();

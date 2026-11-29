@@ -8,6 +8,10 @@ import net.minecraft.world.entity.player.Player;
 public final class CanopySourceClient {
     private CanopySourceClient() {}
     public static void register() {
+        if (design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.SKYBOUND_SHARED_USE))
+            design.inherent.skyweavecompat.parachutist.WingsuitActions.hookAttempt = player -> player.level().isClientSide
+                    ? design.inherent.skyweavecompat.client.input.SkyboundSharedUse.ownsAttempt(player)
+                    : design.inherent.skyweavecompat.interaction.SkyboundUseServer.ownsAttempt(player);
         CanopySources.clientChannel = () -> Minecraft.getInstance().getConnection() != null
                 && Minecraft.getInstance().getConnection().getConnection().isConnected()
                 && Minecraft.getInstance().getConnection().hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE);

@@ -24,13 +24,18 @@ import org.lwjgl.glfw.GLFW;
 /** Real native keyboard toggle and TCP replication; file requests arrange fixture equipment only. */
 final class ClientCanopySessionProbe {
     private static final List<String> CASES = List.of("rig", "backpack", "both", "backpack-bound");
+    private static final List<String> ACTION_CASES = List.of("rig-use", "backpack-use", "rig-sneak-use", "closed-rig-sneak-use", "wing-use");
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
     private final JsonObject report = new JsonObject();
     private final JsonArray samples = new JsonArray();
     private JsonObject marker;
     private boolean connected, focusSelected, stopped, capture;
+    private boolean actions, unboundChecked;
     private int ticks, sequence, caseIndex, frames, keyHeld, stageAt, captureRequests, captureFinished;
+    private int heldCode, mouseHeld;
+    private java.lang.reflect.Method mousePress;
+    private final JsonArray inputs = new JsonArray();
     private String stage = "await-title";
     private ItemStack opened = ItemStack.EMPTY;
     private KeyMapping toggle;
@@ -39,12 +44,18 @@ final class ClientCanopySessionProbe {
         try {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-canopy-session") && marker.get("canopySession").getAsBoolean(), "Wrong canopy client root");
+            actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual client archive differs: " + id);
             }
             check(!net.neoforged.fml.ModList.get().isLoaded("dynamic_fps"), "This explicit minimum control requires Dynamic FPS absent");
             report.addProperty("scope", "Original native KeyboardHandler deployment/retraction with actual TCP source replication and source withdrawal; fixture equipment, teleport, camera, and file setup only. No physical hardware, real menu/disk, shared Use, remote viewer, shaders, or full E0 claim");
+            if (actions) {
+                report.addProperty("scope", "Native KeyMapping rebind to J, H rejection, original keyboard/MouseHandler callbacks and TCP block placement/debit; SneakUse and wing/canopy policy. Fixture equipment/wall/teleport only; no hardware, Controls-screen interaction, menu, grapple, remote viewer or whole-cohort claim");
+                mousePress = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class); mousePress.setAccessible(true);
+                report.add("inputs", inputs);
+            }
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy client", e); }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
@@ -52,7 +63,7 @@ final class ClientCanopySessionProbe {
             frames++;
             if (capture) {
                 capture = false;
-                String name = "canopy-" + CASES.get(caseIndex) + (stage.equals("reopened") ? "-reopened" : "") + ".png";
+                String name = "canopy-" + modes().get(caseIndex) + (stage.equals("reopened") ? "-reopened" : "") + ".png";
                 captureRequests++;
                 Screenshot.grab(root.toFile(), name, mc.getMainRenderTarget(), message -> mc.execute(() -> {
                     try { check(Files.size(root.resolve("screenshots").resolve(name)) > 0, "Native screenshot not retained"); }
@@ -94,22 +105,29 @@ final class ClientCanopySessionProbe {
                 var terminal = root.resolve("wingsuit-server-trace.json");
                 var value = JsonParser.parseString(Files.readString(terminal)).getAsJsonObject();
                 if (value.has("error")) throw new AssertionError(value.get("error"));
-                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == 6 && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
+                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (actions ? ACTION_CASES.size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
                 return;
             }
             if (mc.player == null || mc.level == null || mc.screen != null) return;
             check(mc.isWindowActive() && GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE,
                     "Owned canopy window lost focus before gameplay input");
-            if (keyHeld > 0 && --keyHeld == 0) key(GLFW.GLFW_RELEASE);
+            if (keyHeld > 0 && --keyHeld == 0) key(heldCode, GLFW.GLFW_RELEASE);
+            if (mouseHeld > 0 && --mouseHeld == 0) mouse(GLFW.GLFW_RELEASE);
             if (toggle == null) {
                 toggle = java.util.Arrays.stream(mc.options.keyMappings).filter(k -> k.getName().equals("key.parachutist.toggle")).findFirst().orElseThrow();
                 check(toggle.getKey().getValue() == GLFW.GLFW_KEY_H, "This profile expects native deployment H");
                 check(mc.getConnection().hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Actual source channel missing");
                 report.addProperty("actualDeploymentKey", toggle.saveString());
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); // Explicit camera setup, not a tested F5 action.
+                if (actions) {
+                    toggle.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_J));
+                    KeyMapping.resetMapping(); report.addProperty("reboundDeploymentKey", toggle.saveString());
+                    check(mc.options.keyUse.getKey().getValue() == GLFW.GLFW_MOUSE_BUTTON_RIGHT, "Action fixture requires native right mouse Use");
+                }
+                mc.options.setCameraType(actions ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK); // Explicit camera setup, not a tested F5 action.
             }
             if (stage.equals("joining") && state.get("phase").getAsString().equals("joined")) { request("begin"); stage = "ready"; return; }
             if (state.get("sequence").getAsInt() != sequence) return;
+            if (actions) { actionTick(state); return; }
             String serverPhase = state.get("phase").getAsString();
             if (stage.equals("ready") && serverPhase.equals("ready") && mc.player.fallDistance > .05f && frames > 5
                     && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
@@ -146,14 +164,70 @@ final class ClientCanopySessionProbe {
     private ItemStack expected(JsonObject state) {
         return ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), state.get("canopy")).getOrThrow();
     }
-    private void press() { key(GLFW.GLFW_PRESS); keyHeld = 1; }
-    private void key(int action) {
+    private List<String> modes() { return actions ? ACTION_CASES : CASES; }
+    private void actionTick(JsonObject state) throws Exception {
+        String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
+        var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("case", mode); row.addProperty("stage", stage); row.addProperty("serverPhase", phase);
+        row.addProperty("clientCanopy", ParachuteState.deployed(mc.player)); row.addProperty("clientWing", com.diggydwarff.parachutist.WingsuitState.flying(mc.player)); row.addProperty("sneaking", mc.player.isShiftKeyDown());
+        check(samples.size() < 2000, "Action journal bound exceeded"); samples.add(row);
+        if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
+            if (!unboundChecked) { press(GLFW.GLFW_KEY_H); stage = "checking-unbound"; stageAt = ticks; }
+            else if (mode.equals("wing-use")) { check(com.diggydwarff.parachutist.WingsuitState.canFly(mc.player), "Wing action start unavailable"); press(mc.options.keyJump.getKey().getValue()); stage = "wing-starting"; }
+            else if (mode.equals("closed-rig-sneak-use")) { stage = "action-ready"; }
+            else { press(); stage = "opening"; }
+        } else if (stage.equals("checking-unbound") && ticks - stageAt >= 6) {
+            check(!ParachuteState.deployed(mc.player) && !state.get("open").getAsBoolean() && state.get("nativeToggles").getAsInt() == 0, "Old H still deployed after native rebind");
+            unboundChecked = true; stage = "ready";
+        } else if (stage.equals("opening") && phase.equals("opened") && ParachuteState.deployed(mc.player)) {
+            opened = expected(state); check(!opened.isEmpty() && ItemStack.matches(opened, ParachuteState.equipped(mc.player)) && ParachuteState.fullyOpen(mc.player), "Action source/config did not replicate");
+            stage = "action-ready";
+        } else if (stage.equals("wing-starting") && state.get("flying").getAsBoolean() && com.diggydwarff.parachutist.WingsuitState.flying(mc.player)) { stage = "action-ready"; }
+        else if (stage.equals("action-ready")) {
+            if (mode.contains("sneak")) { key(mc.options.keyShift.getKey().getValue(), GLFW.GLFW_PRESS); stage = "sneak-ready"; }
+            else performUse(mode);
+        } else if (stage.equals("sneak-ready") && mc.player.isShiftKeyDown() && state.get("sneaking").getAsBoolean()) { performUse(mode); }
+        else if (stage.equals("using") && ticks - stageAt >= 8 && mouseHeld == 0) {
+            check(!mc.options.keyUse.isDown(), "Use release did not reach native mapping");
+            if (mode.contains("sneak")) key(mc.options.keyShift.getKey().getValue(), GLFW.GLFW_RELEASE);
+            request("inspect-use"); stage = "inspecting-use";
+        } else if (stage.equals("inspecting-use") && phase.equals("used")) {
+            var hand = mode.equals("backpack-use") ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+            check(mc.player.getItemInHand(hand).getCount() == (mode.equals("wing-use") ? 64 : 63), "Client native torch count did not match accepted action");
+            capture = true; stage = "use-capture"; stageAt = ticks;
+        } else if (stage.equals("use-capture") && ticks - stageAt >= 6 && captureFinished == captureRequests) {
+            if (ParachuteState.deployed(mc.player)) { press(); stage = "closing-action"; }
+            else { request("complete-action"); stage = "action-completing"; }
+        } else if (stage.equals("closing-action") && !ParachuteState.deployed(mc.player) && !state.get("open").getAsBoolean()) {
+            request("complete-action"); stage = "action-completing";
+        } else if (stage.equals("action-completing") && phase.equals("case-complete")) {
+            if (++caseIndex < modes().size()) { request("begin"); stage = "ready"; }
+            else { request("finish"); stage = "finishing"; }
+        }
+    }
+    private void performUse(String mode) throws Exception {
+        check(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().getX() == 0 && hit.getBlockPos().getZ() == 4
+                && hit.getDirection() == net.minecraft.core.Direction.NORTH, "Actual native crosshair does not target owned wall: " + mc.hitResult);
+        var hand = mode.equals("backpack-use") ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        check(mc.player.getItemInHand(hand).is(net.minecraft.world.item.Items.TORCH) && mc.player.getItemInHand(hand).getCount() == 64, "Native held torch setup differs");
+        check(com.diggydwarff.parachutist.WingsuitState.flying(mc.player) == mode.equals("wing-use"), "Wrong effective movement at original Use input");
+        mouse(GLFW.GLFW_PRESS); mouseHeld = 2; stage = "using"; stageAt = ticks;
+    }
+    private void mouse(int action) throws Exception {
+        check(mc.screen == null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed(), "Original Use callback lost its game/mouse owner");
+        mousePress.invoke(mc.mouseHandler, mc.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_RIGHT, action, mc.player.isShiftKeyDown() ? GLFW.GLFW_MOD_SHIFT : 0);
+        var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("source", "MouseHandler.onPress/Use"); row.addProperty("action", action); inputs.add(row);
+    }
+    private void press() { press(toggle.getKey().getValue()); }
+    private void press(int code) { key(code, GLFW.GLFW_PRESS); heldCode = code; keyHeld = 1; }
+    private void key(int code, int action) {
         check(mc.player != null && mc.screen == null && mc.isWindowActive(), "Canopy input no longer has its game/window owner");
-        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), toggle.getKey().getValue(), 0, action, 0);
+        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), code, 0, action, 0);
+        if (actions) { var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("source", "KeyboardHandler.keyPress"); row.addProperty("key", code); row.addProperty("action", action); inputs.add(row); }
     }
     private void request(String operation) throws Exception {
         var value = new JsonObject(); value.addProperty("sequence", ++sequence); value.add("nonce", marker.get("nonce"));
-        value.addProperty("operation", operation); value.addProperty("case", caseIndex < CASES.size() ? CASES.get(caseIndex) : "complete");
+        value.addProperty("operation", operation); value.addProperty("case", caseIndex < modes().size() ? modes().get(caseIndex) : "complete");
         var pending = root.resolve("canopy-command.pending"); Files.writeString(pending, value.toString());
         Files.move(pending, root.resolve("canopy-command.json"), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }

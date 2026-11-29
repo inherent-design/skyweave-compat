@@ -65,6 +65,7 @@ def prepare(args):
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
+              'canopyActions': args.actions,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
               'scope': 'Minimum actual TCP native-H source binding/withdrawal and snapshots; setup equipment and camera only. No shared Use, hardware, menu/disk, shader or whole-E0 claim',
               'transport': 'loopback TCP', 'policyDataInputs': {'parachutist-equipment.zip': digest(policy)}}
@@ -101,6 +102,7 @@ def main():
     parser.add_argument('--tcp-port', type=int, default=0)
     parser.add_argument('--mod', type=Path, action='append', default=[])
     parser.add_argument('--run', action='store_true')
+    parser.add_argument('--actions', action='store_true', help='Separate native rebound/SneakUse/block-placement and wing-restriction journey')
     args = parser.parse_args()
     if args.run:
         marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())

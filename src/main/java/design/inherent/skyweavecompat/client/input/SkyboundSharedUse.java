@@ -45,6 +45,12 @@ public final class SkyboundSharedUse {
         return context;
     }
     public static void retire(){context=null;}
+    /** Read-only; never invent a hook attempt merely because a hook is equipped. */
+    public static boolean ownsAttempt(net.minecraft.world.entity.player.Player player) {
+        var owner = context;
+        return owner != null && owner.pending != null && owner.player == player && connected(owner)
+                && owner.hand != null && player.getItemInHand(owner.hand).getItem() == owner.item;
+    }
     private static boolean matchesUse(KeyMapping mapping){
         var use=Minecraft.getInstance().options.keyUse;
         return !mapping.isUnbound() && mapping.getKey().equals(use.getKey()) && mapping.getKeyModifier()==use.getKeyModifier();

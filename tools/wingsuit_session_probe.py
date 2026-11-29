@@ -161,7 +161,7 @@ def prepare(args):
         for name, path in policies.items():
             shutil.copy2(path, config / 'data-packs' / name)
     # Pinned Minecraft 1.21.1 native options schema; string key names must not enter legacy numeric-key migration.
-    (root / 'options.txt').write_text(('version:3955\nonboardAccessibility:false\n' if args.client_policy else '') + 'pauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:3\n' +
+    (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n' +
         ('key_key.inventory:key.keyboard.h\n' if args.client_policy else ''))
     marker = {'owner': 'skyweave-wingsuit-session', 'scope': ('Disposable native client control/tooltip inspection; no world or gameplay acceptance' if args.client_policy else 'Disposable native flight/landing control with explicit marked landing selection; not whole-E0 acceptance'),
               'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
@@ -256,7 +256,10 @@ def prepare(args):
         marker['tcpPort'] = args.tcp_port
     (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
     vm, program = packaged_bootstrap(root)
-    vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
+    vm = [arg for arg in vm if not arg.startswith(('-Xmx', '-Xms')) and arg not in {'-XX:+UseG1GC', '-XX:+UseZGC', '-XX:+ZGenerational'}]
+    if any(arg.startswith('-XX:+Use') and arg.endswith('GC') for arg in vm):
+        raise ValueError('Unexpected collector in client bootstrap')
+    vm += ['-Xms512M', '-Xmx12G', '-XX:+UseZGC', '-XX:+ZGenerational', '-Dmixin.debug.export=true',
            f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
            f'-Dskyweave_compat.probe.wingsuitPresentationLayers={str(args.presentation_layers).lower()}',
            f'-Dskyweave_compat.probe.creativeConfigReadback={str(args.creative_config_readback).lower()}',

@@ -330,7 +330,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin",
                             "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
-                            "parachutist.WingsuitUseResultMixin"));
+                            "parachutist.WingsuitUseResultMixin", "parachutist.WingsuitActionsMixin"));
                     hooks.add("parachutist.WingsuitCurioUseMixin");
                     hooks.add("parachutist.ParachuteCurioMixin");
                     if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");

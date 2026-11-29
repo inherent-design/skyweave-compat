@@ -28,6 +28,7 @@ import top.theillusivec4.curios.api.CuriosApi;
 public final class CanopySessionProbe {
     private static CanopySessionProbe active;
     private static final List<String> CASES = List.of("rig", "backpack", "both", "backpack-bound");
+    private static final List<String> ACTION_CASES = List.of("rig-use", "backpack-use", "rig-sneak-use", "closed-rig-sneak-use", "wing-use");
     private final Path root;
     private final JsonObject marker, report = new JsonObject();
     private final JsonArray frames = new JsonArray(), cases = new JsonArray(), toggles = new JsonArray();
@@ -36,6 +37,8 @@ public final class CanopySessionProbe {
     private String mode = "none", phase = "await-join", setupName = "";
     private int sequence, ticks, phaseAt, togglesAt;
     private boolean finished;
+    private boolean actions;
+    private int placements, placementsAt;
     private ItemStack rig = ItemStack.EMPTY, rigCanopy = ItemStack.EMPTY, packCanopy = ItemStack.EMPTY;
     private CanopySources.Binding first;
 
@@ -44,11 +47,13 @@ public final class CanopySessionProbe {
             root = Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath();
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-canopy-session") && marker.get("canopySession").getAsBoolean(), "Wrong canopy fixture owner");
+            actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual server archive differs: " + id);
             }
             report.addProperty("scope", "Real TCP client and original H/toggle with native source/retirement; explicit fixture equipment/teleport/source-withdrawal setup, not actual menu, physical hardware, saved migration, or full E0 acceptance");
+            if (actions) report.addProperty("scope", "Actual native keyboard rebind/H rejection and MouseHandler Use over TCP; original block placement/debit and SneakUse/wing-mode policy. Fixture equipment, wall, teleport and source reset; no hardware, menu, grapple, remote viewer or whole-cohort claim");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy fixture", e); }
         active = this;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
@@ -64,6 +69,7 @@ public final class CanopySessionProbe {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             check(event.getEntity() instanceof ServerPlayer && event.getEntity().getGameProfile().getName().equals("E0CanopyProbe") && player == null, "Unexpected canopy actor");
             player = (ServerPlayer)event.getEntity();
+            report.addProperty("uuid", player.getUUID().toString());
             check(!player.connection.getConnection().isMemoryConnection(), "Canopy actor is not actual TCP");
             check(player.connection.hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Client did not admit canopy source channel");
             phase = "joined"; write();
@@ -75,6 +81,12 @@ public final class CanopySessionProbe {
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> { if (event.getServer() == server && !finished) tick(); });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> { if (event.getServer() == server) write(); });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
+            if (actions && event.getEntity() == player) {
+                check(event.getPlacedBlock().is(net.minecraft.world.level.block.Blocks.WALL_TORCH), "Unexpected native placed block");
+                placements++;
+            }
+        });
     }
     public static void toggle(ServerPlayer player) {
         if (active != null && active.player == player) {
@@ -103,8 +115,23 @@ public final class CanopySessionProbe {
                     } else if (operation.equals("add-rig")) {
                         check(mode.equals("backpack-bound") && phase.equals("opened"), "Unexpected rig addition");
                         body().setStackInSlot(0, rig.copy()); phase = "rig-added"; phaseAt = ticks;
+                    } else if (operation.equals("inspect-use")) {
+                        check(actions && (phase.equals("ready") || phase.equals("opened")), "Use inspection outside action fixture");
+                        boolean wing = mode.equals("wing-use");
+                        var hand = mode.equals("backpack-use") ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+                        check(player.getItemInHand(hand).is(Items.TORCH) && player.getItemInHand(hand).getCount() == (wing ? 64 : 63), "Native Use torch debit differs: " + mode);
+                        check(placements - placementsAt == (wing ? 0 : 1), "Native placement count differs: " + mode);
+                        check(wing ? WingsuitState.flying(player) : ParachuteState.deployed(player) == !mode.equals("closed-rig-sneak-use"), "Movement mode changed during Use");
+                        check(toggles.size() - togglesAt == (wing || mode.equals("closed-rig-sneak-use") ? 0 : 1), "SneakUse or unbound H toggled canopy");
+                        phase = "used"; phaseAt = ticks;
+                    } else if (operation.equals("complete-action")) {
+                        check(actions && phase.equals("used") && !ParachuteState.deployed(player), "Action completed before retraction");
+                        int expected = mode.equals("wing-use") || mode.equals("closed-rig-sneak-use") ? 0 : 2;
+                        check(toggles.size() - togglesAt == expected, "Action native toggle count differs");
+                        var done = new JsonObject(); done.addProperty("case", mode); done.addProperty("nativeToggles", expected);
+                        done.addProperty("nativePlacements", placements - placementsAt); done.addProperty("passed", true); cases.add(done); phase = "case-complete";
                     } else {
-                        check(operation.equals("finish") && cases.size() == CASES.size() && phase.equals("case-complete"), "Early canopy finish");
+                        check(operation.equals("finish") && cases.size() == modes().size() && phase.equals("case-complete"), "Early canopy finish");
                         finished = true; phase = "complete"; report.addProperty("passed", true); write(); server.halt(false); return;
                     }
                 }
@@ -116,13 +143,13 @@ public final class CanopySessionProbe {
         }
     }
     private void begin(String name) {
-        check(player != null && cases.size() < CASES.size() && CASES.get(cases.size()).equals(name)
+        check(player != null && cases.size() < modes().size() && modes().get(cases.size()).equals(name)
                 && (phase.equals("joined") || phase.equals("case-complete")), "Wrong next canopy case");
         mode = name; ParachuteState.reset(player); player.stopFallFlying(); player.setGameMode(GameType.SURVIVAL);
         rigCanopy = painted("blue_parachute"); packCanopy = painted("orange_parachute"); rig = item("parachutist:wingsuit");
         check(WingsuitRig.attach(rig, rigCanopy), "Native rig setup refused");
         setupName = "Canopy fixture " + mode + " " + sequence;
-        var bodyStack = (name.equals("rig") || name.equals("both")) ? rig.copy() : item("parachutist:wingsuit");
+        var bodyStack = (name.equals("rig") || name.equals("both") || actions && !name.equals("backpack-use") && !name.equals("wing-use")) ? rig.copy() : item("parachutist:wingsuit");
         bodyStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(setupName));
         // Queue native teleport before changed equipment; the client waits for the new named source, then new fall distance.
         player.connection.teleport(.5, 110, .5, 0, 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
@@ -133,6 +160,14 @@ public final class CanopySessionProbe {
         check(!AttachmentUtils.getWearingBackpack(player).isEmpty(), "Native worn backpack authority missing");
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        if (actions) {
+            for (int y = 65; y <= 115; y++) {
+                player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, 4), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+            player.setItemInHand(name.equals("backpack-use") ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 64));
+            placementsAt = placements;
+        }
         phase = "ready"; phaseAt = ticks; togglesAt = toggles.size(); first = null;
     }
     private void observe() {
@@ -141,6 +176,15 @@ public final class CanopySessionProbe {
         var frame = new JsonObject(); frame.addProperty("tick", ticks); frame.addProperty("case", mode); frame.addProperty("phase", phase);
         frame.addProperty("open", open); frame.addProperty("flying", WingsuitState.flying(player)); frame.addProperty("y", player.getY()); frame.addProperty("dy", player.getDeltaMovement().y);
         frame.addProperty("backpackSource", binding != null && binding.backpack()); frames.add(frame);
+        if (actions) {
+            if (open && phase.equals("ready")) {
+                check(!mode.equals("wing-use") && !mode.equals("closed-rig-sneak-use"), "Unexpected canopy deployment from ordinary Use or unbound key");
+                first = binding; check(first != null && first.backpack() == mode.equals("backpack-use"), "Wrong action canopy source");
+                check(ParachuteState.fullyOpen(player), "Action canopy did not open immediately"); phase = "opened"; phaseAt = ticks;
+            }
+            if (open) check(binding == first && ItemStack.matches(first.canopy(), ParachuteState.equipped(player)), "Action changed bound canopy");
+            return;
+        }
         if (phase.equals("ready") && open) {
             first = binding; check(first != null && first.backpack() == (mode.equals("backpack") || mode.equals("backpack-bound")), "Wrong initial source priority");
             check(ParachuteState.fullyOpen(player) && !player.isFallFlying(), "Native canopy did not open instantly/retire wing flag"); phase = "opened"; phaseAt = ticks;
@@ -159,6 +203,7 @@ public final class CanopySessionProbe {
         }
     }
     private net.neoforged.neoforge.items.IItemHandlerModifiable body() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks(); }
+    private List<String> modes() { return actions ? ACTION_CASES : CASES; }
     private ItemStack painted(String name) {
         var input = CraftingInput.of(3, 1, List.of(item("parachutist:" + name), new ItemStack(name.startsWith("blue") ? Items.RED_DYE : Items.CYAN_DYE), new ItemStack(name.startsWith("blue") ? Items.YELLOW_DYE : Items.GREEN_DYE)));
         return server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, server.overworld()).orElseThrow().value().assemble(input, server.registryAccess());
@@ -168,6 +213,7 @@ public final class CanopySessionProbe {
         try {
             var state = new JsonObject(); state.addProperty("sequence", sequence); state.addProperty("case", mode); state.addProperty("phase", phase); state.addProperty("phaseTicks", ticks - phaseAt); state.addProperty("completed", cases.size()); state.addProperty("setupName", setupName);
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }
+            if (player != null && actions) { state.addProperty("flying", WingsuitState.flying(player)); state.addProperty("sneaking", player.isShiftKeyDown()); state.addProperty("nativeToggles", toggles.size() - togglesAt); state.addProperty("placements", placements - placementsAt); }
             atomic(root.resolve("canopy-state.json"), state);
             report.add("frames", frames); report.add("cases", cases); report.add("nativeToggles", toggles); report.add("state", state); atomic(root.resolve("wingsuit-server-trace.json"), report);
         } catch (Exception e) { throw new IllegalStateException(e); }

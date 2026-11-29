@@ -46,6 +46,14 @@ public final class SkyboundUseServer {
     private static State existing(net.minecraft.world.entity.Entity entity){
         return entity instanceof ServerPlayer player && player.connection instanceof Owner owner?owner.skyweave$existingSharedUse():null;
     }
+    /** Read-only scope for a native ordinary interaction inside this exact admitted hook press. */
+    public static boolean ownsAttempt(net.minecraft.world.entity.player.Player player) {
+        var state = existing(player); if (state == null) return false;
+        var attempt = state.attempt;
+        return attempt != null && state.scope != null && state.scope.attempt == attempt
+                && player == state.listener.player && player == attempt.player && player.level() == attempt.level
+                && player.getItemInHand(attempt.hand) == attempt.source && State.live(state.listener.player);
+    }
     private static void retire(net.minecraft.world.entity.Entity entity){var state=existing(entity);if(state!=null)state.retire();}
     private static void denied(net.minecraft.world.entity.Entity entity){var state=existing(entity);if(state!=null)state.observe(SharedUseAdmission.Outcome.DENIED);}
     public static void result(ServerPlayer player,InteractionResult result){

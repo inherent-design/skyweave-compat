@@ -44,7 +44,7 @@ public final class WingsuitPolicyProbe {
                 case "WingsuitState" -> java.util.Set.of("canFly", "equipped");
                 case "CuriosCompat$1" -> java.util.Set.of("canEquip", "canEquipFromUse");
                 case "CuriosCompat$2" -> java.util.Set.of("canEquipFromUse");
-                case "net.neoforged.neoforge.common.CommonHooks" -> java.util.Set.of("onItemRightClick");
+                case "net.neoforged.neoforge.common.CommonHooks" -> java.util.Set.of("onItemRightClick", "onRightClickBlock", "onInteractEntity", "onInteractEntityAt");
                 case "Parachutist" -> java.util.Set.<String>of();
                 case "client.ParachutistClient" -> java.util.Set.of("mouse");
                 case "client.ParachuteLayer" -> java.util.Set.of("render");
@@ -52,13 +52,25 @@ public final class WingsuitPolicyProbe {
             };
             for (var method : before.methods) {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
-                if (changed.contains(method.name) && (!name.equals("client.ParachuteLayer") || method.desc.contains("AbstractClientPlayer"))) {
+                if (changed.contains(method.name) && (!name.equals("client.ParachuteLayer") || method.desc.contains("AbstractClientPlayer"))
+                        && (!method.name.equals("onInteractEntityAt") || method.desc.contains("world/phys/Vec3;"))) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2 : name.equals("client.ParachuteLayer") ? 7
+                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? method.name.equals("onItemRightClick") ? 3 : 1 : name.equals("client.ParachuteLayer") ? 7
                             : name.equals("ParachuteItem") && method.name.equals("appendHoverText") ? 3 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
                             "exact pinned native call-site count per changed method");
+                    if (name.equals("net.neoforged.neoforge.common.CommonHooks")) {
+                        assertEquals(eventCalls(method), eventCalls(actual), "original permission/cancellation dispatch changed");
+                        int post = -1, guard = -1;
+                        var insns = actual.instructions.toArray();
+                        for (int i = 0; i < insns.length; i++) if (insns[i] instanceof MethodInsnNode call) {
+                            if (call.name.equals("post")) post = i;
+                            if (call.name.contains("skyweave$block") || call.name.contains("skyweave$item")
+                                    || call.name.contains("skyweave$entity")) guard = i;
+                        }
+                        assertTrue(post >= 0 && guard > post, "wing-only skip must follow the complete original event dispatch");
+                    }
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
             }
             if (name.equals("ParachuteItem")) {
@@ -78,6 +90,7 @@ public final class WingsuitPolicyProbe {
                         .map(i -> ((MethodInsnNode)i).name).toList();
                 assertEquals(1, own.stream().filter(n -> n.contains("skyweave$captureIncoming")).count());
                 assertEquals(1, own.stream().filter(n -> n.contains("skyweave$acceptedBodyUse")).count());
+                assertEquals(1, own.stream().filter(n -> n.contains("skyweave$item")).count());
                 assertEquals(eventCalls(method(before, "onItemRightClick")), eventCalls(nativeUse),
                         "native post/cancellation/result operations must remain once and in order");
                 assertEquals(1, eventCalls(nativeUse).stream().filter(n -> n.contains(".post(")).count());
