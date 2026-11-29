@@ -17,26 +17,29 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Actual synced client quest cache and original rendered quest book; no progress writes. */
+/** Actual synced quest display, with a separate opt-in native acquisition journey. */
 final class ClientWingsuitProgressionJourney {
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root;
     private final JsonObject report;
+    private final ClientWingsuitAcquisitionJourney acquisition;
     private CompletableFuture<JsonObject> serverResult;
     private net.minecraft.client.gui.screens.Screen book;
     private int draws;
     private boolean captured;
     private volatile boolean captureDone;
 
-    ClientWingsuitProgressionJourney(Path root, JsonObject report) {
+    ClientWingsuitProgressionJourney(Path root, JsonObject report, boolean acquire) {
         this.root = root; this.report = report;
-        report.addProperty("progressionScope", "Actual connected ClientQuestFile task and native display-cache choices on the client thread, original quest-book draw, separate original server recipe/predicate kernels. No menu crafting, ingredient debit, quest acquisition/reward claim or saved migration acceptance.");
+        acquisition = acquire ? new ClientWingsuitAcquisitionJourney(root, report) : null;
+        report.addProperty("progressionScope", acquire ? "Native survival crafting and FTB reward control; actual original progress changes, no direct output/progress/reward grants" : "Actual connected ClientQuestFile task and native display-cache choices on the client thread, original quest-book draw, separate original server recipe/predicate kernels. No menu crafting, ingredient debit, quest acquisition/reward claim or saved migration acceptance.");
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             if (book != null && e.getScreen() == book && mc.getOverlay() == null) draws++;
         });
     }
 
     boolean tick() throws Exception {
+        if (acquisition != null) return acquisition.tick();
         check(mc.isSameThread(), "Quest display left the client owner");
         if (serverResult == null) {
             if (mc.screen != null || ClientQuestFile.INSTANCE == null

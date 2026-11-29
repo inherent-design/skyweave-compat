@@ -42,6 +42,8 @@ def prepare(args):
                 'accessories_compat_layer', 'owo', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
     if not required <= mods.keys() or mods['parachutist']['sha256'] != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb':
         raise ValueError('Exact provider and explicit current equipment/probe cohort required')
+    if args.acquisition and not args.progression:
+        parser.error('--acquisition requires --progression')
     if args.progression and (not {'ftbquests', 'questlog'} <= mods.keys() or mods['ftbquests']['version'] != '2101.1.38' or mods['questlog']['version'] != '3.5.4'):
         raise ValueError('Progression control requires the exact native FTB/Questlog cohort')
     if args.grapple_wing and (not {'grapplemod', 'yet_another_config_lib_v3'} <= mods.keys() or mods['grapplemod']['sha256'] != '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248'):
@@ -164,9 +166,12 @@ def prepare(args):
     marker['safeLanding'] = args.safe_landing
     marker['flightPresentation'] = args.flight_presentation
     marker['expectFlightRotation'] = args.expect_flight_rotation
+    marker['acquisition'] = args.acquisition
     marker['progression'] = args.progression
     if args.progression:
         marker['scope'] = 'Native synced quest display/book plus original server recipe/predicate kernels; no inventory/progress/reward writes'
+    if args.acquisition:
+        marker['scope'] = 'Native survival crafting menu, actual ingredient debit and item acquisition, native quest completion/FTB reward control plus one explicit stale duplicate packet; fixture ingredients/table only'
     marker['instruments'] = args.instruments
     marker['grappleWing'] = args.grapple_wing
     marker['ropeWing'] = args.rope_wing
@@ -283,6 +288,8 @@ def run(args):
     reports = ['wingsuit-client-result.json'] if marker.get('clientPolicy', False) else ['wingsuit-client-result.json', 'wingsuit-server-trace.json']
     if marker.get('progression', False):
         reports = ['wingsuit-client-result.json', 'wingsuit-progression-server.json']
+    if marker.get('acquisition', False):
+        reports = ['wingsuit-client-result.json', 'wingsuit-acquisition-server.json']
     if marker.get('instruments', False):
         reports = ['wingsuit-client-result.json', 'instrument-server-trace.json']
     if marker.get('ropeWing', False):
@@ -315,6 +322,7 @@ def main():
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
     parser.add_argument('--flight-presentation', action='store_true', help='Passive native self body-layer/cloth/vertex witnesses and third-person captures; ordinary flight only')
     parser.add_argument('--expect-flight-rotation', action='store_true', help='Require an actual owned cosine correction in the ordinary presentation control')
+    parser.add_argument('--acquisition', action='store_true', help='Original crafting menu/result and native quest reward claim plus duplicate refusal; requires progression')
     parser.add_argument('--progression', action='store_true', help='Actual synced client quest choices/book plus original server recipe/predicate kernels, no progress/claims')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
@@ -351,6 +359,8 @@ def main():
         parser.error('--flight-presentation requires the ordinary native flight fixture')
     if args.expect_flight_rotation and (not args.flight_presentation or args.native_canopies):
         parser.error('--expect-flight-rotation requires active wingsuit-only flight presentation')
+    if args.acquisition and not args.progression:
+        parser.error('--acquisition requires --progression')
     if args.progression and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_presentation or args.flight_lifetime or args.flight_correction or args.flight_early_packet or args.safe_landing or args.tcp_port is not None):
         parser.error('--progression requires its own integrated quest control')
     if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):

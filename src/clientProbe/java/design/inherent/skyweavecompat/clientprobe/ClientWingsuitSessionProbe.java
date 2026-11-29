@@ -65,7 +65,7 @@ public final class ClientWingsuitSessionProbe {
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
             if(marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()){modeNames=java.util.List.of("wing-grapple-detach");grappleJourney=new ClientGrappleWingJourney(report);}
-            if (progression) progressionJourney = new ClientWingsuitProgressionJourney(root, report);
+            if (progression) progressionJourney = new ClientWingsuitProgressionJourney(root, report, marker.has("acquisition") && marker.get("acquisition").getAsBoolean());
             if (!climbing && !instruments && !rope && !progression) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
@@ -84,7 +84,7 @@ public final class ClientWingsuitSessionProbe {
             enabled.setAccessible(true); report.addProperty("owoHandshakeEnabled", enabled.getBoolean(null));
             check(enabled.getBoolean(null), "Native library handshake checks must be enabled");
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
-            if (progression) report.addProperty("scope", "Native synced client quest choices/book and original server recipe/predicate kernels; no flight/input/progress/reward claim acceptance");
+            if (progression) report.addProperty("scope", marker.get("scope").getAsString());
             if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if(grappleJourney!=null)report.addProperty("scope","Native keyboard wingsuit start, original MouseHandler shared Use, actual hook/controller attachment, original Jump detach and native post-detach landing; owned single-hook minimum fixture, not full rope/motor/rocket or wholeE0 proof");
