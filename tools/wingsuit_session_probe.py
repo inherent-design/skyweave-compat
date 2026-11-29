@@ -165,6 +165,8 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     marker['flightPresentation'] = args.flight_presentation
+    marker['presentationLayers'] = args.presentation_layers
+    marker['expectedPresentationSkin'] = 'WIDE' if args.presentation_profile == 'wide' else 'SLIM'
     marker['expectFlightRotation'] = args.expect_flight_rotation
     marker['acquisition'] = args.acquisition
     marker['acquisitionReopen'] = args.acquisition_reopen
@@ -229,6 +231,7 @@ def prepare(args):
     vm, program = packaged_bootstrap(root)
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
+           f'-Dskyweave_compat.probe.wingsuitPresentationLayers={str(args.presentation_layers).lower()}',
            '-Dowo.handshake.enabled=true',
            f'-Dskyweave_compat.probe.instrumentGeometry={str(args.instrument_geometry).lower()}', f'-Dneighbors.probe.instrumentGeometry={str(args.instrument_geometry).lower()}',
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
@@ -251,6 +254,9 @@ def prepare(args):
             program[program.index(key) + 1] = value
         else:
             program += [key, value]
+    if args.presentation_profile == 'wide':
+        if '--uuid' in program:program[program.index('--uuid')+1]='00000000-0000-0000-0000-000000000009'
+        else:program += ['--uuid','00000000-0000-0000-0000-000000000009']
     argument_file(root / 'vm.args', vm)
     argument_file(root / 'program.args', program)
     command = [str(args.java.resolve(strict=True)), '@classpath.args', '@vm.args',
@@ -338,6 +344,8 @@ def main():
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
     parser.add_argument('--flight-presentation', action='store_true', help='Passive native self body-layer/cloth/vertex witnesses and third-person captures; ordinary flight only')
+    parser.add_argument('--presentation-layers', action='store_true', help='Observe native armor/backpack/generated-cape consumers and actual resource reload; requires flight presentation')
+    parser.add_argument('--presentation-profile', choices=['native','wide'], default='native', help='Native default skin/profile UUID input for the owned presentation fixture')
     parser.add_argument('--expect-flight-rotation', action='store_true', help='Require an actual owned cosine correction in the ordinary presentation control')
     parser.add_argument('--acquisition', action='store_true', help='Original crafting menu/result and native quest reward claim plus duplicate refusal; requires progression')
     parser.add_argument('--acquisition-reopen', action='store_true', help='Load a prelaunch-bound copied acquisition save and check post-reopen stale claim; requires progression/acquisition')
@@ -376,6 +384,8 @@ def main():
         parser.error('--flight-lifetime requires its own ordinary flight control')
     if args.flight_presentation and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_early_packet):
         parser.error('--flight-presentation requires the ordinary native flight fixture')
+    if (args.presentation_layers or args.presentation_profile != 'native') and not args.flight_presentation:
+        parser.error('--presentation-layers/profile requires --flight-presentation')
     if args.expect_flight_rotation and (not args.flight_presentation or args.native_canopies):
         parser.error('--expect-flight-rotation requires active wingsuit-only flight presentation')
     if args.acquisition and not args.progression:

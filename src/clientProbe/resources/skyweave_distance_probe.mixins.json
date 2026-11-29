@@ -54,6 +54,8 @@
     "WingsuitCapeTurnWitnessMixin",
     "WingsuitFlightAngleWitnessMixin",
     "WingsuitModelSpaceWitnessMixin",
-    "WingsuitCosineCorrectionWitnessMixin"
+    "WingsuitCosineCorrectionWitnessMixin",
+    "WingsuitArmorDrawWitnessMixin",
+    "WingsuitBackpackDrawWitnessMixin"
   ]
 }

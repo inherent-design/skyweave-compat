@@ -269,6 +269,7 @@ public final class ClientWingsuitSessionProbe {
                 check(packetRequests.size() == (earlyPacket ? 1 : 0), "Explicit packet-order case missing/duplicated");
                 check(jumped.size() == (grappleJourney!=null ? 1 : (flightCorrection ? 3 : 2) + (flightLifetime ? 3 : 0)) && worldFrames > 20, "Native input/render progress incomplete");
                 if(grappleJourney!=null)grappleJourney.complete();
+                if(presentation!=null && !presentation.finishReady())return;
                 if (presentation != null) presentation.complete();
                 report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames);
                 report.addProperty("completedCases", modeNames.size()); report.addProperty("jumpCases", jumped.size());

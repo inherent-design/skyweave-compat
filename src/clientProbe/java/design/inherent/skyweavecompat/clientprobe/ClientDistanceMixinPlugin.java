@@ -10,6 +10,8 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if(mixin.endsWith(".WingsuitArmorDrawWitnessMixin") || mixin.endsWith(".WingsuitBackpackDrawWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
+        if(mixin.endsWith(".PoseSkinProbeMixin") || mixin.endsWith(".PoseCapeDrawProbeMixin"))return Boolean.getBoolean("skyweave_compat.probe.playerPoses") || Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
         if (mixin.endsWith(".WingsuitCosineCorrectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation");
         if (mixin.endsWith(".WingsuitCapeTurnWitnessMixin") || mixin.endsWith(".WingsuitModelSpaceWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation")
                 && net.neoforged.fml.loading.LoadingModList.get().getModFileById("touch_n_motion") != null;

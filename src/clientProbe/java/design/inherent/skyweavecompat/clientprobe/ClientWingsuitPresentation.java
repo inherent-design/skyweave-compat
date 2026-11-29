@@ -16,6 +16,7 @@ public final class ClientWingsuitPresentation {
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root;
     private final JsonObject report;
+    private final WingsuitPresentationLayers equipmentLayers;
     private final JsonArray draws = new JsonArray();
     private final JsonArray boundaries = new JsonArray();
     private final JsonArray yawSources = new JsonArray();
@@ -34,6 +35,7 @@ public final class ClientWingsuitPresentation {
 
     ClientWingsuitPresentation(Path root, JsonObject report) {
         this.root = root; this.report = report; active = this;
+        equipmentLayers=Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers")?new WingsuitPresentationLayers(root,report):null;
         if (net.neoforged.fml.ModList.get().isLoaded("subtle_effects")) {
             try {
                 var config = Class.forName("einstein.subtle_effects.init.ModConfigs").getField("GENERAL").get(null);
@@ -51,6 +53,7 @@ public final class ClientWingsuitPresentation {
         report.add("productionCosineCorrections", cosineCorrections);
         report.addProperty("productionCosineCalls", 0); report.addProperty("productionCorrectedCosines", 0);
         report.addProperty("wingsuitPresentationScope", "Actual local third-person body layer, original cloth renders and membrane vertex submissions; one stable back-camera/native skin/default shader-off view. Original Entity.turn requests downward flight before Jump; actual pitch is independently checked. No tracked actor, cape, alternate skin, shader, camera-transition or full pose-fitting acceptance.");
+        if(equipmentLayers!=null)report.addProperty("wingsuitPresentationScope","Actual local native body/armor/backpack/cape geometry with declared native profile model, generated checker cape input and original resource reload/new layer owner. Original seven-case flight input/mechanics retained. No tracked player, shader, camera-transition or universal pose-fitting acceptance.");
     }
 
     /** Input/state telemetry only; stale or unused state is not itself a rendering failure. */
@@ -175,6 +178,7 @@ public final class ClientWingsuitPresentation {
     void tick() {
         check(!report.has("wingsuitPresentationError"), "Native body-layer observer failed: " + report.get("wingsuitPresentationError"));
         if (!selectedCamera) { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); selectedCamera = true; }
+        if(equipmentLayers!=null)equipmentLayers.tick();
         if (mc.player.isFallFlying() && mc.player.getFallFlyingTicks() >= 3)
             check(Float.isFinite(mc.player.getXRot()) && Math.abs(mc.player.getXRot() - 90) < .001,
                     "Native client look did not retain the requested downward flight pitch: " + mc.player.getXRot());
@@ -217,6 +221,11 @@ public final class ClientWingsuitPresentation {
         } catch (Throwable failure) { self.failed(failure); }
     }
 
+    public static net.minecraft.resources.ResourceLocation cape(java.util.UUID actor){return active!=null && active.equipmentLayers!=null?active.equipmentLayers.cape(actor):null;}
+    public static void equipmentLayer(String kind,net.minecraft.world.entity.LivingEntity actor,PoseStack pose){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.draw(kind,actor,pose);}
+    public static void layerOwner(Object owner,AbstractClientPlayer actor){if(active!=null && active.equipmentLayers!=null)active.equipmentLayers.owner(owner,actor);}
+    boolean finishReady(){return equipmentLayers==null || equipmentLayers.finishReady();}
+
     public static void part(ModelPart limb, boolean slim, boolean arm) {
         var self = active; if (self == null || self.current == null) return;
         self.parts++;
@@ -240,6 +249,7 @@ public final class ClientWingsuitPresentation {
             self.current.addProperty("parts", self.parts); self.current.addProperty("quads", self.quads); self.current.addProperty("vertices", self.vertices);
             self.totalDraws++;
             if (cloth) { if (flying) self.wingDraws++; else self.stowedDraws++; }
+            if(cloth && self.equipmentLayers!=null)self.equipmentLayers.wing(player);
             if (self.draws.size() < 256 && (self.totalDraws <= 10 || player.tickCount % 10 == 0)) self.draws.add(self.current);
         } catch (Throwable failure) { self.failed(failure); }
         finally { self.current = null; }
@@ -266,6 +276,7 @@ public final class ClientWingsuitPresentation {
         if (marker.has("expectFlightRotation") && marker.get("expectFlightRotation").getAsBoolean())
             check(correctedCosines > 0, "No actual native flight cosine correction was exercised");
         check(totalDraws > 20 && wingDraws > 3 && stowedDraws > 3 && saved == 2, "Incomplete native body-layer/capture proof");
+        if(equipmentLayers!=null)equipmentLayers.complete();
         report.addProperty("wingsuitLayerTotalDraws", totalDraws); report.addProperty("wingsuitLayerFlyingDraws", wingDraws);
         report.addProperty("wingsuitLayerStowedDraws", stowedDraws); report.addProperty("wingsuitLayerSavedCaptures", saved); active = null;
     }

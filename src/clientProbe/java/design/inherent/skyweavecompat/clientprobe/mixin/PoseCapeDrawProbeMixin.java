@@ -21,5 +21,6 @@ abstract class PoseCapeDrawProbeMixin {
             Operation<Void> original, @Local(argsOnly = true) AbstractClientPlayer player) {
         original.call(model, pose, vertices, light, overlay);
         ClientPoseProbe.drewCape(player.getUUID());
+        design.inherent.skyweavecompat.clientprobe.ClientWingsuitPresentation.equipmentLayer("cape",player,pose);
     }
 }
