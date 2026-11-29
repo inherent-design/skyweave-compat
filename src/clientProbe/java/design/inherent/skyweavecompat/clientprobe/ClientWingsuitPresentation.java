@@ -23,6 +23,8 @@ public final class ClientWingsuitPresentation {
     private final JsonArray flightAngles = new JsonArray();
     private final JsonArray modelSpaces = new JsonArray();
     private final JsonArray flightLook = new JsonArray();
+    private final JsonArray cosineCorrections = new JsonArray();
+    private int cosineCalls, correctedCosines;
     private int frame, boundarySequence;
     private int yawSequence;
     private JsonObject current;
@@ -46,6 +48,8 @@ public final class ClientWingsuitPresentation {
         report.add("nativeCapeTurns", capeTurns); report.add("nativeFlightAngles", flightAngles);
         report.add("nativeModelSpaces", modelSpaces);
         report.add("nativeFlightLook", flightLook);
+        report.add("productionCosineCorrections", cosineCorrections);
+        report.addProperty("productionCosineCalls", 0); report.addProperty("productionCorrectedCosines", 0);
         report.addProperty("wingsuitPresentationScope", "Actual local third-person body layer, original cloth renders and membrane vertex submissions; one stable back-camera/native skin/default shader-off view. Original Entity.turn requests downward flight before Jump; actual pitch is independently checked. No tracked actor, cape, alternate skin, shader, camera-transition or full pose-fitting acceptance.");
     }
 
@@ -106,6 +110,18 @@ public final class ClientWingsuitPresentation {
         observedNumber(row, "acosInput", input); boolean finite = observedNumber(row, "acosOutput", output);
         if (!finite && !self.report.has("firstInvalidFlightAngle")) self.report.add("firstInvalidFlightAngle", row.deepCopy());
         if (self.flightAngles.size() < 256 && (!finite || actor.tickCount % 10 == 0)) self.flightAngles.add(row);
+    }
+
+    /** Owned helper telemetry in this single-local-player fixture, independent of wrapper order. */
+    public static void cosineCorrection(double input, double output) {
+        var self = active;
+        if (self == null || !self.mc.isSameThread() || self.mc.player == null || self.mc.screen != null) return;
+        self.report.addProperty("productionCosineCalls", ++self.cosineCalls);
+        if (Double.doubleToRawLongBits(input) == Double.doubleToRawLongBits(output)) return;
+        self.report.addProperty("productionCorrectedCosines", ++self.correctedCosines);
+        if (self.cosineCorrections.size() >= 128) return;
+        var row = new JsonObject(); row.addProperty("frame", self.frame); row.addProperty("actorTick", self.mc.player.tickCount);
+        observedNumber(row, "input", input); observedNumber(row, "output", output); self.cosineCorrections.add(row);
     }
 
     public static void modelSpace(String stage, Object entity, Object matrixStack, String source) {
@@ -242,6 +258,9 @@ public final class ClientWingsuitPresentation {
 
     void complete() {
         check(!report.has("wingsuitPresentationError"), "Native body-layer observer failed");
+        var marker = report.getAsJsonObject("marker");
+        if (marker.has("expectFlightRotation") && marker.get("expectFlightRotation").getAsBoolean())
+            check(correctedCosines > 0, "No actual native flight cosine correction was exercised");
         check(totalDraws > 20 && wingDraws > 3 && stowedDraws > 3 && saved == 2, "Incomplete native body-layer/capture proof");
         report.addProperty("wingsuitLayerTotalDraws", totalDraws); report.addProperty("wingsuitLayerFlyingDraws", wingDraws);
         report.addProperty("wingsuitLayerStowedDraws", stowedDraws); report.addProperty("wingsuitLayerSavedCaptures", saved); active = null;

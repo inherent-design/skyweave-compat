@@ -54,7 +54,7 @@ class ParachutistFeatureSelectionTest {
                     "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
                     "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
                     "parachutist.WingsuitUseResultMixin", "parachutist.WingsuitCurioUseMixin"));
-            if (client) expected.addAll(java.util.List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin"));
+            if (client) expected.addAll(java.util.List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
             assertEquals(expected, admitted.mixins(client));
             assertFalse(FeatureSelection.select(only(feature, true), Map.of(), client).enabled(feature));
             assertTrue(FeatureSelection.select(only(feature, false), Map.of("parachutist", "future"), client).mixins(client).isEmpty());

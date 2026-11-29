@@ -53,6 +53,7 @@
     "WingsuitYawModelWitnessMixin",
     "WingsuitCapeTurnWitnessMixin",
     "WingsuitFlightAngleWitnessMixin",
-    "WingsuitModelSpaceWitnessMixin"
+    "WingsuitModelSpaceWitnessMixin",
+    "WingsuitCosineCorrectionWitnessMixin"
   ]
 }

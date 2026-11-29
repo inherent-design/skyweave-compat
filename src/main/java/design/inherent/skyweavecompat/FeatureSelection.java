@@ -331,7 +331,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                             "parachutist.WingsuitUseResultMixin"));
                     hooks.add("parachutist.WingsuitCurioUseMixin");
                     if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");
-                    if (client) hooks.addAll(List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin"));
+                    if (client) hooks.addAll(List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
                     yield List.copyOf(hooks);
                 }
                 case SKYBOUND_SHARED_USE -> {

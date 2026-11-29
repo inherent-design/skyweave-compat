@@ -102,6 +102,8 @@ def prepare(args):
                     'WingsuitYawExtractWitnessMixin', 'WingsuitYawBlendWitnessMixin', 'WingsuitYawModelWitnessMixin',
                     'WingsuitCapeTurnWitnessMixin', 'WingsuitFlightAngleWitnessMixin', 'WingsuitModelSpaceWitnessMixin'} <= set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']):
                 raise ValueError('Flight presentation requires the actual native body-layer observer')
+            if args.expect_flight_rotation and 'WingsuitCosineCorrectionWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
+                raise ValueError('Flight rotation control requires the actual owned numerical-helper observer')
     if args.grapple_wing and (args.grapple_properties.stat().st_size > 1048576 or not isinstance(json.loads(args.grapple_properties.read_text()), dict)):
         raise ValueError('Bounded explicit native hook property object required')
     root.mkdir(parents=True)
@@ -159,6 +161,7 @@ def prepare(args):
     marker['expectRetiredPresentation'] = args.expect_retired_presentation
     marker['safeLanding'] = args.safe_landing
     marker['flightPresentation'] = args.flight_presentation
+    marker['expectFlightRotation'] = args.expect_flight_rotation
     marker['instruments'] = args.instruments
     marker['grappleWing'] = args.grapple_wing
     marker['ropeWing'] = args.rope_wing
@@ -303,6 +306,7 @@ def main():
     parser.add_argument('--flight-early-packet', action='store_true', help='Explicit authenticated command/move packet-order stress, not native keyboard input; requires TCP flight')
     parser.add_argument('--flight-lifetime', action='store_true', help='Add actual native Body source removal/replacement and stopFallFlying after qualified motion; no private episode writes')
     parser.add_argument('--flight-presentation', action='store_true', help='Passive native self body-layer/cloth/vertex witnesses and third-person captures; ordinary flight only')
+    parser.add_argument('--expect-flight-rotation', action='store_true', help='Require an actual owned cosine correction in the ordinary presentation control')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
@@ -336,6 +340,8 @@ def main():
         parser.error('--flight-lifetime requires its own ordinary flight control')
     if args.flight_presentation and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_early_packet):
         parser.error('--flight-presentation requires the ordinary native flight fixture')
+    if args.expect_flight_rotation and (not args.flight_presentation or args.native_canopies):
+        parser.error('--expect-flight-rotation requires active wingsuit-only flight presentation')
     if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):
         parser.error('--instruments requires its own HUD fixture')
     if args.grapple_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.flight_early_packet or args.flight_correction or args.flight_lifetime or not args.run and not args.grapple_properties):
