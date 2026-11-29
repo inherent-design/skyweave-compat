@@ -38,7 +38,7 @@ public final class WingsuitPolicyProbe {
             var after = node(transformer.transformClassBytes(target, target, original));
             var changed = switch (name) {
                 case "ParachuteState" -> java.util.Set.of("equipped", "set");
-                case "ParachuteItem" -> java.util.Set.of("use", "getName");
+                case "ParachuteItem" -> java.util.Set.of("use", "getName", "appendHoverText");
                 case "WingsuitRig" -> java.util.Set.of("tooltip");
                 case "WingsuitItem" -> java.util.Set.of("use", "canElytraFly");
                 case "WingsuitState" -> java.util.Set.of("canFly", "equipped");
@@ -54,11 +54,17 @@ public final class WingsuitPolicyProbe {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
                 if (changed.contains(method.name) && (!name.equals("client.ParachuteLayer") || method.desc.contains("AbstractClientPlayer"))) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2 : name.equals("client.ParachuteLayer") ? 7 : 1;
+                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2 : name.equals("client.ParachuteLayer") ? 7
+                            : name.equals("ParachuteItem") && method.name.equals("appendHoverText") ? 3 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
                             "exact pinned native call-site count per changed method");
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
+            }
+            if (name.equals("ParachuteItem")) {
+                assertEquals(1, java.util.Arrays.stream(method(after, "appendHoverText").instructions.toArray())
+                        .filter(i -> i instanceof MethodInsnNode call && call.owner.equals("com/diggydwarff/parachutist/FabricData") && call.name.equals("tooltip")).count(),
+                        "native fabric tooltip owner must still run once");
             }
             if (name.equals("ParachuteState")) {
                 assertEquals(1, after.methods.stream().filter(m -> !m.name.equals("set")

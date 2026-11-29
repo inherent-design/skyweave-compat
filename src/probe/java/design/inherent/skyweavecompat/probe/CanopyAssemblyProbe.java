@@ -45,6 +45,18 @@ final class CanopyAssemblyProbe {
             var paintedWing = craft(server, CraftingInput.of(3, 1, List.of(suit, new ItemStack(Items.RED_DYE), new ItemStack(Items.BLUE_DYE))));
             var paintedCanopy = craft(server, CraftingInput.of(3, 1, List.of(canopy, new ItemStack(Items.YELLOW_DYE), new ItemStack(Items.GREEN_DYE))));
             check(FabricData.painted(paintedWing) && FabricData.painted(paintedCanopy), "Native pattern not retained");
+            var shownName = paintedCanopy.getItem().getName(paintedCanopy);
+            check(shownName.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name
+                    && name.getKey().equals("item.skyweave_compat.patterned_canopy_assembly"), "Patterned assembly keeps an obsolete flat-color name");
+            var nativeFabricLines = new ArrayList<Component>(); FabricData.tooltip(paintedCanopy, nativeFabricLines);
+            var actualLines = new ArrayList<Component>(); var sentinel = Component.literal("Retained caller line"); actualLines.add(sentinel);
+            paintedCanopy.getItem().appendHoverText(paintedCanopy, Item.TooltipContext.EMPTY, actualLines, TooltipFlag.NORMAL);
+            check(actualLines.size() == nativeFabricLines.size() + 2 && actualLines.getFirst().equals(sentinel)
+                    && actualLines.subList(1, 1 + nativeFabricLines.size()).equals(nativeFabricLines), "Assembly tooltip changed original fabric values or kept obsolete native actions");
+            var hint = actualLines.getLast().getContents();
+            String expectedHint = OptionalIntegrations.enabled(Feature.PARACHUTIST_BACKPACK)
+                    ? "skyweave_compat.parachutist.assembly_routes" : "skyweave_compat.parachutist.assembly_rig";
+            check(hint instanceof net.minecraft.network.chat.contents.TranslatableContents text && text.getKey().equals(expectedHint), "Assembly tooltip gives unavailable or direct-Use instructions");
             var rigInput = CraftingInput.of(2, 1, List.of(paintedWing, paintedCanopy));
             var rig = craft(server, rigInput);
             check(rig.getDamageValue() == 37 && rig.getHoverName().equals(suit.getHoverName()), "Rig altered suit custody");
