@@ -15,6 +15,7 @@ public final class ProbeEntry {
         SideLoadingProbe.install();
         if (Boolean.getBoolean("neighbors.probe.wingsuitProgression")) return;
         if (Boolean.getBoolean("neighbors.probe.ropeSession")) { new RopeSessionProbe(); return; }
+        if (Boolean.getBoolean("neighbors.probe.instrumentGeometry")) return;
         if (Boolean.getBoolean("neighbors.probe.instruments")) { new InstrumentSessionProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.wingsuitClientPolicy")) return;
         if (Boolean.getBoolean("neighbors.probe.wingsuitEquipment")) { new WingsuitEquipmentSessionProbe(); return; }

@@ -25,6 +25,16 @@ public abstract class InstrumentHudWitnessMixin {
     private void skyweave$after(ClientTickEvent.Post event,CallbackInfo callback){ClientInstrumentJourney.observe(this,true,active,lastLevel,lastY,groundY,descent,nextSample);}
     @WrapOperation(method="tick",at=@At(value="INVOKE",target="Lnet/minecraft/client/multiplayer/ClientLevel;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"),require=1)
     private net.minecraft.world.phys.BlockHitResult skyweave$query(ClientLevel level,net.minecraft.world.level.ClipContext context,Operation<net.minecraft.world.phys.BlockHitResult> original){
-        var hit=original.call(level,context);ClientInstrumentJourney.queried(level,context,hit);return hit;
+        int before=level.getChunkSource().getLoadedChunksCount();long start=System.nanoTime();
+        var hit=original.call(level,context);long elapsed=System.nanoTime()-start;
+        ClientInstrumentJourney.queried(level,context,hit,elapsed,before,level.getChunkSource().getLoadedChunksCount());return hit;
+    }
+    @Inject(method="draw",at=@At("HEAD"),require=1)
+    private void skyweave$beforeDraw(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event,CallbackInfo callback){ClientInstrumentJourney.draw(false,active);}
+    @Inject(method="draw",at=@At("RETURN"),require=1)
+    private void skyweave$afterDraw(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event,CallbackInfo callback){ClientInstrumentJourney.draw(true,active);}
+    @WrapOperation(method="draw",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I"),require=1,allow=1)
+    private int skyweave$text(net.minecraft.client.gui.GuiGraphics graphics,net.minecraft.client.gui.Font font,net.minecraft.network.chat.Component text,int x,int y,int color,boolean shadow,Operation<Integer> original){
+        ClientInstrumentJourney.line(text);return original.call(graphics,font,text,x,y,color,shadow);
     }
 }

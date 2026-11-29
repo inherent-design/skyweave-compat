@@ -86,6 +86,7 @@ public final class ClientWingsuitSessionProbe {
             report.addProperty("scope", "Native client jump callback, actual player movement/start packets and independently journaled server fall; setup uses owned fixture requests, no fabricated movement or fall event");
             if (progression) report.addProperty("scope", marker.get("scope").getAsString());
             if (instruments) { instrumentJourney = new ClientInstrumentJourney(root, report); report.addProperty("scope", "Original registered instrument HUD tick state across actual native immediate death/respawn, separate level/Y/player identities; no HUD state writes, no clearance/cost or whole-E0 claim"); }
+            if (Boolean.getBoolean("skyweave_compat.probe.instrumentGeometry")) report.addProperty("scope", marker.get("scope").getAsString());
             if (climbing) report.addProperty("scope", "Native jump while actually on a ladder, then native airborne start and movement into a ladder; observation only, not a repaired climbing policy");
             if(grappleJourney!=null)report.addProperty("scope","Native keyboard wingsuit start, original MouseHandler shared Use, actual hook/controller attachment, original Jump detach and native post-detach landing; owned single-hook minimum fixture, not full rope/motor/rocket or wholeE0 proof");
             if(ropeJourney!=null)report.addProperty("scope",marker.has("ropePlunger") && marker.get("ropePlunger").getAsBoolean()?"Native launcher projectile pair/empty-hand hover Use/Shift and actual plunger controller/entity identities; flight/wear baseline, not hardware, repaired policy or safe-landing proof":"Native static-rope hover/Use/Shift and actual controller/strand identity; flight/wear baseline observation, not a repaired rope policy or safe-landing proof");
@@ -174,6 +175,10 @@ public final class ClientWingsuitSessionProbe {
                 check(mc.isWindowActive(), "Quest fixture lost foreground");
                 if (progressionJourney.tick()) { report.addProperty("passed", true); report.addProperty("worldFrames", worldFrames); stop(); }
                 return;
+            }
+            if(instrumentJourney!=null && instrumentJourney.allowsScreens()) {
+                check(mc.isWindowActive(),"Instrument geometry lost foreground");
+                if(instrumentJourney.tick()){report.addProperty("passed",true);report.addProperty("worldFrames",worldFrames);stop();}return;
             }
             if (mc.screen != null) return;
             check(mc.isWindowActive(), "Owned fixture window lost focus before native input");

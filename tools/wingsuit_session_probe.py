@@ -172,7 +172,10 @@ def prepare(args):
         marker['scope'] = 'Native synced quest display/book plus original server recipe/predicate kernels; no inventory/progress/reward writes'
     if args.acquisition:
         marker['scope'] = 'Native survival crafting menu, actual ingredient debit and item acquisition, native quest completion/FTB reward control plus one explicit stale duplicate packet; fixture ingredients/table only'
+    marker['instrumentGeometry'] = args.instrument_geometry
     marker['instruments'] = args.instruments
+    if args.instrument_geometry:
+        marker['scope'] = 'Original registered HUD/query in static native columns and main/off/helmet/CuriosHead sources, GUI visibility and measured bounded work; not moving Sable bodies or universal cost'
     marker['grappleWing'] = args.grapple_wing
     marker['ropeWing'] = args.rope_wing
     marker['ropeLifecycle'] = args.rope_lifecycle
@@ -224,6 +227,7 @@ def prepare(args):
     vm += ['-Xms512M', '-Xmx4G', '-Dmixin.debug.export=true',
            f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
            '-Dowo.handshake.enabled=true',
+           f'-Dskyweave_compat.probe.instrumentGeometry={str(args.instrument_geometry).lower()}', f'-Dneighbors.probe.instrumentGeometry={str(args.instrument_geometry).lower()}',
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
            f'-Dneighbors.probe.grappleWing={str(args.grapple_wing).lower()}',
            f'-Dneighbors.probe.ropeSession={str(args.rope_wing).lower()}',
@@ -292,6 +296,8 @@ def run(args):
         reports = ['wingsuit-client-result.json', 'wingsuit-acquisition-server.json']
     if marker.get('instruments', False):
         reports = ['wingsuit-client-result.json', 'instrument-server-trace.json']
+    if marker.get('instrumentGeometry', False):
+        reports = ['wingsuit-client-result.json', 'instrument-geometry-server.json']
     if marker.get('ropeWing', False):
         reports = ['wingsuit-client-result.json', 'rope-server-trace.json']
     for name in reports:
@@ -324,6 +330,7 @@ def main():
     parser.add_argument('--expect-flight-rotation', action='store_true', help='Require an actual owned cosine correction in the ordinary presentation control')
     parser.add_argument('--acquisition', action='store_true', help='Original crafting menu/result and native quest reward claim plus duplicate refusal; requires progression')
     parser.add_argument('--progression', action='store_true', help='Actual synced client quest choices/book plus original server recipe/predicate kernels, no progress/claims')
+    parser.add_argument('--instrument-geometry', action='store_true', help='Native instrument source/geometry/HUD/query control; requires instruments')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
     parser.add_argument('--grapple-properties', type=Path)
@@ -363,6 +370,8 @@ def main():
         parser.error('--acquisition requires --progression')
     if args.progression and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_presentation or args.flight_lifetime or args.flight_correction or args.flight_early_packet or args.safe_landing or args.tcp_port is not None):
         parser.error('--progression requires its own integrated quest control')
+    if args.instrument_geometry and (not args.instruments or args.tcp_port is not None or args.rope_wing or args.grapple_wing):
+        parser.error('--instrument-geometry requires its own integrated --instruments control')
     if args.instruments and (args.client_policy or args.equipment or args.climbing or args.flight_early_packet or args.flight_correction or args.flight_lifetime or args.safe_landing):
         parser.error('--instruments requires its own HUD fixture')
     if args.grapple_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.flight_early_packet or args.flight_correction or args.flight_lifetime or not args.run and not args.grapple_properties):
