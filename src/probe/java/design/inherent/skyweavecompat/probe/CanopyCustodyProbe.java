@@ -36,7 +36,9 @@ final class CanopyCustodyProbe {
         var root = Path.of("").toRealPath(); var directory = storage.getPlayerDir().toPath().toRealPath();
         check(directory.startsWith(root) && directory.endsWith("probe-world/playerdata"), "Foreign canopy player-data storage");
         var profile = new GameProfile(UUID.nameUUIDFromBytes("skyweave-canopy-custody".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "CanopyDiskProbe");
-        var file = directory.resolve(profile.getId() + ".dat"); check(!Files.exists(file), "Preserve existing canopy player file");
+        var file = directory.resolve(profile.getId() + ".dat");
+        if (Boolean.getBoolean("neighbors.probe.canopyCustodyRead")) return reopen(server, storage, root, file, profile);
+        check(!Files.exists(file), "Preserve existing canopy player file");
         var writer = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
         var reader = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
         var channels = new ArrayList<EmbeddedChannel>();
@@ -66,6 +68,9 @@ final class CanopyCustodyProbe {
             writer.setItemSlot(EquipmentSlot.CHEST, named("minecraft:iron_chestplate", "Saved armor"));
             writer.getInventory().setItem(3, named("parachutist:parachute", "Loose assembly"));
             var before = snapshot(writer);
+            var expected = root.resolve("canopy-custody-expected.nbt");
+            check(!Files.exists(expected), "Preserve existing canopy expectation");
+            net.minecraft.nbt.NbtIo.writeCompressed(before, expected);
             storage.save(writer);
             check(Files.isRegularFile(file) && Files.size(file) > 0 && Files.size(file) < 1_048_576, "Native player-data write missing or unbounded");
             var hash = sha(file);
@@ -81,9 +86,57 @@ final class CanopyCustodyProbe {
                     "Native disk load lost unrelated backpack cargo");
             Files.copy(file, root.resolve("canopy-custody-player.dat"));
             var result = new JsonObject(); result.addProperty("passed", true); result.addProperty("playerFileSha256", hash);
+            result.addProperty("expectedSha256", sha(expected)); result.addProperty("playerUuid", profile.getId().toString());
+            result.addProperty("pid", ProcessHandle.current().pid()); result.addProperty("mode", "write-and-same-JVM-read");
             result.addProperty("scope", "Original PlayerDataStorage save/load into a fresh ServerPlayer in one JVM; exact inventory, Body rig, Back module/blank/canopy/cargo and Chest armor. Constructed actors with mock outbound endpoints; no online login, fresh-JVM reopen, menu operations, OFF migration, whole-save or Reliable Gliders conversion");
             return result;
         } finally { for (var channel : channels) channel.finishAndReleaseAll(); }
+    }
+    private static JsonObject reopen(MinecraftServer server, PlayerDataStorage storage, Path root, Path file, GameProfile profile) throws Exception {
+        var expectedFile = root.resolve("canopy-custody-expected.nbt");
+        check(Files.isRegularFile(file) && Files.isRegularFile(expectedFile) && Files.size(file) < 1_048_576
+                && Files.size(expectedFile) < 1_048_576, "Missing or unbounded closed canopy input");
+        var hash = sha(file); var expectedHash = sha(expectedFile);
+        var expected = net.minecraft.nbt.NbtIo.readCompressed(expectedFile, net.minecraft.nbt.NbtAccounter.create(1_048_576));
+        var reader = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
+        var connection = new Connection(PacketFlow.SERVERBOUND); var channel = new EmbeddedChannel(connection);
+        try {
+            net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
+            new ServerGamePacketListenerImpl(server, connection, reader, CommonListenerCookie.createInitial(profile, false));
+            check(storage.load(reader).isPresent(), "Fresh-JVM native player-data load failed");
+            check(expected.equals(snapshot(reader)), "Fresh-JVM load changed encoded equipment or inventory");
+            var inventory = CuriosApi.getCuriosInventory(reader).orElseThrow();
+            var rig = inventory.getStacksHandler("body").orElseThrow().getStacks().getStackInSlot(0);
+            check(WingsuitRig.loaded(rig) && rig.getDamageValue() == 37, "Fresh-JVM rig or original wear missing");
+            check(ItemStack.matches(WingsuitRig.parachute(rig), com.diggydwarff.parachutist.ParachuteState.equipped(reader)), "Loaded rig source priority differs");
+            var backpack = inventory.getStacksHandler("back").orElseThrow().getStacks().getStackInSlot(0);
+            var loaded = BackpackWrapper.fromStack(backpack); var module = loaded.getUpgrades().getStackInSlot(0);
+            boolean adapterActive=design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_BACKPACK);
+            check(adapterActive!=Boolean.getBoolean("neighbors.probe.canopyCustodyInactive"), "Actual backpack adapter state differs from reader control");
+            if(adapterActive)check(loaded.getUpgrade(design.inherent.skyweavecompat.parachutist.backpack.CanopyUpgrade.class).isPresent(), "Loaded native upgrade missing");
+            else check(module.getItem().getClass()==net.minecraft.world.item.Item.class && !loaded.getUpgradeManager().hasUpgradeInSlot(0), "Explicit false activated native canopy upgrade");
+            check(!CanopyModule.canopy(module).isEmpty() && !CanopyModule.blank(module).isEmpty(), "Loaded nested payloads missing");
+            check(com.diggydwarff.parachutist.FabricData.painted(CanopyModule.canopy(module)), "Fresh-JVM native fabric pattern missing");
+            check(loaded.getStorage().getStackInSlot(0).is(Items.DIAMOND) && loaded.getStorage().getStackInSlot(0).getCount() == 7, "Fresh-JVM cargo differs");
+            check(expected.equals(snapshot(reader)), "Native source/manager queries changed saved components");
+            check(hash.equals(sha(file)) && expectedHash.equals(sha(expectedFile)), "Native reopen rewrote source snapshot files");
+            net.minecraft.nbt.NbtIo.writeCompressed(snapshot(reader), root.resolve("canopy-custody-observed.nbt"));
+            Files.copy(file, root.resolve("canopy-custody-player.dat"));
+            var result = new JsonObject(); result.addProperty("passed", true); result.addProperty("mode", "fresh-JVM-read");
+            result.addProperty("playerFileSha256", hash); result.addProperty("expectedSha256", expectedHash);
+            result.addProperty("observedSha256", sha(root.resolve("canopy-custody-observed.nbt")));
+            result.addProperty("playerUuid", profile.getId().toString()); result.addProperty("pid", ProcessHandle.current().pid());
+            result.addProperty("backpackAdapterActive",adapterActive);result.addProperty("upgradeSlotActive",loaded.getUpgradeManager().hasUpgradeInSlot(0));
+            if(!adapterActive) {
+                storage.save(reader);
+                check(expected.equals(snapshot(reader)), "Disabled native save changed equipment or inventory");
+                Files.copy(file,root.resolve("canopy-custody-resaved.dat"));
+                result.addProperty("resavedSha256",sha(root.resolve("canopy-custody-resaved.dat")));
+                result.addProperty("disabledNativeSave",true);
+            }
+            result.addProperty("scope", "Separate JVM original PlayerDataStorage load, exact inventory/equipment and Curios rig/module payloads, fabric/cargo/manager and rig priority. Inactive control also saves only its copied player file and exports that new artifact. Constructed actor/mock outbound only; no connected login, fresh client, chunks/whole-save migration or flight claim.");
+            return result;
+        } finally { channel.finishAndReleaseAll(); }
     }
     private static net.minecraft.nbt.CompoundTag snapshot(ServerPlayer player) {
         var tag = new net.minecraft.nbt.CompoundTag(); var lookup = player.registryAccess();

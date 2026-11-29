@@ -104,7 +104,15 @@ final class CanopyAssemblyProbe {
             out.add("backpack", CanopyBackpackProbe.run(server));
             out.add("sourcePolicy", CanopySourceProbe.run(server));
         }
-        else check(design.inherent.skyweavecompat.parachutist.CanopyModule.item().getClass() == Item.class, "Inactive module schema resolved active provider");
+        else {
+            check(design.inherent.skyweavecompat.parachutist.CanopyModule.item().getClass() == Item.class, "Inactive module schema resolved active provider");
+            if(Boolean.getBoolean("neighbors.probe.canopyCustodyRead")) {
+                var custody=new JsonObject();
+                try {custody.add("nativePlayerData",CanopyCustodyProbe.run(server));}
+                catch(Exception failure){throw new IllegalStateException("Inactive native canopy custody failed",failure);}
+                out.add("backpack",custody);
+            }
+        }
         out.add("variants", cases); out.addProperty("passed", true);
         out.addProperty("scope", "Original native recipes/matches/assemble/remainders, capability admission, direct Item.use and source queries; no menu debit, connected input, actual flight/damage or remote rendering claim");
         return out;

@@ -45,6 +45,33 @@ def equipment_snapshot(source):
     return source, metadata
 
 
+def canopy_snapshot(source):
+    """Read only the two bounded files emitted by a successful closed canopy writer."""
+    source = source.expanduser().resolve(strict=True)
+    marker = source / 'canopy-custody-snapshot.json'
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 65536:
+        raise ValueError('Bounded closed canopy snapshot marker required')
+    metadata = json.loads(marker.read_text())
+    names = {'canopy-custody-player.dat', 'canopy-custody-expected.nbt'}
+    if not isinstance(metadata, dict) or not isinstance(metadata.get('files'), dict):
+        raise ValueError('Structured canopy snapshot metadata and file digests required')
+    if (metadata.get('owner') != 'skyweave-canopy-custody' or metadata.get('nativeClosed') is not True
+            or metadata.get('nativePassed') is not True or set(metadata.get('files', {})) != names
+            or metadata.get('providerSha256') != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb'
+            or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', metadata.get('playerUuid', ''))
+            or type(metadata.get('writerPid')) is not int or metadata['writerPid'] <= 0):
+        raise ValueError('Successful exact native canopy writer required')
+    if set(p.name for p in source.iterdir()) != names | {marker.name}:
+        raise ValueError('Unexpected canopy snapshot members')
+    for name in names:
+        path = source / name
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 1048576:
+            raise ValueError('Original bounded canopy snapshot member required')
+        if hashlib.sha256(path.read_bytes()).hexdigest() != metadata['files'][name]:
+            raise ValueError('Canopy snapshot member digest changed')
+    return source, metadata
+
+
 def adq_ready(run):
     """An intermediate request trace is not the terminal native observation."""
     proof = run / 'adq-search-proof.json'
@@ -97,6 +124,8 @@ def main():
     parser.add_argument('--parachutist-equipment-disk', choices=['write', 'read'], help='Separate original three-player PlayerDataStorage write/read kernel, constructed actors only; no whole-save migration')
     parser.add_argument('--parachutist-equipment-filled', action='store_true', help='With the disk kernel, insert/read named cargo through the original backpack storage wrapper')
     parser.add_argument('--parachutist-equipment-disk-input', type=Path, help='Exact closed snapshot produced by the independent write process; required only for read')
+    parser.add_argument('--canopy-custody-restart', type=Path, help='Exact closed two-file canopy snapshot into separate assembly kernel JVM; no connected-login or whole-save claim')
+    parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -218,6 +247,16 @@ def main():
         parser.error('--parachutist-equipment-filled requires the independent disk kernel')
     if args.parachutist_equipment_filled and disk_input and disk_input[1].get('filledBackpack') is not True:
         parser.error('Filled-backpack read requires a marked filled native snapshot')
+    if args.canopy_custody_inactive and not args.canopy_custody_restart:
+        parser.error('--canopy-custody-inactive requires a closed --canopy-custody-restart input')
+    canopy_input = None
+    if args.canopy_custody_restart:
+        if (not args.parachutist_content or args.parachutist_wingsuit != 'assembly' or args.parachutist_data
+                or args.parachutist_equipment_disk or 'parachutist.equipment' not in args.enable
+                or (not args.canopy_custody_inactive and 'parachutist.backpack_canopy' not in args.enable)
+                or (args.canopy_custody_inactive and 'parachutist.backpack_canopy' in args.enable)):
+            parser.error('--canopy-custody-restart requires the separate equipment assembly kernel and the selected active/inactive backpack control')
+        canopy_input = canopy_snapshot(args.canopy_custody_restart)
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
     if args.wingsuit_session_root:
@@ -239,6 +278,8 @@ def main():
     report = {'scenario': args.scenario, 'artifact': str(mod), 'sha256': hashlib.sha256(mod.read_bytes()).hexdigest()}
     if args.wingsuit_session_root and marker['productSha256'] != report['sha256']:
         parser.error('Wingsuit server/client product archives must match')
+    if canopy_input and canopy_input[1].get('sourceRuntimeSha256') != report['sha256']:
+        parser.error('Canopy writer and reader must use the exact same runtime artifact')
     selected = {}
     with tempfile.TemporaryDirectory(prefix='skyweave-startup-') as directory:
         run = Path(directory)
@@ -253,6 +294,12 @@ def main():
                 destination = run / name if name.endswith('.nbt') else run / 'probe-world/playerdata' / name
                 shutil.copy2(source / name, destination)
             report['parachutistEquipmentDiskInput'] = metadata
+        if canopy_input:
+            source, metadata = canopy_input
+            (run / 'probe-world/playerdata').mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / 'canopy-custody-player.dat', run / 'probe-world/playerdata' / (metadata['playerUuid'] + '.dat'))
+            shutil.copy2(source / 'canopy-custody-expected.nbt', run / 'canopy-custody-expected.nbt')
+            report['canopyCustodyRestartInput'] = metadata
         if args.parachutist_restart_metadata:
             source = args.parachutist_restart_metadata.resolve(strict=True)
             metadata = json.loads((source / 'metadata-snapshot.json').read_text())
@@ -504,6 +551,9 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistCurioContext=' + args.parachutist_curio_context)
         if args.parachutist_equipment_disk:
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentDisk=' + args.parachutist_equipment_disk)
+        if canopy_input:
+            command.insert(1, '-Dneighbors.probe.canopyCustodyRead=true')
+            if args.canopy_custody_inactive:command.insert(1, '-Dneighbors.probe.canopyCustodyInactive=true')
         if args.parachutist_equipment_filled:
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentFilled=true')
         if args.cookery:
@@ -617,6 +667,51 @@ def main():
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
             custody = run / 'canopy-custody-player.dat'
             if custody.is_file(): copy_owned(custody, output / custody.name, output)
+            for name in ['canopy-custody-expected.nbt', 'canopy-custody-observed.nbt', 'canopy-custody-resaved.dat']:
+                path = run / name
+                if path.is_file(): copy_owned(path, output / name, output)
+            expected = run / 'canopy-custody-expected.nbt'
+            if expected.is_file():
+                disk = report['parachutistContent'].get('canopyAssembly', {}).get('backpack', {}).get('nativePlayerData', {})
+                if process.returncode != 0 or not report['parachutistContent'].get('passed') or not disk.get('passed'):
+                    raise ValueError('Canopy player-data control did not complete; no snapshot admitted')
+                files = {'canopy-custody-player.dat': disk['playerFileSha256'], 'canopy-custody-expected.nbt': disk['expectedSha256']}
+                for name, digest in files.items():
+                    if hashlib.sha256((run / name).read_bytes()).hexdigest() != digest:
+                        raise ValueError('Canopy snapshot changed during shutdown')
+                if canopy_input:
+                    if (disk.get('mode') != 'fresh-JVM-read' or disk.get('pid') == canopy_input[1]['writerPid'] or files != canopy_input[1]['files']
+                            or disk.get('backpackAdapterActive') is not (not args.canopy_custody_inactive)
+                            or disk.get('upgradeSlotActive') is not (not args.canopy_custody_inactive)):
+                        raise ValueError('Separate canopy reader identity or source files differ')
+                    report['canopyCustodyRestart'] = disk
+                    if args.canopy_custody_inactive and disk.get('disabledNativeSave'):
+                        saved = run / 'canopy-custody-resaved.dat'
+                        if hashlib.sha256(saved.read_bytes()).hexdigest() != disk['resavedSha256']:
+                            raise ValueError('Disabled native saved output changed')
+                        snapshot = output / 'canopy-resave-snapshot'; snapshot.mkdir()
+                        shutil.copy2(saved, snapshot / 'canopy-custody-player.dat')
+                        shutil.copy2(expected, snapshot / 'canopy-custody-expected.nbt')
+                        metadata = {'owner':'skyweave-canopy-custody', 'nativeClosed':True, 'nativePassed':True,
+                                    'providerSha256':'3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                                    'sourceRuntimeSha256':report['sha256'], 'playerUuid':disk['playerUuid'], 'writerPid':disk['pid'],
+                                    'files':{'canopy-custody-player.dat':disk['resavedSha256'], 'canopy-custody-expected.nbt':disk['expectedSha256']},
+                                    'scope':'Native disabled-adapter save of copied constructed-player data; no connected login or whole-save migration'}
+                        (snapshot / 'canopy-custody-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')
+                        canopy_snapshot(snapshot)
+                        report['canopyDisabledResaveSnapshot'] = metadata
+                else:
+                    snapshot = output / 'canopy-custody-snapshot'; snapshot.mkdir()
+                    for name in files: shutil.copy2(run / name, snapshot / name)
+                    metadata = {'owner':'skyweave-canopy-custody', 'nativeClosed':True, 'nativePassed':True,
+                                'providerSha256':'3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                                'sourceRuntimeSha256':report['sha256'], 'playerUuid':disk['playerUuid'], 'writerPid':disk['pid'], 'files':files,
+                                'scope':'One native constructed-player file and exact gear expectation only; no online login, chunks or whole-save migration'}
+                    (snapshot / 'canopy-custody-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')
+                    canopy_snapshot(snapshot)
+                    report['canopyCustodySnapshot'] = metadata
+            elif canopy_input:
+                raise ValueError('Fresh-JVM canopy reader omitted native custody proof')
             for name in ['parachutist-flight-progress.json', 'parachutist-wall-proof.json']:
                 partial = run / name
                 if partial.is_file(): copy_owned(partial, output / name, output)
