@@ -29,12 +29,19 @@ final class ParachutistPacks {
             Feature.PARACHUTIST_RED_BULL, 5214,
             "0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069");
 
+    private static final Policy ICONS = new Policy("canopy-assembly-icons", "Skyweave Canopy Assembly icons",
+            Feature.PARACHUTIST_EQUIPMENT, 14880,
+            "4841e17e68d50c9f50f89c28be0f8ddaf9578c31a9b24c595765bd4ea69dad95");
+
     private ParachutistPacks() {}
 
     static void register(AddPackFindersEvent event, boolean drink, boolean equipment) {
-        if (event.getPackType() != PackType.SERVER_DATA) return;
-        if (equipment) add(event, EQUIPMENT);
-        if (drink) add(event, DRINK);
+        if (event.getPackType() == PackType.CLIENT_RESOURCES) {
+            if (equipment) add(event, ICONS);
+        } else if (event.getPackType() == PackType.SERVER_DATA) {
+            if (equipment) add(event, EQUIPMENT);
+            if (drink) add(event, DRINK);
+        }
     }
 
     private static void add(AddPackFindersEvent event, Policy policy) {
@@ -42,17 +49,17 @@ final class ParachutistPacks {
             Path path = FMLPaths.CONFIGDIR.get().resolve("skyweave/data-packs/" + policy.name + ".zip");
             try {
                 if (!Files.isRegularFile(path) || Files.size(path) != policy.bytes || !matches(path, policy.sha256)) {
-                    LogUtils.getLogger().error("{} data was not loaded: {} is missing or does not match this Compat version. Restore matching modpack files or disable {} and restart.",
+                    LogUtils.getLogger().error("{} pack was not loaded: {} is missing or does not match this Compat version. Restore matching modpack files or disable {} and restart.",
                             policy.title, path, policy.feature.key);
                     return;
                 }
                 var pack = Pack.readMetaAndCreate(new PackLocationInfo("skyweave_compat/" + policy.name,
                                 Component.literal(policy.title), PackSource.BUILT_IN, Optional.empty()),
-                        new FilePackResources.FileResourcesSupplier(path), PackType.SERVER_DATA,
+                        new FilePackResources.FileResourcesSupplier(path), event.getPackType(),
                         new PackSelectionConfig(true, Pack.Position.TOP, false));
                 if (pack != null) consumer.accept(pack);
             } catch (IOException failure) {
-                LogUtils.getLogger().error("Could not read {} data at {}. Restore matching modpack files or disable {} and restart.",
+                LogUtils.getLogger().error("Could not read {} pack at {}. Restore matching modpack files or disable {} and restart.",
                         policy.title, path, policy.feature.key, failure);
             }
         });
