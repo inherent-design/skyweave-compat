@@ -33,6 +33,10 @@ public final class CanopySessionProbe {
     private static final List<String> CLIMB_CASES = List.of("rig-ladder", "backpack-ladder", "exhausted-rig-ladder");
     private static final List<String> LIFECYCLE_CASES = List.of("rig-dimension", "backpack-dimension", "rig-death", "backpack-death");
     private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
+    private static final List<String> MENU_CASES=List.of("backpack-menu");
+    private boolean upgradeMenu;
+    private ItemStack menuOriginal=ItemStack.EMPTY,menuSpare=ItemStack.EMPTY,menuBody=ItemStack.EMPTY,menuArmor=ItemStack.EMPTY;
+    private boolean menuAdmissionChecked,menuRefusalInspected;
     private boolean lifecycle,reconnect;
     private ServerPlayer lifecycleOld;
     private net.minecraft.server.level.ServerLevel lifecycleLevel;
@@ -67,6 +71,7 @@ public final class CanopySessionProbe {
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
             ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
+            upgradeMenu=marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean();
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
             climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
@@ -81,6 +86,7 @@ public final class CanopySessionProbe {
             if (climbing) report.addProperty("scope", "Actual TCP native H deployment, descent into an actual ladder, original forward climb/strafe exit and fresh-H reentry. Rig/backpack/exhausted-rig sources; fixture equipment, ladder and teleport setup. No hardware, custom rope, remote actor, shader or whole-cohort claim");
             if(lifecycle)report.addProperty("scope","Actual TCP H-deployed rig/backpack, original cross-dimension teleport and native death/automatic respawn with keepInventory. Native event resets must retire binding, source gear must survive unchanged, closed observation and fresh-H same-payload reentry. Fixture equipment/game rules/transition only; no portal-block, default death-drop, reconnect, fresh-JVM or whole-E0 claim.");
             if(reconnect)report.addProperty("scope","Actual TCP native logout/login on the same server/client JVMs, original PlayerList save/load into a new ServerPlayer/connection. Bound rig/backpack retirement, exact saved gear, twenty closed ticks and original H same-payload reentry. Fixture equipment/connection-close initiation only; no fresh-JVM, default death-drop, remote rendering or whole-E0 claim.");
+            if(upgradeMenu)report.addProperty("scope","Actual TCP native H and worn backpack menu opening, native widget removal/slot reinsertion, source retirement/reentry, and native inventory crafting recovery. Fixture equipment/module/cargo and read-only final inspection only, no post-setup upgrade-manager writes. Native GUI callbacks, not hardware, hostile packet controls, fresh-JVM or whole E0 acceptance.");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy fixture", e); }
         active = this;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
@@ -190,7 +196,10 @@ public final class CanopySessionProbe {
                     check(next == sequence + 1 && value.get("nonce").equals(marker.get("nonce")), "Wrong canopy request ordering/owner");
                     sequence = next; String operation = value.get("operation").getAsString();
                     if (operation.equals("begin")) begin(value.get("case").getAsString());
-                    else if(operation.equals("transition")) {
+                    else if(operation.equals("inspect-menu-refusal")) {
+                        check(upgradeMenu && phase.equals("recovered") && ticks-phaseAt>=10 && toggles.size()-togglesAt==3 && !ParachuteState.deployed(player) && ((CanopySources.Owner)player).skyweave$canopyBinding()==null && ParachuteState.equipped(player).isEmpty(),"Loose assembly source/toggle refusal differs");
+                        menuRefusalInspected=true;
+                    } else if(operation.equals("transition")) {
                         check(lifecycle && phase.equals("opened") && ticks-phaseAt>=10,"Lifecycle transition before native opening");
                         lifecycleOld=player;lifecycleLevel=player.serverLevel();lifecycleGear=lifecycleSnapshot();phase="transitioning";phaseAt=ticks;
                         if(reconnect)phase="disconnecting-ready";
@@ -258,14 +267,27 @@ public final class CanopySessionProbe {
             player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, -1), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(0, y, 0), net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.SOUTH));
         }
-        player.connection.teleport(.5, climbing || lifecycle ? 210 : 110, .5, climbing ? 180 : 0, climbing ? 0 : 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
+        player.connection.teleport(.5, upgradeMenu ? 400 : climbing || lifecycle ? 210 : 110, .5, climbing ? 180 : 0, climbing ? 0 : 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
         body().setStackInSlot(0, bodyStack);
         var backpack = item("travelersbackpack:standard");
         if (!name.equals("rig")) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
         CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().setStackInSlot(0, backpack);
         check(!AttachmentUtils.getWearingBackpack(player).isEmpty(), "Native worn backpack authority missing");
+        if(upgradeMenu) {
+            player.getInventory().clearContent();
+            var wrapper=BackpackWrapper.fromStack(backpack);
+            var canopy=packCanopy.copy();canopy.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Menu canopy"));
+            var blank=item("travelersbackpack:blank_upgrade");blank.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Menu blank"));
+            menuOriginal=CanopyModule.create(canopy,blank);menuOriginal.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Menu upgrade"));
+            wrapper.getUpgrades().setStackInSlot(0,menuOriginal.copy());
+            menuSpare=CanopyModule.create(rigCanopy,item("travelersbackpack:blank_upgrade"));
+            player.getInventory().setItem(9,menuSpare.copy());player.getInventory().setItem(10,new ItemStack(Items.STONE,16));
+            check(wrapper.getStorage().insertItem(0,new ItemStack(Items.DIAMOND,7),false).isEmpty(),"Native menu cargo fixture refused");
+            menuBody=bodyStack.copy();menuAdmissionChecked=false;menuRefusalInspected=false;
+        }
         if (transitionUse) player.getInventory().clearContent();
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        if(upgradeMenu)menuArmor=player.getItemBySlot(EquipmentSlot.CHEST).copy();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (actions && !ongoing && !transitionUse && !climbing) {
             for (int y = 65; y <= 115; y++) {
@@ -293,6 +315,7 @@ public final class CanopySessionProbe {
         var frame = new JsonObject(); frame.addProperty("tick", ticks); frame.addProperty("case", mode); frame.addProperty("phase", phase);
         frame.addProperty("open", open); frame.addProperty("flying", WingsuitState.flying(player)); frame.addProperty("y", player.getY()); frame.addProperty("dy", player.getDeltaMovement().y);
         frame.addProperty("backpackSource", binding != null && binding.backpack()); frames.add(frame);
+        if(upgradeMenu) {observeMenu(frame,open,binding);return;}
         if(lifecycle) {observeLifecycle(frame,open,binding);return;}
         if (climbing) { observeClimbing(frame, open, binding); return; }
         if (transitionUse) { observeUse(frame, open, binding); return; }
@@ -334,7 +357,50 @@ public final class CanopySessionProbe {
         }
     }
     private net.neoforged.neoforge.items.IItemHandlerModifiable body() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks(); }
-    private List<String> modes() { return lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return upgradeMenu ? MENU_CASES : lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
+    private com.tiviacz.travelersbackpack.inventory.BackpackWrapper menuWrapper() {return AttachmentUtils.getBackpackWrapper(player,AttachmentUtils.LOAD_ALL.get());}
+    private boolean menuModuleMatches(ItemStack stack) {
+        if(stack.isEmpty() || menuOriginal.isEmpty())return false;
+        var a=stack.copy();var b=menuOriginal.copy();
+        // The native removal owner explicitly closes its UI tab component.
+        a.remove(com.tiviacz.travelersbackpack.init.ModDataComponents.TAB_OPEN.get());b.remove(com.tiviacz.travelersbackpack.init.ModDataComponents.TAB_OPEN.get());
+        return ItemStack.matches(a,b);
+    }
+    private int inventoryMatching(ItemStack expected) {
+        int count=0;for(var stack:player.getInventory().items)if(ItemStack.isSameItemSameComponents(stack,expected))count+=stack.getCount();return count;
+    }
+    private void observeMenu(JsonObject frame,boolean open,CanopySources.Binding binding) {
+        check(player.isAlive(),"Native menu actor died before completion");
+        var wrapper=menuWrapper();check(wrapper!=null,"Native worn backpack missing");var installed=wrapper.getUpgrades().getStackInSlot(0);
+        check(player.isAlive() && ItemStack.matches(menuBody,body().getStackInSlot(0)) && ItemStack.matches(menuArmor,player.getItemBySlot(EquipmentSlot.CHEST)),"Native menu altered actor/Body/Chest");
+        check(wrapper.getStorage().getStackInSlot(0).is(Items.DIAMOND) && wrapper.getStorage().getStackInSlot(0).getCount()==7,"Native menu changed unrelated cargo");
+        check(wrapper.getUpgrades().getSlots()==2 && wrapper.getUpgrades().getStackInSlot(1).isEmpty(),"Native menu changed capacity/second upgrade slot");
+        frame.addProperty("menuOpen",player.containerMenu instanceof com.tiviacz.travelersbackpack.inventory.menu.BackpackBaseMenu);
+        frame.addProperty("installed",!installed.isEmpty());frame.addProperty("bindingPresent",binding!=null);
+        if(player.containerMenu instanceof com.tiviacz.travelersbackpack.inventory.menu.BackpackBaseMenu menu && !menuAdmissionChecked) {
+            check(menu.upgradeSlot.size()==2 && !menu.upgradeSlot.get(1).mayPlace(menuSpare) && !menu.upgradeSlot.get(1).mayPlace(new ItemStack(Items.STONE)),"Native actual menu admits duplicate/foreign upgrade");
+            menuAdmissionChecked=true;report.addProperty("nativeMenuDuplicateForeignAdmissionRefused",true);
+        }
+        if(phase.equals("ready") && open) {first=binding;check(first!=null && first.backpack() && ParachuteState.fullyOpen(player),"Wrong menu source");phase="opened";phaseAt=ticks;}
+        else if(phase.equals("opened") && installed.isEmpty()) {phase="removing";phaseAt=ticks;}
+        else if(phase.equals("removing") && ticks-phaseAt>=2) {check(!open && binding==null && installed.isEmpty(),"Native menu removal retained canopy source");phase="removed";phaseAt=ticks;}
+        else if(phase.equals("removed") && !installed.isEmpty()) {
+            check(menuModuleMatches(installed) && wrapper.getUpgrade(design.inherent.skyweavecompat.parachutist.backpack.CanopyUpgrade.class).isPresent(),"Native menu failed exact upgrade reinsertion");
+            check(!open && binding==null,"Reinsertion automatically deployed canopy");phase="reinstalled";phaseAt=ticks;
+        } else if(phase.equals("reinstalled")) {
+            if(open) {check(ticks-phaseAt>=20 && binding!=null && binding.backpack() && ItemStack.matches(binding.canopy(),first.canopy()),"Early/changed menu canopy reentry");phase="reopened";phaseAt=ticks;}
+            else check(binding==null,"Closed menu source retained binding");
+        } else if(phase.equals("reopened") && !open) {
+            check(binding==null && toggles.size()-togglesAt==3,"Menu source final close differs");phase="closed";phaseAt=ticks;
+        } else if(phase.equals("closed") && installed.isEmpty()) {phase="recovering";phaseAt=ticks;}
+        else if(phase.equals("recovering") && player.containerMenu.getCarried().isEmpty()
+                && inventoryMatching(CanopyModule.blank(menuOriginal))==1 && inventoryMatching(CanopyModule.canopy(menuOriginal))==1) {
+            check(!open && binding==null && installed.isEmpty(),"Recovery retained flight source");phase="recovered";phaseAt=ticks;
+        } else if(phase.equals("recovered") && menuRefusalInspected && toggles.size()-togglesAt==3 && ticks-phaseAt>=10) {
+            check(!open && binding==null && ParachuteState.equipped(player).isEmpty() && menuAdmissionChecked,"Loose recovered assembly granted flight");
+            var done=new JsonObject();done.addProperty("case",mode);done.addProperty("passed",true);done.addProperty("nativeToggles",3);done.addProperty("clientNoSourceToggleNotSent",true);done.addProperty("nativeMenuRemovalReinsertionRecovery",true);done.addProperty("cargo",7);check(ItemStack.matches(menuSpare,player.getInventory().getItem(9)) && player.getInventory().getItem(10).is(Items.STONE) && player.getInventory().getItem(10).getCount()==16,"Menu altered spare/foreign inventory");cases.add(done);phase="case-complete";
+        }
+    }
     private void checkClosedLifecycle() {
         check(!ParachuteState.deployed(player) && ((CanopySources.Owner)player).skyweave$canopyBinding()==null,"Native lifecycle reset retained canopy/source");
     }
@@ -434,6 +500,13 @@ public final class CanopySessionProbe {
     private void write() {
         try {
             var state = new JsonObject(); state.addProperty("sequence", sequence); state.addProperty("case", mode); state.addProperty("phase", phase); state.addProperty("phaseTicks", ticks - phaseAt); state.addProperty("completed", cases.size()); state.addProperty("setupName", setupName);
+            if(player!=null && player.isAlive() && upgradeMenu && !menuOriginal.isEmpty()) {
+                var wrapper=menuWrapper();state.addProperty("tick",ticks);state.addProperty("fallDistance",player.fallDistance);state.addProperty("menuOpen",player.containerMenu instanceof com.tiviacz.travelersbackpack.inventory.menu.BackpackBaseMenu);
+                state.add("cursor",stackJson(player.containerMenu.getCarried()));state.add("module",stackJson(wrapper.getUpgrades().getStackInSlot(0)));
+                state.add("expectedModule",stackJson(menuOriginal));state.add("blank",stackJson(CanopyModule.blank(menuOriginal)));state.add("assembly",stackJson(CanopyModule.canopy(menuOriginal)));
+                state.addProperty("moduleSlot",-1);for(int i=0;i<player.getInventory().items.size();i++)if(menuModuleMatches(player.getInventory().getItem(i)))state.addProperty("moduleSlot",i);
+                state.addProperty("blankCount",inventoryMatching(CanopyModule.blank(menuOriginal)));state.addProperty("assemblyCount",inventoryMatching(CanopyModule.canopy(menuOriginal)));
+            }
             if(player!=null && lifecycle) {state.addProperty("dimension",player.level().dimension().location().toString());state.addProperty("alive",player.isAlive());state.addProperty("fallDistance",player.fallDistance);state.addProperty("bindingPresent",((CanopySources.Owner)player).skyweave$canopyBinding()!=null);}
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }
             if (player != null && actions) { state.addProperty("flying", WingsuitState.flying(player)); state.addProperty("sneaking", player.isShiftKeyDown()); state.addProperty("nativeToggles", toggles.size() - togglesAt); state.addProperty("placements", placements - placementsAt); }
@@ -443,6 +516,7 @@ public final class CanopySessionProbe {
             report.add("frames", frames); report.add("cases", cases); report.add("nativeToggles", toggles); report.add("state", state); atomic(root.resolve("wingsuit-server-trace.json"), report);
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
+    private JsonElement stackJson(ItemStack value) {return ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,player.registryAccess()),value).getOrThrow();}
     private static void atomic(Path path, JsonObject value) throws Exception { var pending = path.resolveSibling(path.getFileName() + ".pending"); Files.writeString(pending, value.toString()); Files.move(pending, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
     private static String hash(Path path) throws Exception { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))); }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }

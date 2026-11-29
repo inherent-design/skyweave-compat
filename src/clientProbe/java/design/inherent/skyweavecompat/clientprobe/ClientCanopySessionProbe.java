@@ -30,6 +30,7 @@ final class ClientCanopySessionProbe {
     private static final List<String> LIFECYCLE_CASES = List.of("rig-dimension", "backpack-dimension", "rig-death", "backpack-death");
     private static final List<String> RECONNECT_CASES = List.of("rig-reconnect", "backpack-reconnect");
     private boolean lifecycle,reconnect;
+    private ClientCanopyUpgradeMenu upgradeMenu;
     private net.minecraft.client.player.LocalPlayer lifecycleOld;
     private net.minecraft.client.multiplayer.ClientLevel lifecycleLevel;
     private net.minecraft.client.multiplayer.ClientPacketListener lifecycleConnection;
@@ -60,6 +61,7 @@ final class ClientCanopySessionProbe {
             transitionUse = marker.has("canopyUseTransitions") && marker.get("canopyUseTransitions").getAsBoolean();
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
+            if(marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean())upgradeMenu=new ClientCanopyUpgradeMenu(root,report,inputs);
             climbing = marker.has("canopyClimbing") && marker.get("canopyClimbing").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
@@ -134,6 +136,10 @@ final class ClientCanopySessionProbe {
                 var value = JsonParser.parseString(Files.readString(terminal)).getAsJsonObject();
                 if (value.has("error")) throw new AssertionError(value.get("error"));
                 if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (lifecycle ? modes().size()*2 : actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
+                return;
+            }
+            if(upgradeMenu!=null && mc.player!=null && mc.level!=null) {
+                if(upgradeMenu.tick(state,ticks))stop();
                 return;
             }
             if (mc.player == null || mc.level == null || mc.screen != null) return;
