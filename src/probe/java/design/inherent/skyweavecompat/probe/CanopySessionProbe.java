@@ -1,0 +1,178 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package design.inherent.skyweavecompat.probe;
+
+import com.diggydwarff.parachutist.*;
+import com.google.gson.*;
+import com.tiviacz.travelersbackpack.capability.AttachmentUtils;
+import com.tiviacz.travelersbackpack.inventory.BackpackWrapper;
+import design.inherent.skyweavecompat.parachutist.CanopyModule;
+import design.inherent.skyweavecompat.parachutist.CanopySources;
+import java.nio.file.*;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.*;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import top.theillusivec4.curios.api.CuriosApi;
+
+/** Files arrange an owned fixture; deployment itself must arrive through the original TCP input path. */
+public final class CanopySessionProbe {
+    private static CanopySessionProbe active;
+    private static final List<String> CASES = List.of("rig", "backpack", "both", "backpack-bound");
+    private final Path root;
+    private final JsonObject marker, report = new JsonObject();
+    private final JsonArray frames = new JsonArray(), cases = new JsonArray(), toggles = new JsonArray();
+    private MinecraftServer server;
+    private ServerPlayer player;
+    private String mode = "none", phase = "await-join", setupName = "";
+    private int sequence, ticks, phaseAt, togglesAt;
+    private boolean finished;
+    private ItemStack rig = ItemStack.EMPTY, rigCanopy = ItemStack.EMPTY, packCanopy = ItemStack.EMPTY;
+    private CanopySources.Binding first;
+
+    CanopySessionProbe() {
+        try {
+            root = Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath();
+            marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
+            check(marker.get("owner").getAsString().equals("skyweave-canopy-session") && marker.get("canopySession").getAsBoolean(), "Wrong canopy fixture owner");
+            for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
+                var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
+                check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual server archive differs: " + id);
+            }
+            report.addProperty("scope", "Real TCP client and original H/toggle with native source/retirement; explicit fixture equipment/teleport/source-withdrawal setup, not actual menu, physical hardware, saved migration, or full E0 acceptance");
+        } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy fixture", e); }
+        active = this;
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            server = event.getServer();
+            check(server.isDedicatedServer() && server.getPort() == marker.get("tcpPort").getAsInt(), "Wrong canopy server transport");
+            try {
+                var process = JsonParser.parseString(Files.readString(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("owned-startup-fixture.json"))).getAsJsonObject();
+                check(process.get("owner").getAsString().equals("startup_probe.py") && process.get("artifactSha256").equals(marker.get("productSha256")), "Wrong native server root");
+            } catch (Exception failure) { throw new IllegalStateException(failure); }
+            check(ParachuteConfig.DEPLOYMENT_TICKS.get() == 0, "Native instant deployment setting absent");
+            write();
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            check(event.getEntity() instanceof ServerPlayer && event.getEntity().getGameProfile().getName().equals("E0CanopyProbe") && player == null, "Unexpected canopy actor");
+            player = (ServerPlayer)event.getEntity();
+            check(!player.connection.getConnection().isMemoryConnection(), "Canopy actor is not actual TCP");
+            check(player.connection.hasChannel(design.inherent.skyweavecompat.parachutist.CanopySourcePacket.TYPE), "Client did not admit canopy source channel");
+            phase = "joined"; write();
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity() == player && !finished) {
+                finished = true; report.addProperty("error", "Owned actor disconnected before canopy completion"); write(); server.halt(false);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> { if (event.getServer() == server && !finished) tick(); });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> { if (event.getServer() == server) write(); });
+    }
+    public static void toggle(ServerPlayer player) {
+        if (active != null && active.player == player) {
+            var row = new JsonObject(); row.addProperty("case", active.mode); row.addProperty("tick", active.ticks);
+            row.addProperty("nativeOpenBefore", ParachuteState.deployed(player));
+            row.addProperty("caller", StackWalker.getInstance().walk(s -> s.skip(2).limit(8).map(f -> f.getClassName() + "." + f.getMethodName()).toList()).toString());
+            active.toggles.add(row);
+        }
+    }
+    private void tick() {
+        try {
+            check(++ticks < 4000, "Canopy fixture exceeded bounded server lifetime");
+            var command = root.resolve("canopy-command.json");
+            if (Files.isRegularFile(command)) {
+                check(Files.size(command) < 4096, "Canopy command bound exceeded");
+                var value = JsonParser.parseString(Files.readString(command)).getAsJsonObject(); int next = value.get("sequence").getAsInt();
+                if (next > sequence) {
+                    check(next == sequence + 1 && value.get("nonce").equals(marker.get("nonce")), "Wrong canopy request ordering/owner");
+                    sequence = next; String operation = value.get("operation").getAsString();
+                    if (operation.equals("begin")) begin(value.get("case").getAsString());
+                    else if (operation.equals("withdraw")) {
+                        check(phase.equals("opened") || phase.equals("rig-added"), "Withdrawal outside open source");
+                        if (mode.equals("both")) body().setStackInSlot(0, ItemStack.EMPTY);
+                        else { check(mode.equals("backpack-bound"), "Wrong withdrawal case"); AttachmentUtils.getBackpackWrapper(player, AttachmentUtils.UPGRADES_ONLY.get()).getUpgrades().extractItem(0, 1, false); }
+                        phase = "withdrawing"; phaseAt = ticks;
+                    } else if (operation.equals("add-rig")) {
+                        check(mode.equals("backpack-bound") && phase.equals("opened"), "Unexpected rig addition");
+                        body().setStackInSlot(0, rig.copy()); phase = "rig-added"; phaseAt = ticks;
+                    } else {
+                        check(operation.equals("finish") && cases.size() == CASES.size() && phase.equals("case-complete"), "Early canopy finish");
+                        finished = true; phase = "complete"; report.addProperty("passed", true); write(); server.halt(false); return;
+                    }
+                }
+            }
+            if (player != null && !mode.equals("none") && !phase.equals("case-complete")) observe();
+            write();
+        } catch (Throwable failure) {
+            failure.printStackTrace(); report.addProperty("error", failure.toString()); finished = true; write(); server.halt(false);
+        }
+    }
+    private void begin(String name) {
+        check(player != null && cases.size() < CASES.size() && CASES.get(cases.size()).equals(name)
+                && (phase.equals("joined") || phase.equals("case-complete")), "Wrong next canopy case");
+        mode = name; ParachuteState.reset(player); player.stopFallFlying(); player.setGameMode(GameType.SURVIVAL);
+        rigCanopy = painted("blue_parachute"); packCanopy = painted("orange_parachute"); rig = item("parachutist:wingsuit");
+        check(WingsuitRig.attach(rig, rigCanopy), "Native rig setup refused");
+        setupName = "Canopy fixture " + mode + " " + sequence;
+        var bodyStack = (name.equals("rig") || name.equals("both")) ? rig.copy() : item("parachutist:wingsuit");
+        bodyStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(setupName));
+        // Queue native teleport before changed equipment; the client waits for the new named source, then new fall distance.
+        player.connection.teleport(.5, 110, .5, 0, 15); player.setDeltaMovement(Vec3.ZERO); player.fallDistance = 0; player.setOnGround(false);
+        body().setStackInSlot(0, bodyStack);
+        var backpack = item("travelersbackpack:standard");
+        if (!name.equals("rig")) BackpackWrapper.fromStack(backpack).getUpgrades().setStackInSlot(0, CanopyModule.create(packCanopy, item("travelersbackpack:blank_upgrade")));
+        CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("back").orElseThrow().getStacks().setStackInSlot(0, backpack);
+        check(!AttachmentUtils.getWearingBackpack(player).isEmpty(), "Native worn backpack authority missing");
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY); player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        phase = "ready"; phaseAt = ticks; togglesAt = toggles.size(); first = null;
+    }
+    private void observe() {
+        check(frames.size() < 2000, "Canopy journal bound exceeded");
+        boolean open = ParachuteState.deployed(player); var binding = ((CanopySources.Owner)player).skyweave$canopyBinding();
+        var frame = new JsonObject(); frame.addProperty("tick", ticks); frame.addProperty("case", mode); frame.addProperty("phase", phase);
+        frame.addProperty("open", open); frame.addProperty("flying", WingsuitState.flying(player)); frame.addProperty("y", player.getY()); frame.addProperty("dy", player.getDeltaMovement().y);
+        frame.addProperty("backpackSource", binding != null && binding.backpack()); frames.add(frame);
+        if (phase.equals("ready") && open) {
+            first = binding; check(first != null && first.backpack() == (mode.equals("backpack") || mode.equals("backpack-bound")), "Wrong initial source priority");
+            check(ParachuteState.fullyOpen(player) && !player.isFallFlying(), "Native canopy did not open instantly/retire wing flag"); phase = "opened"; phaseAt = ticks;
+        } else if ((phase.equals("opened") || phase.equals("rig-added")) && open) {
+            check(binding == first && ItemStack.matches(ParachuteState.equipped(player), first.canopy()), "An open source changed or stacked");
+        } else if (phase.equals("withdrawing") && !open) {
+            check(binding == null, "Lost-source native retirement retained binding"); phase = "retracted"; phaseAt = ticks;
+        } else if (phase.equals("retracted")) {
+            if (open) {
+                check(ticks - phaseAt >= 20 && binding != null && binding.backpack() == mode.equals("both"), "Early/incorrect source reentry or automatic failover"); phase = "reopened"; phaseAt = ticks;
+            } else check(binding == null, "Closed source kept a binding");
+        } else if ((phase.equals("opened") && (mode.equals("rig") || mode.equals("backpack")) || phase.equals("reopened")) && !open) {
+            int expected = mode.equals("rig") || mode.equals("backpack") ? 2 : 3;
+            check(toggles.size() - togglesAt == expected && binding == null, "Native toggle count/close differs");
+            var done = new JsonObject(); done.addProperty("case", mode); done.addProperty("nativeToggles", expected); done.addProperty("passed", true); cases.add(done); phase = "case-complete";
+        }
+    }
+    private net.neoforged.neoforge.items.IItemHandlerModifiable body() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks(); }
+    private ItemStack painted(String name) {
+        var input = CraftingInput.of(3, 1, List.of(item("parachutist:" + name), new ItemStack(name.startsWith("blue") ? Items.RED_DYE : Items.CYAN_DYE), new ItemStack(name.startsWith("blue") ? Items.YELLOW_DYE : Items.GREEN_DYE)));
+        return server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, server.overworld()).orElseThrow().value().assemble(input, server.registryAccess());
+    }
+    private static ItemStack item(String name) { var value = BuiltInRegistries.ITEM.get(ResourceLocation.parse(name)); check(value != Items.AIR, "Missing fixture item " + name); return new ItemStack(value); }
+    private void write() {
+        try {
+            var state = new JsonObject(); state.addProperty("sequence", sequence); state.addProperty("case", mode); state.addProperty("phase", phase); state.addProperty("phaseTicks", ticks - phaseAt); state.addProperty("completed", cases.size()); state.addProperty("setupName", setupName);
+            if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }
+            atomic(root.resolve("canopy-state.json"), state);
+            report.add("frames", frames); report.add("cases", cases); report.add("nativeToggles", toggles); report.add("state", state); atomic(root.resolve("wingsuit-server-trace.json"), report);
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+    private static void atomic(Path path, JsonObject value) throws Exception { var pending = path.resolveSibling(path.getFileName() + ".pending"); Files.writeString(pending, value.toString()); Files.move(pending, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+    private static String hash(Path path) throws Exception { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))); }
+    private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+}

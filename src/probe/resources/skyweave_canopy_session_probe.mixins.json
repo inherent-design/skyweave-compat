@@ -1,0 +1,1 @@
+{"required":true,"package":"design.inherent.skyweavecompat.probe.mixin.canopy","plugin":"design.inherent.skyweavecompat.probe.CanopySessionProbePlugin","compatibilityLevel":"JAVA_21","mixins":["CanopyToggleWitness"],"injectors":{"defaultRequire":1}}

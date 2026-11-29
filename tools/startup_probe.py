@@ -224,7 +224,7 @@ def main():
         if not args.serve or args.scenario != 'standalone' or args.parachutist_content or args.without_compat:
             parser.error('--wingsuit-session-root requires a separate standalone served fixture with Compat')
         marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
-        if marker.get('owner') != 'skyweave-wingsuit-session' or marker.get('tcpPort') != args.fixture_port or not args.fixture_port:
+        if marker.get('owner') not in {'skyweave-wingsuit-session', 'skyweave-canopy-session'} or marker.get('tcpPort') != args.fixture_port or not args.fixture_port:
             parser.error('The wingsuit client marker must admit the selected loopback fixture port')
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
@@ -438,18 +438,23 @@ def main():
             f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nlevel-name=probe-world\n'
             f'level-type={preset}\ngenerate-structures={str(bool(args.adq_search or args.adq_cargo)).lower()}\nview-distance=2\nsimulation-distance=2\nmax-tick-time=0\n'
             + (f'level-seed={args.seed}\n' if args.islands else '')
+            # Native canopy descent otherwise trips vanilla's sustained-flight kick.
+            # This is explicit fixture policy, not a production anti-flight adapter.
+            + ('allow-flight=true\n' if args.wingsuit_session_root and marker.get('canopySession', False) else '')
             + ('difficulty=peaceful\ngamemode=creative\n' if args.serve else ''))
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
         if args.wingsuit_session_root:
             equipment = marker.get('equipment', False)
-            command[1:1] = ['-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
+            canopy = marker.get('owner') == 'skyweave-canopy-session' and marker.get('canopySession', False)
+            command[1:1] = ['-Dneighbors.probe.canopySession=' + str(canopy).lower(),
+                            '-Dneighbors.probe.wingsuitEquipmentMenu=' + str(marker.get('equipmentMenu', False)).lower(),
                             '-Dneighbors.probe.ropeSession=' + str(marker.get('ropeWing', False)).lower(),
                             '-Dneighbors.probe.ropeRestart=' + str(marker.get('ropeRestart', False)).lower(),
                             '-Dneighbors.probe.ropeLanding=' + str(bool(marker.get('ropeLanding', ''))).lower(),
                             '-Dneighbors.probe.grappleWing=' + str(marker.get('grappleWing', False)).lower(),
                             '-Dneighbors.probe.instruments=' + str(marker.get('instruments', False)).lower(),
-                            '-Dneighbors.probe.wingsuitSession=' + str(not (equipment or marker.get('instruments', False) or marker.get('ropeWing', False))).lower(),
+                            '-Dneighbors.probe.wingsuitSession=' + str(not (canopy or equipment or marker.get('instruments', False) or marker.get('ropeWing', False))).lower(),
                             '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
                             '-Dowo.handshake.enabled=true',
                             '-Dneighbors.probe.wingsuitRoot=' + str(args.wingsuit_session_root.resolve(strict=True))]
@@ -610,6 +615,8 @@ def main():
             proof = run / 'parachutist-content-proof.json'
             report['parachutistContent'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native proof'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            custody = run / 'canopy-custody-player.dat'
+            if custody.is_file(): copy_owned(custody, output / custody.name, output)
             for name in ['parachutist-flight-progress.json', 'parachutist-wall-proof.json']:
                 partial = run / name
                 if partial.is_file(): copy_owned(partial, output / name, output)
@@ -704,7 +711,11 @@ def main():
                     # A bootstrap without an admitted client has not loaded the gameplay targets.
                     # A completed native login/platform journey loads both, even in a flat fixture.
                     trace_path = args.wingsuit_session_root / ('rope-server-trace.json' if marker.get('ropeWing', False) else 'instrument-server-trace.json' if marker.get('instruments', False) else 'wingsuit-server-trace.json')
-                    admitted = trace_path.is_file() and 'uuid' in json.loads(trace_path.read_text())
+                    trace = json.loads(trace_path.read_text()) if trace_path.is_file() else {}
+                    # Canopy's server controller admits its first case only after an actual
+                    # named TCP login; its report uses state/cases rather than a root UUID.
+                    admitted = ('uuid' in trace or marker.get('canopySession', False)
+                                and trace.get('state', {}).get('case', 'none') != 'none')
                     if not admitted:
                         fixture_targets.remove('net/minecraft/world/level/levelgen/feature/OreFeature')
                         fixture_targets.remove('net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece')
@@ -738,8 +749,22 @@ def main():
                         if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                         curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
+                        canopy_curio = 'design/inherent/skyweavecompat/mixin/parachutist/ParachuteCurioMixin.class' in artifact.namelist()
                         if 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitUseResultMixin.class' in artifact.namelist():
                             expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
+                        rope_adapter = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitRopePacketMixin.class' in artifact.namelist()
+                    # The optional rope hooks also apply in the native acquisition kernel,
+                    # independently of whether a rope-session observer was requested.
+                    if rope_adapter and 'parachutist.equipment' in args.enable:
+                        for provider in sorted((run / 'mods').glob('*.jar')):
+                            with zipfile.ZipFile(provider) as archive:
+                                metadata = (tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+                                            if 'META-INF/neoforge.mods.toml' in archive.namelist() else {})
+                            if any(entry['modId'] == 'simulated' for entry in metadata.get('mods', [])):
+                                expected += ['class/dev/simulated_team/simulated/network/packets/RopeRidingPacket.class',
+                                             'class/net/minecraft/server/level/ServerPlayer.class',
+                                             'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
+                                break
                     if curio_use:
                         for provider in sorted((run / 'mods').glob('*.jar')):
                             with zipfile.ZipFile(provider) as archive:
@@ -747,7 +772,7 @@ def main():
                                             if 'META-INF/neoforge.mods.toml' in archive.namelist() else {})
                             if any(entry['modId'] == 'curios' for entry in metadata.get('mods', [])):
                                 expected += ['class/com/diggydwarff/parachutist/CuriosCompat$2.class']
-                                if args.parachutist_wingsuit == 'assembly':
+                                if canopy_curio:
                                     expected += ['class/com/diggydwarff/parachutist/CuriosCompat$1.class']
                                 break
                 if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk) and 'accessories_compat_layer.curios_bindings' in args.enable:
@@ -755,7 +780,7 @@ def main():
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
                     marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
-                    if not (marker.get('instruments', False) or marker.get('ropeWing', False)):
+                    if not (marker.get('canopySession', False) or marker.get('instruments', False) or marker.get('ropeWing', False)):
                         expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class' if marker.get('equipment', False)
                                      else 'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('equipmentMenu', False):

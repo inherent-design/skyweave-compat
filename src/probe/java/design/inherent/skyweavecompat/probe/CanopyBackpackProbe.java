@@ -55,6 +55,8 @@ final class CanopyBackpackProbe {
         result.addProperty("nativeBackpackComponentRoundtrip", true);
         result.addProperty("losslessModuleRecipes", true);
         result.addProperty("slots", slots.getSlots());
+        try { result.add("nativePlayerData", CanopyCustodyProbe.run(server)); }
+        catch (Exception failure) { throw new IllegalStateException("Native canopy player-data custody failed", failure); }
         result.addProperty("scope", "Original RecipeManager and explicit UpgradeManager apply/invalidate kernels; no real menu, disk, source bridge, input, flight, or transport claim");
         return result;
     }

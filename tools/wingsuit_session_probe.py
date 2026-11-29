@@ -301,7 +301,7 @@ def prepare(args):
 def run(args):
     root = args.root.resolve(strict=True)
     marker = json.loads((root / 'wingsuit-client-fixture.json').read_text())
-    if marker['owner'] != 'skyweave-wingsuit-session':
+    if marker['owner'] not in {'skyweave-wingsuit-session', 'skyweave-canopy-session'}:
         raise ValueError('Unowned fixture root')
     launch = json.loads((root / 'launch.json').read_text())
     if marker.get('acquisitionReopen', False):

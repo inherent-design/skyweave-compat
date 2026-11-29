@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Prepare the explicit minimum TCP canopy scene. Desktop access and initial focus admission belong to its caller."""
+import argparse
+import hashlib
+import json
+import shutil
+import sys
+import tomllib
+import uuid
+import zipfile
+from pathlib import Path
+from client_bootstrap import argument_file, packaged_bootstrap
+from wingsuit_session_probe import run
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def prepare(args):
+    root = args.root.expanduser().resolve()
+    if root.exists():
+        raise ValueError('Use a fresh fixture root; existing inputs and evidence are preserved')
+    if not args.java or not args.policy or not 1024 <= args.tcp_port <= 65535:
+        raise ValueError('Explicit Java, matching policy and loopback port required')
+    mods = {}
+    files = {}
+    for source in args.mod:
+        source = source.expanduser().resolve(strict=True)
+        if source.suffix != '.jar' or source.name in files:
+            raise ValueError('Unique explicit artifact filenames required')
+        with zipfile.ZipFile(source) as jar:
+            if jar.testzip():
+                raise ValueError('Corrupt explicit input')
+            for item in tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())['mods']:
+                key = item['modId']
+                if key in mods:
+                    raise ValueError('Duplicate mod ID: ' + key)
+                mods[key] = {'path': str(source), 'sha256': digest(source), 'version': item['version']}
+        files[source.name] = source
+    required = {'skyweave_compat', 'reform', 'parachutist', 'curios', 'travelersbackpack', 'skyweave_compat_probe', 'skyweave_client_probe'}
+    if set(mods) != required:
+        raise ValueError('This minimum control requires exactly its seven explicit gameplay/library/probe artifacts')
+    for key, version in {'reform': '0.4.0', 'parachutist': '1.1.0', 'curios': '9.6.0+1.21.1', 'travelersbackpack': '10.1.41'}.items():
+        if mods[key]['version'] != version:
+            raise ValueError('Unsupported minimum artifact: ' + key)
+    for key, sha in {'parachutist': '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                     'travelersbackpack': 'c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1',
+                     'reform': '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e'}.items():
+        if mods[key]['sha256'] != sha:
+            raise ValueError('Minimum original archive differs: ' + key)
+    policy = args.policy.resolve(strict=True)
+    if digest(policy) != '899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda':
+        raise ValueError('Unqualified assembly-policy input')
+    with zipfile.ZipFile(mods['skyweave_compat']['path']) as jar:
+        if 'design/inherent/skyweavecompat/parachutist/CanopySourcePacket.class' not in jar.namelist():
+            raise ValueError('Selected artifact lacks the actual source bridge')
+    root.mkdir(parents=True)
+    (root / 'mods').mkdir()
+    for name, source in files.items():
+        shutil.copy2(source, root / 'mods' / name)
+    config = root / 'config/skyweave'; (config / 'data-packs').mkdir(parents=True)
+    shutil.copy2(policy, config / 'data-packs/parachutist-equipment.zip')
+    (config / 'skyweave_compat-features.properties').write_text('parachutist.equipment=true\nparachutist.backpack_canopy=true\nparachutist.red_bull_removal=false\n')
+    (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
+    (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
+    marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
+              'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
+              'scope': 'Minimum actual TCP native-H source binding/withdrawal and snapshots; setup equipment and camera only. No shared Use, hardware, menu/disk, shader or whole-E0 claim',
+              'transport': 'loopback TCP', 'policyDataInputs': {'parachutist-equipment.zip': digest(policy)}}
+    (root / 'wingsuit-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
+    vm, program = packaged_bootstrap(root)
+    vm = [arg for arg in vm if not arg.startswith(('-Xmx', '-Xms')) and arg not in {'-XX:+UseG1GC', '-XX:+UseZGC', '-XX:+ZGenerational'}]
+    if any(arg.startswith('-XX:+Use') and arg.endswith('GC') for arg in vm):
+        raise ValueError('Unexpected collector in bootstrap')
+    vm += ['-Xms512M', '-Xmx12G', '-XX:+UseZGC', '-XX:+ZGenerational', '-Dmixin.debug.export=true',
+           '-Dskyweave_compat.probe.canopySession=true', '-Dneighbors.probe.canopySession=true',
+           '-Dneighbors.probe.wingsuitRoot=' + str(root), '-Dowo.handshake.enabled=true']
+    if sys.platform == 'darwin' and '-XstartOnFirstThread' not in vm:
+        vm.append('-XstartOnFirstThread')
+    for key, value in [('--username', 'E0CanopyProbe'), ('--width', '960'), ('--height', '640')]:
+        if key in program:
+            program[program.index(key) + 1] = value
+        else:
+            program += [key, value]
+    argument_file(root / 'vm.args', vm); argument_file(root / 'program.args', program)
+    launch = {'command': [str(args.java.resolve(strict=True)), '@classpath.args', '@vm.args', 'net.neoforged.devlaunch.Main', '@program.args'],
+              'inputHashes': {name: digest(root / 'mods' / name) for name in files},
+              'configHashes': {str(p.relative_to(root)): digest(p) for p in (root / 'config').rglob('*') if p.is_file()}}
+    for name in ['options.txt', 'vm.args', 'program.args', 'classpath.args', 'wingsuit-client-fixture.json']:
+        launch['configHashes'][name] = digest(root / name)
+    (root / 'launch.json').write_text(json.dumps(launch, indent=2) + '\n')
+    print(json.dumps({'prepared': str(root), 'modFiles': len(files), 'nativeLaunchStarted': False}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--java', type=Path)
+    parser.add_argument('--policy', type=Path)
+    parser.add_argument('--tcp-port', type=int, default=0)
+    parser.add_argument('--mod', type=Path, action='append', default=[])
+    parser.add_argument('--run', action='store_true')
+    args = parser.parse_args()
+    if args.run:
+        marker = json.loads((args.root / 'wingsuit-client-fixture.json').read_text())
+        if marker.get('owner') != 'skyweave-canopy-session' or not marker.get('canopySession'):
+            raise ValueError('Expected a sealed canopy scene')
+        return run(args)
+    prepare(args)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
