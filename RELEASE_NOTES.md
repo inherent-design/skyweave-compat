@@ -1,32 +1,31 @@
-# Skyweave: Compatibility Patches 0.45.0
+# Skyweave: Compatibility Patches 0.46.0
 
-Install with Minecraft 1.21.1, Java 21, NeoForge 21.1.265 or later in the stable 21.1 series, and [re:form 0.4.0](https://github.com/mannie-exe/reform/releases/tag/v0.4.0). Use the same Compat version on client and server. This release preserves C1, C2, and C4 while adding the qualified animation, equipment, and construct-rendering repairs below.
+Requires Minecraft 1.21.1, Java 21, NeoForge 21.1.265 or later in the stable 21.1 series, and [re:form 0.4.0](https://github.com/mannie-exe/reform/releases/tag/v0.4.0). Use the same Compat version on participating clients and servers. Public Styled 0.2.0 remains compatible; no development UI library is required.
 
-## Animation and equipment
+## Flight equipment and controls
 
-- Match authored Moves overlay filters to the correct arm and held-item bones. Action/group names, animation selection, and clocks remain owned by Moves.
-- Limit Better Combat's extra upward body and leg lean to 20 degrees while preserving composed arm aim and native attack authority. First-person, level, and downward adjustments retain Better Combat's behavior.
-- Load the matching modpack lantern/soul-lantern resources and align the held model with its hand and native physics pivot. Keep native equip scale, arm profiles, and physics behavior without copied animation curves. The lantern switch requires the overlay-bone and item-definition adapters; disabling it or either prerequisite withdraws the complete managed bundle.
-- Preserve Reliable Gliders' equipped attachment alongside Moves third-person items and Punchy first-person hands, with separate switches for the two render owners. Inventory and flight physics stay native.
+- Add experimental, opt-in support for Parachutist 1.1.0, Curios 9.6.0+1.21.1, and separately Traveler's Backpack 10.1.41. Wingsuits and attached-canopy rigs use Body; backpacks keep Back, and armor keeps Chest. Accessories behavior and slot capacities remain native.
+- Treat parachute items as dyeable crafting-only Canopy Assemblies. Combine an assembly with a wingsuit using the native reversible rig recipe, or with a blank backpack upgrade for a removable canopy module. Preserve independent fabric colors, names, wear, and stored components.
+- Keep dedicated H/rebound canopy deployment and ordinary canopy Use. Remove Sneak + Use deployment. Wing-flight ordinary Use remains disabled, with deliberate hook interactions and canopy transitions handled separately. Native deployment timing remains a server configuration; matching pack files select zero delay.
+- Bind each deployment to one source: prefer a rig, then an eligible worn backpack module. Losing that source retracts it without automatically switching equipment. Native movement, canopy rendering, and durability remain authoritative. No custom safe landing or fall immunity is added.
+- Keep redundant canopy pouches out of the adapted equipment presentation while retaining the deployed canopy. Optional pack-owned square assembly icons preserve native dye/pattern colors.
+- Independently disable Red Bull drinking and discovery when selected. All three content policies default off; restore matching policy files or explicitly opt out.
 
-## Construct rendering
+## Compatibility repairs
 
-- Retire old compiled material IDs when Iris requires a renderer rebuild, so constructs use the current shader map after switching packs. Sable retains rebuild and publication ownership.
-- Apply camera rotation once for shader-rendered single-block constructs while retaining their body transform and translucent pass.
+- Retain the qualified climbing, rope, instrument, numerical rotation, equipment lifetime, and first/third-person handoffs for the supported provider cohort. Keep client-only presentation out of dedicated-server paths.
+- Add independent experimental DH 3.3.3 failed-initialization cleanup and shared Skybound hook Use adaptations, both off by default. Failed initialization cleanup does not repair SQLite paths or database access. No Windows long-path adaptation is included.
+- Add an independent default-off Flashback 0.39.10/DH 3.3.3 replacement-level lifecycle bridge. Its focused source checks do not establish general replay, shader, or LOD rendering acceptance.
+- Remove the Reliable Gliders-specific Moves/Punchy rendering switches and provider hooks. Generic Curios break handling, lantern repairs, shared input infrastructure, and prior terrain/rendering adaptations remain independent. Unfinished replay/shader work is excluded.
 
-## Dependencies, settings, and update procedure
+## Installation and existing saves
 
-- Keep public re:form 0.4.0 and the matching Styled 0.2.0 cohort. No engineering UI or new water/physics provider is required. Newer re:form development work remains separate from this release.
-- Keep exactly one Compat JAR on each side and restart Minecraft/server after updating startup switches. Existing explicit opt-outs, saved worlds, generation settings, and configuration ownership remain authoritative. No world reset or retrogen is required by these changes.
-- Use the matching modpack's managed lantern bundle. Standalone Compat does not contain the pack's models, profiles, textures, or resource-only photograph/item handoffs. A missing or mismatched bundle does not activate partial lantern resources.
-- Outside the modpack, the tested Curios/Accessories/layer combination still requires `accessories_compat_layer.curios_bindings=true` on both sides; see [installation](README.md#installation).
+- The equipment, backpack, and drink switches are explicit opt-ins: `parachutist.equipment`, `parachutist.backpack_canopy`, and `parachutist.red_bull_removal`. Use matching pack-owned data/icons and restart both sides. Preserve explicit opt-outs and personal key rebindings. Pack seed changes do not update existing world server settings automatically.
+- Remove retired `reliable_gliders.moves_rendering`, `reliable_gliders.punchy_rendering`, `parachutist.wingsuit_only`, and `parachutist.safe_landing` keys from copied feature files. Unknown keys are refused; unrelated values must be preserved.
+- **This release does not convert existing Reliable Gliders saves.** Retain the original save and provider cohort. Old registry items, occupied retired slots, unknown nested/offline/grave/mod-owned storage, or incomplete recovery block provider removal. Moving a glider into inventory does not make removal safe. No whole-save conversion or rollback after new writes is qualified.
+- No personal instance, server, saved-world, or resource-pack migration is performed by publishing this release. See [equipment configuration](docs/configuration.md#parachutist-equipment) and the [existing-save boundary](docs/development/parachutist.md#existing-save-upgrade-boundary).
 
 ## Qualification and limits
 
-- Implementation checks pass 554 Java and 24 tooling cases, including released-target transformation, optional/disabled/server admission, package, and upstream checks. [Verification](docs/development/verification.md#animation-maintenance-0450-preparation) retains exact preparation artifacts, native scope, and delivery checks.
-- Actual OFF/default-ON controls preserve native attack input, one seven-damage server hit, release, and inactive animation without extra hits through 100 ticks. Original FF arm-consumer controls qualify canonical filtering separately from natural bow gameplay. Final-model and composed-arm comparisons support the posture repair; they do not establish every weapon, moving combat, or authenticated multiplayer.
-- Lantern controls cover both IDs, both arm settings and equipment hands, both views, removal/re-equipment, native resource reload, Fluid & Foolish selected/unselected, and explicit opt-out. Geometry follows the actual native physics pivot; native motion is retained. Moving-player, shader, remote, equipped-lantern, and arbitrary foreign-provider action matrices remain outside this bounded check.
-- Glider geometry/tint and shader OFF/BSL/Complementary-Euphoria controls retain their original artifact attribution. Construct repairs carry the native material-switch, CPU/GPU transform, raster, translucent-pass, and GL-state evidence. No complete C5, final PBR/refraction/shadow, universal model, or sustained-performance claim is made. Photon supported-GPU acceptance remains deferred.
-- Native-use arms, selfie and other third-person pose conflicts, ordinary DW14, the Beyond-first force handoff, Longshot, and remaining audited corrections keep their separate workstreams. Existing intermittent native chunk-unload negatives remain unresolved; later positive fixtures do not establish a causal repair.
-
-See the generated [changelog](CHANGELOG.md), [configuration matrix](docs/configuration.md#adaptation-switches), and [animation contract](docs/development/animation.md).
+- The E0 shipping implementation carries the completed component controls: equipment/source custody and persistence, native input and Use, deliberate hooks, rope transitions, instruments, tracked presentation, optional-provider refusal, and server recipe/quest kernels. Exact native cohorts and exclusions remain in the development record.
+- Qualification is scoped to the selected provider versions and tested configurations. It does not establish arbitrary shader/GPU behavior, automatic saved-item conversion, new quest reward claims, general performance, or the deferred world-runtime/Longshot program. Existing observer failures and incomplete historical runs remain separate from accepted component evidence.
