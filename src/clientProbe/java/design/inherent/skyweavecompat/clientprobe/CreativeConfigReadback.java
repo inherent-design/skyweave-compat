@@ -64,6 +64,27 @@ final class CreativeConfigReadback {
         check(snapshots.asList().stream().anyMatch(x->x.getAsJsonObject().get("phase").getAsString().equals("before_native_client_level_load")),"Native client-level callback not observed");
         capture("native_join_survived");check(!value.has("diagnosticReadError"),"Final config diagnostic read failed");value.addProperty("nativeJoinedTicks",joinedTicks);value.addProperty("passed",true);write();return true;
     }
+    void finish() {
+        if(!Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace"))return;
+        try {
+            JsonObject trace=CreativeConfigTrace.snapshot();value.add("producerTrace",trace);
+            var registrations=new HashSet<String>();int lookups=0,nativeLookups=0,structureErrors=0;
+            for(var item:trace.getAsJsonArray("events")) {
+                var row=item.getAsJsonObject();String phase=row.get("phase").getAsString();
+                if(phase.equals("registration-return"))registrations.add(row.get("name").getAsString());
+                if(phase.equals("lookup-return")) {
+                    lookups++;
+                    if(row.getAsJsonArray("stack").asList().stream().anyMatch(x->x.getAsString().startsWith("team.creative.creativecore.common.config.event.ConfigEventHandler.")))nativeLookups++;
+                }
+                if(row.has("structureReadError"))structureErrors++;
+            }
+            boolean qualified=trace.get("dropped").getAsInt()==0 && trace.getAsJsonArray("observationErrors").isEmpty() && structureErrors==0 && registrations.containsAll(Set.of("creativecore","cmdcam")) && lookups>0 && nativeLookups>0;
+            trace.addProperty("originalLookupReturns",lookups);trace.addProperty("nativeConfigHandlerLookupReturns",nativeLookups);trace.addProperty("structureReadErrors",structureErrors);trace.addProperty("qualified",qualified);
+            if(!qualified){report.addProperty("passed",false);value.addProperty("traceQualificationFailed",true);}
+            write();
+        }
+        catch(Throwable error){report.addProperty("passed",false);report.addProperty("creativeConfigTraceWriteError",error.toString());}
+    }
     private void write()throws Exception {Files.writeString(root.resolve("creative-config-readback.json"),new GsonBuilder().setPrettyPrinting().create().toJson(value)+"\n");}
     private static Object field(Object owner,String name)throws Exception {
         for(Class<?> type=owner.getClass();type!=null;type=type.getSuperclass())try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(owner);}catch(NoSuchFieldException absent){}

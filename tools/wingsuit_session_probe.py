@@ -94,6 +94,11 @@ def prepare(args):
         raise ValueError('Rope restart requires the passive original flight-command observer')
     if args.rope_landing and 'RopeFallResultTraceMixin' not in roster['mixins']:
         raise ValueError('Rope landing requires the passive final fall-result observer')
+    if args.creative_config_trace:
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
+        if not {'CreativeConfigRegistrationWitnessMixin', 'CreativeConfigLookupWitnessMixin'} <= set(client_roster['client']):
+            raise ValueError('Config producer trace requires both original registration and lookup observers')
     if args.flight_early_packet:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
             client_roster = json.loads(archive.read('skyweave_distance_probe.mixins.json'))
@@ -171,6 +176,7 @@ def prepare(args):
     marker['presentationLayers'] = args.presentation_layers
     marker['trackingRole'] = args.tracking_role
     marker['creativeConfigReadback'] = args.creative_config_readback
+    marker['creativeConfigTrace'] = args.creative_config_trace
     if args.tracking_role != 'none':
         marker['trackingPeerRoot'] = str(args.tracking_peer_root.resolve())
         marker['trackingNonce'] = args.tracking_nonce
@@ -241,6 +247,7 @@ def prepare(args):
            f'-Dskyweave_compat.probe.wingsuitPresentation={str(args.flight_presentation).lower()}',
            f'-Dskyweave_compat.probe.wingsuitPresentationLayers={str(args.presentation_layers).lower()}',
            f'-Dskyweave_compat.probe.creativeConfigReadback={str(args.creative_config_readback).lower()}',
+           f'-Dskyweave_compat.probe.creativeConfigTrace={str(args.creative_config_trace).lower()}',
            '-Dowo.handshake.enabled=true',
            f'-Dskyweave_compat.probe.instrumentGeometry={str(args.instrument_geometry).lower()}', f'-Dneighbors.probe.instrumentGeometry={str(args.instrument_geometry).lower()}',
            f'-Dskyweave_compat.probe.wingsuitProgression={str(args.progression).lower()}', f'-Dneighbors.probe.wingsuitProgression={str(args.progression).lower()}',
@@ -351,6 +358,7 @@ def main():
     parser.add_argument('--tracking-peer-root', type=Path)
     parser.add_argument('--tracking-nonce', help='Explicit correlation for reciprocal primary/viewer roots')
     parser.add_argument('--creative-config-readback', action='store_true', help='Read-only exact CreativeCore/CMDcam native login discriminator; passive viewer only, no flight acceptance')
+    parser.add_argument('--creative-config-trace', action='store_true', help='Passive original root registration/lookup callbacks; requires creative-config-readback')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
     parser.add_argument('--equipment-menu', action='store_true', help='Actual original Accessories screen/slot callbacks; requires --equipment')
     parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
@@ -406,6 +414,8 @@ def main():
         parser.error('Tracking peer/nonce require an explicit tracking-role')
     if args.creative_config_readback and args.tracking_role != 'viewer':
         parser.error('--creative-config-readback requires a passive TCP tracking viewer')
+    if args.creative_config_trace and not args.creative_config_readback:
+        parser.error('--creative-config-trace requires --creative-config-readback')
     if args.client_policy and args.tcp_port is not None:
         parser.error('--client-policy does not connect to a server')
     if args.flight_early_packet and (args.client_policy or args.equipment or args.climbing or args.tcp_port is None):

@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if(mixin.endsWith(".CreativeConfigRegistrationWitnessMixin") || mixin.endsWith(".CreativeConfigLookupWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace") && configProvider("creativecore","2.13.55") && configProvider("cmdcam","2.2.9");
         if(mixin.endsWith(".WingsuitArmorDrawWitnessMixin") || mixin.endsWith(".WingsuitBackpackDrawWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
         if(mixin.endsWith(".PoseSkinProbeMixin") || mixin.endsWith(".PoseCapeDrawProbeMixin"))return Boolean.getBoolean("skyweave_compat.probe.playerPoses") || Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
         if (mixin.endsWith(".WingsuitCosineCorrectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation");
@@ -44,6 +45,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".PoseSkinProbeMixin") || mixin.endsWith(".PoseCapeProbeMixin") || mixin.endsWith(".PoseCapeDrawProbeMixin")) return Boolean.getBoolean("skyweave_compat.probe.playerPoses");
         return Boolean.getBoolean("skyweave_compat.probe.distance");
     }
+    private static boolean configProvider(String id,String version){var file=net.neoforged.fml.loading.LoadingModList.get().getModFileById(id);return file!=null && file.getMods().stream().anyMatch(mod->mod.getModId().equals(id) && mod.getVersion().toString().equals(version));}
     public void acceptTargets(Set<String> mine, Set<String> other) {}
     public List<String> getMixins() { return null; }
     public void preApply(String target, ClassNode node, String name, IMixinInfo info) {}

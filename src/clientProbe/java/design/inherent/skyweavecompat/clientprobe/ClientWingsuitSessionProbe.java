@@ -379,6 +379,7 @@ public final class ClientWingsuitSessionProbe {
     }
     private void stop() {
         stopped = true;
+        if(creativeConfigReadback!=null)creativeConfigReadback.finish();
         if (trackingViewer==null && mc.player != null && mc.screen == null) { key(GLFW.GLFW_RELEASE); mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_W, 0, GLFW.GLFW_RELEASE, 0); }
         report.addProperty("ticks", ticks); report.addProperty("worldFrames", worldFrames);
         try { Files.writeString(root.resolve("wingsuit-client-result.json"), report.toString()); }
