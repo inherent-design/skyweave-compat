@@ -65,7 +65,7 @@ public final class ClientWingsuitSessionProbe {
             if (earlyPacket) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
             if(marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()){modeNames=java.util.List.of("wing-grapple-detach");grappleJourney=new ClientGrappleWingJourney(report);}
-            if (progression) progressionJourney = new ClientWingsuitProgressionJourney(root, report, marker.has("acquisition") && marker.get("acquisition").getAsBoolean());
+            if (progression) progressionJourney = new ClientWingsuitProgressionJourney(root, report, marker.has("acquisition") && marker.get("acquisition").getAsBoolean(), marker.has("acquisitionReopen") && marker.get("acquisitionReopen").getAsBoolean());
             if (!climbing && !instruments && !rope && !progression) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current client flight roster");
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session"), "Wrong client fixture owner");
             check(root.toRealPath().equals(Path.of(System.getProperty("neighbors.probe.wingsuitRoot")).toRealPath()), "Shared session root mismatch");
@@ -155,6 +155,10 @@ public final class ClientWingsuitSessionProbe {
                     ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                             new ServerData("Wingsuit fixture", address, ServerData.Type.OTHER), false, null);
                 } else {
+                    if(marker.has("acquisitionReopen") && marker.get("acquisitionReopen").getAsBoolean()) {
+                        check(Files.isRegularFile(root.resolve("saves/wingsuit-session/level.dat")),"Copied acquisition world missing");
+                        mc.createWorldOpenFlows().openWorld("wingsuit-session",()->report.addProperty("acquisitionReopenCancelled",true));return;
+                    }
                     check(!Files.exists(root.resolve("saves/wingsuit-session")), "Fresh owned world required");
                     mc.createWorldOpenFlows().createFreshLevel("wingsuit-session",
                             new LevelSettings("Wingsuit session", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
@@ -164,6 +168,7 @@ public final class ClientWingsuitSessionProbe {
                 }
                 return;
             }
+            check(!report.has("acquisitionReopenCancelled"),"Native acquisition reopen was cancelled");
             if (mc.player == null || mc.level == null || worldFrames < 3) return;
             // A native server failure must remain observable on a death or other GUI
             // screen; do not wait for the scene-wide tick bound after it is published.

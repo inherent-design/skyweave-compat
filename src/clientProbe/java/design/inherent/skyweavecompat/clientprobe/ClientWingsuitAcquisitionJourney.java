@@ -31,6 +31,8 @@ final class ClientWingsuitAcquisitionJourney {
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root;
     private final JsonObject report;
+    private final boolean reopen;
+    private JsonObject savedBaseline;
     private final JsonArray journal = new JsonArray(), clicks = new JsonArray();
     private final AtomicInteger craftEvents = new AtomicInteger();
     private CompletableFuture<JsonObject> pending;
@@ -40,10 +42,12 @@ final class ClientWingsuitAcquisitionJourney {
     private Screen book;
     private boolean captureRequested, capturePending, captureDone, claimBeforeCaptured;
 
-    ClientWingsuitAcquisitionJourney(Path root, JsonObject report) {
-        this.root = root; this.report = report;
+    ClientWingsuitAcquisitionJourney(Path root, JsonObject report, boolean reopen) {
+        this.root = root; this.report = report; this.reopen = reopen;
+        if (reopen) phase = "reopen";
         report.add("acquisitionJournal", journal); report.add("acquisitionClicks", clicks);
         report.addProperty("acquisitionScope", "Fresh integrated SURVIVAL actor; fixture supplies ingredients/table and opens the original menu. Original screen slot callbacks take the crafted result; original FTB reward control plus one explicit stale duplicate packet. No direct suit/progress/reward grants. Not hardware/block-Use, team multiplayer, Questlog reward claim, saved migration or other recipes.");
+        if (reopen) report.addProperty("acquisitionScope", "Original WorldOpenFlows opens a copied closed acquisition save in a fresh JVM. Native inventory/components, completed quests and prior FTB claim must survive; one stale native claim packet must add no reward. No setup grants, crafting, progress writes, source-save writes, Questlog redemption, team multiplayer or provider migration.");
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) -> {
             if (mc.getOverlay() == null && (event.getScreen() instanceof CraftingScreen || event.getScreen() == book)) screenDraws++;
         });
@@ -62,6 +66,7 @@ final class ClientWingsuitAcquisitionJourney {
         if (pending == null) { pending = server(phase.equals("setup")); return false; }
         if (!pending.isDone()) return false;
         var state = pending.join(); pending = null;
+        if (reopen) return reopened(state);
         if (phase.equals("setup")) {
             check(state.get("progress").getAsLong() == 0 && !state.get("questComplete").getAsBoolean()
                     && !state.get("claimed").getAsBoolean() && !state.get("journalComplete").getAsBoolean(), "Fresh actor already has wingsuit progression");
@@ -129,6 +134,43 @@ final class ClientWingsuitAcquisitionJourney {
             report.add("acquisitionFinal", state); report.addProperty("acquisitionPassed", true); return true;
         }
         throw new IllegalStateException("Unknown acquisition phase " + phase);
+    }
+
+    private boolean reopened(JsonObject state) throws Exception {
+        if (savedBaseline == null) {
+            var path=root.resolve("acquisition-reopen-baseline.json");check(Files.size(path)<65536,"Saved baseline bound exceeded");
+            savedBaseline=JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+            check(savedBaseline.get("passed").getAsBoolean() && savedBaseline.get("actorUuid").getAsString().equals(actor.toString()),"Wrong saved acquisition baseline/actor");
+        }
+        check(state.get("progress").getAsLong()==1 && state.get("questComplete").getAsBoolean()
+                && state.get("claimed").getAsBoolean() && state.get("journalComplete").getAsBoolean()
+                && !state.get("journalRewarded").getAsBoolean(),"Saved progression/claim state differs");
+        check(state.get("inventoryCounts").equals(savedBaseline.get("inventoryCounts"))
+                && state.get("menuSlots").equals(savedBaseline.get("menuSlots"))
+                && state.get("carried").equals(savedBaseline.get("carried")),"Saved inventory or stack components differ");
+        var file=ClientQuestFile.INSTANCE;
+        if (phase.equals("reopen")) {
+            if(mc.player.getInventory().countItem(Items.BREAD)!=2 || mc.player.getInventory().countItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:wingsuit")))!=1
+                    || file.selfTeamData.getProgress(TASK)!=1 || !file.selfTeamData.isRewardClaimed(actor,file.getReward(REWARD)))return false;
+            report.add("acquisitionReopened",state.deepCopy());
+            ClientQuestFile.openBookToQuestObject(QUEST);book=mc.screen;screenDraws=0;
+            check(((dev.ftb.mods.ftbquests.quest.Quest)questGui().getClass().getMethod("getViewedQuest").invoke(questGui())).getId()==QUEST,"Wrong reopened quest page");
+            phase="reopen-book";return false;
+        }
+        if(phase.equals("reopen-book")) {
+            check(mc.screen==book,"Reopened quest page lost its owner");if(screenDraws<6)return false;
+            check(!file.selfTeamData.isRewardReadyToClaim(actor,file.getReward(REWARD)),"Saved reward became claimable again");
+            dev.architectury.networking.NetworkManager.sendToServer(new dev.ftb.mods.ftbquests.net.ClaimRewardMessage(REWARD,true));
+            report.addProperty("explicitPostReopenStaleClaimPackets",1);claimTick=state.get("actorTick").getAsInt();phase="reopen-duplicate";return false;
+        }
+        check(phase.equals("reopen-duplicate"),"Unknown saved acquisition phase");
+        check(craftEvents.get()==0,"Reopened journey unexpectedly crafted a suit");
+        if(state.get("actorTick").getAsInt()<claimTick+25)return false;
+        if(!captureRequested){captureRequested=true;capture("wingsuit-reward-reopened.png");return false;}
+        check(captureDone,"Reopened reward capture missing");
+        state.addProperty("passed",true);state.addProperty("scope","Original native world reopen preserves inventory/components/progression and rejects one post-reopen duplicate FTB claim");
+        Files.writeString(root.resolve("wingsuit-acquisition-server.json"),state.toString());
+        report.add("acquisitionReopenFinal",state);report.addProperty("acquisitionReopenPassed",true);return true;
     }
 
     private CompletableFuture<JsonObject> server(boolean setup) {

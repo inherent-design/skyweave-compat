@@ -167,11 +167,14 @@ def prepare(args):
     marker['flightPresentation'] = args.flight_presentation
     marker['expectFlightRotation'] = args.expect_flight_rotation
     marker['acquisition'] = args.acquisition
+    marker['acquisitionReopen'] = args.acquisition_reopen
     marker['progression'] = args.progression
     if args.progression:
         marker['scope'] = 'Native synced quest display/book plus original server recipe/predicate kernels; no inventory/progress/reward writes'
     if args.acquisition:
         marker['scope'] = 'Native survival crafting menu, actual ingredient debit and item acquisition, native quest completion/FTB reward control plus one explicit stale duplicate packet; fixture ingredients/table only'
+    if args.acquisition_reopen:
+        marker['scope'] = 'Original native openWorld loads an owned closed acquisition save copy; preserved inventory/components/progression and one post-reopen stale FTB reward refusal, no grants/crafting/source writes'
     marker['instrumentGeometry'] = args.instrument_geometry
     marker['instruments'] = args.instruments
     if args.instrument_geometry:
@@ -264,6 +267,14 @@ def run(args):
     if marker['owner'] != 'skyweave-wingsuit-session':
         raise ValueError('Unowned fixture root')
     launch = json.loads((root / 'launch.json').read_text())
+    if marker.get('acquisitionReopen', False):
+        required = {'acquisition-reopen-baseline.json', 'saves/wingsuit-session/level.dat'}
+        actor = 'b70f4257-441b-32a0-bb5f-b77b8bd14d4e'
+        required.update({'saves/wingsuit-session/playerdata/' + actor + '.dat',
+                         'saves/wingsuit-session/playerdata/' + actor + '.questlog.dat',
+                         'saves/wingsuit-session/ftbquests/' + actor + '.snbt'})
+        if not required <= launch.get('configHashes', {}).keys():
+            raise ValueError('Saved acquisition requires its prelaunch-bound copied native state and baseline')
     if (root / 'run-result.json').exists():
         raise ValueError('Preserve the completed/failed run; do not relaunch it')
     for name, sha in launch['inputHashes'].items():
@@ -329,6 +340,7 @@ def main():
     parser.add_argument('--flight-presentation', action='store_true', help='Passive native self body-layer/cloth/vertex witnesses and third-person captures; ordinary flight only')
     parser.add_argument('--expect-flight-rotation', action='store_true', help='Require an actual owned cosine correction in the ordinary presentation control')
     parser.add_argument('--acquisition', action='store_true', help='Original crafting menu/result and native quest reward claim plus duplicate refusal; requires progression')
+    parser.add_argument('--acquisition-reopen', action='store_true', help='Load a prelaunch-bound copied acquisition save and check post-reopen stale claim; requires progression/acquisition')
     parser.add_argument('--progression', action='store_true', help='Actual synced client quest choices/book plus original server recipe/predicate kernels, no progress/claims')
     parser.add_argument('--instrument-geometry', action='store_true', help='Native instrument source/geometry/HUD/query control; requires instruments')
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
@@ -368,6 +380,8 @@ def main():
         parser.error('--expect-flight-rotation requires active wingsuit-only flight presentation')
     if args.acquisition and not args.progression:
         parser.error('--acquisition requires --progression')
+    if args.acquisition_reopen and not (args.acquisition and args.progression):
+        parser.error('--acquisition-reopen requires --progression --acquisition')
     if args.progression and (args.client_policy or args.equipment or args.climbing or args.instruments or args.rope_wing or args.grapple_wing or args.flight_presentation or args.flight_lifetime or args.flight_correction or args.flight_early_packet or args.safe_landing or args.tcp_port is not None):
         parser.error('--progression requires its own integrated quest control')
     if args.instrument_geometry and (not args.instruments or args.tcp_port is not None or args.rope_wing or args.grapple_wing):

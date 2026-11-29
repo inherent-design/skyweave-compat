@@ -29,10 +29,12 @@ final class ClientWingsuitProgressionJourney {
     private boolean captured;
     private volatile boolean captureDone;
 
-    ClientWingsuitProgressionJourney(Path root, JsonObject report, boolean acquire) {
+    ClientWingsuitProgressionJourney(Path root, JsonObject report, boolean acquire, boolean reopen) {
         this.root = root; this.report = report;
-        acquisition = acquire ? new ClientWingsuitAcquisitionJourney(root, report) : null;
+        check(!reopen || acquire,"Saved acquisition requires its native acquisition observer");
+        acquisition = acquire ? new ClientWingsuitAcquisitionJourney(root, report, reopen) : null;
         report.addProperty("progressionScope", acquire ? "Native survival crafting and FTB reward control; actual original progress changes, no direct output/progress/reward grants" : "Actual connected ClientQuestFile task and native display-cache choices on the client thread, original quest-book draw, separate original server recipe/predicate kernels. No menu crafting, ingredient debit, quest acquisition/reward claim or saved migration acceptance.");
+        if(reopen)report.addProperty("progressionScope","Native copied saved acquisition reopen; no new crafting or setup grants");
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             if (book != null && e.getScreen() == book && mc.getOverlay() == null) draws++;
         });
