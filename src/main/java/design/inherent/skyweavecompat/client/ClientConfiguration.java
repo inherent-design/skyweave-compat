@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 @Mod(value = SkyweaveCompat.ID, dist = Dist.CLIENT)
 public final class ClientConfiguration {
     public ClientConfiguration(ModContainer container, IEventBus modBus) {
+        if (OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT)) CanopySourceClient.register();
         if (OptionalIntegrations.enabled(Feature.IPN_TEXT_INPUT))
             design.inherent.skyweavecompat.client.input.IpnTextInput.register(modBus);
         if (OptionalIntegrations.enabled(Feature.EFFORTLESS_KEY_MODIFIERS))

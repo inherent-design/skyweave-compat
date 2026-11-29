@@ -57,7 +57,7 @@ public final class ClientWingsuitEquipmentProbe {
             check(mc.getUser().getName().equals("E0WingProbe"), "Unexpected equipment profile");
             for (var p : Map.of("skyweave_compat", "productSha256", "parachutist", "providerSha256").entrySet())
                 check(hash(ModList.get().getModFileById(p.getKey()).getFile().getFilePath()).equals(marker.get(p.getValue()).getAsString()), "Loaded equipment archive differs: " + p.getKey());
-            check(marker.get("wingsuitOnly").getAsBoolean() == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY), "Client equipment policy differs");
+            check(marker.get("wingsuitOnly").getAsBoolean() == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT), "Client equipment policy differs");
             if (ModList.get().isLoaded("dynamic_fps")) {
                 var config = Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
                 Object instance = config.getField("INSTANCE").get(null);

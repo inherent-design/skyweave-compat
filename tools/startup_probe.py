@@ -87,7 +87,7 @@ def main():
     parser.add_argument('--parachutist-progression', action='store_true', help='Native loaded FTB/Questlog authored wingsuit predicates/rewards; requires the full data cohort, not progress/claim acceptance')
     parser.add_argument('--parachutist-capture-metadata', action='store_true', help='Retain only closed native flat-world level.dat/data-pack metadata from a successful data control')
     parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
-    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
+    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly'], help='Add native canopy/rig custody controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -714,7 +714,7 @@ def main():
                 if args.connector == 'repaired':
                     expected += ['class/net/sprocketgames/create_aeronautics_throwable_rope_connector/config/ModCommonConfig.class']
                 data_wingsuit = False
-                if args.parachutist_data and 'parachutist.wingsuit_only' in args.enable:
+                if args.parachutist_data and 'parachutist.equipment' in args.enable:
                     for provider in sorted((run / 'mods').glob('*.jar')):
                         with zipfile.ZipFile(provider) as archive:
                             metadata = (tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
@@ -722,12 +722,14 @@ def main():
                         if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
                             data_wingsuit = True
                             break
-                if args.parachutist_wingsuit == 'repaired' or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.wingsuit_only' in args.enable):
+                if args.parachutist_wingsuit in {'repaired', 'assembly'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in ['ParachuteItem', 'ParachuteState', 'WingsuitRig']]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
                     # Require each successor target only when its owning adapter exists in the selected archive.
                     with zipfile.ZipFile(args.mod) as artifact:
+                        if 'design/inherent/skyweavecompat/mixin/parachutist/CanopySourceOwnerMixin.class' in artifact.namelist():
+                            expected += ['class/net/minecraft/world/entity/player/Player.class']
                         if any('design/inherent/skyweavecompat/mixin/parachutist/' + name + '.class' in artifact.namelist()
                                for name in ['WingsuitItemTooltipMixin', 'WingsuitItemEquipmentMixin']):
                             expected += ['class/com/diggydwarff/parachutist/WingsuitItem.class']
@@ -745,6 +747,8 @@ def main():
                                             if 'META-INF/neoforge.mods.toml' in archive.namelist() else {})
                             if any(entry['modId'] == 'curios' for entry in metadata.get('mods', [])):
                                 expected += ['class/com/diggydwarff/parachutist/CuriosCompat$2.class']
+                                if args.parachutist_wingsuit == 'assembly':
+                                    expected += ['class/com/diggydwarff/parachutist/CuriosCompat$1.class']
                                 break
                 if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
@@ -764,7 +768,7 @@ def main():
                             expected += ['class/net/minecraft/server/level/ServerPlayerGameMode.class']
                     if marker.get('ropeWing', False):
                         expected += ['class/dev/simulated_team/simulated/network/packets/RopeRidingPacket.class']
-                        if 'parachutist.wingsuit_only' in args.enable:
+                        if 'parachutist.equipment' in args.enable:
                             expected += ['class/net/minecraft/server/level/ServerPlayer.class',
                                          'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
             # Several selected adapters/observers can share one exported target class.

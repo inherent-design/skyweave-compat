@@ -41,7 +41,7 @@ final class ParachutistEquipmentUseProbe {
         check(java.util.Set.of("original", "repaired").contains(expectation), "Explicit equipment policy expectation required");
         boolean repaired = expectation.equals("repaired"); result.addProperty("expectation", expectation);
         boolean canopiesRetired = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY);
+                design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT);
         result.addProperty("canopiesRetired", canopiesRetired);
         result.addProperty("connection", "NeoForge GameTest embedded endpoint; no real transport or handshake proof");
         result.addProperty("scope", "One original ServerPlayerGameMode.useItem call per case on owned real ServerPlayers; native right-click event/Curios/Accessories owner, explicit hand and Sneak arrangement; no authenticated packets, client keys, GUI, tracking, or disk claim");

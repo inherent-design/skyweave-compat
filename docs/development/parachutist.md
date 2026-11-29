@@ -1,5 +1,23 @@
 # Parachutist wingsuit replacement
 
+The current local candidate implements the revised Canopy Assembly design: regular Body wingsuits, native combined rigs, and an optional removable Traveler's Backpack module. Standalone canopy equipment and direct ingredient Use attachment are refused. The native parachute item IDs serve as dyeable assembly payloads; no upstream assets or recovered implementations are included. See the [configuration contract](../configuration.md#parachutist-candidate) for switches, data ownership, source priority, and migration. Playing-pack adoption, personal rollout, and publication remain unselected.
+
+## Current revised-design evidence
+
+The minimum equipment kernel exercises actual recipe matching, assembly, remainders, Curios capability callbacks, direct ingredient Use, and Body source queries. All sixteen dyed variants pass; a subsequent kernel adds the neutral variant for seventeen total. Names, wear, native fabric colors, nested canopy independence, and exhausted-rig canopy lookup survive. The minimum cohort lacks Simulated, so it does not qualify the shaped acquisition recipe.
+
+The separate backpack kernel uses the actual `UpgradeItem` and `UpgradeManager`: explicit native apply/invalidate operations, duplicate-class refusal, two-slot leather capacity, native backpack-component reconstruction, removal, and exact blank/assembly recovery. Its first fixture wrote storage without an open native menu, so no automatic manager callback ran; that retained negative led to the explicit manager kernel. It is not a player menu, disk, or deployment proof.
+
+A native server source kernel observes the provider's actual Curios-worn backpack lookup. A rig wins initial selection; losing it does not activate the available backpack. A freshly selected backpack remains the source if a rig is added, and module removal cannot fall back to that rig. Its first part sets binding/open fixture state directly. A subsequent native kernel loads authored `deploymentTicks=0`, calls the original toggle on its owned FakePlayer, and observes immediate opening and the original retirement tick closing a removed source. A disconnected-actor negative exposed an unguarded NeoForge channel query; the corrected guard refuses that source before a native wing transition. The selected-payload registry codec also roundtrips exactly. These are not actual H input, a connected backpack deployment, elapsed flight physics, or client/tracking acceptance. Those gates remain open.
+
+The client/server transformation checks preserve the complete native canopy setter body exactly once behind the source wrapper; toggle, roll, rig creation/recovery, and key registration remain native. A separate client adapter suppresses only the two pouch ModelParts and leaves canopy/line/harness drawing in place. Transformed-class checks alone do not establish drawn geometry, current client behavior, source-channel ordering, or shader compatibility.
+
+Remaining current work includes native Simulated acquisition, connected rig/backpack deployment and source withdrawal, actual menu/disk custody, exact H conflict resolution, instant-opening config, wing-versus-canopy action policy, rope/ride/lifecycle reentry, pouch and tracked fabric rendering, instruments, affected shader paths, and coherent minimum/OFF/absence/playing-cohort checks. The former custom safe-landing mechanic is abandoned and supplies no release gate. Historical wing repairs remain reusable inputs, with their original limits.
+
+## Historical wingsuit-only controls
+
+The records below describe the earlier canopy-retirement candidate through its preserved wing-flight baseline. “Wingsuit-only,” unbound H, refused new rig attachment, and inactive canopy state below are historical behavior, superseded by the revised design above. They are retained to attribute original failures and reusable wing fixes. They do not qualify current canopy, assembly, backpack, input, or migration behavior.
+
 The selected candidate replaces Reliable Gliders with Parachutist 1.1.0 wingsuits, worn only in Body equipment alongside a backpack in the separate Back slot and armor in Chest. The native wingsuit chest alternative is retired. Accessories behavior, equipment preferences, generic slots, and unrelated items remain unchanged. Standalone/attached canopy gameplay and Red Bull are retired; instruments, suit components, native configurable momentum flight, and native suit wear remain. Sneak + Use and deliberate wingsuit/grappling combinations must stay available. There is no new canopy deployment key or dedicated glider slot. This development branch does not adopt the provider into a playing pack.
 
 ## Exact input and optional policy

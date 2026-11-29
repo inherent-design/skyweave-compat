@@ -2,25 +2,18 @@
 package design.inherent.skyweavecompat.mixin.client;
 
 import com.diggydwarff.parachutist.client.ParachutistClient;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Retire only the canopy binding; leave native roll registration and the tick handler intact. */
+/** Remove only the native Sneak + Use shortcut; keep H, roll, tick and ordinary Use intact. */
 @Mixin(value = ParachutistClient.class, remap = false)
 public abstract class ParachutistControlsMixin {
-    @WrapOperation(method = "keys", at = @At(value = "INVOKE",
-            target = "Lnet/neoforged/neoforge/client/event/RegisterKeyMappingsEvent;register(Lnet/minecraft/client/KeyMapping;)V"),
-            require = 3, allow = 3)
-    private void skyweave$onlyWingControls(RegisterKeyMappingsEvent event, KeyMapping key, Operation<Void> original) {
-        if (key.getName().equals("key.parachutist.toggle")) {
-            key.setKey(InputConstants.UNKNOWN);
-            key.setDown(false);
-            KeyMapping.resetMapping();
-        } else original.call(event, key);
+    @Inject(method = "mouse", at = @At("HEAD"), cancellable = true, require = 1, allow = 1)
+    private void skyweave$dedicatedDeployment(InputEvent.InteractionKeyMappingTriggered event, CallbackInfo callback) {
+        // Cancel the provider's shortcut method, not the input event or another action owner.
+        callback.cancel();
     }
 }

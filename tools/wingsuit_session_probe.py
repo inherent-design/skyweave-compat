@@ -73,7 +73,7 @@ def prepare(args):
     policies = {}
     if args.policy_packs:
         for name, sha in {
-            'parachutist-wingsuit-only.zip': '60627e6acd97d5cfeb4402c994fc949feee5e89be92e2df3d019359b662fbd7b',
+            'parachutist-equipment.zip': '899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda',
             'parachutist-red-bull-removal.zip': '0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069',
         }.items():
             path = (args.policy_packs / name).resolve(strict=True)
@@ -135,7 +135,7 @@ def prepare(args):
     config = root / 'config/skyweave'
     config.mkdir(parents=True)
     (config / 'skyweave_compat-features.properties').write_text(
-        f'parachutist.wingsuit_only={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
+        f'parachutist.equipment={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
         'accessories_compat_layer.curios_bindings=true\n' +
         ('grapplemod.shared_use=true\n' if args.grapple_wing else ''))
     if args.grapple_wing:
@@ -146,7 +146,7 @@ def prepare(args):
         enabled = {'minecraft.patrol_probability', 'navigation.wayfinder',
                    'accessories_compat_layer.curio_break', 'accessories_compat_layer.curios_bindings'}
         if not args.native_canopies:
-            enabled.add('parachutist.wingsuit_only')
+            enabled.add('parachutist.equipment')
         if not args.native_drink:
             enabled.add('parachutist.red_bull_removal')
         if not enabled <= keys:

@@ -23,7 +23,7 @@ public final class ClientInstrumentJourney {
 
     ClientInstrumentJourney(Path root,JsonObject report) {
         this.root=root;this.report=report;active=this;report.add("instrumentHudJournal",journal);report.add("instrumentNativeQueries",queries);
-        report.addProperty("instrumentPolicySelected",design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY));
+        report.addProperty("instrumentPolicySelected",design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT));
         report.addProperty("instrumentScope","Original registered HUD HEAD/RETURN; native immediate death/respawn, same level/new LocalPlayer. Fixture arranges handheld and two ground heights; no HUD/player-tick-field writes or synthetic HUD invocation.");
         geometry=Boolean.getBoolean("skyweave_compat.probe.instrumentGeometry")?new ClientInstrumentGeometryJourney(root,report,journal,queries):null;
     }

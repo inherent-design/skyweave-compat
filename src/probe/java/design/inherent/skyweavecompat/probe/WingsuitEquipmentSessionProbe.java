@@ -65,7 +65,7 @@ public final class WingsuitEquipmentSessionProbe {
             check(marker.get("equipmentCaseCount").getAsInt() == MODES.size(), "Declared server equipment case roster differs");
             bodyOnly = marker.get("wingsuitOnly").getAsBoolean();
             drinkRemoval = marker.get("drinkRemoval").getAsBoolean();
-            check(bodyOnly == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY), "Actual server equipment policy differs");
+            check(bodyOnly == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT), "Actual server equipment policy differs");
             check(drinkRemoval == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_RED_BULL), "Actual server drink policy differs");
             var file = ModList.get().getModFileById("skyweave_compat").getFile().getFilePath();
             check(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))).equals(marker.get("productSha256").getAsString()), "Loaded equipment product differs");

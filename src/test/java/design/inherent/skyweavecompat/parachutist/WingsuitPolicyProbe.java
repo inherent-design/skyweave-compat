@@ -25,8 +25,8 @@ public final class WingsuitPolicyProbe {
         MixinEnvironment.getCurrentEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         Mixins.addConfiguration("parachutist-wingsuit-test.mixins.json");
-        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist", "WingsuitState", "CuriosCompat$2"));
-        if (side == MixinEnvironment.Side.CLIENT) targets.add("client.ParachutistClient");
+        var targets = new java.util.ArrayList<>(java.util.List.of("ParachuteState", "ParachuteItem", "WingsuitRig", "WingsuitItem", "Parachutist", "WingsuitState", "CuriosCompat$1", "CuriosCompat$2"));
+        if (side == MixinEnvironment.Side.CLIENT) { targets.add("client.ParachutistClient"); targets.add("client.ParachuteLayer"); }
         targets.add("net.neoforged.neoforge.common.CommonHooks");
         for (var name : targets) {
             String target = name.startsWith("net.") ? name : "com.diggydwarff.parachutist." + name;
@@ -37,27 +37,33 @@ public final class WingsuitPolicyProbe {
             var before = node(original);
             var after = node(transformer.transformClassBytes(target, target, original));
             var changed = switch (name) {
-                case "ParachuteState" -> java.util.Set.of("equipped", "deployed", "toggle", "set", "applyClientState");
-                case "ParachuteItem" -> java.util.Set.of("use");
-                case "WingsuitRig" -> java.util.Set.of("attach", "tooltip");
-                case "WingsuitItem" -> java.util.Set.of("appendHoverText", "use", "canElytraFly");
+                case "ParachuteState" -> java.util.Set.of("equipped", "set");
+                case "ParachuteItem" -> java.util.Set.of("use", "getName");
+                case "WingsuitRig" -> java.util.Set.of("tooltip");
+                case "WingsuitItem" -> java.util.Set.of("use", "canElytraFly");
                 case "WingsuitState" -> java.util.Set.of("canFly", "equipped");
+                case "CuriosCompat$1" -> java.util.Set.of("canEquip", "canEquipFromUse");
                 case "CuriosCompat$2" -> java.util.Set.of("canEquipFromUse");
                 case "net.neoforged.neoforge.common.CommonHooks" -> java.util.Set.of("onItemRightClick");
-                case "Parachutist" -> java.util.Set.of("lambda$static$9");
-                case "client.ParachutistClient" -> java.util.Set.of("keys");
+                case "Parachutist" -> java.util.Set.<String>of();
+                case "client.ParachutistClient" -> java.util.Set.of("mouse");
+                case "client.ParachuteLayer" -> java.util.Set.of("render");
                 default -> throw new AssertionError(name);
             };
             for (var method : before.methods) {
                 var actual = after.methods.stream().filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc)).findFirst().orElseThrow();
-                if (changed.contains(method.name)) {
+                if (changed.contains(method.name) && (!name.equals("client.ParachuteLayer") || method.desc.contains("AbstractClientPlayer"))) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2
-                            : ((name.equals("WingsuitItem") && method.name.equals("appendHoverText")) || name.equals("client.ParachutistClient")) ? 3 : 1;
+                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? 2 : name.equals("client.ParachuteLayer") ? 7 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),
                             "exact pinned native call-site count per changed method");
                 } else assertEquals(body(method), body(actual), "unrelated native method changed: " + method.name);
+            }
+            if (name.equals("ParachuteState")) {
+                assertEquals(1, after.methods.stream().filter(m -> !m.name.equals("set")
+                        && body(m).equals(body(method(before, "set")))).count(),
+                        "source wrapper must retain the complete native setter body exactly once");
             }
             if (name.equals("net.neoforged.neoforge.common.CommonHooks")) {
                 var nativeUse = method(after, "onItemRightClick");
@@ -73,7 +79,7 @@ public final class WingsuitPolicyProbe {
                         after.fields.stream().map(f -> f.name + f.desc + f.access).toList(),
                         "prediction capture must not add persistent state");
             }
-            if (name.equals("WingsuitItem")) {
+            if (name.equals("WingsuitItem") || name.equals("ParachuteItem")) {
                 var armorAdmission = method(after, "canEquip");
                 assertArrayEquals(new int[]{Opcodes.ICONST_0, Opcodes.IRETURN},
                         java.util.Arrays.stream(armorAdmission.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(op -> op >= 0).toArray(),
@@ -86,7 +92,7 @@ public final class WingsuitPolicyProbe {
                         && field.owner.equals("net/minecraft/world/entity/EquipmentSlot") && field.name.equals("MAINHAND")));
             }
         }
-        System.out.println("PASS: " + side + " exact wingsuit-policy transformations; unrelated roll/data/recovery methods unchanged");
+        System.out.println("PASS: " + side + " exact equipment-policy transformations; native setter body/rig creation/key registration/roll/data preserved");
     }
 
     private static ClassNode node(byte[] bytes) {

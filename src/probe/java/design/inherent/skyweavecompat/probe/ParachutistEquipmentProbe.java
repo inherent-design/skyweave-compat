@@ -21,7 +21,7 @@ public final class ParachutistEquipmentProbe {
 
     static void run(MinecraftServer server, JsonObject result) {
         boolean bodyOnly = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY);
+                design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT);
         result.addProperty("bodyOnly", bodyOnly);
         var player = FakePlayerFactory.getMinecraft(server.overworld());
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);

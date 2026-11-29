@@ -39,7 +39,7 @@ final class ClientWingsuitPolicyProbe {
         try {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-wingsuit-session") && marker.get("clientPolicy").getAsBoolean(), "Wrong UI fixture marker");
-            check(marker.get("wingsuitOnly").getAsBoolean() == OptionalIntegrations.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY), "Actual wingsuit-only selection differs");
+            check(marker.get("wingsuitOnly").getAsBoolean() == OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT), "Actual wingsuit-only selection differs");
             if (marker.has("drinkRemoval")) check(marker.get("drinkRemoval").getAsBoolean()
                     == OptionalIntegrations.enabled(Feature.PARACHUTIST_RED_BULL), "Actual drink policy selection differs");
             var artifact = ModList.get().getModFileById("skyweave_compat").getFile().getFilePath();

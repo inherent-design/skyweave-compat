@@ -47,7 +47,7 @@ final class ParachutistEquipmentDiskProbe {
         check(java.util.Set.of("write", "read").contains(mode), "Explicit player-data disk role required");
         check(server.isSameThread(), "Player-data fixture left server owner thread");
         boolean policy = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
-                design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY);
+                design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT);
         var field = PlayerList.class.getDeclaredField("playerIo"); field.setAccessible(true);
         var storage = (PlayerDataStorage)field.get(server.getPlayerList());
         Path directory = storage.getPlayerDir().toPath().toRealPath();

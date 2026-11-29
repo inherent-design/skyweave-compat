@@ -42,6 +42,29 @@ public final class ParachutistContentProbe {
         boolean repaired = System.getProperty("neighbors.probe.parachutistContent").equals("repaired");
         report.addProperty("expectedPolicy", repaired);
         try {
+            if (!OptionalIntegrations.enabled(Feature.PARACHUTIST_BACKPACK)) {
+                var moduleItem = design.inherent.skyweavecompat.parachutist.CanopyModule.item();
+                check(moduleItem.getClass() == net.minecraft.world.item.Item.class, "Inactive module loaded native upgrade implementation");
+                check(server.getRecipeManager().byKey(ResourceLocation.parse("skyweave_compat:canopy_upgrade")).isEmpty()
+                        && server.getRecipeManager().byKey(ResourceLocation.parse("skyweave_compat:canopy_upgrade_dismantle")).isEmpty(), "Inactive module exposed recipes");
+                var blankItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:blank_upgrade"));
+                var canopyItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("parachutist:parachute"));
+                if (blankItem != Items.AIR && canopyItem != Items.AIR) {
+                    var canopy = new ItemStack(canopyItem); canopy.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Passive saved canopy"));
+                    var blank = new ItemStack(blankItem); blank.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Passive saved blank"));
+                    var module = design.inherent.skyweavecompat.parachutist.CanopyModule.create(canopy, blank);
+                    var restored = ItemStack.parse(server.registryAccess(), module.save(server.registryAccess())).orElseThrow();
+                    check(ItemStack.matches(module, restored), "Passive module native codec changed saved payload");
+                    report.addProperty("inactiveModuleNativeSaveCodecCustody", true);
+                }
+                report.addProperty("inactiveModulePassiveIdentityNoRecipes", true);
+            }
+            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("assembly")) {
+                report.add("canopyAssembly", CanopyAssemblyProbe.run(server));
+                report.addProperty("passed", true);
+                report.addProperty("scope", "Separate Canopy Assembly native kernel; old retirement assertions are not run");
+                return;
+            }
             if (!System.getProperty("neighbors.probe.parachutistEquipmentDisk", "").isEmpty()) {
                 report.add("nativeEquipmentDisk", ParachutistEquipmentDiskProbe.run(server));
                 report.addProperty("scope", "Separate native player-data disk kernel; unrelated content/use/recipe kernels are not run");
@@ -134,7 +157,7 @@ public final class ParachutistContentProbe {
         }
     }
     private static void canopy(MinecraftServer server, JsonObject report, boolean repaired) {
-        check(OptionalIntegrations.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY) == repaired, "Actual wingsuit policy selection differs");
+        check(OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT) == repaired, "Actual wingsuit policy selection differs");
         var player = FakePlayerFactory.getMinecraft(server.overworld());
         player.stopUsingItem();
         player.stopFallFlying();

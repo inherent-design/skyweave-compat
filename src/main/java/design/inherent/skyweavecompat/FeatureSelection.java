@@ -36,7 +36,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
-        if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY
+        if (feature == Feature.PARACHUTIST_EQUIPMENT
                 && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
         if (feature == Feature.YUNG_STRUCTURES)
@@ -61,7 +61,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
-            if (feature == Feature.PARACHUTIST_WINGSUIT_ONLY
+            if (feature == Feature.PARACHUTIST_EQUIPMENT
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
@@ -99,6 +99,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Feature prerequisite(Feature feature) {
         return switch (feature) {
+            case PARACHUTIST_BACKPACK -> Feature.PARACHUTIST_EQUIPMENT;
             case DELIVERY_STRUCTURE_SEARCH -> Feature.DELIVERY_CHUNKS;
             case WAYFINDER_DH -> Feature.WAYFINDER;
             case MURK_WATER -> Feature.TERRAIN;
@@ -199,7 +200,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
-            case PARACHUTIST_WINGSUIT_ONLY -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1");
+            case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1");
+            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1", "travelersbackpack", "10.1.41");
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
@@ -323,15 +325,16 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_CLEARANCE -> List.of("StructureSupportMixin");
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
-                case PARACHUTIST_RED_BULL -> List.of();
-                case PARACHUTIST_WINGSUIT_ONLY -> {
-                    var hooks = new ArrayList<>(List.of("parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
-                            "parachutist.WingsuitRigMixin", "parachutist.WingsuitItemTooltipMixin", "parachutist.ParachutistTabIconMixin",
+                case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK -> List.of();
+                case PARACHUTIST_EQUIPMENT -> {
+                    var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
+                            "parachutist.WingsuitRigMixin",
                             "parachutist.WingsuitClimbingMixin", "parachutist.WingsuitEquipmentStateMixin", "parachutist.WingsuitItemEquipmentMixin",
                             "parachutist.WingsuitUseResultMixin"));
                     hooks.add("parachutist.WingsuitCurioUseMixin");
+                    hooks.add("parachutist.ParachuteCurioMixin");
                     if (installed.containsKey("simulated")) hooks.add("parachutist.WingsuitRopeEligibilityMixin");
-                    if (client) hooks.addAll(List.of("client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
+                    if (client) hooks.addAll(List.of("client.ParachutistPouchMixin", "client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
                     yield List.copyOf(hooks);
                 }
                 case SKYBOUND_SHARED_USE -> {
@@ -431,7 +434,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES -> true;
             default -> false;
         }))) result.add("client.TransparencyResourcesMixin");
-        if(installed.containsKey("simulated") && enabled(Feature.PARACHUTIST_WINGSUIT_ONLY))
+        if(installed.containsKey("simulated") && enabled(Feature.PARACHUTIST_EQUIPMENT))
             result.addAll(List.of("parachutist.WingsuitRopeStateMixin", "parachutist.WingsuitRopePacketMixin",
                     "parachutist.WingsuitRopeCorrectionMixin"));
         return List.copyOf(result);

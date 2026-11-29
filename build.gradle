@@ -80,6 +80,7 @@ dependencies {
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     testRuntimeOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     compileOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
+    compileOnly('maven.modrinth:travelersbackpack:JrOhWsXk') { transitive = false }
     testRuntimeOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
@@ -223,6 +224,12 @@ tasks.register('verifyUpstream') {
         if (parachutist == null || java.security.MessageDigest.getInstance('SHA-256').digest(parachutist.bytes).encodeHex().toString()
                 != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb')
             throw new GradleException('Unexpected Parachutist compile-only dependency')
+        def backpack = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
+            it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'travelersbackpack'
+        }?.file
+        if (backpack == null || java.security.MessageDigest.getInstance('SHA-256').digest(backpack.bytes).encodeHex().toString()
+                != 'c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1')
+            throw new GradleException('Unexpected Traveler Backpack compile-only dependency')
         def quests = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'dev.ftb.mods' && it.name == 'ftb-quests-neoforge'
         }?.file

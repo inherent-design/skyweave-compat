@@ -97,7 +97,7 @@ public final class WingsuitSessionProbe {
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(!protection, "Custom safe landing is retired from the current candidate");
-            check(wingsuitPolicy == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_WINGSUIT_ONLY)
+            check(wingsuitPolicy == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_EQUIPMENT)
                     && drinkRemoval == design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.PARACHUTIST_RED_BULL), "Actual server data policies differ");
             report.addProperty("safeLanding", protection);
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked wingsuit session", e); }

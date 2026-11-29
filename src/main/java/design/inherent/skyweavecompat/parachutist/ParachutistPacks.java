@@ -22,18 +22,18 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 /** Admit separately authored policy data only while its immutable gameplay selection is active. */
 final class ParachutistPacks {
     private record Policy(String name, String title, Feature feature, long bytes, String sha256) {}
-    private static final Policy WINGSUIT = new Policy("parachutist-wingsuit-only", "Skyweave wingsuit-only policy",
-            Feature.PARACHUTIST_WINGSUIT_ONLY, 13442,
-            "60627e6acd97d5cfeb4402c994fc949feee5e89be92e2df3d019359b662fbd7b");
+    private static final Policy EQUIPMENT = new Policy("parachutist-equipment", "Skyweave Canopy Assembly equipment",
+            Feature.PARACHUTIST_EQUIPMENT, 10937,
+            "899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda");
     private static final Policy DRINK = new Policy("parachutist-red-bull-removal", "Skyweave Red Bull removal",
             Feature.PARACHUTIST_RED_BULL, 5214,
             "0937d43af99a7e28e3770e3550379e98e59f0955024c0ee9ded5d96890c4c069");
 
     private ParachutistPacks() {}
 
-    static void register(AddPackFindersEvent event, boolean drink, boolean wingsuit) {
+    static void register(AddPackFindersEvent event, boolean drink, boolean equipment) {
         if (event.getPackType() != PackType.SERVER_DATA) return;
-        if (wingsuit) add(event, WINGSUIT);
+        if (equipment) add(event, EQUIPMENT);
         if (drink) add(event, DRINK);
     }
 

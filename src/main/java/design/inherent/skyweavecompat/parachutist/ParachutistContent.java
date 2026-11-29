@@ -19,34 +19,27 @@ public final class ParachutistContent {
     private static final ResourceLocation RED_BULL = ResourceLocation.parse("parachutist:red_bull");
     private ParachutistContent() {}
 
-    private static boolean retired(ItemStack stack, boolean drink, boolean canopies) {
-        if (stack.isEmpty()) return false;
-        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return (drink && RED_BULL.equals(id)) || (canopies && CANOPIES.contains(id));
+    private static boolean retired(ItemStack stack, boolean drink) {
+        return drink && !stack.isEmpty() && RED_BULL.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
-    private static final java.util.Set<ResourceLocation> CANOPIES = java.util.stream.Stream.concat(
-            java.util.stream.Stream.of("parachute"), java.util.Arrays.stream(net.minecraft.world.item.DyeColor.values())
-                    .map(color -> color.getName() + "_parachute"))
-            .map(name -> ResourceLocation.fromNamespaceAndPath("parachutist", name)).collect(java.util.stream.Collectors.toUnmodifiableSet());
-
-    public static void register(IEventBus modBus, boolean drink, boolean canopies) {
+    public static void register(IEventBus modBus, boolean drink, boolean equipment) {
         modBus.addListener((net.neoforged.neoforge.event.AddPackFindersEvent event) ->
-                ParachutistPacks.register(event, drink, canopies));
+                ParachutistPacks.register(event, drink, equipment));
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             // The exposed sets are read-only in the pinned NeoForge API. Snapshot before mutation.
             var retired = Stream.concat(event.getParentEntries().stream(), event.getSearchEntries().stream())
-                    .filter(stack -> retired(stack, drink, canopies)).toList();
+                    .filter(stack -> retired(stack, drink)).toList();
             for (var stack : retired) event.remove(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (PlayerInteractEvent.RightClickItem event) -> {
-            if (!retired(event.getItemStack(), drink, canopies)) return;
+            if (!retired(event.getItemStack(), drink)) return;
             event.setCancellationResult(InteractionResult.FAIL);
             event.setCanceled(true);
         });
         // Also cover native use started directly, without replaying item use or undoing effects later.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (LivingEntityUseItemEvent.Start event) -> {
-            if (retired(event.getItem(), drink, canopies)) event.setCanceled(true);
+            if (retired(event.getItem(), drink)) event.setCanceled(true);
         });
     }
 }

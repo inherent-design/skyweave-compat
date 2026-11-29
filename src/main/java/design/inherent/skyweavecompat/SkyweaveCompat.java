@@ -15,9 +15,13 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         var selection = OptionalIntegrations.selection();
-        if (selection.enabled(Feature.PARACHUTIST_RED_BULL) || selection.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY))
+        design.inherent.skyweavecompat.parachutist.CanopyModule.register(modBus,
+                selection.enabled(Feature.PARACHUTIST_BACKPACK));
+        if (selection.enabled(Feature.PARACHUTIST_EQUIPMENT))
+            design.inherent.skyweavecompat.parachutist.CanopySources.register(modBus);
+        if (selection.enabled(Feature.PARACHUTIST_RED_BULL) || selection.enabled(Feature.PARACHUTIST_EQUIPMENT))
             design.inherent.skyweavecompat.parachutist.ParachutistContent.register(modBus,
-                    selection.enabled(Feature.PARACHUTIST_RED_BULL), selection.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY));
+                    selection.enabled(Feature.PARACHUTIST_RED_BULL), selection.enabled(Feature.PARACHUTIST_EQUIPMENT));
         if (selection.enabled(Feature.SKYBOUND_SHARED_USE))
             design.inherent.skyweavecompat.interaction.SkyboundUseServer.register(modBus);
         if(selection.enabled(Feature.PATROL_CHANCE)||selection.enabled(Feature.VARIANT_SPAWNERS))

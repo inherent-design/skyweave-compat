@@ -49,7 +49,7 @@ final class ParachutistDataProbe {
             check(java.util.Set.of("matching", "native").contains(expectation), "Explicit data admission expectation required");
             boolean matching = expectation.equals("matching");
             boolean provider = ModList.get().isLoaded("parachutist");
-            boolean wingsuit = OptionalIntegrations.enabled(Feature.PARACHUTIST_WINGSUIT_ONLY);
+            boolean wingsuit = OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT);
             boolean drink = OptionalIntegrations.enabled(Feature.PARACHUTIST_RED_BULL);
             var admission = new JsonArray();
             if (wingsuit) for (String name : java.util.List.of("com.diggydwarff.parachutist.WingsuitState",
