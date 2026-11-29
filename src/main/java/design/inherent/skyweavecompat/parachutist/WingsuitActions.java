@@ -11,6 +11,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** Effective wing flight owns ordinary Use; canopy mode and native dedicated actions stay separate. */
 public final class WingsuitActions {
@@ -36,6 +37,17 @@ public final class WingsuitActions {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (LivingEntityUseItemEvent.Start event) -> {
             if (event.getEntity() instanceof Player player && flying(player)) event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, (LivingEntityUseItemEvent.Stop event) -> {
+            // A release packet can arrive after wing entry but before the next player tick.
+            // Keep native cleanup, without firing a charged item such as a bow.
+            if (event.getEntity() instanceof Player player && flying(player)) event.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (PlayerTickEvent.Pre event) -> {
+            var player = event.getEntity();
+            // End a use begun before flight before native countdown/finish effects.
+            // stopUsingItem retains native cleanup; releaseUsingItem could fire a bow.
+            if (player.isUsingItem() && flying(player)) player.stopUsingItem();
         });
     }
     /** Called after every original event listener, before native block/item/entity effects. */

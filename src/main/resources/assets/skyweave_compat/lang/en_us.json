@@ -1264,7 +1264,7 @@
   "skyweave_compat.parachutist.recover_canopy": "Craft this suit alone to recover the stored canopy.",
   "skyweave_compat.parachutist.repair_wingsuit": "Repair the wingsuit with leather.",
   "skyweave_compat.configuration.feature.parachutist.equipment": "Wingsuits and Canopy Assemblies",
-  "skyweave_compat.settings.summary.parachutist.equipment": "Experimental: keep wingsuits and combined rigs in Body, with crafting-only Canopy Assemblies instead of standalone parachute equipment. Use the dedicated deployment key; preserve ordinary Sneak + Use, native canopy movement, equipment preferences, climbing priority and instrument lifetime. Pair with matching modpack recipe data. Restart client and server.",
+  "skyweave_compat.settings.summary.parachutist.equipment": "Experimental: keep wingsuits and combined rigs in Body, with crafting-only Canopy Assemblies instead of standalone parachute equipment. Deploy by the dedicated key. Preserve ordinary canopy interactions and Sneak + Use; refuse ordinary Use during wing flight while retaining deliberate shared-hook actions. Keep native movement, equipment preferences, climbing priority and instrument lifetime. Pair with matching modpack recipe data. Restart client and server.",
   "item.skyweave_compat.canopy_upgrade": "Canopy upgrade",
   "tooltip.skyweave_compat.canopy_upgrade": "Uses one upgrade slot. Deploy with your parachute key while this backpack is equipped.",
   "skyweave_compat.configuration.feature.parachutist.backpack_canopy": "Backpack canopy upgrade",

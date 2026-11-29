@@ -31,7 +31,7 @@ final class ClientCanopySessionProbe {
     private final JsonArray samples = new JsonArray();
     private JsonObject marker;
     private boolean connected, focusSelected, stopped, capture;
-    private boolean actions, unboundChecked;
+    private boolean actions, unboundChecked, ongoing;
     private int ticks, sequence, caseIndex, frames, keyHeld, stageAt, captureRequests, captureFinished;
     private int heldCode, mouseHeld;
     private java.lang.reflect.Method mousePress;
@@ -45,6 +45,7 @@ final class ClientCanopySessionProbe {
             marker = JsonParser.parseString(Files.readString(root.resolve("wingsuit-client-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("skyweave-canopy-session") && marker.get("canopySession").getAsBoolean(), "Wrong canopy client root");
             actions = marker.has("canopyActions") && marker.get("canopyActions").getAsBoolean();
+            ongoing = marker.has("canopyOngoingUse") && marker.get("canopyOngoingUse").getAsBoolean();
             for (var id : List.of("skyweave_compat", "parachutist", "travelersbackpack")) {
                 var path = net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath();
                 check(hash(path).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()), "Actual client archive differs: " + id);
@@ -56,6 +57,7 @@ final class ClientCanopySessionProbe {
                 mousePress = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class); mousePress.setAccessible(true);
                 report.add("inputs", inputs);
             }
+            if (ongoing) report.addProperty("scope", "Original mouse apple Use then Jump wing entry with Use held; actual client/server item state, count and hunger. Fixture hunger/equipment/teleport only, no hardware, hook or whole-cohort claim");
         } catch (Exception e) { throw new IllegalStateException("Refusing unmarked canopy client", e); }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
@@ -105,7 +107,7 @@ final class ClientCanopySessionProbe {
                 var terminal = root.resolve("wingsuit-server-trace.json");
                 var value = JsonParser.parseString(Files.readString(terminal)).getAsJsonObject();
                 if (value.has("error")) throw new AssertionError(value.get("error"));
-                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (actions ? ACTION_CASES.size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
+                if (value.has("passed") && value.get("passed").getAsBoolean() && captureRequests == (actions ? modes().size() : 6) && captureFinished == captureRequests) { report.addProperty("passed", true); stop(); }
                 return;
             }
             if (mc.player == null || mc.level == null || mc.screen != null) return;
@@ -164,12 +166,13 @@ final class ClientCanopySessionProbe {
     private ItemStack expected(JsonObject state) {
         return ItemStack.OPTIONAL_CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, mc.player.registryAccess()), state.get("canopy")).getOrThrow();
     }
-    private List<String> modes() { return actions ? ACTION_CASES : CASES; }
+    private List<String> modes() { return ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
     private void actionTick(JsonObject state) throws Exception {
         String mode = modes().get(caseIndex), phase = state.get("phase").getAsString();
         var row = new JsonObject(); row.addProperty("tick", ticks); row.addProperty("case", mode); row.addProperty("stage", stage); row.addProperty("serverPhase", phase);
         row.addProperty("clientCanopy", ParachuteState.deployed(mc.player)); row.addProperty("clientWing", com.diggydwarff.parachutist.WingsuitState.flying(mc.player)); row.addProperty("sneaking", mc.player.isShiftKeyDown());
         check(samples.size() < 2000, "Action journal bound exceeded"); samples.add(row);
+        if (ongoing) { row.addProperty("usingItem", mc.player.isUsingItem()); row.addProperty("heldCount", mc.player.getMainHandItem().getCount()); ongoingTick(state); return; }
         if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f
                 && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())) {
             if (!unboundChecked) { press(GLFW.GLFW_KEY_H); stage = "checking-unbound"; stageAt = ticks; }
@@ -204,6 +207,26 @@ final class ClientCanopySessionProbe {
             if (++caseIndex < modes().size()) { request("begin"); stage = "ready"; }
             else { request("finish"); stage = "finishing"; }
         }
+    }
+    private void ongoingTick(JsonObject state) throws Exception {
+        String phase = state.get("phase").getAsString();
+        if (stage.equals("ready") && phase.equals("ready") && mc.player.fallDistance > .05f
+                && com.diggydwarff.parachutist.WingsuitState.equipped(mc.player).getHoverName().getString().equals(state.get("setupName").getAsString())
+                && mc.player.getMainHandItem().is(net.minecraft.world.item.Items.APPLE)) {
+            check(!com.diggydwarff.parachutist.WingsuitState.flying(mc.player), "Apple Use must start before flight");
+            // Hold through the native server barrier, not a separate client-clock deadline.
+            // The owned session/focus guards still bound failure and shutdown.
+            mouse(GLFW.GLFW_PRESS); stage = "preflight-using";
+        } else if (stage.equals("preflight-using") && mc.player.isUsingItem() && state.get("usingItem").getAsBoolean()) {
+            press(mc.options.keyJump.getKey().getValue()); stage = "entering-wing-use";
+        } else if (stage.equals("entering-wing-use") && phase.equals("wing-entered") && com.diggydwarff.parachutist.WingsuitState.flying(mc.player)) {
+            stage = "watching-wing-use";
+        } else if (stage.equals("watching-wing-use") && phase.equals("used")) {
+            check(mc.options.keyUse.isDown() && !mc.player.isUsingItem() && mc.player.getMainHandItem().getCount() == 2, "Wing use did not retire while original input remained held");
+            mouse(GLFW.GLFW_RELEASE); mouseHeld = 0; capture = true; stage = "ongoing-capture"; stageAt = ticks;
+        } else if (stage.equals("ongoing-capture") && ticks - stageAt >= 4 && captureFinished == captureRequests) {
+            check(!mc.options.keyUse.isDown(), "Ongoing Use release missing"); request("complete-action"); stage = "ongoing-completing";
+        } else if (stage.equals("ongoing-completing") && phase.equals("case-complete")) { caseIndex++; request("finish"); stage = "finishing"; }
     }
     private void performUse(String mode) throws Exception {
         check(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getBlockPos().getX() == 0 && hit.getBlockPos().getZ() == 4

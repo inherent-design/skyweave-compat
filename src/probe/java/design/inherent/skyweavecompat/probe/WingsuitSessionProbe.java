@@ -93,7 +93,7 @@ public final class WingsuitSessionProbe {
                     : java.util.List.of("never-flew", "severe-flight", "post-flight-walkoff", "exhausted-after-flight");
             if (marker.has("flightEarlyPacket") && marker.get("flightEarlyPacket").getAsBoolean()) { var modes = new java.util.ArrayList<>(modeNames); modes.add(1, "early-packet-flight"); modeNames = java.util.List.copyOf(modes); }
             if (flightLifetime) { var modes = new java.util.ArrayList<>(modeNames); modes.addAll(java.util.List.of("removed-after-flight", "replaced-after-flight", "native-stop-after-flight")); modeNames = java.util.List.copyOf(modes); }
-            if (marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()) { modeNames=java.util.List.of("wing-grapple-detach"); grappleWing=new GrappleWingFixture(marker.has("grappleVariant")?marker.get("grappleVariant").getAsString():"single"); }
+            if (marker.has("grappleWing") && marker.get("grappleWing").getAsBoolean()) { modeNames=java.util.List.of("wing-grapple-detach"); grappleWing=new GrappleWingFixture(marker.has("grappleVariant")?marker.get("grappleVariant").getAsString():"single", marker.has("grapplePermission")?marker.get("grapplePermission").getAsString():"none"); }
             if (!climbing) check(marker.get("flightCaseCount").getAsInt() == modeNames.size(), "Wrong current Body flight case roster");
             report.addProperty("climbing", climbing);
             check(!protection, "Custom safe landing is retired from the current candidate");
@@ -105,6 +105,7 @@ public final class WingsuitSessionProbe {
                 ? "Real integrated or loopback native ladder Jump and flight-into-ladder journal; owned Body-suit survival fixture, no inherited landing or custom-rope acceptance"
                 : "Real integrated or loopback native jump/start/movement/fall; Body suit with independent Back backpack/Chest armor, survival/maxhealth100. Same-source post-landing walkoff has no teleport/equipment reset. No hooks/tracked rendering/disk acceptance.");
         report.addProperty("schema", 1);
+        if (grappleWing != null) report.add("scope", report.getAsJsonObject("marker").get("scope"));
         report.add("trace", trace); report.add("cases", cases);
         active = this;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {

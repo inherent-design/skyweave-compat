@@ -207,6 +207,7 @@ def prepare(args):
         marker['scope'] = 'Original registered HUD/query in static native columns and main/off/helmet/CuriosHead sources, GUI visibility and measured bounded work; not moving Sable bodies or universal cost'
     marker['grappleWing'] = args.grapple_wing
     marker['grappleVariant'] = args.grapple_variant
+    marker['grapplePermission'] = args.grapple_permission
     marker['grapplePowered'] = args.grapple_variant.endswith(('motor', 'rocket'))
     marker['grappleRope'] = args.grapple_variant.endswith('retract')
     marker['ropeWing'] = args.rope_wing
@@ -241,6 +242,8 @@ def prepare(args):
     if args.grapple_wing:
         marker['grapplePropertySource'] = {'path': str(args.grapple_properties.resolve(strict=True)), 'sha256': digest(args.grapple_properties)}
         marker['scope'] = f'Native wingsuit keyboard start/shared Use hook launch/actual attachment/detach/landing, selected native {args.grapple_variant} profile through original per-item customization writer; no broader rope/action/whole-E0 acceptance'
+        if args.grapple_permission != 'none':
+            marker['scope'] = 'Original native Use during actual wing flight; a fixture-owned server-only RightClickItem permission subscriber refuses or consumes the interaction. Observe zero native hook calls/entities/controllers for20ticks, original input release/look and native landing damage. No installed protection-plugin, other-hand, canopy-hook or full-cohort claim.'
     if not (args.client_policy or args.equipment or args.climbing):
         marker['flightCaseCount'] = 1 if args.grapple_wing else 4 + int(args.flight_correction) + int(args.flight_early_packet) + 3 * int(args.flight_lifetime)
         marker['flightEarlyPacket'] = args.flight_early_packet
@@ -399,6 +402,7 @@ def main():
     parser.add_argument('--instruments', action='store_true', help='Original HUD across actual native immediate death/respawn; independent of flight/equipment controls')
     parser.add_argument('--grapple-variant', choices=['single', 'dual', 'motor', 'rocket', 'dual-motor', 'dual-rocket', 'retract', 'dual-retract'], default='single', help='Native per-item hook/module profile and original-input control; nondefault selections require --grapple-wing')
     parser.add_argument('--grapple-wing', action='store_true', help='Native single-hook/shared Use/wing/detach landing fixture; requires explicit native property input')
+    parser.add_argument('--grapple-permission', choices=['none', 'deny', 'consume'], default='none', help='Server-only native RightClickItem permission owner; separate single-hook refusal control')
     parser.add_argument('--grapple-properties', type=Path)
     parser.add_argument('--rope-wing', action='store_true', help='Observe original static-rope hover/Use/Shift ownership and server flight/wear; requires exact Create/Sable/Simulated/Climbable Ropes')
     parser.add_argument('--rope-lifecycle', action='store_true', help='Separate native rope ownership and post-journey lifecycle kernel; requires --rope-wing')
@@ -463,6 +467,8 @@ def main():
         parser.error('--grapple-wing requires its own flight fixture and explicit --grapple-properties')
     if args.grapple_variant != 'single' and not args.grapple_wing:
         parser.error('--grapple-variant requires --grapple-wing')
+    if args.grapple_permission != 'none' and (not args.grapple_wing or args.grapple_variant != 'single'):
+        parser.error('--grapple-permission requires its separate single-hook --grapple-wing control')
     if args.grapple_properties and not args.grapple_wing:
         parser.error('--grapple-properties requires --grapple-wing')
     if args.rope_wing and (args.client_policy or args.equipment or args.climbing or args.instruments or args.grapple_wing or args.safe_landing and not (args.rope_lifecycle or args.rope_transfer or args.rope_landing) or args.flight_early_packet or args.flight_correction or args.flight_lifetime):
