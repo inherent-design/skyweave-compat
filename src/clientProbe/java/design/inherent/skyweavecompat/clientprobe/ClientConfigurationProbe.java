@@ -280,6 +280,7 @@ final class ClientConfigurationProbe {
                             ProbeStateFiles.write(root.resolve("sodium-migration-proof.json"), proof.toString());
                         }
                         case "sodium-fluid-seed" -> ClientSodiumFluidProbe.seed();
+                        case "sodium-fluid-rebuild" -> ClientSodiumFluidProbe.rebuild();
                         case "sodium-fluid-proof" -> ProbeStateFiles.write(root.resolve("sodium-fluid-proof.json"), ClientSodiumFluidProbe.snapshot().toString());
                         case "reform-editor-proof" -> reformEditorProof(mc);
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),

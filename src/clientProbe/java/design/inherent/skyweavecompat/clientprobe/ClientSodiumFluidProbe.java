@@ -20,6 +20,7 @@ public final class ClientSodiumFluidProbe {
     private static final ConcurrentLinkedQueue<JsonObject> SAMPLES = new ConcurrentLinkedQueue<>();
     private static final ConcurrentLinkedQueue<String> ERRORS = new ConcurrentLinkedQueue<>();
     private static volatile boolean seeded;
+    private static long rebuild;
 
     public static void begin(FluidState fluid, BlockPos position) {
         SOURCE.set(new Source(BuiltInRegistries.FLUID.getKey(fluid.getType()).toString(), position.immutable()));
@@ -82,16 +83,37 @@ public final class ClientSodiumFluidProbe {
 
     public static JsonObject snapshot() {
         var mc = Minecraft.getInstance(); var result = new JsonObject(); result.addProperty("seeded", seeded);
+        result.addProperty("requestedRebuild", rebuild);
+        if (net.neoforged.fml.ModList.get().isLoaded("iris")) {
+            result.addProperty("shaderActive", net.irisshaders.iris.Iris.isPackInUseQuick());
+            result.addProperty("loadedShader", net.irisshaders.iris.Iris.getCurrentPackName());
+            var pipeline = net.irisshaders.iris.Iris.getPipelineManager().getPipelineNullable();
+            result.addProperty("pipeline", pipeline == null ? "none" : pipeline.getClass().getName());
+            result.addProperty("shaderError", net.irisshaders.iris.Iris.getStoredError().map(Object::toString).orElse(""));
+        }
         var counts = new JsonObject(); COUNTS.forEach((key, value) -> counts.addProperty(key, value.get())); result.add("nativeQuadCounts", counts);
         var samples = new JsonArray(); SAMPLES.forEach(samples::add); result.add("nativeMesherSamples", samples);
         var errors = new JsonArray(); ERRORS.forEach(errors::add); result.add("errors", errors);
         result.addProperty("worldLoaded", mc.level != null && mc.player != null);
+        if (mc.level != null) {
+            try {
+                var renderer = Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+                result.addProperty("terrainComplete", (boolean) renderer.getMethod("isTerrainRenderComplete")
+                        .invoke(renderer.getMethod("instance").invoke(null)));
+            } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Native mesh completion API changed", failure); }
+        }
         result.addProperty("paused", mc.isPaused()); result.addProperty("screen", mc.screen == null ? "none" : mc.screen.getClass().getName());
         boolean water = SAMPLES.stream().anyMatch(row -> row.get("fluid").getAsString().equals("minecraft:water") && row.get("nativeFaceNormal").getAsInt() != 0);
         boolean lava = SAMPLES.stream().anyMatch(row -> row.get("fluid").getAsString().equals("minecraft:lava") && row.get("nativeFaceNormal").getAsInt() != 0);
         result.addProperty("passed", seeded && water && lava && ERRORS.isEmpty());
         result.addProperty("scope", "Actual Sodium chunk compiler fluid quads and Veil native vertex normals in fresh owned pools; no shader-family or complete pack acceptance");
         return result;
+    }
+    public static void rebuild() {
+        if (!Boolean.getBoolean("skyweave_compat.probe.sodiumFluidMesh") || !seeded || Minecraft.getInstance().level == null)
+            throw new IllegalStateException("Expected connected owned fluid scene");
+        COUNTS.clear(); SAMPLES.clear(); ERRORS.clear(); rebuild++;
+        Minecraft.getInstance().levelRenderer.allChanged();
     }
     private ClientSodiumFluidProbe() {}
 }
