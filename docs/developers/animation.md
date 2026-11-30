@@ -30,6 +30,12 @@ The native hand basis is `K = Rx(-90°) * Ry(180°)`. For the actual arm rotatio
 
 The selected maintenance candidate passes actual both-hand/both-view equipment, removal, re-equipment, and resource-reload controls with Fluid & Foolish selected and unselected. Explicit false withdraws its runtime correction and complete managed resource pack. Original failures, analytical predecessors, and native motion remain separately attributed in [verification](verification/rendering.md#animation-maintenance-0450-preparation). Moving-player, shader, authenticated remote, equipped-lantern, and arbitrary foreign-provider action matrices remain outside this bounded qualification.
 
+## Experimental managed jukebox visibility
+
+The default-off `fwa.amendments_jukeboxes` adapter also owns the visibility envelope of its managed disc. It retains the decoded source, native FWA clock and easing, and original Amendments renderer. The renderer's bounded quad rotation and full native lift determine its finite display bounds. The fallback queries the current native FIXED baked model and render-pass quads; both model identity and resource revision invalidate that cache. Custom renderers, nonfinite geometry, and unknown vertex layouts retain their native bounds and are not qualified as repaired.
+
+The native animation and renderer frustum tests receive these bounds; a containing FWA section includes the managed envelope too. The superclass's distance field, native occlusion policy, renderer continuation, and physical-side/version gates stay native. An unready, stale, foreign, finished, or disabled renderer context retains the original renderer bounds. Outward rounding follows native float precision rather than an arbitrary visual margin. Matched stationary controls reproduce the original disappearance and preserve the draw with the repair, but section edges, affected reload/lifetime/cost variants, final pixels, and broader provider contexts still require the owning animation contract's qualification.
+
 ## Deferred neighboring work
 
 The audit also identifies native-use arm, Exposure selfie, Tavern shaker, and Cookery carry conflicts. Their different session, model, and custom first-person owners do not establish a safe common arm-reset repair. Exposure's modifier collision is a separate input boundary. None is implemented or implicitly covered by the overlay, attack-pitch, or lantern adapters. Keep their original failures and owner-specific acceptance with the ongoing audit.
