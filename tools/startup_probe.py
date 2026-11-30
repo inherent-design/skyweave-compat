@@ -145,7 +145,7 @@ def main():
     parser.add_argument('--output', type=Path, help='New owned evidence directory; preserve other probe reports')
     parser.add_argument('--fixture-config', type=Path, help='Explicit read-only config tree for this disposable fixture')
     parser.add_argument('--capture-config', action='store_true', help='Retain bounded generated fixture configs with the evidence')
-    parser.add_argument('--resource-patches', type=Path, help='Read-only candidate resource JAR for full/all-disabled fixtures')
+    parser.add_argument('--resource-patches', type=Path, help='Read-only candidate resource JAR for full/all-disabled or explicit curated recipe-graph fixtures')
     parser.add_argument('--configuration-pack', type=Path, help='Authored common/server settings for the owned full served fixture')
     parser.add_argument('--serve', action='store_true', help='Keep an owned loopback server running; forward console input until stop')
     parser.add_argument('--fixture-port', type=int, default=0, metavar='0|1024..65535', help='Explicit loopback port for a served disposable fixture; zero retains ephemeral binding')
@@ -178,6 +178,7 @@ def main():
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
     parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen'], help='Exercise native millstone, perennial harvest, or KitchenShelf/food content in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -202,6 +203,13 @@ def main():
     parser.add_argument('--adq-max-ticks', type=int, choices=[3600,7200,12000], default=3600, help='Explicit disposable observation window; product deadlines remain unchanged')
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
     args = parser.parse_args()
+    if args.pack_recipe_graph:
+        if args.scenario != 'standalone' or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
+            parser.error('--pack-recipe-graph requires its separate non-served standalone explicit cohort')
+        if bool(args.resource_patches) != (args.pack_recipe_graph == 'curated'):
+            parser.error('Only the curated recipe graph requires --resource-patches')
+        if args.configuration_pack or args.reform_metadata_version or args.replay_regions or args.replay_dh or args.adq_world or args.parachutist_restart_metadata or args.islands:
+            parser.error('Recipe graph fixtures do not admit external worlds, configuration cohorts or metadata replacements')
     if (args.dh_data_capture or args.dh_data_store) and not args.dh_data:
         parser.error('--dh-data-capture/store requires --dh-data')
     if args.dh_data_capture and args.dh_data_store:
@@ -253,8 +261,8 @@ def main():
     if args.scenario == 'unsupported-enabled' and len(args.enable) > 1:
         parser.error('An unsupported-enabled fixture must select one refusal owner')
     if args.resource_patches:
-        if args.scenario not in {'full','all-disabled'} or args.configuration_pack:
-            parser.error('--resource-patches requires full/all-disabled without --configuration-pack')
+        if (args.scenario not in {'full','all-disabled'} and not (args.scenario == 'standalone' and args.pack_recipe_graph == 'curated')) or args.configuration_pack:
+            parser.error('--resource-patches requires full/all-disabled or the explicit curated recipe graph, without --configuration-pack')
         with zipfile.ZipFile(args.resource_patches) as archive:
             identity=tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
         if [entry['modId'] for entry in identity.get('mods',[])]!=['skyweave_resource_patches']:
@@ -648,17 +656,22 @@ def main():
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
+        if args.pack_recipe_graph:
+            command.insert(1, '-Dneighbors.probe.packRecipes=' + args.pack_recipe_graph)
         if args.connector:
             command[1:1] = ['-Dneighbors.probe.connector=' + args.connector]
             (run / 'connector-fixture.json').write_text(json.dumps({'ceiling': args.connector_ceiling}) + '\n')
         report['command'] = command
-        (run / 'owned-startup-fixture.json').write_text(json.dumps({'owner':'startup_probe.py','scenario':args.scenario,'output':str(output),'artifactSha256':report['sha256']}) + '\n')
+        startup_marker = {'owner':'startup_probe.py','scenario':args.scenario,'output':str(output),'artifactSha256':report['sha256']}
+        if args.pack_recipe_graph and args.resource_patches:
+            startup_marker['resourceSha256'] = hashlib.sha256(args.resource_patches.read_bytes()).hexdigest()
+        (run / 'owned-startup-fixture.json').write_text(json.dumps(startup_marker) + '\n')
         log_path = output / f'startup-{args.scenario}.log'
         started = time.monotonic()
         done = False
         with log_path.open('w') as log:
             process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True)
-            if args.adq_search or args.adq_cargo or args.dh_data or args.parachutist_equipment_disk:
+            if args.pack_recipe_graph or args.adq_search or args.adq_cargo or args.dh_data or args.parachutist_equipment_disk:
                 (output / 'native-process.json').write_text(json.dumps({'pid':process.pid,'runtime':str(run),
                     'scope':'Owned disposable native fixture; wrapper exit alone does not prove JVM termination'},indent=2)+'\n')
             try:
@@ -666,6 +679,7 @@ def main():
                 while process.poll() is None and time.monotonic() < deadline:
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
@@ -707,6 +721,7 @@ def main():
                 (world/'skyweave-adq-fixture.json').write_text(json.dumps({'scope':'Disposable ADQ native qualification world; no personal source','seed':args.seed,'artifactSha256':report['sha256']}))
         if not args.serve and process.returncode == 0 and 'Done (' in text:
             done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
@@ -876,6 +891,11 @@ def main():
         if args.connector:
             proof = run / 'connector-proof.json'
             report['connector'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
+        if args.pack_recipe_graph:
+            (output / 'process-retirement.json').write_text(json.dumps({'pid':process.pid,'exitCode':process.returncode,'pollTerminal':process.poll() is not None}, indent=2) + '\n')
+            proof = run / 'pack-recipes-proof.json'
+            report['packRecipeGraph'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native graph fixture produced no report'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
         report['generated_config_files'] = sorted(str(path.relative_to(run / 'config'))
                                                 for path in (run / 'config').rglob('*') if path.is_file())
         inactive = args.scenario in {'all-disabled', 'terrain-disabled', 'unsupported-disabled', 'questlog-disabled', 'macaw-disabled'}
@@ -903,7 +923,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
+            if args.pack_recipe_graph or args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -1044,6 +1064,8 @@ def main():
             report['passed'] = report['passed'] and report['questlogClaims'].get('passed', False)
         if args.cookery:
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
+        if args.pack_recipe_graph:
+            report['passed'] = report['passed'] and report['packRecipeGraph'].get('passed', False)
         if args.connector:
             report['passed'] = report['passed'] and report['connector'].get('passed', False)
         if args.dh_data:
