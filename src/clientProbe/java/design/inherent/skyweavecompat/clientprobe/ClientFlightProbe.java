@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.flashbackHistory")) { new ClientFlashbackHistoryProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.grassriseWorld")) { new ClientGrassriseWorldProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.canopyIcons")) { new ClientCanopyIconsProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.canopySession")) { new ClientCanopySessionProbe(); return; }
