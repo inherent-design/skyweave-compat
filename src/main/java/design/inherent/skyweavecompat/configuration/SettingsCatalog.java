@@ -234,6 +234,7 @@ public final class SettingsCatalog {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
             case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;
             case FLASHBACK_SOUND_RECORDING -> Group.FLASHBACK;
+            case FLASHBACK_RECORDING_ACTIONS -> Group.FLASHBACK;
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
             case SKYBOUND_SHARED_USE -> Group.SKYBOUND;

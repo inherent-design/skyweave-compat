@@ -14,6 +14,8 @@ Published 0.44.0 uses public re:form 0.4.0. Dynamic Waters remains 13.1.0 where 
 
 ## Implementation boundaries
 
+[Replay recording adapters](replay-recording.md) defines the experimental default-off action staging, bounded recorder failure handling, retained-output recovery commands, and their qualification limits.
+
 `FeatureSettings` reads immutable startup switches before Mixin target resolution. `FeatureSelection` admits dependencies, physical sides, and explicit prerequisites from loader metadata; `OptionalMixinPlugin` selects only admitted mixins. Disabled integrations neither resolve foreign classes nor constrain their versions. `SkyweaveCompat` registers admitted callbacks. `IntegrationPacks` exposes separately gated built-in data packs rather than unconditional integration data at the JAR root.
 
 [Dependency admission](dependencies.md) owns development baselines, justified runtime ranges, reviewed aliases, and failure context. Keep private DH/Iris contracts separate from public API-family acceptance.

@@ -46,6 +46,7 @@ public enum Feature {
     ISLAND_CLOUDS("rendering.island_cloud_height"),
     ISLAND_VOID("rendering.island_void_visuals"),
     ISLAND_SHADER_ENVIRONMENT("iris.island_environment"),
+    FLASHBACK_RECORDING_ACTIONS("flashback.action_transactions", false),
     VILLAGE_CLEARANCE("villages.clearance"),
     VILLAGE_PLACEMENT("villages.placement"),
     PRESSURE("sable.island_pressure"),
