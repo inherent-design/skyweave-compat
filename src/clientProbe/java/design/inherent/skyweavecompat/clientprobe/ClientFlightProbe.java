@@ -31,6 +31,7 @@ public final class ClientFlightProbe {
         if (Boolean.getBoolean("skyweave_compat.probe.grassrise")) { new ClientGrassriseProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.lightCache")) { new ClientLightCacheProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.ipn")) { new ClientIpnProbe(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.recordingSounds")) { new ClientRecordingSoundsProbe(); return; }
         long renderingFixtures = java.util.stream.Stream.of("shadows", "shadowRing", "shaderStatic", "coverage", "handEffects", "playerPoses", "renderStartup", "visualOptions", "resourceEvolution", "villages", "foliage")
                 .filter(name -> Boolean.getBoolean("skyweave_compat.probe." + name)).count();
         if (renderingFixtures > 1) throw new IllegalStateException("Select one rendering fixture per client");
