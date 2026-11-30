@@ -75,6 +75,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
+            if (feature == Feature.CHUNK_UNLOAD_OWNER && mods.containsKey("c2me"))
+                throw new IllegalStateException("Cannot enable " + feature.key + " with C2ME's chunk system. Disable "
+                        + feature.key + " in " + FeatureSettings.FILE + ". This native unload adapter has not been qualified with C2ME.");
             if (feature == Feature.LINEAR_BOOTSTRAP && mods.containsKey("linearbearingsfix")) {
                 if (!mods.get("linearbearingsfix").equals("1.0.3"))
                     throw DependencyVersions.unsupported(feature, "linearbearingsfix", DependencyVersions.exact("1.0.3"), mods.get("linearbearingsfix"));
@@ -171,6 +174,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case BOW_MODEL_HANDOFF -> Map.of("punchy", "3.2b", "modefite", "1.0.1+1.21.1");
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Map.of("modefite", "1.0.1+1.21.1");
             case PATROL_CHANCE -> Map.of();
+            case CHUNK_UNLOAD_OWNER -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
             case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.30");
             case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
             case MURK_WATER -> Map.of("variantsandventures", "1.0.30", "sky_archipelago", "1.4");
@@ -261,6 +265,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         for (var feature : Feature.values()) {
             if (!enabled(feature)) continue;
             result.addAll(switch (feature) {
+                case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");
                 case MAIN_MENU_IDENTITY -> List.of("client.MainMenuBrandingMixin", "client.MainMenuLayoutMixin");
                 case MODEL_ROTATIONS -> List.of("client.MultiAxisModelMixin");
                 case ITEM_DEFINITIONS -> List.of("client.definitions.DefinitionLoadingMixin", "client.definitions.DefinitionBakeryMixin",

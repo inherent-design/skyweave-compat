@@ -13,6 +13,27 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void nativeUnloadOwnershipIsIndependentAndRefusesOtherChunkEngines() {
+        var feature = Feature.CHUNK_UNLOAD_OWNER;
+        var versions = Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
+        assertFalse(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : List.of(false, true)) {
+            var selection = FeatureSelection.select(only(feature), versions, client);
+            assertTrue(selection.enabled(feature));
+            assertEquals(List.of("runtime.ChunkUnloadOwnerMixin"), selection.mixins(client));
+            assertNull(FeatureSelection.prerequisite(feature));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("minecraft", "1.21.1", "neoforge", "future"), client));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("minecraft", "future", "neoforge", "21.1.265"), client));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("minecraft", "1.21.1", "neoforge", "21.1.265", "c2me", "future"), client));
+            assertTrue(FeatureSelection.select(only(),
+                    Map.of("minecraft", "future", "neoforge", "future", "c2me", "future"), client).mixins(client).isEmpty());
+        }
+    }
+
     @Test void veilBetaAdapterKeepsStableNativePathAndIndependentBoundaries() {
         var feature = Feature.VEIL_SODIUM_NORMALS;
         var mods = new HashMap<>(FeatureSelection.dependencies(feature));
@@ -1110,7 +1131,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.ACCESSORIES_CURIOS_BINDINGS, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_EQUIPMENT, Feature.PARACHUTIST_BACKPACK);
+        var optIn = java.util.EnumSet.of(Feature.CHUNK_UNLOAD_OWNER, Feature.ACCESSORIES_CURIOS_BINDINGS, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_EQUIPMENT, Feature.PARACHUTIST_BACKPACK);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");
         assertFalse(FeatureSettings.load(directory).enabled(Feature.TERRAIN));

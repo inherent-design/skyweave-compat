@@ -16,6 +16,7 @@ public enum Feature {
     POWER_GRID_KEY_MODIFIERS("powergrid.keybinding_modifiers"),
     BETTER_VILLAGE_CONFIG("bettervillage.configuration_writes"),
     PATROL_CHANCE("minecraft.patrol_probability"),
+    CHUNK_UNLOAD_OWNER("minecraft.chunk_unload_ownership", false),
     VARIANT_SPAWNERS("variantsandventures.spawner_emissions"),
     VARIANT_TRIAL_ALIASES("variantsandventures.lithostitched_trials"),
     WAYFINDER("navigation.wayfinder"),

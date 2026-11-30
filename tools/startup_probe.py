@@ -678,9 +678,8 @@ def main():
         done = False
         with log_path.open('w') as log:
             process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True)
-            if args.pack_recipe_graph or args.adq_search or args.adq_cargo or args.dh_data or args.parachutist_equipment_disk:
-                (output / 'native-process.json').write_text(json.dumps({'pid':process.pid,'runtime':str(run),
-                    'scope':'Owned disposable native fixture; wrapper exit alone does not prove JVM termination'},indent=2)+'\n')
+            (output / 'native-process.json').write_text(json.dumps({'pid':process.pid,'runtime':str(run),
+                'scope':'Owned disposable native fixture; wrapper exit alone does not prove JVM termination'},indent=2)+'\n')
             try:
                 deadline = time.monotonic() + (max(240,args.adq_max_ticks/20+120) if args.adq_search else 240)
                 while process.poll() is None and time.monotonic() < deadline:
@@ -926,6 +925,8 @@ def main():
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
             if any('COOKERY_OPTIONAL_FURNITURE_TAGS' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/tags/TagLoader.class']
+            if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
+                expected += ['class/net/minecraft/server/level/ChunkMap.class']
             if args.dh_queue == 'repaired':
                 expected += ['class/com/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkUpdateQueueManager.class']
             if args.dh_workers:

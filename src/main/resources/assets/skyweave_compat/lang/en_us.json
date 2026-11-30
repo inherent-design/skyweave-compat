@@ -1,4 +1,9 @@
 {
+  "skyweave_compat.settings.mod.minecraft": "Minecraft",
+  "skyweave_compat.configuration.feature.minecraft.chunk_unload_ownership": "Retire obsolete chunk unload work",
+  "skyweave_compat.settings.summary.minecraft.chunk_unload_ownership": "Let obsolete chunk unload callbacks finish when the chunk is active again. Keep current unloads unchanged. Defaults off; not supported with C2ME. Requires restart.",
+  "skyweave_compat:settings/features/fields/minecraft.chunk_unload_ownership": "Retire obsolete chunk unload work",
+  "skyweave_compat:settings/features/fields/minecraft.chunk_unload_ownership.help": "Let obsolete chunk unload callbacks finish when the chunk is active again. Keep current unloads unchanged. Defaults off; not supported with C2ME. Requires restart.",
   "skyweave_compat.settings.mod.flashback": "Flashback",
   "skyweave_compat.configuration.feature.flashback.synthetic_sounds": "Synthetic recording sounds",
   "skyweave_compat.settings.summary.flashback.synthetic_sounds": "Record locally generated sounds inline when the recording registry cannot encode their reference.",
