@@ -12,6 +12,8 @@ The native direct form retains the sound identifier and fixed/variable range. Na
 
 This fallback addresses a registry-context mismatch in synthetic sound encoding. It is not general recorder failure isolation, queue admission, transactional action framing, or recovery of unrecorded events. Those paths require their own failure, finalization, and recovery evidence.
 
+Bridge admission is specific to these recording adapters. Bridge 1.0.21's stock entity and time-lapse history needs a separately qualified codec repair. Editor history, seek/export, and whole-bridge migration retain their own qualification gates.
+
 ## Experimental action staging
 
 `flashback.action_transactions` is a separate experimental client switch, off by default, for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19 or 1.0.21. It stages the native action header and payload together, then appends a completed action to the committed writer buffer. Failed or unfinished worker actions discard staging and restore the writer's action fields; snapshot state retains its native owner. Zero-payload actions use the same commit boundary. Raw modded-payload actions retain their existing producer, bytes, and ordering.

@@ -16,6 +16,31 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecordingActionBufferTest {
+    @Test void qualifiedBridgeSuccessorKeepsSoundAndRecorderIndependent() {
+        for(var feature:List.of(Feature.FLASHBACK_SOUND_RECORDING,Feature.FLASHBACK_RECORDING_ACTIONS)) {
+            var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
+            for(var value:Feature.values())choices.put(value,false);
+            choices.put(feature,true);var enabled=new FeatureSettings(choices);
+            for(var bridge:List.of("1.0.19","1.0.21")) {
+                var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
+                var selected=FeatureSelection.select(enabled,providers,true);
+                assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));
+                assertFalse(FeatureSelection.select(enabled,providers,false).enabled(feature));
+            }
+            assertTrue(FeatureSelection.select(enabled,Map.of("flashback","0.39.10"),true).enabled(feature));
+            assertFalse(FeatureSelection.select(enabled,Map.of("flashback_neoforge_fixed","1.0.21"),true).enabled(feature));
+            for(var unsupported:List.of("1.0.20","1.0.22","1.0.21-dev","future")) {
+                var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",unsupported);
+                var refusal=assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,providers,true));
+                assertTrue(refusal.getMessage().contains(feature.key));
+                choices.put(feature,false);
+                assertTrue(FeatureSelection.select(new FeatureSettings(choices),providers,true).mixins(true).isEmpty());
+                choices.put(feature,true);
+            }
+            assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,Map.of("flashback","0.39.11","flashback_neoforge_fixed","1.0.21"),true));
+        }
+    }
+
     @Test void partialNativePacketEncodingNeverEntersCommittedBytes() {
         var registry=new MappedRegistry<SoundEvent>(Registries.SOUND_EVENT,Lifecycle.stable());
         var holder=Registry.registerForHolder(registry,ResourceLocation.parse("test:foreign"),
