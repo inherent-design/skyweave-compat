@@ -121,7 +121,7 @@ final class ClientSettingsMenus {
                 if (item instanceof SettingsCatalog.Fix fix) {
                     var entry = SettingsCatalog.entry(fix.feature());
                     placements.add(placement(id("features/" + fix.feature().key), forms.get(FeatureSettings.FILE),
-                            Component.translatable(entry.labelKey()), Component.translatable(entry.summaryKey()),
+                            Component.translatable(entry.labelKey()), Component.empty(),
                             Optional.of(FieldPath.ROOT.field(fix.feature().key)), Set.of(ApplicationEffects.Timing.GAME_RESTART)));
                 } else if (item instanceof SettingsCatalog.Preference preference) {
                     String key = switch (preference.key()) {
