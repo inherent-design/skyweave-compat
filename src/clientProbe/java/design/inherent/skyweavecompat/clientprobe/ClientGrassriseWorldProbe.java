@@ -42,6 +42,7 @@ public final class ClientGrassriseWorldProbe {
     private final Path root = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize();
     private final JsonObject report = new JsonObject();
     private final List<String> sequence;
+    private final List<String> expectedFilePacks;
     private final JsonArray epochs = new JsonArray();
     private String shader;
     private int epoch;
@@ -66,6 +67,10 @@ public final class ClientGrassriseWorldProbe {
             for (String selection : selections) check(selection.equals("off") || (!selection.contains("/") && !selection.contains("\\")
                     && Files.isRegularFile(root.resolve("shaderpacks").resolve(selection))), "Expected staged shader");
             sequence = List.copyOf(selections);shader = sequence.getFirst();
+            var filePacks = new ArrayList<String>();
+            if (input.has("expectedFilePacks")) input.getAsJsonArray("expectedFilePacks").forEach(value -> filePacks.add(value.getAsString()));
+            check(filePacks.size() <= 128 && filePacks.stream().allMatch(id -> id.startsWith("file/")), "Expected authored file-pack identities");
+            expectedFilePacks = List.copyOf(filePacks);
             report.add("input", input);
         } catch (Exception failure) { throw new IllegalStateException(failure); }
         NeoForge.EVENT_BUS.addListener(this::tick);
@@ -168,6 +173,8 @@ public final class ClientGrassriseWorldProbe {
             var stage = currentStage;
             if (!terrain || stage.BLADES.get() < 8 || frames < 10) return;
             check(Iris.isPackInUseQuick() == !shader.equals("off"), "Unexpected native shader owner");
+            if (!expectedFilePacks.isEmpty()) check(mc.getResourcePackRepository().getSelectedIds().stream()
+                    .filter(id -> id.startsWith("file/")).toList().equals(expectedFilePacks), "Authored file packs changed or disappeared");
             check(shader.equals("off") || Iris.getCurrentPackName().equals(shader), "Expected current shader archive");
             check(stage.APPROVED.get() > 0 && stage.SAMPLES.stream().anyMatch(row -> row.get("nativeGrassriseCall").getAsBoolean()), "Actual native approved blade emitter required");
             check(stage.BASE_MARKED.get() == 0, "Ordinary base faces must not receive blade markers");
@@ -225,6 +232,24 @@ public final class ClientGrassriseWorldProbe {
         report.add("epochs", epochs);
         var errors = new JsonArray();ERRORS.forEach(errors::add);report.add("observerErrors", errors);
         report.addProperty("shaderActive", Iris.isPackInUseQuick());report.addProperty("shader", Iris.getCurrentPackName());
+        try {
+            var versions = new TreeMap<String, String>();
+            for (var mod : net.neoforged.fml.ModList.get().getMods()) versions.put(mod.getModId(), mod.getVersion().toString());
+            report.add("loadedVersions", new Gson().toJsonTree(versions));
+            report.addProperty("activeBackend", design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                    design.inherent.skyweavecompat.Feature.GRASSRISE_SODIUM_BACKEND));
+            report.addProperty("nativeBackend", Class.forName("dev.grassrise.neoforge.Integration").getMethod("mode").invoke(null).toString());
+            if (net.neoforged.fml.ModList.get().isLoaded("veil")) report.addProperty("veilClassOrigin", Class.forName(
+                    "foundry.veil.impl.client.render.shader.program.ShaderProgramImpl", false, getClass().getClassLoader())
+                    .getProtectionDomain().getCodeSource().getLocation().toExternalForm());
+            if (net.neoforged.fml.ModList.get().isLoaded("dynamic_fps")) {
+                var config = Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
+                boolean enabled = (Boolean) config.getMethod("enabled").invoke(config.getField("INSTANCE").get(null));
+                boolean disabled = (Boolean) Class.forName("dynamic_fps.impl.DynamicFPSMod").getMethod("isDisabled").invoke(null);
+                report.addProperty("dynamicFpsEnabled", enabled);report.addProperty("dynamicFpsDisabled", disabled);
+                check(!enabled && disabled, "Native Dynamic FPS baseline must be disabled");
+            }
+        } catch (Throwable problem) { problem.printStackTrace();report.addProperty("passed", false);report.addProperty("profileError", problem.toString()); }
         report.addProperty("scope", "Original chunk compiler and Grassrise emitter/override observations with native rendered grass scene; no moving-body, whole-pack or performance acceptance");
         try { Files.writeString(root.resolve("grassrise-world-proof.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
         catch (Exception problem) { throw new IllegalStateException(problem); }
@@ -234,7 +259,9 @@ public final class ClientGrassriseWorldProbe {
         var row = new JsonObject();row.addProperty("nativeQuads", stage.QUADS.get());row.addProperty("bladeQuads", stage.BLADES.get());
         row.addProperty("approvedBladeQuads", stage.APPROVED.get());row.addProperty("markedBladeQuads", stage.MARKED.get());
         row.addProperty("markedBaseQuads", stage.BASE_MARKED.get());row.addProperty("renderFrames", frames);
-        var samples = new JsonArray();stage.SAMPLES.forEach(samples::add);row.add("samples", samples);return row;
+        var samples = new JsonArray();stage.SAMPLES.forEach(samples::add);row.add("samples", samples);
+        var packs = new JsonArray();Minecraft.getInstance().getResourcePackRepository().getSelectedIds().forEach(packs::add);
+        row.add("selectedPacks", packs);return row;
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 }
