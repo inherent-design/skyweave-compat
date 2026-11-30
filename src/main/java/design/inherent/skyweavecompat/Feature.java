@@ -138,7 +138,8 @@ public enum Feature {
     FTB_CREATIVE_RETURN("ftblibrary.creative_inventory_return"),
     QUESTLOG_INTERFACE("questlog.interface"),
     QUESTLOG_NOTIFICATIONS("questlog.notifications"),
-    QUESTLOG_REWARD_VALIDATION("questlog.reward_validation");
+    QUESTLOG_REWARD_VALIDATION("questlog.reward_validation"),
+    FLASHBACK_KEYFRAME_HISTORY("flashback.keyframe_history");
 
     public final String key;
     public final boolean defaultEnabled;
