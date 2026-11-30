@@ -25,7 +25,8 @@ class DependencyVersionsTest {
     @Test void existingRendererHookSelectionRetainsIndependentOptOutsForTheSelectedSuccessors() {
         for (var feature : List.of(Feature.FRAMEBUFFER, Feature.MATERIAL_IDS, Feature.SINGLE_BLOCK_PASSES,
                 Feature.GRASSRISE_SHADERS, Feature.SODIUM_LIGHTING)) {
-            var selected = settings(feature);
+            var selected = feature == Feature.GRASSRISE_SHADERS
+                    ? settings(feature, Feature.GRASSRISE_SODIUM_BACKEND) : settings(feature);
             var mods = new HashMap<String, String>();
             selected.values().forEach((key, value) -> { if (value) mods.putAll(FeatureSelection.dependencies(key)); });
             if (mods.containsKey("veil")) mods.put("veil", "4.4.0");

@@ -28,7 +28,11 @@ public final class ClientFlightProbe {
         if (Boolean.getBoolean("skyweave_compat.probe.adq")) { new ClientAdqProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.bowHandoff")) { new ClientBowHandoffProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.maintenanceStartup")) { new ClientMaintenanceStartupProbe(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.grassrise")) { new ClientGrassriseProbe(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.grassrise")) {
+            if (Boolean.getBoolean("skyweave_compat.probe.grassrise.modeOnly")) new ClientGrassriseBackendProbe();
+            else new ClientGrassriseProbe();
+            return;
+        }
         if (Boolean.getBoolean("skyweave_compat.probe.lightCache")) { new ClientLightCacheProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.ipn")) { new ClientIpnProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.recordingSounds")) { new ClientRecordingSoundsProbe(); return; }

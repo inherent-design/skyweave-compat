@@ -2,6 +2,8 @@ package design.inherent.skyweavecompat;
 
 import design.inherent.skyweavecompat.configuration.ConfigFile;
 import design.inherent.skyweavecompat.bootstrap.StartupInput;
+import design.inherent.skyweavecompat.bootstrap.StartupSnapshot;
+import design.inherent.skyweavecompat.bootstrap.BootstrapStartup;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -14,7 +16,7 @@ import java.util.Map;
 
 /** Immutable startup switches, deliberately independent of game and loader classes. */
 public record FeatureSettings(Map<Feature, Boolean> values) {
-    public static final String FILE = "skyweave_compat-features.properties";
+    public static final String FILE = StartupSnapshot.FILE;
 
     public FeatureSettings { values = Map.copyOf(values); }
 
@@ -25,6 +27,10 @@ public record FeatureSettings(Map<Feature, Boolean> values) {
     public static FeatureSettings read(Reader reader) throws IOException {
         var properties = StartupInput.read(reader,
                 java.util.Arrays.stream(Feature.values()).map(feature -> feature.key).toList());
+        return from(properties);
+    }
+
+    private static FeatureSettings from(Map<String, Boolean> properties) {
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (Feature feature : Feature.values()) {
             Boolean value = properties.get(feature.key);
@@ -34,17 +40,19 @@ public record FeatureSettings(Map<Feature, Boolean> values) {
         return new FeatureSettings(values);
     }
 
+    /** Only actual startup consumes the early snapshot; editors retain ordinary document reads. */
+    public static FeatureSettings loadStartup(Path configRoot) throws IOException {
+        Path owned = design.inherent.skyweavecompat.configuration.ConfigLocations.prepare(configRoot);
+        var captured = BootstrapStartup.materialize(configRoot, defaults());
+        return captured.isPresent() ? from(captured.get()) : load(owned);
+    }
+
     public static FeatureSettings load(Path configDirectory) throws IOException {
         Path path = configDirectory.resolve(FILE);
         if (!Files.exists(path)) {
             Files.createDirectories(configDirectory);
             try {
-                String initial = defaults();
-                // Retain an existing village-filter opt-out when first introducing startup switches.
-                Path village = configDirectory.resolve("skyweave_compat-common.toml");
-                if (Files.isRegularFile(village) && java.util.regex.Pattern.compile("(?m)^\\s*enabled\\s*=\\s*false\\s*(?:#.*)?$")
-                        .matcher(ConfigFile.read(village)).find())
-                    initial = initial.replace("villages.clearance=true", "villages.clearance=false");
+                String initial = StartupSnapshot.initialDefaults(configDirectory, defaults());
                 Files.writeString(path, initial, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
             } catch (java.nio.file.FileAlreadyExistsException race) {
                 // Another loader invocation supplied the authoritative file.

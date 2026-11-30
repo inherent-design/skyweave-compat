@@ -2,6 +2,12 @@
 
 [Operator configuration](../configuration.md#configuration-interface) owns filenames, controls and application timing. This guide owns the consumer bindings, validation boundaries and dependency-update checks.
 
+## Early startup selection
+
+Grassrise selects its rendering backend before ordinary Mixin plugins can adapt it. An owned nested loader library supplies a standard NeoForge `ICoreMod` service. It selects the beta adapter from installed metadata, physical side, and the canonical `grassrise.sodium_backend` value before resolving foreign classes. The original Sodium 0.8.13 route needs no transformer. Shader ABI targets require the exact supported Iris version; ordinary Grassrise lighting does not require Iris. `grassrise.shader_recipes` independently owns generated shader identities and needs the beta backend only on beta Sodium.
+
+The early service uses a generated copy of `FeatureSettings.defaults()`, the shared strict properties parser, bounded UTF-8 reader, and location policy. Capturing this snapshot does not create files or directories. Actual startup consumes the same immutable interpretation and publishes missing defaults through `CREATE_NEW`, retaining the existing village opt-out seed. An edited source or changed seed refuses mixed startup without replacing the authored file. Editors continue to read their current document and never consume the frozen startup snapshot. Keep the generated catalog and runtime catalog identical; do not add another handwritten list of keys or silently reinterpret explicit false.
+
 ## Contexts and navigation
 
 `ClientConfiguration` registers one native Configure entry. `ClientSettingsMenus` offers Local files and the running singleplayer server. The native chooser names these contexts; each opens a separate re:form `ClientEditingWorkflow`. Local preferences and next-server defaults never inherit server authority. Remote administration retains native operator commands and requires no client forms protocol.

@@ -70,7 +70,12 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         classes = root / 'build/classes/java/bootstrap'
         compiled = {path.relative_to(classes).as_posix(): path.read_bytes() for path in classes.rglob('*.class')}
         assert compiled and all(name.startswith('design/inherent/skyweavecompat/bootstrap/') for name in compiled)
-        assert {name for name in entries if not name.endswith('/')} == set(compiled) | {'META-INF/MANIFEST.MF', 'LICENSE', 'NOTICE'}
+        service = 'META-INF/services/net.neoforged.neoforgespi.coremod.ICoreMod'
+        catalog = 'design/inherent/skyweavecompat/bootstrap/startup-defaults.properties'
+        assert {name for name in entries if not name.endswith('/')} == set(compiled) | {
+            'META-INF/MANIFEST.MF', 'LICENSE', 'NOTICE', service, catalog}
+        assert bootstrap.read(service) == b'design.inherent.skyweavecompat.bootstrap.GrassriseCoreMod\n'
+        assert bootstrap.read(catalog) == (root / 'build/generated/startupDefaults' / catalog).read_bytes()
         assert not any(name.startswith('design/inherent/skyweavecompat/bootstrap/') for name in names), 'No split bootstrap package'
         for name, data in compiled.items():
             assert bootstrap.read(name) == data, name

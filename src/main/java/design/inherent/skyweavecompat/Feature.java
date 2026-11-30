@@ -131,6 +131,7 @@ public enum Feature {
     RECHISELED_GLASS("rechiseled.glass_culling"),
     LIGHTING_LIFECYCLE("lighting.lifecycle"),
     SODIUM_LIGHTING("lighting.sodium"),
+    GRASSRISE_SODIUM_BACKEND("grassrise.sodium_backend"),
     GRASSRISE_SHADERS("grassrise.shader_recipes"),
     C2ME_CLIENT_LIGHT("c2me.client_light_updates"),
     FTB_ITEM_FILTERS("ftbquests.item_alternatives"),

@@ -74,11 +74,17 @@ sourceSets {
     // Independently packaged early-loader code must not share packages with the game module.
     bootstrap
 }
-sourceSets.main.compileClasspath += sourceSets.bootstrap.output
+sourceSets.main.compileClasspath += sourceSets.bootstrap.output.classesDirs
 sourceSets.main.runtimeClasspath += sourceSets.bootstrap.output
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 dependencies {
+    bootstrapCompileOnly('net.neoforged.fancymodloader:loader:4.0.45') { transitive = false }
+    bootstrapCompileOnly('cpw.mods:modlauncher:11.0.5') { transitive = false }
+    bootstrapCompileOnly('org.ow2.asm:asm-tree:9.10.1') { transitive = false }
+    bootstrapCompileOnly('org.ow2.asm:asm:9.10.1') { transitive = false }
+    bootstrapCompileOnly('org.apache.maven:maven-artifact:3.8.5') { transitive = false }
+    bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
     compileOnly('maven.modrinth:punchy-fpa:aVZEe0j8') { transitive = false }
@@ -182,6 +188,24 @@ def bootstrapJar = tasks.register('bootstrapJar', Jar) {
     manifest.attributes 'FMLModType': 'LIBRARY',
             'Automatic-Module-Name': 'design.inherent.skyweavecompat.bootstrap'
 }
+def startupDefaults = tasks.register('generateStartupDefaults') {
+    dependsOn compileJava
+    inputs.files sourceSets.main.output.classesDirs, sourceSets.bootstrap.output.classesDirs
+    def destination = layout.buildDirectory.file('generated/startupDefaults/design/inherent/skyweavecompat/bootstrap/startup-defaults.properties')
+    outputs.file destination
+    doLast {
+        def urls = (sourceSets.main.output.classesDirs.files + sourceSets.bootstrap.output.classesDirs.files)
+                .collect { it.toURI().toURL() } as URL[]
+        try (def loader = new URLClassLoader(urls, (ClassLoader) null)) {
+            def text = loader.loadClass('design.inherent.skyweavecompat.FeatureSettings').getMethod('defaults').invoke(null)
+            def target = destination.get().asFile
+            target.parentFile.mkdirs()
+            target.setText(text, 'UTF-8')
+        }
+    }
+}
+sourceSets.bootstrap.resources.srcDir layout.buildDirectory.dir('generated/startupDefaults')
+tasks.named('processBootstrapResources') { dependsOn startupDefaults }
 def bootstrapMetadata = tasks.register('bootstrapMetadata') {
     def destination = layout.buildDirectory.file('generated/bootstrap/META-INF/jarjar/metadata.json')
     inputs.property 'version', project.version
@@ -206,6 +230,7 @@ tasks.named('jar', Jar) {
     from(layout.buildDirectory.dir('generated/bootstrap'))
 }
 tasks.named('sourcesJar', Jar) {
+    dependsOn startupDefaults
     from 'LICENSE', 'NOTICE'
     from('licenses') { into 'licenses' }
     from sourceSets.bootstrap.allSource

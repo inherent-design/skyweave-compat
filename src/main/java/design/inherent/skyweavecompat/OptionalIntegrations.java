@@ -15,7 +15,7 @@ public final class OptionalIntegrations {
         static final FeatureSelection SELECTION = FeatureSelection.select(SETTINGS, VERSIONS, FMLEnvironment.dist.isClient());
         private static FeatureSettings load() {
             try {
-                return FeatureSettings.load(design.inherent.skyweavecompat.configuration.ConfigLocations.prepare(FMLPaths.CONFIGDIR.get()));
+                return FeatureSettings.loadStartup(FMLPaths.CONFIGDIR.get());
             } catch (java.io.IOException | IllegalArgumentException failure) {
                 throw new IllegalStateException("Cannot load " + FeatureSettings.FILE, failure);
             }

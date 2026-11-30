@@ -21,6 +21,16 @@ public final class StartupInput {
     private StartupInput() {}
 
     public static Map<String, Boolean> read(Reader reader, Collection<String> keys) throws IOException {
+        return select(properties(reader), keys);
+    }
+
+    /** The generated catalog is authoritative for early defaults, not a second handwritten key list. */
+    public static Map<String, Boolean> catalog(Reader reader) throws IOException {
+        var properties = properties(reader);
+        return select(properties, java.util.List.copyOf(properties.stringPropertyNames()));
+    }
+
+    private static Properties properties(Reader reader) throws IOException {
         var properties = new Properties() {
             @Override public synchronized Object put(Object key, Object value) {
                 if (containsKey(key)) throw new IllegalArgumentException("Duplicate feature setting: " + key);
@@ -28,6 +38,10 @@ public final class StartupInput {
             }
         };
         properties.load(reader);
+        return properties;
+    }
+
+    private static Map<String, Boolean> select(Properties properties, Collection<String> keys) {
         var values = new LinkedHashMap<String, Boolean>();
         for (String key : keys) {
             String value = (String) properties.remove(key);

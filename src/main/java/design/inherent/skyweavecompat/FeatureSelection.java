@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import design.inherent.skyweavecompat.bootstrap.GrassriseBackend;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -58,6 +59,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.WRONG_SIDE, List.of())); continue;
             }
             Feature prerequisite = prerequisite(feature);
+            if (feature == Feature.GRASSRISE_SHADERS && GrassriseBackend.BETA.equals(mods.get("sodium")))
+                prerequisite = Feature.GRASSRISE_SODIUM_BACKEND;
             if (feature == Feature.LANTERN_GRIP && !active.contains(Feature.ITEM_DEFINITIONS)) prerequisite = Feature.ITEM_DEFINITIONS;
             if (prerequisite != null && !active.contains(prerequisite)) {
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
@@ -66,6 +69,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     && "4.3.2".equals(mods.get("veil"))
                     && "0.8.13+mc1.21.1".equals(mods.get("sodium"))) {
                 reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Veil's native Sodium interface")));
+                continue;
+            }
+            if (feature == Feature.GRASSRISE_SODIUM_BACKEND && GrassriseBackend.nativePath(mods)) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Grassrise's native Sodium backend")));
                 continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
@@ -143,7 +150,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case VEIL_SODIUM_NORMALS -> true;
+            case VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND -> true;
             case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
@@ -154,6 +161,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
+            case GRASSRISE_SODIUM_BACKEND -> GrassriseBackend.DEPENDENCIES;
             case VEIL_SODIUM_NORMALS -> Map.of("veil", "4.4.0", "sodium", "0.8.14-beta.3+mc1.21.1",
                     "accessories_compat_layer", "0.1.13");
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
@@ -389,7 +397,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case LINK_GUI_INTERACTIONS -> List.of("redstone.GuiPacketMixin", "redstone.GuiOpenPacketMixin", "redstone.GuiSwapPacketMixin", "redstone.GuiMenuMixin");
                 case LINK_GUI_RELOCATION -> client ? List.of("redstone.GuiRelocationMixin", "client.GuiRelocationScreenMixin") : List.of("redstone.GuiRelocationMixin");
                 case LINK_GUI_SABLE -> List.of();
-                case ACCESSORIES_CURIO_BREAK, VEIL_SODIUM_NORMALS -> List.of();
+                case ACCESSORIES_CURIO_BREAK, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND -> List.of();
                 case ACCESSORIES_CURIOS_BINDINGS -> List.of("accessories.CuriosEarlyBindingsMixin", "accessories.AccessoriesEntityBindingsMixin");
                 case REDSTONE_LOGIC -> List.of("redstone.CrossroadMixin");
                 case LINEAR_BOOTSTRAP -> client ? List.of() : List.of("linear.LinearBootstrapMixin");
