@@ -31,6 +31,22 @@ final class ClientSodiumMigrationProbe {
                 .anyMatch(feature -> feature.key.equals("veil.sodium_fluid_normals"));
         out.addProperty("adapterActive", active);
         check(active == mode.equals("repaired"), "Selected API adapter differs from control");
+        if (marker.has("irisSha256")) {
+            check(hash("iris").equals(marker.get("irisSha256").getAsString()), "Loaded Iris differs");
+            versions.addProperty("iris", ModList.get().getModContainerById("iris").orElseThrow().getModInfo().getVersion().toString());
+            var targets = new JsonObject(); out.add("existingRendererTargets", targets);
+            for (var feature : java.util.List.of(design.inherent.skyweavecompat.Feature.FRAMEBUFFER,
+                    design.inherent.skyweavecompat.Feature.MATERIAL_IDS, design.inherent.skyweavecompat.Feature.SINGLE_BLOCK_PASSES))
+                check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(feature), "Required renderer control inactive: " + feature.key);
+            for (String target : java.util.List.of("foundry.veil.impl.client.render.shader.program.ShaderProgramImpl$Wrapper",
+                    "net.minecraft.client.renderer.block.ModelBlockRenderer",
+                    "dev.ryanhcode.sable.sublevel.render.dispatcher.VanillaSubLevelRenderDispatcher")) {
+                Class.forName(target);
+                var exported = root.resolve(".mixin.out/class/" + target.replace('.', '/') + ".class");
+                check(Files.isRegularFile(exported), "Native renderer target was not transformed: " + target);
+                targets.addProperty(target, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(exported))));
+            }
+        }
         String name = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.DefaultFluidRenderer";
         Throwable failed = null;
         Class<?> renderer = null;

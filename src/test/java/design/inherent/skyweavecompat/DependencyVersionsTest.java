@@ -8,6 +8,34 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyVersionsTest {
+    @Test void selectedRendererSuccessorsKeepExactBoundariesAndTheirOriginalBaseline() {
+        var veil = DependencyVersions.contract("veil", "4.3.2");
+        var sodium = DependencyVersions.contract("sodium", "0.8.13+mc1.21.1");
+        assertEquals("4.3.2", veil.developedAgainst());
+        assertEquals("0.8.13+mc1.21.1", sodium.developedAgainst());
+        assertEquals(java.util.Set.of("4.3.2", "4.4.0"), veil.exactVersions());
+        assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1"), sodium.exactVersions());
+        for (String version : List.of("4.3.3", "4.4.1", "4.5.2", "4.4.0-dev")) assertFalse(veil.accepts(version));
+        for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1"))
+            assertFalse(sodium.accepts(version));
+        assertFalse(DependencyVersions.contract("veil", "4.4.0").accepts("4.3.2"));
+        assertFalse(DependencyVersions.contract("sodium", "0.8.14-beta.3+mc1.21.1").accepts("0.8.13+mc1.21.1"));
+    }
+
+    @Test void existingRendererHookSelectionRetainsIndependentOptOutsForTheSelectedSuccessors() {
+        for (var feature : List.of(Feature.FRAMEBUFFER, Feature.MATERIAL_IDS, Feature.SINGLE_BLOCK_PASSES,
+                Feature.GRASSRISE_SHADERS, Feature.SODIUM_LIGHTING)) {
+            var selected = settings(feature);
+            var mods = new HashMap<String, String>();
+            selected.values().forEach((key, value) -> { if (value) mods.putAll(FeatureSelection.dependencies(key)); });
+            if (mods.containsKey("veil")) mods.put("veil", "4.4.0");
+            if (mods.containsKey("sodium")) mods.put("sodium", "0.8.14-beta.3+mc1.21.1");
+            assertTrue(FeatureSelection.select(selected, mods, true).enabled(feature), feature.key);
+            assertFalse(FeatureSelection.select(settings(), mods, true).enabled(feature), feature.key);
+            assertFalse(FeatureSelection.select(selected, mods, false).enabled(feature), feature.key);
+        }
+    }
+
     @Test void loaderRangeParsesAndAdmitsBothTheCandidateAndStableFamily() throws Exception {
         String metadata;
         try (var input = getClass().getResourceAsStream("/META-INF/neoforge.mods.toml")) {

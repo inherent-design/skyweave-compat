@@ -52,6 +52,11 @@ public final class DependencyVersions {
             case "questlog" -> exact(baseline, "3.5.4");
             case "surveyor" -> exact(baseline, "1.2.4+1.21");
             case "hoofprint" -> exact(baseline, "1.3.0+1.21");
+            // Selected successor targets are byte-identical at our existing hooks.
+            // Veil's separate fluid API adapter still admits only its exact beta pair.
+            case "veil" -> baseline.equals("4.3.2") ? exact(baseline, "4.4.0") : exact(baseline);
+            case "sodium" -> baseline.equals("0.8.13+mc1.21.1")
+                    ? exact(baseline, "0.8.14-beta.3+mc1.21.1") : exact(baseline);
             default -> exact(baseline);
         };
     }
