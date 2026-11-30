@@ -4,7 +4,7 @@ Recording adapters preserve Flashback's archive, packet, and recorder ownership.
 
 ## Synthetic client sounds
 
-`flashback.synthetic_sounds` is a client-only startup switch, enabled by default for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19. It does not require Iris, Distant Horizons, or the experimental shader-control switches. Explicit false selects no recording-sound hooks and imposes no provider-version constraint for this adaptation.
+`flashback.synthetic_sounds` is a client-only startup switch, enabled by default for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19 or 1.0.21. These versions select the same sound adapter; other recording, replay, and authoring features retain their own admission requirements. It does not require Iris, Distant Horizons, or the experimental shader-control switches. Explicit false selects no recording-sound hooks and imposes no provider-version constraint for this adaptation.
 
 The adapter handles locally synthesized positional and entity sound events at the recorder boundary. It follows the recorder's current registry context. An already direct sound or a reference encodable by the native holder ID map retains its original representation. Otherwise, the recording receives a direct holder containing the original sound value. Matching resource keys alone do not justify substituting a different registered value or numeric ID.
 

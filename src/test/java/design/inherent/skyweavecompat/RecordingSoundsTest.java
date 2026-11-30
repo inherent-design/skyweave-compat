@@ -27,10 +27,21 @@ class RecordingSoundsTest {
         assertTrue(selected.mixins(true).contains("flashback.RecorderSoundMixin"));
         assertFalse(FeatureSelection.select(new FeatureSettings(java.util.Map.of()),providers,false).enabled(Feature.FLASHBACK_SOUND_RECORDING));
         assertFalse(FeatureSelection.select(new FeatureSettings(java.util.Map.of()),java.util.Map.of(),true).enabled(Feature.FLASHBACK_SOUND_RECORDING));
-        var future=java.util.Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.21");
-        assertThrows(IllegalStateException.class,()->FeatureSelection.select(new FeatureSettings(java.util.Map.of()),future,true));
-        var disabled=new FeatureSettings(java.util.Map.of(Feature.FLASHBACK_SOUND_RECORDING,false));
+        var future=java.util.Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.22");
+        var rejected=assertThrows(IllegalStateException.class,()->FeatureSelection.select(new FeatureSettings(java.util.Map.of()),future,true));
+        assertTrue(rejected.getMessage().contains("flashback.synthetic_sounds"));
+        var disabled=new FeatureSettings(java.util.Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_KEYFRAME_HISTORY,false));
         assertFalse(FeatureSelection.select(disabled,future,true).mixins(true).contains("flashback.RecorderSoundMixin"));
+    }
+
+    @Test void optionalBridgeSuccessorRetainsIndependentSoundAdmissionAndOldFallback() {
+        for (String bridge : java.util.List.of("1.0.19", "1.0.21")) {
+            var providers=java.util.Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
+            var selected=FeatureSelection.select(new FeatureSettings(java.util.Map.of(Feature.FLASHBACK_KEYFRAME_HISTORY,false)),providers,true);
+            assertTrue(selected.enabled(Feature.FLASHBACK_SOUND_RECORDING));
+            assertTrue(selected.mixins(true).contains("flashback.RecorderSoundMixin"));
+            assertFalse(FeatureSelection.select(new FeatureSettings(java.util.Map.of()),providers,false).enabled(Feature.FLASHBACK_SOUND_RECORDING));
+        }
     }
 
     @Test void soundAdmissionUsesOnlyItsOwnExactProvidersAndExplicitOptOut() {

@@ -8,6 +8,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyVersionsTest {
+    @Test void soundBridgeSuccessorAdmissionDoesNotWidenOtherBaselines() {
+        var bridge=FeatureSelection.dependencyContract(Feature.FLASHBACK_SOUND_RECORDING, "flashback_neoforge_fixed", "1.0.19");
+        assertEquals("1.0.19", bridge.developedAgainst());
+        assertEquals(java.util.Set.of("1.0.19", "1.0.21"), bridge.exactVersions());
+        for (String unsupported : List.of("1.0.20", "1.0.22", "1.0.21-dev", "future")) assertFalse(bridge.accepts(unsupported));
+        assertFalse(DependencyVersions.contract("flashback_neoforge_fixed", "1.0.21").accepts("1.0.19"));
+        assertFalse(DependencyVersions.contract("flashback_neoforge_fixed", "1.0.19").accepts("1.0.21"));
+        for (var feature : Feature.values()) if (feature != Feature.FLASHBACK_SOUND_RECORDING)
+            assertFalse(FeatureSelection.dependencyContract(feature, "flashback_neoforge_fixed", "1.0.19").accepts("1.0.21"), feature.key);
+    }
+
     @Test void selectedRendererSuccessorsKeepExactBoundariesAndTheirOriginalBaseline() {
         var veil = DependencyVersions.contract("veil", "4.3.2");
         var sodium = DependencyVersions.contract("sodium", "0.8.13+mc1.21.1");

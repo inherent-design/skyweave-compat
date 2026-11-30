@@ -48,7 +48,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             for (var target : design.inherent.skyweavecompat.configuration.YungReplacementBindings.TARGETS)
                 if (installed.containsKey(target.mod())) contracts.put(target.mod(), target.version());
         return feature.key + " [" + String.join("; ", contracts.entrySet().stream()
-                .map(entry -> DependencyVersions.contract(entry.getKey(), entry.getValue()).describe(entry.getKey(), installed.get(entry.getKey())))
+                .map(entry -> dependencyContract(feature, entry.getKey(), entry.getValue()).describe(entry.getKey(), installed.get(entry.getKey())))
                 .toList()) + "]";
     }
 
@@ -103,7 +103,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 throw DependencyVersions.unsupported(feature, "emi", DependencyVersions.exact("1.1.24+1.21.1+neoforge"), mods.get("emi"));
             for (var entry : new java.util.TreeMap<>(required).entrySet()) {
                 String version = mods.get(entry.getKey()), expected = entry.getValue();
-                var contract = DependencyVersions.contract(entry.getKey(), expected);
+                var contract = dependencyContract(feature, entry.getKey(), expected);
                 if (!contract.accepts(version)) throw DependencyVersions.unsupported(feature, entry.getKey(), contract, version);
             }
             if (feature == Feature.FRAMEBUFFER && mods.containsKey("veil_iris_fix"))
@@ -146,6 +146,13 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case MACAW_LANTERN_SABLE -> Feature.MACAW_LANTERN;
             default -> null;
         };
+    }
+
+    /** A qualified feature must not broaden another adapter's provider contract. */
+    static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.FLASHBACK_SOUND_RECORDING && id.equals("flashback_neoforge_fixed")
+                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21");
+        return DependencyVersions.contract(id, baseline);
     }
 
     private static boolean nativeKeyframeHistory(Map<String, String> installed) {
