@@ -101,6 +101,7 @@ dependencies {
     compileOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
     compileOnly('maven.modrinth:amendments:EjotNYSA') { transitive = false }
     compileOnly('maven.modrinth:moonlight:yBea1yLM') { transitive = false }
+    compileOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
     compileOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
     compileOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
@@ -328,6 +329,12 @@ tasks.register('verifyUpstream') {
         if (parachutist == null || java.security.MessageDigest.getInstance('SHA-256').digest(parachutist.bytes).encodeHex().toString()
                 != '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb')
             throw new GradleException('Unexpected Parachutist compile-only dependency')
+        def touch = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
+            it.moduleVersion.id.group == 'curse.maven' && it.name == 'touch-and-motion-1734204'
+        }?.file
+        if (touch == null || java.security.MessageDigest.getInstance('SHA-256').digest(touch.bytes).encodeHex().toString()
+                != 'c17d3b7827e4c1f581d890c42dcef73901a17994006ce946908abe27ba3313b9')
+            throw new GradleException('Unexpected Touch n Motion compile-only dependency')
         def backpack = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'travelersbackpack'
         }?.file

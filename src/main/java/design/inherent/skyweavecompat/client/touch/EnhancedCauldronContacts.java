@@ -1,6 +1,7 @@
 package design.inherent.skyweavecompat.client.touch;
 
 import design.inherent.skyweavecompat.mixin.client.touch.TouchCauldronHeightAccess;
+import design.inherent.skyweavecompat.mixin.client.touch.TouchCauldronStateAccess;
 import java.util.List;
 import net.mehvahdjukaar.amendments.common.block.DyeCauldronBlock;
 import net.mehvahdjukaar.amendments.common.block.LiquidCauldronBlock;
@@ -11,7 +12,10 @@ import net.mehvahdjukaar.amendments.events.behaviors.CauldronConversion;
 import net.mehvahdjukaar.moonlight.api.fluids.SoftFluidStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -24,6 +28,35 @@ public final class EnhancedCauldronContacts {
                 && state.hasProperty(LiquidCauldronBlock.LEVEL)
                 || state.getBlock().getClass() == DyeCauldronBlock.class
                 && state.hasProperty(DyeCauldronBlock.LEVEL);
+    }
+
+    private static boolean supported(BlockState state) {
+        return state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON)
+                || state.is(Blocks.LAVA_CAULDRON) || state.is(Blocks.POWDER_SNOW_CAULDRON) || enhanced(state);
+    }
+
+    /** The native hover API has no hand argument; use the offhand only when the main hand is empty. */
+    public static ItemStack anticipationStack(AbstractClientPlayer player, BlockState state, ItemStack original) {
+        return supported(state) && original.isEmpty() ? player.getOffhandItem() : original;
+    }
+
+    /** Keep native gesture expiry, motion, body application, and active-arm protection authoritative. */
+    public static boolean presentationRight(AbstractClientPlayer player, Object state, boolean original) {
+        if (!(state instanceof TouchCauldronStateAccess access)
+                || access.skyweave$target() == null
+                || access.skyweave$target().getClass() != strm.touchnmotion.blockuse.vanilla.Cauldron.class)
+            return original;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        BlockPos pos = access.skyweave$position();
+        if (!mc.isSameThread() || mc.level == null || player.level() != mc.level || pos == null
+                || mc.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
+                || !supported(mc.level.getBlockState(pos))) return original;
+        // The native caller clears expired gestures before choosing a hand. Its swing hand
+        // identifies the accepted action even after a container has changed or become empty.
+        InteractionHand hand = access.skyweave$gesture() != null ? player.swingingArm
+                : player.getMainHandItem().isEmpty() && !player.getOffhandItem().isEmpty() ? InteractionHand.OFF_HAND : null;
+        if (hand == null) return original;
+        return (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
     }
 
     /** Only the original change detector consumes this value. */
@@ -46,8 +79,13 @@ public final class EnhancedCauldronContacts {
         // ClientLevel.hasChunk is not a readiness check. Do not acquire a missing chunk for a pose.
         if (!(level instanceof net.minecraft.client.multiplayer.ClientLevel client)
                 || client.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
-                || level.getBlockState(pos) != state || player.isSecondaryUseActive()) return original;
-        var hand = player.getMainHandItem();
+                || level.getBlockState(pos) != state) return original;
+        // NeoForge permits native item-defined sneak bypass only when both hands allow it.
+        // Query copies; do not fire speculative interaction events or issue a use.
+        if (player.isSecondaryUseActive() && supported(state)
+                && !(player.getMainHandItem().copy().doesSneakBypassUse(level, pos, player)
+                && player.getOffhandItem().copy().doesSneakBypassUse(level, pos, player))) return false;
+        var hand = anticipationStack(player, state, player.getMainHandItem());
         if (state.is(Blocks.CAULDRON)) {
             return original || Boolean.TRUE.equals(CommonConfigs.LIQUID_CAULDRON.get())
                     && CauldronConversion.getNewState(pos, level, hand.copy()) != null;
