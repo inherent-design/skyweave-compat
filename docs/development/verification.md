@@ -1,5 +1,15 @@
 # Verification
 
+## Public 0.4 startup catalog integration
+
+The startup document uses one root section and native field translations on public re:form 0.4.0. The actual 128-switch main baseline retains its feature keys, defaults, selection gates, binding, and information owner. Each field keeps its caption and purpose without consuming a structural section; an independent 129-section negative control still refuses. No library limit or dependency admission was widened.
+
+The required build passes 591 Java tests and 30 release-tool tests. A private candidate built with a version override completes two native minimum Configure launches and a standalone dedicated startup with normal exits. Both client launches observe all 128 native captions and help entries. The explicit 128-choice fixture changes only Wayfinder, retains the other 127 choices, reports `SAVED / STAGED`, and leaves the running choice unchanged until a fresh JVM reads the saved false value. History, Home, search, information disclosure, narrow/high-GUI information, restore-loaded draft actions, guarded file inspection, and workflow closure retain their checks.
+
+A selected-true distant-targeting field reports its missing Distant Horizons dependency before restart and its inactive Wayfinder prerequisite after restart. Its value remains editable and retained. The native frame uses one field purpose, with dynamic state and dependency facts in the same owner's information action. One earlier fixture attempt completed the first launch but correctly refused the next launch when its local desktop admission expired; the monitored successor preserves that negative and passes both launches on unchanged artifact bytes.
+
+This is a focused configuration integration. It does not merge unfinished world-runtime or playtest-repair work, change the public source version or feature defaults, publish an artifact, or qualify a new full rendering/physics cohort. Navigation coverage does not mean all 128 rows were simultaneously drawn. Existing E0 and other native gameplay receipts keep their original scope.
+
 ## Early Longshot baseline preparation
 
 Local `0.45.1-e0-base-dev.1` carries the private DH failed-initialization and Skybound shared-Use implementations into main as independent, default-off switches. SQLite path adaptation and the private configuration-library migration are excluded. Public re:form 0.4.0 remains the build/runtime baseline; the 126-feature catalog remains below its existing 128-section limit. Thirty-one selected runtime classes, including nested classes, are byte-identical to private engineering 123. This comparison carries those implementations, not acceptance of the private branch's other packages.

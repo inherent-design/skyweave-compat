@@ -10,6 +10,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SettingsCatalogTest {
+    @Test void startupCatalogKeepsAllNativeFieldLabelsWithoutPerSwitchSections() throws Exception {
+        var catalog=SettingsCatalog.startupCatalog();
+        assertEquals(1,catalog.sections().size());
+        assertEquals(design.inherent.reform.definition.FieldPath.ROOT,catalog.sections().getFirst().path());
+        try(var reader=new InputStreamReader(getClass().getResourceAsStream("/assets/skyweave_compat/lang/en_us.json"),StandardCharsets.UTF_8)) {
+            var text=JsonParser.parseReader(reader).getAsJsonObject();
+            for(var feature:Feature.values()) {
+                var entry=SettingsCatalog.entry(feature);String prefix="skyweave_compat:settings/features/fields/"+feature.key;
+                assertTrue(text.has(entry.labelKey()) && text.has(prefix), feature.key+" caption keys");
+                assertTrue(text.has(entry.summaryKey()) && text.has(prefix+".help"), feature.key+" help keys");
+                assertEquals(text.get(entry.labelKey()),text.get(prefix),feature.key+" native caption");
+                assertEquals(text.get(entry.summaryKey()),text.get(prefix+".help"),feature.key+" native help");
+            }
+        }
+    }
+
     @Test void authoredRangesUsePresentationIdsAndRetainExactSourcePaths() {
         for (var file : SettingsCatalog.FILES) {
             var ids = new HashSet<String>();
@@ -42,18 +58,6 @@ class SettingsCatalogTest {
             for(var feature:Feature.values())assertTrue(text.has("skyweave_compat.settings.summary."+feature.key),feature.key);
             var shapes = JsonSettings.find("skyweave_compat-shapes.json");
             translatedFields(text, JsonParser.parseString(shapes.defaults()).getAsJsonObject(), "skyweave_compat.settings.field.shapes");
-        }
-    }
-    @Test void startupFieldsHaveReadablePublicLibraryLabelsAndHelp() throws Exception {
-        try (var reader = new InputStreamReader(getClass().getResourceAsStream("/assets/skyweave_compat/lang/en_us.json"), StandardCharsets.UTF_8)) {
-            var text = JsonParser.parseReader(reader).getAsJsonObject();
-            for (var feature : Feature.values()) {
-                var entry = SettingsCatalog.entry(feature);
-                String field = "skyweave_compat:settings/features/fields/" + feature.key;
-                assertTrue(text.has(field), "Missing public re:form field caption: " + feature.key);
-                assertEquals(text.get(entry.labelKey()), text.get(field), feature.key);
-                assertEquals(text.get(entry.summaryKey()), text.get(field + ".help"), feature.key);
-            }
         }
     }
     private static void translatedFields(com.google.gson.JsonObject text, com.google.gson.JsonObject fields, String prefix) {

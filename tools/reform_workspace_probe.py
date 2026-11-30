@@ -341,6 +341,12 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         client.navigate('skyweave_compat:features/navigation.wayfinder')
                     client.navigate('skyweave_compat:features/navigation.wayfinder')
                     boot['initialEditor'] = client.until(lambda: editor(client), 'Startup owner is unavailable')
+                    startup = client.proof('reform-startup-proof', 'reform-startup-proof.json')
+                    assert startup['passed'] and len(startup['fields']) == len(startup['fieldOrder']), 'Native startup navigation is incomplete'
+                    boot['startupNavigation'] = startup
+                    startup_placements = [row for row in catalog['composition'] if row['route'] == 'skyweave_compat:features']
+                    assert len(startup_placements) == len(startup['fields'])
+                    assert all(not row['placementHelp'] for row in startup_placements), 'A placement duplicates native feature help'
                     first = open_information(client, expected_label=LONG_LABEL if long_labels else 'Wayfinder')
                     boot['initialInformation'] = first
                     facts = {fact['label']: fact['value'] for fact in first['facts']}
@@ -362,6 +368,8 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         draft = client.until(lambda: value if (value := editor(client)) and value['dirty'] else None,
                                              'The actual startup draft did not change')
                         assert draft['draft']['navigation.wayfinder'] is False and features.read_bytes() == previous
+                        expected_draft = dict(boot['initialEditor']['draft'], **{'navigation.wayfinder': False})
+                        assert draft['draft'] == expected_draft, 'Editing one switch changed another startup choice'
                         before_home = client.proof('reform-catalog-proof', 'reform-catalog-proof.json')
                         opened_before = {owner['route'] for owner in before_home['owners'] if owner['opened']}
                         expected_opened = {'skyweave_compat:features'}

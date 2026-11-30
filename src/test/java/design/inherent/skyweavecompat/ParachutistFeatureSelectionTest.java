@@ -167,13 +167,23 @@ class ParachutistFeatureSelectionTest {
         }
     }
 
-    @Test void completeStartupCatalogStillFitsTheSelectedPublicLibrary(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) {
-        var catalog = assertDoesNotThrow(design.inherent.skyweavecompat.configuration.SettingsCatalog::startupCatalog);
-        assertEquals(1, catalog.sections().size());
-        var type = design.inherent.skyweavecompat.configuration.ReformDocuments.startup(root, new FeatureSettings(java.util.Map.of()), java.util.Map.of(), true).definition().type();
-        var draft = design.inherent.reform.edit.DraftTree.from(type, new FeatureSettings(java.util.Map.of()), design.inherent.reform.edit.DraftLimits.CONFIGURATION);
-        var snapshot = catalog.snapshot(new design.inherent.reform.presentation.FormModel(type, draft));
-        for (var feature : Feature.values()) assertTrue(snapshot.entry(design.inherent.reform.definition.FieldPath.ROOT.field(feature.key)).isPresent(), feature.key);
+    @Test void combinedStartupFieldsKeepCompleteNativeNavigationWithoutBypassingSectionLimits(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
+        var settings=new FeatureSettings(Map.of());
+        var definition=design.inherent.skyweavecompat.configuration.ReformDocuments.startup(directory,settings,Map.of(),true).definition();
+        var tree=design.inherent.reform.edit.DraftTree.from(definition.type(),definition.defaults(),design.inherent.reform.edit.DraftLimits.CONFIGURATION);
+        var catalog=design.inherent.skyweavecompat.configuration.SettingsCatalog.startupCatalog();
+        var navigation=catalog.snapshot(new design.inherent.reform.presentation.FormModel(definition.type(),tree));
+        for(var feature:Feature.values()) {
+            var path=design.inherent.reform.definition.FieldPath.ROOT.field(feature.key);
+            assertEquals(1,navigation.entries().stream().filter(entry->entry.path().equals(path)).count(),feature.key);
+        }
+        var oversizedSections = java.util.stream.IntStream.rangeClosed(0, 128).mapToObj(index ->
+                new design.inherent.reform.presentation.FormCatalog.Section(
+                        design.inherent.reform.definition.FieldPath.ROOT.field("guard_" + index), "guard_" + index, "Guard", "")).toList();
+        assertTrue(oversizedSections.size() > 128);
+        assertThrows(IllegalArgumentException.class,
+                () -> new design.inherent.reform.presentation.FormCatalog(oversizedSections));
     }
 
     @Test void ropeHooksNeedTheExactOptionalStackOnBothPhysicalSides() {
