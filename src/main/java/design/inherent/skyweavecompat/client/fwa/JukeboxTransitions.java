@@ -27,6 +27,16 @@ public final class JukeboxTransitions {
     private JukeboxTransitions() {}
 
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
+            if (event.getLevel() != owner || PENDING.isEmpty()) return;
+            var chunk = event.getChunk().getPos();
+            // The native packet decoder and FWA scan run before the client cache publishes a new chunk.
+            // Replay only the retained native request after its actual decoded tile becomes visible.
+            for (var pos : java.util.List.copyOf(PENDING.keySet()))
+                if (pos.getX() >> 4 == chunk.x && pos.getZ() >> 4 == chunk.z
+                        && event.getChunk().getBlockEntity(pos) instanceof JukeboxBlockEntity tile)
+                    dataReady(tile);
+        });
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() == owner) { PENDING.clear(); owner = null; }
         });
@@ -93,7 +103,7 @@ public final class JukeboxTransitions {
 
     public static void update(BlockPos pos, BlockState before, BlockState after, boolean force, Update original) {
         var level = Minecraft.getInstance().level;
-        if (!admit(level) || !loaded(level, pos) || !after.is(Blocks.JUKEBOX)) {
+        if (!admit(level) || !after.is(Blocks.JUKEBOX)) {
             PENDING.remove(pos); original.run(pos, before, after, force); return;
         }
         if (!occupied(after)) { PENDING.remove(pos); original.run(pos, before, after, force); return; }
