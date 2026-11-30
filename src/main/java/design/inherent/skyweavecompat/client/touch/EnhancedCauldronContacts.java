@@ -2,6 +2,7 @@ package design.inherent.skyweavecompat.client.touch;
 
 import design.inherent.skyweavecompat.mixin.client.touch.TouchCauldronHeightAccess;
 import java.util.List;
+import net.mehvahdjukaar.amendments.common.block.DyeCauldronBlock;
 import net.mehvahdjukaar.amendments.common.block.LiquidCauldronBlock;
 import net.mehvahdjukaar.amendments.common.recipe.CauldronRecipeUtils;
 import net.mehvahdjukaar.amendments.common.tile.LiquidCauldronBlockTile;
@@ -10,6 +11,7 @@ import net.mehvahdjukaar.amendments.events.behaviors.CauldronConversion;
 import net.mehvahdjukaar.moonlight.api.fluids.SoftFluidStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -19,12 +21,16 @@ public final class EnhancedCauldronContacts {
 
     private static boolean enhanced(BlockState state) {
         return state.getBlock().getClass() == LiquidCauldronBlock.class
-                && state.hasProperty(LiquidCauldronBlock.LEVEL);
+                && state.hasProperty(LiquidCauldronBlock.LEVEL)
+                || state.getBlock().getClass() == DyeCauldronBlock.class
+                && state.hasProperty(DyeCauldronBlock.LEVEL);
     }
 
     /** Only the original change detector consumes this value. */
     public static int changedLevel(BlockState state, int original) {
-        return enhanced(state) ? state.getValue(LiquidCauldronBlock.LEVEL) : original;
+        if (!enhanced(state)) return original;
+        return state.getBlock().getClass() == DyeCauldronBlock.class
+                ? state.getValue(DyeCauldronBlock.LEVEL) : state.getValue(LiquidCauldronBlock.LEVEL);
     }
 
     /** Spots.top consumes model pixels; the original virtual content-height method returns blocks. */
@@ -46,10 +52,16 @@ public final class EnhancedCauldronContacts {
             return original || Boolean.TRUE.equals(CommonConfigs.LIQUID_CAULDRON.get())
                     && CauldronConversion.getNewState(pos, level, hand.copy()) != null;
         }
+        if (state.is(Blocks.WATER_CAULDRON) && hand.getItem() instanceof DyeItem)
+            return Boolean.TRUE.equals(CommonConfigs.DYE_WATER.get());
         if (!enhanced(state) || !(level.getBlockEntity(pos) instanceof LiquidCauldronBlockTile tile)
                 || tile.getClass() != LiquidCauldronBlockTile.class) return original;
         var tank = tile.getSoftFluidTank();
-        if (!tank.getClass().getName().equals("net.mehvahdjukaar.amendments.common.tile.LiquidCauldronBlockTile$1")) return original;
+        boolean dye = state.getBlock().getClass() == DyeCauldronBlock.class;
+        String tankClass = "net.mehvahdjukaar.amendments.common.tile.LiquidCauldronBlockTile$" + (dye ? "2" : "1");
+        if (!tank.getClass().getName().equals(tankClass)) return original;
+        // The native dye tank accepts a dye item even when its level stays unchanged.
+        if (dye && hand.getItem() instanceof DyeItem) return true;
         var fluid = tank.getFluid();
         // interactWithItem(..., true) is NOT a simulation in this pin: fillItem shrinks the real fluid.
         // toItem constructs a result; additionally use a copy so the original fluid remains caller-owned.
