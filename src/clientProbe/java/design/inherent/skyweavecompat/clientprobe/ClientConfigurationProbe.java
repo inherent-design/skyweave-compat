@@ -203,6 +203,8 @@ final class ClientConfigurationProbe {
                         case "canopy-emi-show" -> ClientCanopyRecipesProbe.show(command.get("mode").getAsString(), command.get("item").getAsString());
                         case "canopy-emi-screen" -> ProbeStateFiles.write(root.resolve("canopy-emi-screen.json"), ClientCanopyRecipesProbe.screen(mc).toString());
                         case "canopy-emi-reload" -> ClientCanopyRecipesProbe.reload(mc, command.get("kind").getAsString());
+                        case "canopy-crafting-start" -> ClientCanopyCraftingProbe.start(command.get("variant").getAsString());
+                        case "canopy-crafting-continue" -> ClientCanopyCraftingProbe.continueAfterCapture();
                         case "reform-task-proof" -> {
                             var workflow = reformWorkflow(mc);
                             var proof = new JsonObject();
