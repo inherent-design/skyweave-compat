@@ -31,8 +31,11 @@ final class CookeryInventoryProbe {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             if (pending == null) return;
             var server = pending; pending = null;
+            if (System.getProperty("neighbors.probe.cookery", "").startsWith("content")) {
+                CookeryContentProbe.start(server); return;
+            }
             var report = new JsonObject();
-            try { run(server.overworld(), report); report.addProperty("passed", true); }
+            try { if (System.getProperty("neighbors.probe.cookery", "").startsWith("sickle-")) SickleHarvestProbe.run(server, report); else run(server.overworld(), report); report.addProperty("passed", true); }
             catch (Throwable failure) { report.addProperty("passed", false); report.addProperty("error", failure.toString()); failure.printStackTrace(); }
             try { Files.writeString(FMLPaths.GAMEDIR.get().resolve("cookery-proof.json"), report.toString()); }
             catch (Exception failure) { throw new IllegalStateException(failure); }
@@ -55,7 +58,14 @@ final class CookeryInventoryProbe {
     }
     private static void run(ServerLevel level, JsonObject report) throws Exception {
         boolean repaired = System.getProperty("neighbors.probe.cookery").equals("repaired");
+        String version = net.neoforged.fml.ModList.get().getModContainerById("kaleidoscope_cookery")
+                .orElseThrow().getModInfo().getVersion().toString();
+        boolean native17 = version.equals("1.7.0-neoforge+mc1.21.1");
+        check(native17 || version.equals("1.6.0-neoforge+mc1.21.1"), "Unreviewed native Cookery fixture version: " + version);
+        boolean nativeAccounting = repaired || native17;
+        report.addProperty("cookeryVersion", version);
         report.addProperty("expected", repaired ? "repaired" : "original");
+        var violations = new JsonArray(); report.add("strictContractViolations", violations);
         report.addProperty("scope", "Actual Cookery native capability, recipe matching, insertion, serialized state and processing; not AE2 or whole-pack exploitation");
         var rows = new JsonArray(); report.add("counts", rows);
         for (int count : new int[]{0, 1, 8, 9, 64}) {
@@ -67,14 +77,16 @@ final class CookeryInventoryProbe {
             var actual = handler.insertItem(0, caller, false);
             int accepted = Math.min(count, 8);
             check(actual.getCount() == count - accepted && machine.getInput().getCount() == accepted, "Commit capacity/remainder at " + count);
-            check(simulated.getCount() == (repaired ? count - accepted : 0), "Simulation capacity at " + count);
-            check(caller.getCount() == (repaired ? count : count - accepted), "Caller ownership at " + count);
+            check(simulated.getCount() == (nativeAccounting ? count - accepted : 0), "Simulation capacity at " + count);
+            check(caller.getCount() == (nativeAccounting ? count : count - accepted), "Caller ownership at " + count);
             check(actual.getCount() + machine.getInput().getCount() == count, "Item conservation at " + count);
             if (accepted > 0) check(ItemStack.isSameItemSameComponents(before, machine.getInput()), "Input components lost");
             if (!actual.isEmpty()) check(ItemStack.isSameItemSameComponents(before, actual), "Remainder components lost");
             var row = new JsonObject(); row.addProperty("offered", count); row.addProperty("simulatedRemainder", simulated.getCount());
             row.addProperty("actualRemainder", actual.getCount()); row.addProperty("machineInput", machine.getInput().getCount());
             row.addProperty("callerAfter", caller.getCount()); row.addProperty("simulationUnchanged", true); rows.add(row);
+            if (simulated.getCount() != count - accepted) violations.add("simulation-capacity-" + count);
+            if (caller.getCount() != count) violations.add("caller-ownership-" + count);
         }
         var negatives = new JsonArray(); report.add("refusals", negatives);
         for (String condition : new String[]{"no-level", "no-recipe", "output-present", "output-full", "input-full", "busy", "resident-zero-progress", "slot-negative", "slot-overflow"}) {
@@ -89,27 +101,40 @@ final class CookeryInventoryProbe {
                 field(machine, "input", wheat(condition.equals("input-full") ? 8 : 3)); field(machine, "progress", condition.equals("busy") ? 10 : 0);
             }
             var state = machine.saveWithoutMetadata(level.registryAccess()); var before = caller.copy();
+            int residentBefore = machine.getInput().getCount();
             var simulated = machine.getInputHandler().insertItem(slot, caller, true);
             check(ItemStack.matches(caller, before) && state.equals(machine.saveWithoutMetadata(level.registryAccess())), "Refused simulation mutation: " + condition);
             int simulatedCount = simulated.getCount();
             var actual = machine.getInputHandler().insertItem(slot, caller, false);
-            boolean originalGap = !repaired && (condition.equals("resident-zero-progress") || condition.equals("input-full") || condition.startsWith("slot-"));
-            if (!originalGap) check(ItemStack.matches(actual, before) && ItemStack.matches(caller, before)
-                    && state.equals(machine.saveWithoutMetadata(level.registryAccess())), "Refusal failed: " + condition);
             var row = new JsonObject(); row.addProperty("condition", condition); row.addProperty("simulatedRemainder", simulatedCount);
             row.addProperty("actualRemainder", actual.getCount()); row.addProperty("callerAfter", caller.getCount());
-            row.addProperty("machineInput", machine.getInput().getCount()); negatives.add(row);
+            row.addProperty("machineInput", machine.getInput().getCount());
+            boolean refused = ItemStack.matches(actual, before) && ItemStack.matches(caller, before)
+                    && state.equals(machine.saveWithoutMetadata(level.registryAccess()));
+            row.addProperty("residentBefore", residentBefore);
+            row.addProperty("totalBefore", residentBefore + before.getCount());
+            row.addProperty("totalAfter", machine.getInput().getCount() + actual.getCount());
+            row.addProperty("refusedWithoutMutation", refused); negatives.add(row);
+            if (!refused) violations.add(condition);
+            // Both native versions retain these independently observed refusal gaps. Original
+            // controls record them; a repaired run still requires every refusal without mutation.
+            boolean originalGap = !repaired && (condition.startsWith("slot-")
+                    || condition.equals("resident-zero-progress") || condition.equals("input-full"));
+            if (!originalGap) check(refused, "Refusal failed: " + condition);
         }
         var componentMachine = fresh(level);
         var componentStack = wheat(9); componentStack.set(DataComponents.MAX_STACK_SIZE, 4);
         var componentBefore = componentStack.copy();
         int componentSimulation = componentMachine.getInputHandler().insertItem(0, componentStack, true).getCount();
         var componentRemainder = componentMachine.getInputHandler().insertItem(0, componentStack, false);
-        check(componentSimulation == (repaired ? 5 : 0), "Component stack limit simulation");
+        check(componentSimulation == (repaired ? 5 : native17 ? 1 : 0), "Component stack limit simulation");
         check(componentRemainder.getCount() == (repaired ? 5 : 1) && componentMachine.getInput().getCount() == (repaired ? 4 : 8), "Component stack limit commit");
-        check(componentStack.getCount() == (repaired ? 9 : 1) && ItemStack.isSameItemSameComponents(componentBefore, componentMachine.getInput()), "Component ownership");
+        check(componentStack.getCount() == (nativeAccounting ? 9 : 1) && ItemStack.isSameItemSameComponents(componentBefore, componentMachine.getInput()), "Component ownership");
         report.addProperty("componentMaxStackSize", 4); report.addProperty("componentInput", componentMachine.getInput().getCount());
         report.addProperty("componentCallerAfter", componentStack.getCount());
+        if (componentSimulation != 5 || componentRemainder.getCount() != 5 || componentMachine.getInput().getCount() != 4)
+            violations.add("component-stack-limit");
+        if (componentStack.getCount() != 9) violations.add("component-caller-ownership");
         if (repaired) {
             for (int invalidLimit : new int[]{0, -1}) {
                 var malformedMachine = fresh(level); var malformed = wheat(9);
@@ -126,10 +151,10 @@ final class CookeryInventoryProbe {
         check(capability == actualMachine.getInputHandler(), "Actual capability registration does not expose native input handler");
         check(level.getCapability(Capabilities.ItemHandler.BLOCK, registered.getBlockPos(), Direction.DOWN) == null, "Output-side capability changed");
         var offered = wheat(64); var remainder = capability.insertItem(0, offered, true);
-        check(remainder.getCount() == (repaired ? 56 : 0) && offered.getCount() == 64, "Registered capability simulation mismatch");
+        check(remainder.getCount() == (nativeAccounting ? 56 : 0) && offered.getCount() == 64, "Registered capability simulation mismatch");
         var helperRemainder = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(capability, offered, false);
         check(helperRemainder.getCount() == 56 && actualMachine.getInput().getCount() == 8
-                && offered.getCount() == (repaired ? 64 : 56), "Native stacked-insertion helper custody");
+                && offered.getCount() == (nativeAccounting ? 64 : 56), "Native stacked-insertion helper custody");
         report.addProperty("nativeHelperRemainder", helperRemainder.getCount());
         report.addProperty("nativeHelperCallerAfter", offered.getCount());
         report.addProperty("registeredUpperCapability", true); report.addProperty("downSideUnchanged", true);
@@ -150,5 +175,7 @@ final class CookeryInventoryProbe {
         check(output == 8, "Native wheat recipe output changed: " + output);
         report.addProperty("nativePlayerCallerAfter", playerHeld.getCount()); report.addProperty("nativeProcessingCalls", ticks);
         report.addProperty("nativeOutputFlour", output);
+        report.addProperty("strictContractPassed", violations.isEmpty());
+        if (repaired) check(violations.isEmpty(), "Repaired native contract has remaining violations: " + violations);
     }
 }

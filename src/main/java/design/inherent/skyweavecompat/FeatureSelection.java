@@ -100,6 +100,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public static Feature prerequisite(Feature feature) {
         return switch (feature) {
             case PARACHUTIST_BACKPACK -> Feature.PARACHUTIST_EQUIPMENT;
+            case PARACHUTIST_RECIPES -> Feature.PARACHUTIST_BACKPACK;
+            case MOVES_CAPE_ATTACHMENTS -> Feature.MOVES_TOUCH_MOTION;
             case DELIVERY_STRUCTURE_SEARCH -> Feature.DELIVERY_CHUNKS;
             case WAYFINDER_DH -> Feature.WAYFINDER;
             case MURK_WATER -> Feature.TERRAIN;
@@ -128,8 +130,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS -> true;
-            case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
+            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, PARACHUTIST_RECIPES -> true;
+            case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
                     FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
             default -> false;
@@ -140,16 +142,17 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         return switch (feature) {
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
             case MAIN_MENU_IDENTITY -> Map.of();
-            case COOKERY_MILLSTONE -> Map.of("kaleidoscope_cookery", "1.6.0-neoforge+mc1.21.1");
+            case COOKERY_SICKLE, COOKERY_MILLSTONE -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
             case IPN_TEXT_INPUT -> Map.of("inventoryprofilesnext", "2.2.5", "libipn", "6.6.3");
+            case INVMOVE_SNEAK_RELEASE -> Map.of("invmove", "0.9.3");
             case LANTERN_GRIP -> Map.of("punchy_moves", "1.0.9b", "punchy", "3.2b", "modefite", "1.0.1+1.21.1");
             case MOVES_OVERLAY_BONES -> Map.of("punchy_moves", "1.0.9b");
             case COMBAT_ATTACK_PITCH -> Map.of("bettercombat", "2.4.0+1.21.1", "playeranimator", "2.0.4+1.21.1");
             case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
             case POWER_GRID_KEY_MODIFIERS -> Map.of("powergrid", "0.6.2");
-            case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.7+neoforge");
+            case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.8+neoforge");
             case SNOW_UNDER_TREES_CLIMATE -> Map.of("snowundertrees", "1.7");
             case BOW_MODEL_HANDOFF -> Map.of("punchy", "3.2b", "modefite", "1.0.1+1.21.1");
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Map.of("modefite", "1.0.1+1.21.1");
@@ -157,7 +160,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.30");
             case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
             case MURK_WATER -> Map.of("variantsandventures", "1.0.30", "sky_archipelago", "1.4");
-            case MOVES_TOUCH_MOTION -> Map.of("punchy_moves", "1.0.9b", "touch_n_motion", "1.0.5");
+            case MOVES_TOUCH_MOTION, MOVES_CAPE_ATTACHMENTS -> Map.of("punchy_moves", "1.0.9b", "touch_n_motion", "1.0.5");
             case HELD_MATERIALS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "punchy", "3.2b");
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.4.0+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
@@ -194,14 +197,15 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FUSION_BACKFACES -> Map.of("fusion", "1.3.16");
             case CREATE_WINDOWS -> Map.of("create", "6.0.10");
             case RECHISELED_GLASS -> Map.of("rechiseled", "1.2.6");
-            case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.5.4");
+            case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.5.5");
             case TERRAIN, ORE_PLACEMENT, CARVERS, CAVE_BIOMES, ANCIENT_CITIES, SPAWN,
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
-            case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1");
-            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.0+1.21.1", "travelersbackpack", "10.1.41");
+            case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1");
+            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
+            case PARACHUTIST_RECIPES -> Map.of("emi", "1.1.24+1.21.1+neoforge");
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
@@ -213,7 +217,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINKAGE_JADE -> Map.of("aeronautics_utility_objects", "0.2.9", "jade", "15.10.6+neoforge");
             case LINK_GUI_INTERACTIONS, LINK_GUI_RELOCATION -> Map.of("createredstonelinkgui", "1.21.1-1.9.2", "create", "6.0.10");
             case LINK_GUI_SABLE -> Map.of("createredstonelinkgui", "1.21.1-1.9.2", "create", "6.0.10", "sable", "2.0.6");
-            case ACCESSORIES_CURIO_BREAK, ACCESSORIES_CURIOS_BINDINGS -> Map.of("curios", "9.6.0+1.21.1", "accessories", "1.1.0-beta.54+1.21.1",
+            case ACCESSORIES_CURIO_BREAK, ACCESSORIES_CURIOS_BINDINGS -> Map.of("curios", "9.6.1+1.21.1", "accessories", "1.1.0-beta.54+1.21.1",
                     "accessories_compat_layer", "0.1.13");
             case REDSTONE_LOGIC -> Map.of("create_redstone_additions", "1.0.6", "create", "6.0.10");
             case LINEAR_BOOTSTRAP -> Map.of("linearbearing", "1.3.5");
@@ -252,9 +256,13 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case MOVES_OVERLAY_BONES -> List.of("client.MovesOverlayBoneMixin");
                 case COMBAT_ATTACK_PITCH -> List.of("client.CombatAdjustmentAccess", "client.CombatPitchMixin", "client.CombatArmViewMixin");
                 case MOVES_TOUCH_MOTION -> List.of("client.MovesTouchMotionApiMixin", "client.TouchMotionCapeInvoker");
+                case MOVES_CAPE_ATTACHMENTS -> List.of("client.cape.MovesCapeCarryMixin", "client.cape.CapeLayerScopeMixin",
+                        "client.cape.TouchCapeCarryMixin", "client.cape.TouchCapeStateAccess", "client.cape.TouchCapeSnapshotMixin");
+                case COOKERY_SICKLE -> List.of("inventory.CookeryHarvestInteractionMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
                 case ROPE_CONNECTOR_RANGES -> List.of("RopeConnectorRangeMixin");
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");
+                case INVMOVE_SNEAK_RELEASE -> List.of("client.input.InvMoveScreenExitMixin");
                 case MOVES_KEY_MODIFIERS -> List.of("client.input.MovesBindingsMixin", "client.input.MovesKeyboardScopeMixin",
                         "client.input.MovesPerspectiveDispatchMixin", "client.input.MovesNativePerspectiveMixin", "client.input.MovesSavedModifiersMixin",
                         "client.input.MovesEmoteAccess", "client.input.MovesEmoteActivityMixin", "client.input.MovesKeyReleaseAccess");
@@ -325,7 +333,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_CLEARANCE -> List.of("StructureSupportMixin");
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
-                case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK -> List.of();
+                case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK, PARACHUTIST_RECIPES -> List.of();
                 case PARACHUTIST_EQUIPMENT -> {
                     var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin",

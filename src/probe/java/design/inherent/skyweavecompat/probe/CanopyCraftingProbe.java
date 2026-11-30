@@ -45,6 +45,12 @@ final class CanopyCraftingProbe {
     private CanopyCraftingProbe(MinecraftServer server, ServerPlayer player) { this.server = server; this.player = player; }
 
     static JsonObject run(MinecraftServer server) throws Exception {
+        return run(server, false, null);
+    }
+    static JsonObject runModules(MinecraftServer server, JsonObject parent) throws Exception {
+        return run(server, true, parent);
+    }
+    private static JsonObject run(MinecraftServer server, boolean modulesOnly, JsonObject parent) throws Exception {
         check(server.isSameThread() && OptionalIntegrations.enabled(Feature.PARACHUTIST_BACKPACK), "Crafting kernel needs actual server/module admission");
         var profile = new GameProfile(UUID.nameUUIDFromBytes("skyweave-canopy-crafting".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "CanopyCraftProbe");
         var player = new ServerPlayer(server, server.overworld(), profile, ClientInformation.createDefault());
@@ -54,15 +60,50 @@ final class CanopyCraftingProbe {
             net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
             new ServerGamePacketListenerImpl(server, connection, player, CommonListenerCookie.createInitial(profile, false));
             var probe = new CanopyCraftingProbe(server, player);
+            var result = new JsonObject(); result.addProperty("passed", false); result.add("cases", probe.cases);
+            if (parent != null) parent.add("nativeMenus", result);
             server.overworld().setBlockAndUpdate(probe.table, Blocks.CRAFTING_TABLE.defaultBlockState());
             player.setPos(.5, 81, .5);
             player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 7));
-            probe.run();
+            if (modulesOnly) probe.modules(); else probe.run();
             check(player.getInventory().getItem(3).is(Items.DIAMOND) && player.getInventory().getItem(3).getCount() == 7, "Crafting changed unrelated cargo");
-            var result = new JsonObject(); result.addProperty("passed", true); result.add("cases", probe.cases);
-            result.addProperty("scope", "Original CraftingMenu/result-slot PICKUP, actual ingredient debit and exact remainders for assembly, native dye, rig/module combine and recovery. Constructed ServerPlayer with mock outbound endpoint and arranged inputs; no real screen, inbound click packet, gathering, fresh JVM or saved migration");
+            result.addProperty("passed", true);
+            result.addProperty("scope", "Original CraftingMenu/result-slot PICKUP, actual ingredient debit and exact remainders. Constructed ServerPlayer with mock outbound endpoint and arranged inputs; no real screen, inbound click packet, gathering, fresh JVM or saved migration");
             return result;
         } finally { channel.finishAndReleaseAll(); }
+    }
+
+    private void modules() throws Exception {
+        for (String name : java.util.stream.Stream.concat(java.util.stream.Stream.of("parachute"),
+                java.util.Arrays.stream(net.minecraft.world.item.DyeColor.values()).map(color -> color.getName() + "_parachute")).toList()) {
+            var canopy = item("parachutist:" + name); canopy.setCount(3);
+            canopy.set(DataComponents.CUSTOM_NAME, Component.literal("Retained menu " + name));
+            canopy.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(net.minecraft.nbt.TagParser.parseTag("{custody:12}")));
+            var blank = item("travelersbackpack:blank_upgrade"); blank.setCount(5);
+            blank.set(DataComponents.CUSTOM_NAME, Component.literal("Retained menu blank"));
+            var expected = CanopyModule.create(canopy, blank);
+            var module = craft("combine-" + name, List.of(canopy, blank), expected,
+                    List.of(canopy.copyWithCount(2), blank.copyWithCount(4)));
+            craft("recover-" + name, List.of(module), blank.copyWithCount(1), List.of(canopy.copyWithCount(1)));
+        }
+        var canopy = item("parachutist:parachute"); var blank = item("travelersbackpack:blank_upgrade");
+        canopy.set(DataComponents.CUSTOM_NAME, Component.literal("Patterned menu canopy"));
+        var dyeInput = CraftingInput.of(3, 1, List.of(canopy, new ItemStack(Items.RED_DYE), new ItemStack(Items.YELLOW_DYE)));
+        var painted = server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, dyeInput, server.overworld()).orElseThrow()
+                .value().assemble(dyeInput, server.registryAccess());
+        check(FabricData.painted(painted), "Native pattern recipe did not produce patterned canopy");
+        var paintedModule = craft("combine-native-pattern", List.of(painted, blank), CanopyModule.create(painted, blank), List.of());
+        craft("recover-native-pattern", List.of(paintedModule), blank, List.of(painted));
+        var module = CanopyModule.create(canopy, blank);
+        for (var contents : List.of(List.of(canopy), List.of(blank, canopy), List.of(canopy.copyWithCount(2), blank),
+                List.of(canopy, blank.copyWithCount(2)), List.of(canopy, blank, new ItemStack(Items.DIAMOND)))) {
+            var invalid = new ItemStack(CanopyModule.item());
+            invalid.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(contents));
+            craft("invalid-module-payload-" + cases.size(), List.of(invalid), ItemStack.EMPTY, List.of(invalid));
+        }
+        for (var invalid : List.of(List.of(new ItemStack(CanopyModule.item())), List.of(module.copyWithCount(2)), List.of(module, module.copy()),
+                List.of(module, blank), List.of(canopy, canopy.copy(), blank), List.of(canopy, blank, new ItemStack(Items.STONE))))
+            craft("invalid-" + cases.size(), invalid, ItemStack.EMPTY, invalid);
     }
 
     private void run() {

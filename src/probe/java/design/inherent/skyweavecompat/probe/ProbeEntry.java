@@ -31,6 +31,7 @@ public final class ProbeEntry {
         if (Boolean.getBoolean("neighbors.probe.adqSearch")) { new AdqSearchProbe(); return; }
         if (!System.getProperty("neighbors.probe.connector", "").isEmpty()) { new RopeConnectorRangeProbe(); return; }
         if (!System.getProperty("neighbors.probe.cookery", "").isEmpty()) { new CookeryInventoryProbe(); return; }
+        if (!System.getProperty("neighbors.probe.questlogClaims", "").isEmpty()) { new QuestlogClaimsProbe(); return; }
         if (!System.getProperty("neighbors.probe.worldScope", "").isEmpty()) { new WorldScopeProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.encounters")) { new EncounterProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.settingsPolicy")) { new SettingsPolicyProbe(); return; }

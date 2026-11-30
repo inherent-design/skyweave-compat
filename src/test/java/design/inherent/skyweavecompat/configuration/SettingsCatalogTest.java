@@ -44,6 +44,18 @@ class SettingsCatalogTest {
             translatedFields(text, JsonParser.parseString(shapes.defaults()).getAsJsonObject(), "skyweave_compat.settings.field.shapes");
         }
     }
+    @Test void startupFieldsHaveReadablePublicLibraryLabelsAndHelp() throws Exception {
+        try (var reader = new InputStreamReader(getClass().getResourceAsStream("/assets/skyweave_compat/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            var text = JsonParser.parseReader(reader).getAsJsonObject();
+            for (var feature : Feature.values()) {
+                var entry = SettingsCatalog.entry(feature);
+                String field = "skyweave_compat:settings/features/fields/" + feature.key;
+                assertTrue(text.has(field), "Missing public re:form field caption: " + feature.key);
+                assertEquals(text.get(entry.labelKey()), text.get(field), feature.key);
+                assertEquals(text.get(entry.summaryKey()), text.get(field + ".help"), feature.key);
+            }
+        }
+    }
     private static void translatedFields(com.google.gson.JsonObject text, com.google.gson.JsonObject fields, String prefix) {
         for (var entry : fields.entrySet()) {
             String key = prefix + "." + entry.getKey();

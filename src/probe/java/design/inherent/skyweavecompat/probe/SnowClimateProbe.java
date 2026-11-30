@@ -19,6 +19,47 @@ import org.sathrek.sky_archipelago.worldgen.generator.core.SkyIslandChunkGenerat
 
 /** Actual provider calls and writes; only marked disposable columns receive controlled palettes/support. */
 final class SnowClimateProbe {
+    /** Only pure native converter selection runs off-thread; world reads/writes stay on the server. */
+    private static JsonObject converterCache() throws Exception {
+        Object converters = Class.forName("snownee.snow.CoreModule").getField("CONVERTERS").get(null);
+        Method lookup = converters.getClass().getMethod("of", net.minecraft.world.level.block.state.BlockState.class);
+        var states = net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream()
+                .filter(block -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft"))
+                .flatMap(block -> block.getStateDefinition().getPossibleStates().stream()).limit(2048).toList();
+        check(states.size() > 1024, "Converter control must exceed native cache capacity");
+        var expected = new IdentityHashMap<net.minecraft.world.level.block.state.BlockState, Object>();
+        for (var state : states) expected.put(state, lookup.invoke(converters, state));
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var workers = java.util.concurrent.Executors.newFixedThreadPool(4);
+        var tasks = new ArrayList<java.util.concurrent.Future<Integer>>();
+        try {
+            for (int worker = 0; worker < 4; worker++) {
+                final int offset = worker * 173;
+                tasks.add(workers.submit(() -> {
+                    check(start.await(5, java.util.concurrent.TimeUnit.SECONDS), "Converter worker start timed out");
+                    int calls = 0;
+                    for (int round = 0; round < 4; round++) for (int i = 0; i < states.size(); i++) {
+                        var state = states.get((i + offset) % states.size());
+                        check(lookup.invoke(converters, state) == expected.get(state), "Concurrent native converter identity changed: " + state);
+                        calls++;
+                    }
+                    return calls;
+                }));
+            }
+            start.countDown();
+            int calls = 0;
+            for (var task : tasks) calls += task.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            var report = new JsonObject();
+            report.addProperty("states", states.size()); report.addProperty("workers", 4);
+            report.addProperty("nativeLookups", calls); report.addProperty("sameNativeConverterIdentity", true);
+            report.addProperty("worldAccessOnWorkers", false);
+            return report;
+        } finally {
+            workers.shutdownNow();
+            check(workers.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS), "Converter workers failed to retire");
+        }
+    }
+
     private static int feature(ServerLevel level, BlockPos site, Holder<Biome> biome) {
         int minX = site.getX() & -16, minZ = site.getZ() & -16;
         var columns = new ArrayList<BlockPos>();
@@ -107,6 +148,7 @@ final class SnowClimateProbe {
         boolean repaired = System.getProperty("neighbors.probe.snowClimate").equals("repaired");
         var report = new JsonObject(); var rows = new JsonArray(); var saved = new JsonArray();
         report.addProperty("repaired", repaired); report.addProperty("seed", level.getSeed());
+        report.add("converterCache", converterCache());
         report.addProperty("fixture", "Native provider calls at natural contributor surfaces; controlled native chunk biome palettes and support, not a whole-feature survey");
         for (var site : sites) {
             level.getChunkAt(site); // fixture setup, never part of the measured predicate path

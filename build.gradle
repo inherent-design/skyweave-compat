@@ -29,7 +29,10 @@ repositories {
     }
     maven {
         url = 'https://cursemaven.com'
-        content { includeModule 'curse.maven', 'parachutist-1736997' }
+        content {
+            includeModule 'curse.maven', 'parachutist-1736997'
+            includeModule 'curse.maven', 'touch-and-motion-1734204'
+        }
     }
     mavenCentral()
     maven {
@@ -79,13 +82,15 @@ dependencies {
     testRuntimeOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     testRuntimeOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
+    testRuntimeOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
-    compileOnly('maven.modrinth:travelersbackpack:JrOhWsXk') { transitive = false }
+    compileOnly('maven.modrinth:travelersbackpack:5LyI0fiz') { transitive = false }
     testRuntimeOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     compileOnly('maven.modrinth:variants-and-ventures:Efvt97uC') { transitive = false }
-    compileOnly('maven.modrinth:kaleidoscope-cookery:g8w0b2ly') { transitive = false }
+    compileOnly('maven.modrinth:kaleidoscope-cookery:COtTVhOl') { transitive = false }
+    compileOnly('maven.modrinth:emi:5sIPA1To') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-throwable-rope-connector:EDzeTV17') { transitive = false }
     compileOnly('maven.modrinth:inventory-profiles-next:vjuNnHLv') { transitive = false }
     compileOnly('maven.modrinth:libipn:BGe4KMlE') { transitive = false }
@@ -124,13 +129,13 @@ dependencies {
     compileOnly('maven.modrinth:accessories:dy9BbDEy') { transitive = false }
     compileOnly('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
     accessoriesLayerSource('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
-    compileOnly('maven.modrinth:curios:KJsZIQrT') { transitive = false }
-    testRuntimeOnly('maven.modrinth:curios:KJsZIQrT') { transitive = false }
+    compileOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
+    testRuntimeOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
     compileOnly('maven.modrinth:copycats:zLlVJXf0') { transitive = false }
     testRuntimeOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     testRuntimeOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
-    compileOnly('maven.modrinth:questlog:McoSDHAk') { transitive = false }
+    compileOnly('maven.modrinth:questlog:HvbaPAjq') { transitive = false }
     compileOnly('maven.modrinth:distanthorizons:9w34y8ai') { transitive = false }
     testRuntimeOnly('maven.modrinth:distanthorizons:9w34y8ai') { transitive = false }
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
@@ -228,7 +233,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'travelersbackpack'
         }?.file
         if (backpack == null || java.security.MessageDigest.getInstance('SHA-256').digest(backpack.bytes).encodeHex().toString()
-                != 'c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1')
+                != '33aaf272a8227b42d32d7ff8cceaf96cef1ea74381507f3ff484a8276d66c299')
             throw new GradleException('Unexpected Traveler Backpack compile-only dependency')
         def quests = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'dev.ftb.mods' && it.name == 'ftb-quests-neoforge'
@@ -258,13 +263,14 @@ tasks.register('verifyUpstream') {
          'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',
          'create-aeronautics-throwable-rope-connector': '2c926061b2ace48446ea65193f44a56a5326f48da218c0e1fc5bc2d8182528c8',
-         'kaleidoscope-cookery': 'e93784a3f17e546ebfa7c449572933bf67c6b694c01cb26b83ad120c40452b33',
+         'kaleidoscope-cookery': '49f61b54e38298d90bccd22d23af4ae2a43a5c260c97f2c90941845f11bd0aff',
+         'emi': 'b68691f94f0727fc517cac2ab55bd6658d1179cc8cc715fe610b60c37469bc4c',
          'modefite-item-definition-backport': '959272d5a7acc809881da7bcadda84ec8b1bf75ffcd8f84e989758a262bc6696',
          'inventory-profiles-next': '05f1b8660f74f543fba61d4ce7cf8632d4c69a95b7c15b1a6fd442be2e397ca6',
          'libipn': '98f061ba69d31764fa10ab7810ca49062633e107a6b261ba3b66dc25ba5fef7b',
          'accessories': 'cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15',
          'accessories-compat-layer': '837a2c80a7b481d9ba44770cdec2d8d41f0e0900497e5338bcf4c6f048fb9f1e',
-         'curios': '5ae6703ac25a5cfb138ce34924799b642021c8109aacef578e899e8591d67a3e',
+         'curios': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
          'copycats': 'eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759',
          'punchy-fpa': '05c8258943d9cbd9aec4c929b78d00a4d42eb6126fbed761dc2f4bef3affdbbd',
          'punchymoves': '972d6e872935c5144b02e7d990a2f13a8f082577f02fc48d3101fe2de80f6850',
@@ -364,7 +370,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'questlog'
         }?.file
         if (questlog == null || java.security.MessageDigest.getInstance('SHA-256').digest(questlog.bytes).encodeHex().toString()
-                != '44537dea6ecca72772890af004753b382922bae0987802884940b2ecdda3d395') {
+                != '47482186a67d8c6d90d8bc59123cd2341835c305f92eb21005d5c21b9dd504f9') {
             throw new GradleException('Unexpected Questlog compile-only dependency')
         }
 
@@ -494,6 +500,7 @@ def sodiumTestJar = pinnedNestedJar('extractSodium', configurations.sodiumSource
         'd71acbffafd3d177add7624710114d8570cdd70d5553a2b5c8ab371852c59ce3')
 dependencies {
     compileOnly accessoriesMixinApi
+    testRuntimeOnly accessoriesMixinApi
     compileOnly c2meStorageJar
     compileOnly glslJar
     testImplementation glslJar
@@ -516,6 +523,19 @@ tasks.register('framebufferServerProbe', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'design.inherent.skyweavecompat.rendering.ServerProbe'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+// Original pinned cape cache and Moves attachment; only the external frame clock is controlled.
+['Original': [], 'Repaired': ['repaired']].each { suffix, controlArgs ->
+    def capeTask = tasks.register("capeOwnership${suffix}Probe", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'design.inherent.skyweavecompat.client.cape.CapeNativeProbe'
+        maxHeapSize = '512m'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        args controlArgs
+    }
+    tasks.named('check') { dependsOn capeTask }
 }
 tasks.register('verifyIris') {
     inputs.files(configurations.compileClasspath)

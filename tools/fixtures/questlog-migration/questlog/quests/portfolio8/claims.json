@@ -1,0 +1,40 @@
+{
+  "title": "Owned component claim fixture",
+  "chapter": "main",
+  "hidden": true,
+  "requirements": [],
+  "objectives": [
+    {
+      "type": "questlog:read"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:item",
+      "item": "minecraft:bread",
+      "count": 2,
+      "components": {
+        "minecraft:custom_name": "\"Journal component reward\"",
+        "minecraft:custom_data": {
+          "portfolio8": 7
+        }
+      }
+    },
+    {
+      "type": "questlog:choice",
+      "pick_count": 1,
+      "choices": [
+        {
+          "type": "questlog:item",
+          "item": "minecraft:apple",
+          "count": 1
+        },
+        {
+          "type": "questlog:item",
+          "item": "minecraft:carrot",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

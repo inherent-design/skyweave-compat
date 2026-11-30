@@ -18,6 +18,37 @@ from fixture_files import copy_owned, stage_configs, stage_replay
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def cookery_shelf_snapshot(source):
+    """Admit only the two bounded files from a successful closed owned shelf writer."""
+    if source.is_symlink():
+        raise ValueError('Shelf snapshot root must not be a symlink')
+    source = source.expanduser().resolve(strict=True)
+    marker = source / 'shelf-snapshot.json'
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 16384:
+        raise ValueError('Bounded closed shelf snapshot marker required')
+    metadata = json.loads(marker.read_text())
+    files = metadata.get('files', {})
+    if (metadata.get('owner') != 'skyweave-cookery-shelf' or metadata.get('nativeClosed') is not True
+            or metadata.get('nativePassed') is not True
+            or metadata.get('worldGenerator') != 'net.minecraft.world.level.levelgen.FlatLevelSource'
+            or not isinstance(metadata.get('runtimeSha256'), str)
+            or not re.fullmatch(r'[a-f0-9]{64}', metadata['runtimeSha256'])
+            or not isinstance(metadata.get('dependencies'), dict) or not metadata['dependencies']
+            or any(not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest)
+                   for digest in metadata['dependencies'].values())
+            or not isinstance(files, dict) or set(files) != {'level.dat', 'region/r.0.0.mca'}):
+        raise ValueError('Successful closed native flat shelf snapshot required')
+    if {p.relative_to(source).as_posix() for p in source.rglob('*') if p.is_file()} != set(files) | {marker.name}:
+        raise ValueError('Unexpected shelf snapshot members')
+    for name, digest in files.items():
+        path = source / name
+        if (path.parent.is_symlink() or path.is_symlink() or not path.is_file()
+                or not 0 < path.stat().st_size <= 8 * 1024 * 1024
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise ValueError('Shelf snapshot member changed or exceeds its bound')
+    return source, metadata
+
+
 def equipment_snapshot(source):
     """Admit only the closed, bounded, exact three-player fixture snapshot."""
     source = source.expanduser().resolve(strict=True)
@@ -72,6 +103,21 @@ def canopy_snapshot(source):
     return source, metadata
 
 
+def canopy_runtime_identity(metadata, reader_sha256, writer_sha256=None):
+    """Different-runtime reads require the exact explicitly selected closed writer identity."""
+    source = metadata.get('sourceRuntimeSha256', '')
+    if not all(isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) for value in [source, reader_sha256]):
+        raise ValueError('Exact canopy writer and reader runtime digests required')
+    if writer_sha256 is None:
+        if source != reader_sha256:
+            raise ValueError('Canopy writer and reader must match unless the exact migration writer is selected')
+    elif writer_sha256 != source or source == reader_sha256:
+        raise ValueError('Migration writer digest must match the different closed source runtime')
+    return {'writerRuntimeSha256': source, 'readerRuntimeSha256': reader_sha256,
+            'explicitRuntimeMigration': writer_sha256 is not None,
+            'scope': 'Two copied owned fixture files only; not a personal save or installation migration'}
+
+
 def adq_ready(run):
     """An intermediate request trace is not the terminal native observation."""
     proof = run / 'adq-search-proof.json'
@@ -95,6 +141,7 @@ def main():
     parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1'],
                         help='Standalone fixture only: alter the copied library metadata, preserving its bytecode; this tests admission, not a future binary')
     parser.add_argument('--adq-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only a synthetic future ADQ; supply real terrain/library inputs explicitly')
+    parser.add_argument('--snow-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only future SRM metadata; supply the real Sky Archipelago/library inputs explicitly')
     parser.add_argument('--output', type=Path, help='New owned evidence directory; preserve other probe reports')
     parser.add_argument('--fixture-config', type=Path, help='Explicit read-only config tree for this disposable fixture')
     parser.add_argument('--capture-config', action='store_true', help='Retain bounded generated fixture configs with the evidence')
@@ -115,7 +162,8 @@ def main():
     parser.add_argument('--parachutist-canopy-progression', action='store_true', help='With progression, require the revised wingsuit/backpack-upgrade tag; native predicates only')
     parser.add_argument('--parachutist-capture-metadata', action='store_true', help='Retain only closed native flat-world level.dat/data-pack metadata from a successful data control')
     parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
-    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly', 'crafting', 'environment', 'release'], help='Add native canopy/rig custody, crafting-menu, environment or charged-release controls to the separate Parachutist content kernel')
+    parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer', 'entity-reload'], help='Add native canopy/rig custody, crafting-menu, entity-binding reload, environment or charged-release controls to the separate Parachutist content kernel')
+    parser.add_argument('--parachutist-backpack-placement', action='store_true', help='Add original placed-backpack Use/menu/close/break custody to the separate assembly kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -126,8 +174,11 @@ def main():
     parser.add_argument('--parachutist-equipment-filled', action='store_true', help='With the disk kernel, insert/read named cargo through the original backpack storage wrapper')
     parser.add_argument('--parachutist-equipment-disk-input', type=Path, help='Exact closed snapshot produced by the independent write process; required only for read')
     parser.add_argument('--canopy-custody-restart', type=Path, help='Exact closed two-file canopy snapshot into separate assembly kernel JVM; no connected-login or whole-save claim')
+    parser.add_argument('--canopy-custody-writer-runtime-sha256', help='Explicit exact different writer runtime for a copied closed canopy migration fixture; requires --canopy-custody-restart')
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
-    parser.add_argument('--cookery', choices=['original', 'repaired'], help='Exercise the actual optional millstone capability in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
+    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen'], help='Exercise native millstone, perennial harvest, or KitchenShelf/food content in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
     parser.add_argument('--dh-data-capture', action='store_true', help='Retain the closed native overworld DH store after a successful data fixture')
@@ -168,6 +219,8 @@ def main():
         parser.error('Phase-only tracing requires a plain route without lifecycle/fault/admission instrumentation')
     if args.adq_future_only and not args.scenario.startswith('unsupported-'):
         parser.error('--adq-future-only requires an unsupported-version scenario')
+    if args.snow_future_only and (not args.scenario.startswith('unsupported-') or args.adq_future_only):
+        parser.error('--snow-future-only requires an unsupported-version scenario without --adq-future-only')
     if args.adq_expiry and not args.adq_lifetime:
         parser.error('Expiry control requires the separate enabled lifecycle fixture')
     if args.adq_logout and (not args.adq_lifetime or args.adq_expiry):
@@ -188,6 +241,11 @@ def main():
         parser.error('--dh-queue requires a separate non-served standalone fixture')
     if args.cookery and args.scenario != 'standalone':
         parser.error('--cookery requires standalone')
+    if (args.cookery == 'content-reopen') != bool(args.cookery_shelf_snapshot):
+        parser.error('Only content-reopen requires --cookery-shelf-snapshot')
+    shelf_input = cookery_shelf_snapshot(args.cookery_shelf_snapshot) if args.cookery_shelf_snapshot else None
+    if args.cookery in {'content', 'content-reopen'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
+        parser.error('Shelf content controls require their separate flat fixture')
     if args.connector and (args.scenario != 'standalone' or args.cookery or args.serve):
         parser.error('--connector requires a non-served standalone fixture without --cookery')
     if args.reform_metadata_version and args.scenario != 'standalone':
@@ -209,6 +267,8 @@ def main():
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
     if (args.replay_regions or args.replay_dh) and not(args.serve and args.islands):
         parser.error('Replay inputs require an owned served island fixture')
+    if args.questlog_claims and (args.scenario != 'standalone' or args.serve or args.cookery or args.connector or args.parachutist_content or args.parachutist_data or args.dh_data):
+        parser.error('--questlog-claims requires its separate non-served standalone fixture')
     if args.parachutist_content and (args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.connector or args.dh_queue):
         parser.error('--parachutist-content requires its own non-served standalone or full-cohort fixture')
     if args.parachutist_progression and (args.scenario != 'full' or not args.parachutist_data):
@@ -222,6 +282,9 @@ def main():
     server = args.server.expanduser().resolve()
     if args.parachutist_wingsuit and not args.parachutist_content:
         parser.error('--parachutist-wingsuit requires --parachutist-content')
+    if args.parachutist_backpack_placement and (args.parachutist_wingsuit != 'assembly'
+            or not {'parachutist.equipment', 'parachutist.backpack_canopy'} <= set(args.enable)):
+        parser.error('--parachutist-backpack-placement requires the assembly kernel and both explicit equipment/backpack enables')
     if args.parachutist_flight and not args.parachutist_content:
         parser.error('--parachutist-flight requires --parachutist-content')
     if args.parachutist_body_flight and not args.parachutist_flight:
@@ -260,6 +323,8 @@ def main():
                 or (args.canopy_custody_inactive and 'parachutist.backpack_canopy' in args.enable)):
             parser.error('--canopy-custody-restart requires the separate equipment assembly kernel and the selected active/inactive backpack control')
         canopy_input = canopy_snapshot(args.canopy_custody_restart)
+    if args.canopy_custody_writer_runtime_sha256 and not canopy_input:
+        parser.error('--canopy-custody-writer-runtime-sha256 requires a closed canopy snapshot')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
     if args.wingsuit_session_root:
@@ -279,10 +344,15 @@ def main():
         parser.error('Explicit evidence directory must not already exist')
     output.mkdir(parents=True, exist_ok=True)
     report = {'scenario': args.scenario, 'artifact': str(mod), 'sha256': hashlib.sha256(mod.read_bytes()).hexdigest()}
+    if shelf_input and shelf_input[1].get('runtimeSha256') != report['sha256']:
+        parser.error('Shelf writer/reader runtime artifacts must match')
     if args.wingsuit_session_root and marker['productSha256'] != report['sha256']:
         parser.error('Wingsuit server/client product archives must match')
-    if canopy_input and canopy_input[1].get('sourceRuntimeSha256') != report['sha256']:
-        parser.error('Canopy writer and reader must use the exact same runtime artifact')
+    if canopy_input:
+        try:
+            report['canopyRuntimeIdentity'] = canopy_runtime_identity(canopy_input[1], report['sha256'], args.canopy_custody_writer_runtime_sha256)
+        except ValueError as failure:
+            parser.error(str(failure))
     selected = {}
     with tempfile.TemporaryDirectory(prefix='skyweave-startup-') as directory:
         run = Path(directory)
@@ -290,6 +360,13 @@ def main():
         (run / 'mods').mkdir()
         (run / 'config').mkdir()
         (run / 'config/skyweave').mkdir()
+        if shelf_input:
+            source, metadata = shelf_input
+            for name in metadata['files']:
+                destination = run / 'probe-world' / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                copy_owned(source / name, destination, run)
+            report['cookeryShelfInput'] = metadata
         if disk_input:
             source, metadata = disk_input
             (run / 'probe-world/playerdata').mkdir(parents=True)
@@ -345,7 +422,7 @@ def main():
             # Our own metadata-only fixture advertises future targets without providing their classes.
             # Disabled adapters must neither reject their versions nor resolve their APIs.
             metadata = 'modLoader="lowcodefml"\nloaderVersion="[1,)"\nlicense="Apache-2.0"\n'
-            future_targets = ['aeronautics_delivery_quests'] if args.adq_future_only else ['bettervillage', 'libraryferret', 'sky_archipelago', 'skyvillages', 'architectury', 'sable', 'aeronautics_delivery_quests',
+            future_targets = ['snowrealmagic'] if args.snow_future_only else ['aeronautics_delivery_quests'] if args.adq_future_only else ['bettervillage', 'libraryferret', 'sky_archipelago', 'skyvillages', 'architectury', 'sable', 'aeronautics_delivery_quests',
                            'distanthorizons', 'bluemap', 'surveyor', 'lithostitched', 'yungsapi', 'betterdeserttemples', 'betterjungletemples', 'bettermineshafts', 'betterwitchhuts', 'betteroceanmonuments', 'analogaudio', 'analoglib', 'yigd', 'create', 'veil', 'iris', 'sodium', 'aeronautics', 'questlog', 'sabledynlights', 'lambdynlights', 'colorwheel', 'flywheel', 'linearbearing', 'linearbearingsfix', 'simulated', 'aeronautics_utility_objects', 'fusion', 'rechiseled', 'mcwbridges', 'ssrd', 'variantsandventures', 'kaleidoscope_cookery', 'create_aeronautics_throwable_rope_connector']
             for target in future_targets:
                 metadata += f'[[mods]]\nmodId="{target}"\nversion="999.0.0"\ndisplayName="Fixture {target}"\n'
@@ -391,6 +468,8 @@ def main():
                 parser.error('Extra startup artifacts must be existing JARs with unique filenames')
             copy_owned(source, destination, run)
             selected[source.name] = hashlib.sha256(source.read_bytes()).hexdigest()
+        if shelf_input and shelf_input[1]['dependencies'] != selected:
+            parser.error('Shelf writer/reader dependency identities must match')
         if args.dh_queue:
             feature_path = run / 'config/skyweave/skyweave_compat-features.properties'
             # Retain ordinary minimum controls; explicitly select both new keys to test physical-side exclusion.
@@ -434,6 +513,7 @@ def main():
             keys = re.findall(r'\("([a-z0-9_]+(?:\.[a-z0-9_]+)+)"', (ROOT / 'src/main/java/design/inherent/skyweavecompat/Feature.java').read_text())
             enabled = set(args.enable or ['navigation.wayfinder'])
             if args.adq_future_only: enabled.add('terrain.preset') # Real prerequisite; future ADQ remains the refusal owner.
+            if args.snow_future_only: enabled.update({'terrain.preset', 'terrain.climate'})
             (run / 'config/skyweave/skyweave_compat-features.properties').write_text(
                 ''.join(f'{key}={str(key in enabled).lower()}\n' for key in keys))
         if args.enable:
@@ -542,6 +622,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistCanopyProgression=true')
         if args.parachutist_wingsuit:
             command.insert(1, '-Dneighbors.probe.parachutistWingsuit=' + args.parachutist_wingsuit)
+        if args.parachutist_backpack_placement:
+            command.insert(1, '-Dneighbors.probe.backpackPlacement=true')
         if args.parachutist_flight:
             command.insert(1, '-Dneighbors.probe.parachutistFlight=true')
         if args.parachutist_body_flight:
@@ -561,6 +643,8 @@ def main():
             if args.canopy_custody_inactive:command.insert(1, '-Dneighbors.probe.canopyCustodyInactive=true')
         if args.parachutist_equipment_filled:
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentFilled=true')
+        if args.questlog_claims:
+            command.insert(1, '-Dneighbors.probe.questlogClaims=' + args.questlog_claims)
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -582,6 +666,7 @@ def main():
                 while process.poll() is None and time.monotonic() < deadline:
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
@@ -622,6 +707,7 @@ def main():
                 (world/'skyweave-adq-fixture.json').write_text(json.dumps({'scope':'Disposable ADQ native qualification world; no personal source','seed':args.seed,'artifactSha256':report['sha256']}))
         if not args.serve and process.returncode == 0 and 'Done (' in text:
             done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
+                            and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
                             and (not args.connector or (run / 'connector-proof.json').is_file())
@@ -768,6 +854,25 @@ def main():
         if args.cookery:
             proof = run / 'cookery-proof.json'
             report['cookery'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
+            if args.cookery == 'content' and process.returncode == 0 and report['cookery'].get('passed'):
+                snapshot = output / 'shelf-snapshot'; snapshot.mkdir()
+                files = {}
+                for name in ['level.dat', 'region/r.0.0.mca']:
+                    source = run / 'probe-world' / name
+                    destination = snapshot / name; destination.parent.mkdir(parents=True, exist_ok=True)
+                    copy_owned(source, destination, output)
+                    files[name] = hashlib.sha256(destination.read_bytes()).hexdigest()
+                metadata = {'owner': 'skyweave-cookery-shelf', 'nativeClosed': True, 'nativePassed': True,
+                            'worldGenerator': report['cookery'].get('worldGenerator'),
+                            'runtimeSha256': report['sha256'], 'dependencies': selected, 'files': files}
+                (snapshot / 'shelf-snapshot.json').write_text(json.dumps(metadata, indent=2) + '\n')
+                cookery_shelf_snapshot(snapshot)
+        if args.questlog_claims:
+            proof = run / 'questlog-claims-proof.json'
+            report['questlogClaims'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            saved = run / 'questlog-claims-player.dat'
+            if saved.is_file(): copy_owned(saved, output / saved.name, output)
         if args.connector:
             proof = run / 'connector-proof.json'
             report['connector'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native fixture produced no report'}
@@ -798,7 +903,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root:
+            if args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -824,6 +929,8 @@ def main():
                     # The explicit CanopyToggleWitness still instruments original state when
                     # equipment adapters are false; no shipping equipment targets are selected.
                     expected += ['class/com/diggydwarff/parachutist/ParachuteState.class']
+                if args.cookery == 'sickle-repaired':
+                    expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/block/crop/' + name + '.class' for name in ['BaseCropBlock', 'ChiliCropBlock', 'TeaTreeBlock']]
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':
@@ -837,10 +944,10 @@ def main():
                         if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
                             data_wingsuit = True
                             break
-                if args.parachutist_wingsuit in {'repaired', 'assembly', 'crafting', 'environment', 'release'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
+                if args.parachutist_wingsuit in {'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
                     # The menu-only kernel never queries flight/deployment state. Keep its
                     # exact native target inventory separate from the source/flight kernels.
-                    state_targets = ['ParachuteItem', 'WingsuitRig'] if args.parachutist_wingsuit == 'crafting' else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
+                    state_targets = ['ParachuteItem', 'WingsuitRig'] if args.parachutist_wingsuit in {'crafting', 'recipe-viewer'} else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in state_targets]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
@@ -853,7 +960,7 @@ def main():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitItem.class']
                         if 'design/inherent/skyweavecompat/mixin/parachutist/ParachutistTabIconMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/Parachutist.class']
-                        if args.parachutist_wingsuit != 'crafting' and 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
+                        if args.parachutist_wingsuit not in {'crafting', 'recipe-viewer'} and 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                         curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
                         canopy_curio = 'design/inherent/skyweavecompat/mixin/parachutist/ParachuteCurioMixin.class' in artifact.namelist()
@@ -882,7 +989,7 @@ def main():
                                 if canopy_curio:
                                     expected += ['class/com/diggydwarff/parachutist/CuriosCompat$1.class']
                                 break
-                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk) and 'accessories_compat_layer.curios_bindings' in args.enable:
+                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk or args.parachutist_wingsuit in {'assembly', 'environment', 'entity-reload'}) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if args.wingsuit_session_root:
@@ -906,6 +1013,8 @@ def main():
                                          'class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
             # Several selected adapters/observers can share one exported target class.
             expected = list(dict.fromkeys(expected))
+            if args.questlog_claims == 'repaired':
+                expected += ['class/org/infernalstudios/questlog/network/packet/QuestRewardCollectPacket.class']
             report['expected_transformed_targets'] = sorted(expected)
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
@@ -931,6 +1040,8 @@ def main():
             report['passed'] = report['passed'] and report['parachutistContent'].get('passed', False)
         if args.parachutist_data:
             report['passed'] = report['passed'] and report['parachutistData'].get('passed', False)
+        if args.questlog_claims:
+            report['passed'] = report['passed'] and report['questlogClaims'].get('passed', False)
         if args.cookery:
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
         if args.connector:

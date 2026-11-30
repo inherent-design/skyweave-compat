@@ -34,7 +34,11 @@ public final class ParachutistContentProbe {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> pending = event.getServer());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre event) -> {
             if (pending != event.getServer()) return;
-            var server = pending; pending = null; run(server);
+            var server = pending; pending = null;
+            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("entity-reload")) {
+                new CuriosEntityReloadProbe(server); return;
+            }
+            run(server);
         });
     }
     private static void run(MinecraftServer server) {
@@ -59,8 +63,13 @@ public final class ParachutistContentProbe {
                 }
                 report.addProperty("inactiveModulePassiveIdentityNoRecipes", true);
             }
+            if (System.getProperty("neighbors.probe.parachutistWingsuit", "").equals("recipe-viewer")) {
+                CanopyRecipeProbe.run(server, report); report.addProperty("passed", true); return;
+            }
             if (java.util.Set.of("assembly", "environment").contains(System.getProperty("neighbors.probe.parachutistWingsuit", ""))) {
                 report.add("canopyAssembly", CanopyAssemblyProbe.run(server));
+                if (Boolean.getBoolean("neighbors.probe.backpackPlacement"))
+                    BackpackPlacementProbe.run(server, report);
                 if (System.getProperty("neighbors.probe.parachutistWingsuit").equals("environment")) {
                     var environment = CanopyEnvironmentProbe.run(server); report.add("canopyEnvironment", environment);
                     check(environment.get("passed").getAsBoolean(), "Open canopy did not stow for native climbing/ride ownership");

@@ -5,9 +5,10 @@ import com.bawnorton.mixinsquared.adjuster.MixinAnnotationAdjusterRegistrar;
 import com.bawnorton.mixinsquared.adjuster.tools.AdjustableAnnotationNode;
 import com.bawnorton.mixinsquared.api.MixinAnnotationAdjuster;
 import java.util.List;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** Retains the qualified layer's binding capture at Curios 9.6's resolved builder map. */
+/** Captures Curios 9.6.1's resolved entity builders after entity tags become available. */
 public final class CuriosBindingAdjuster implements MixinAnnotationAdjuster {
     public static void register() {
         MixinSquaredBootstrap.init();
@@ -25,7 +26,17 @@ public final class CuriosBindingAdjuster implements MixinAnnotationAdjuster {
         var previous = List.of("apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V");
         if (!annotation.get("method").filter(previous::equals).isPresent())
             throw new IllegalStateException("Changed Accessories Curios capture selector");
-        annotation.set("method", List.of("rebuildEntitySlots(Lnet/minecraft/core/Registry;)V"));
+        var sites = annotation.<List<AnnotationNode>>get("at").orElseThrow();
+        if (sites.size() != 1) throw new IllegalStateException("Changed Accessories Curios capture sites");
+        var site = AdjustableAnnotationNode.fromNode(sites.getFirst());
+        if (!site.get("value").filter("INVOKE"::equals).isPresent()
+                || !site.get("target").filter("Ljava/util/Map;entrySet()Ljava/util/Set;"::equals).isPresent()
+                || !site.get("ordinal").filter(Integer.valueOf(2)::equals).isPresent())
+            throw new IllegalStateException("Changed Accessories Curios capture operation");
+        // The new method visits tagged builders first, then the resolved entity builders.
+        site.set("ordinal", 1);
+        annotation.set("at", List.of(site));
+        annotation.set("method", List.of("buildEntitySlotsWithTags(Lnet/minecraft/core/Registry;)V"));
         return annotation;
     }
 }

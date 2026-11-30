@@ -13,6 +13,7 @@ public final class SettingsCatalog {
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"),
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
         POWER_GRID_INPUT(Category.INTERFACE, "powergrid"),
+        INVMOVE_INPUT(Category.INTERFACE, "invmove"),
         ENCOUNTERS(Category.WORLD, "encounters"),
         NAVIGATION(Category.MAPS, "skyweave_compat"),
         FTB_QUESTS(Category.INTERFACE, "ftbquests"),
@@ -86,6 +87,14 @@ public final class SettingsCatalog {
     public static Page page(Group group) { return pages(group.category).stream().filter(page -> page.groups.contains(group)).findFirst().orElseThrow(); }
     public enum Timing { IMMEDIATE, SERVER_START, GAME_RESTART, NEW_WORLD, RELOAD, SCREEN_OPEN, NEW_VIEW, PLAYER_JOIN, CONFIG_LOAD, MIXED, UNVERIFIED }
     public record FeatureEntry(Feature feature, Group group, String labelKey, String summaryKey, String filename, Timing timing) {}
+    /** One complete structural catalog; native field translations label every startup override. */
+    public static design.inherent.reform.presentation.FormCatalog startupCatalog() {
+        var file = file(FeatureSettings.FILE);
+        return new design.inherent.reform.presentation.FormCatalog(List.of(
+                new design.inherent.reform.presentation.FormCatalog.Section(
+                        design.inherent.reform.definition.FieldPath.ROOT,
+                        file.labelKey(), "Startup switches", "")));
+    }
     public static FeatureEntry entry(Feature feature) {
         return new FeatureEntry(feature, group(feature), "skyweave_compat.configuration.feature." + feature.key,
                 "skyweave_compat.settings.summary." + feature.key, FeatureSettings.FILE, Timing.GAME_RESTART);
@@ -224,11 +233,12 @@ public final class SettingsCatalog {
     public static Group group(Feature feature) {
         return switch (feature) {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
-            case COOKERY_MILLSTONE -> Group.COOKERY;
+            case COOKERY_SICKLE, COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
             case SKYBOUND_SHARED_USE -> Group.SKYBOUND;
-            case PARACHUTIST_RED_BULL, PARACHUTIST_EQUIPMENT, PARACHUTIST_BACKPACK -> Group.PARACHUTIST;
+            case PARACHUTIST_RED_BULL, PARACHUTIST_EQUIPMENT, PARACHUTIST_BACKPACK, PARACHUTIST_RECIPES -> Group.PARACHUTIST;
             case IPN_TEXT_INPUT -> Group.IPN;
+            case INVMOVE_SNEAK_RELEASE -> Group.INVMOVE_INPUT;
             case COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
             case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;
@@ -238,7 +248,7 @@ public final class SettingsCatalog {
             case SNOW_REAL_MAGIC_CLIMATE -> Group.SNOW_REAL_MAGIC;
             case SNOW_UNDER_TREES_CLIMATE -> Group.SNOW_UNDER_TREES;
             case PATROL_CHANCE, VARIANT_SPAWNERS, VARIANT_TRIAL_ALIASES, MURK_WATER -> Group.ENCOUNTERS;
-            case LANTERN_GRIP, MOVES_OVERLAY_BONES, MOVES_TOUCH_MOTION -> Group.PLAYER_ANIMATION;
+            case LANTERN_GRIP, MOVES_OVERLAY_BONES, MOVES_TOUCH_MOTION, MOVES_CAPE_ATTACHMENTS -> Group.PLAYER_ANIMATION;
             case BETTER_VILLAGE_CONFIG -> Group.BETTER_VILLAGE;
             case WAYFINDER, WAYFINDER_DH -> Group.NAVIGATION;
             case FTB_ITEM_FILTERS -> Group.FTB_QUESTS;

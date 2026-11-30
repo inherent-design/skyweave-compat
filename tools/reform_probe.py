@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 import tomllib
+import zipfile
+import re
 
 from client_bootstrap import REPOSITORY, argument_file, connector_bootstrap, packaged_bootstrap
 
@@ -545,6 +547,8 @@ def verify_startup_property(client, config):
     path = config / 'skyweave_compat-features.properties'
     before = path.read_bytes()
     client.open_form('skyweave_compat:features/navigation.wayfinder')
+    captions = client.proof('reform-startup-proof', 'reform-startup-proof.json')
+    assert captions['passed'] and len(captions['fields']) >= 129, captions
     client.act('reform-focus-field', field='navigation.wayfinder')
     client.act('reform-field-click', field='navigation.wayfinder')
     client.wait_active('Save for restart')
@@ -558,7 +562,306 @@ def verify_startup_property(client, config):
     assert receipt['savedRevision'] == 'sha256:' + digest(path)
     assert after == b'# Retained startup comment\r\n  navigation.wayfinder=false\r\n', after
     assert 'navigation.wayfinder' in client.state()['active']
-    return dict(before=before.decode(), after=after.decode(), receipt=receipt, remainsActive=True)
+    return dict(before=before.decode(), after=after.decode(), receipt=receipt, remainsActive=True,
+                startupCaptions=captions)
+
+
+def verify_chalk_settings(client, config):
+    client.ready_context()
+    path = config / 'skyweave_compat-features.properties'
+    before = path.read_bytes()
+    assert b'invmove.sneak_release=true\n' in before, before
+    client.open_form('skyweave_compat:features/invmove.sneak_release')
+    captions = client.proof('reform-startup-proof', 'reform-startup-proof.json')
+    # The native proof requires every Feature in the running candidate's enum, not a fixed historical count.
+    assert captions['passed'] and len({row['key'] for row in captions['fields']}) == len(captions['fields']), captions
+    field = next(row for row in captions['fields'] if row['key'] == 'invmove.sneak_release')
+    assert field['label'] == 'Release Sneak after closing menus' and 'Toggle Sneak' in field['help'], field
+    client.act('reform-focus-field', field='invmove.sneak_release')
+    screenshot = 'reform-invmove-startup131.png'
+    client.act('reform-capture', name=screenshot)
+    client.until(lambda: (client.root / 'screenshots' / screenshot).is_file(), 'native InvMove field capture did not finish')
+    client.act('reform-field-click', field='invmove.sneak_release')
+    client.wait_active('Save for restart')
+    assert path.read_bytes() == before
+    client.click('Save for restart')
+    after = client.until(lambda: value if (value := path.read_bytes()) != before else None, 'native InvMove choice did not save')
+    assert after == before.replace(b'invmove.sneak_release=true\n', b'invmove.sneak_release=false\n'), after
+    receipt = client.proof('reform-receipt', 'reform-receipt.json')
+    assert receipt['persistence'] == 'SAVED' and receipt['application'] == 'STAGED', receipt
+    assert receipt['savedRevision'] == 'sha256:' + digest(path), receipt
+    assert 'invmove.sneak_release' in client.state()['active'] and client.state('chalk')['adapterEnabled'], client.state()
+    saved = client.root / 'chalk-saved-features.properties'
+    saved.write_bytes(after)
+    return dict(startupCaptions=captions, screenshot=screenshot, before=before.decode(), after=after.decode(), savedSha256=digest(saved),
+                receipt=receipt, remainsActive=True,
+                scope=f'Native public04 Configure{len(captions["fields"])} captions/help and actual saveSTAGED; other{len(captions["fields"]) - 1} fields/comments exact. Runtime remains ON until restart.')
+
+
+def verify_chalk_input(client, extended=False, enabled=True, lifetime=False, inventory_only=False):
+    """Original native interaction; OS events are addressed only to the owned, focused JVM."""
+    import ctypes
+    import sys
+    if sys.platform != 'darwin':
+        raise RuntimeError('Chalk original input control currently requires the macOS event adapter')
+    graphics = ctypes.CDLL('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices')
+    core = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
+    graphics.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_ushort, ctypes.c_bool]
+    graphics.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
+    graphics.CGEventSetType.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    graphics.CGEventSetFlags.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+    graphics.CGEventPostToPid.argtypes = [ctypes.c_int, ctypes.c_void_p]
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+
+    def state():
+        return client.state('chalk')
+
+    def advance(ticks=4):
+        before = state().get('tick', 0)
+        return client.until(lambda: value if (value := state()).get('tick', 0) >= before + ticks else None,
+                            'native Chalk fixture stopped advancing')
+
+    held = set()
+
+    def post_shift(down):
+        event = graphics.CGEventCreateKeyboardEvent(None, 56, down)
+        if not event:
+            raise RuntimeError('Native keyboard event allocation failed')
+        try:
+            graphics.CGEventSetType(event, 12)  # Native macOS modifier flags-changed event.
+            graphics.CGEventSetFlags(event, (1 << 17) if down else 0)
+            graphics.CGEventPostToPid(client.process.pid, event)
+            if down:
+                held.add(56)
+            else:
+                held.discard(56)
+        finally:
+            core.CFRelease(event)
+
+    def release_keys():
+        if client.process.poll() is None:
+            if 8 in held:
+                post_c(False)
+            if 56 in held:
+                post_shift(False)
+
+    client.chalk_release = release_keys
+
+    def shift(down):
+        value = state()
+        if (not value.get('focus') or value.get('pid') != client.process.pid or value.get('key') != 340):
+            raise RuntimeError('Owned focused JVM and native default Left Shift required: ' + str(value))
+        post_shift(down)
+        return client.until(lambda: value if (value := state()).get('nativeKeyDown') is down else None,
+                            'target JVM did not observe the native Shift transition')
+
+    rows = []
+    client.ready_context()
+    client.act('world', slot=1)
+    client.until(lambda: state().get('player'), 'owned Chalk world did not join')
+    client.act('chalk-prepare')
+    client.until(lambda: (client.root / 'chalk-prepared.json').exists(), 'native Chalk setup did not finish')
+    item = 'stick' if inventory_only else 'chalk'
+    client.until(lambda: value if (value := state()).get('held', '').find(item) >= 0 and abs(value.get('y', 0) - 64) < .1 else None,
+                 'original Chalk item/teleport did not synchronize')
+    client.until(lambda: state().get('screen') == 'none', 'owned Chalk world is not ready for native input')
+    client.act('chalk-action', action='focus')
+    client.until(lambda: state().get('focus'), 'owned Chalk window did not receive focus')
+    # First actual non-sneaking Use draws an ordinary mark on the controlled stone wall.
+    if not inventory_only:
+        client.act('chalk-action', action='use')
+        advance(20)
+    if lifetime:
+        states = []
+
+        def selector():
+            client.act('chalk-action', action='use')
+            return client.until(lambda: value if 'SymbolSelectScreen' in (value := state()).get('screen', '') and value.get('screenFrames', 0) >= 3 else None,
+                                'native lifetime selector did not open')
+
+        def fresh_press():
+            pressed = shift(True)
+            pressed = advance()
+            assert pressed['inputSneak'] and pressed['shift'], pressed
+            shift(False)
+            released = advance()
+            assert all(not released[key] for key in ('nativeKeyDown', 'keyDown', 'inputSneak', 'shift', 'crouching')), released
+            return dict(pressed=pressed, released=released)
+
+        client.act('chalk-action', action='mode', toggle=False)
+        advance()
+        shift(True)
+        advance()
+        opened = selector()
+        try:
+            client.act('chalk-action', action='focus-away')
+            away = client.until(lambda: value if not (value := state()).get('focus', True) else None,
+                                'owned secondary window did not take native focus')
+            # The modifier release is still addressed to this owned PID, never globally.
+            post_shift(False)
+            released_away = advance()
+            client.act('chalk-action', action='escape')
+            closed_away = client.until(lambda: value if (value := state()).get('screen') == 'none' else None,
+                                      'native focus-loss menu did not close')
+        finally:
+            client.act('chalk-action', action='focus-return')
+        client.until(lambda: state().get('focus'), 'owned primary window did not regain focus')
+        returned = advance(6)
+        assert all(not returned[key] for key in ('nativeKeyDown', 'keyDown', 'inputSneak', 'shift', 'crouching')), returned
+        states.append(dict(case='native-owned-window-focus-loss', opened=opened, away=away, releasedAway=released_away,
+                           closedAway=closed_away, returned=returned, fresh=fresh_press()))
+        client.partial = dict(lifetime=states)
+
+        shift(True)
+        advance()
+        opened = selector()
+        shift(False)
+        before_disconnect = advance()
+        client.act('chalk-action', action='disconnect-queued')
+        disconnected = client.until(lambda: value if not (value := state()).get('player', True) and not value.get('world', True)
+                                    and value.get('screen', '').endswith('TitleScreen') else None,
+                                    'native owned world did not disconnect')
+        client.act('load-world', slot=1)
+        rejoined = client.until(lambda: value if (value := state()).get('player') and value.get('screen') == 'none' else None,
+                                'native owned saved world did not reopen')
+        rejoined = advance(8)
+        assert rejoined['actor'] == opened['actor'] and not rejoined['toggleCrouch'], (opened, rejoined)
+        assert all(not rejoined[key] for key in ('nativeKeyDown', 'keyDown', 'inputSneak', 'shift', 'crouching')), rejoined
+        states.append(dict(case='queued-disconnect-saved-world-reopen', opened=opened, beforeDisconnect=before_disconnect,
+                           disconnected=disconnected, rejoined=rejoined, fresh=fresh_press()))
+        return dict(lifetime=states, scope='Actual focus transfer between two owned GLFW windows, released hold-mode input, queued native disconnect and saved-world reopen with same actor UUID, fresh native Shift afterward. Integrated only; not human Alt-Tab, TCP, mouse/scancode or whole-cohort acceptance.')
+    for toggle in (False, True):
+        for screen in (('inventory',) if inventory_only else ('inventory', 'chalk')):
+            client.act('chalk-action', action='mode', toggle=toggle)
+            advance()
+            before = state()
+            pressed = shift(True)
+            advance()
+            client.act('chalk-action', action='inventory' if screen == 'inventory' else 'use')
+            expected = 'SymbolSelectScreen' if screen == 'chalk' else 'InventoryScreen'
+            opened = client.until(lambda: value if expected in (value := state()).get('screen', '') and value.get('screenFrames', 0) >= 3 else None,
+                                  'original native ' + screen + ' screen did not open')
+            screenshot = f'reform-chalk-{"toggle" if toggle else "hold"}-{screen}.png'
+            client.act('reform-capture', name=screenshot)
+            client.until(lambda: (client.root / 'screenshots' / screenshot).is_file(), 'native Chalk capture did not finish')
+            released = shift(False)
+            during = advance()
+            client.act('chalk-action', action='escape')
+            client.until(lambda: state().get('screen') == 'none', 'native screen did not close')
+            after = advance(6)
+            row = dict(toggle=toggle, screen=screen, before=before, pressed=pressed,
+                       opened=opened, released=released, during=during, after=after, screenshot=screenshot)
+            rows.append(row)
+            client.partial = dict(rows=rows)
+    if not extended:
+        return dict(rows=rows, inventoryOnly=inventory_only, scope='Integrated native input/screens; inventoryOnly omits Chalk/mark Use. PID-targeted OS modifier events observed through GLFW, hold/toggle and inventory comparator. No human-hardware/selection/focus-loss/TCP acceptance.')
+
+    for row in rows:
+        after = row['after']
+        expected = row['toggle'] or not enabled
+        assert not after['nativeKeyDown'] and after['toggleCrouch'] is row['toggle'], row
+        assert all(after[key] is expected for key in ('keyDown', 'inputSneak', 'shift', 'crouching')), row
+
+    def post_c(down):
+        value = state()
+        if not value.get('focus') or value.get('pid') != client.process.pid:
+            raise RuntimeError('Owned focused JVM required for rebound C: ' + str(value))
+        event = graphics.CGEventCreateKeyboardEvent(None, 8, down)
+        if not event:
+            raise RuntimeError('Native rebound keyboard event allocation failed')
+        try:
+            graphics.CGEventSetFlags(event, (1 << 17) if 56 in held else 0)
+            graphics.CGEventPostToPid(client.process.pid, event)
+            if down:
+                held.add(8)
+            else:
+                held.discard(8)
+        finally:
+            core.CFRelease(event)
+        return client.until(lambda: value if (value := state()).get('nativeKeyDown') is down else None,
+                            'target JVM did not observe the native rebound C transition')
+
+    extras = []
+
+    def mode(key=340, modifier='NONE'):
+        client.act('chalk-action', action='binding', key=key, modifier=modifier)
+        client.act('chalk-action', action='mode', toggle=False)
+        advance()
+
+    def open_screen(kind):
+        client.act('chalk-action', action='inventory' if kind == 'inventory' else 'use')
+        expected = 'InventoryScreen' if kind == 'inventory' else 'SymbolSelectScreen'
+        return client.until(lambda: value if expected in (value := state()).get('screen', '') and value.get('screenFrames', 0) >= 3 else None,
+                            'native extra screen did not open: ' + kind)
+
+    def close(action='escape'):
+        client.act('chalk-action', action=action)
+        client.until(lambda: state().get('screen') == 'none', 'native extra screen did not close')
+        return advance(6)
+
+    for screen in ('inventory', 'chalk'):
+        mode()
+        shift(True)
+        advance()
+        opened = open_screen(screen)
+        after = close()
+        assert after['nativeKeyDown'] and all(after[key] for key in ('keyDown', 'inputSneak', 'shift', 'crouching')), after
+        shift(False)
+        released = advance()
+        assert all(not released[key] for key in ('nativeKeyDown', 'keyDown', 'inputSneak', 'shift', 'crouching')), released
+        extras.append(dict(case='continued-hold-' + screen, opened=opened, after=after, released=released))
+
+    mode()
+    shift(True)
+    advance()
+    open_screen('chalk')
+    shift(False)
+    during = advance()
+    client.act('chalk-action', action='inventory')
+    replacement = client.until(lambda: value if 'InventoryScreen' in (value := state()).get('screen', '') else None,
+                               'native replacement screen did not open')
+    replacement = advance()
+    assert replacement['inputSneak'] == during['inputSneak'], (during, replacement)
+    after = close()
+    assert after['inputSneak'] is (not enabled) and after['keyDown'] is (not enabled), after
+    extras.append(dict(case='screen-replacement', during=during, replacement=replacement, after=after))
+
+    mode()
+    shift(True)
+    advance()
+    opened = open_screen('chalk')
+    shift(False)
+    advance()
+    after = close('selection')
+    assert after['mark'] != opened['mark'], (opened, after)
+    assert after['inputSneak'] is (not enabled) and after['keyDown'] is (not enabled), after
+    extras.append(dict(case='native-symbol-release-and-packet', opened=opened, after=after))
+
+    for modifier, keep_shift in (('NONE', False), ('SHIFT', False), ('SHIFT', True)):
+        mode(67, modifier)
+        if modifier == 'SHIFT':
+            post_shift(True)
+        post_c(True)
+        advance()
+        opened = open_screen('chalk')
+        if not keep_shift:
+            if modifier == 'SHIFT':
+                post_shift(False)  # C stays physically down; the modifier ends.
+            else:
+                post_c(False)
+        advance()
+        after = close()
+        expected = keep_shift or not enabled
+        if enabled or modifier == 'NONE' or keep_shift:
+            assert after['inputSneak'] is expected and after['keyDown'] is expected, after
+        release_keys()
+        released = advance()
+        remains_latched = not enabled and modifier == 'NONE' and not keep_shift
+        assert released['inputSneak'] is remains_latched and released['keyDown'] is remains_latched, released
+        extras.append(dict(case='rebound-c-' + modifier.lower() + ('-held' if keep_shift else '-released'), opened=opened, after=after, released=released))
+    mode()
+    return dict(rows=rows, extras=extras, enabled=enabled,
+                scope='Integrated native Use, ESC and original symbol-release packet, continued hold, screen replacement, C and Shift+C rebound controls. PID-targeted OS input observed through GLFW; selection hover is fixture-selected. No human-hardware/focus-loss/TCP/whole-cohort claim.')
 
 
 def verify_native_preferences(client, config):
@@ -603,11 +906,129 @@ def verify_native_preferences(client, config):
                 common=common, commonReceipt=common_receipt, catalog=catalog)
 
 
+def verify_canopy_index(proof, viewer):
+    combine, recover = 'skyweave_compat:canopy_upgrade', 'skyweave_compat:canopy_upgrade_dismantle'
+    assert proof['viewerEnabled'] == viewer, 'Actual viewer feature differs from fixture selection'
+    assert proof['blank']['uses'].count(combine) == 1, 'EMI blank-upgrade usage omits/duplicates canopy crafting'
+    assert proof['blank']['crafting'].count(recover) == 1, 'EMI blank-upgrade crafting omits/duplicates recovery'
+    assert proof['module']['crafting'].count(combine) == 1, 'EMI module crafting omits/duplicates combination'
+    assert proof['module']['uses'].count(recover) == 1, 'EMI module usage omits/duplicates recovery'
+    assert proof['componentModule']['uses'].count(recover) == 1, 'EMI named/dyed module usage omits/duplicates recovery'
+    assert proof['module']['modelResourcePresent'], 'Canopy module has no native item model resource'
+    assert len(proof['declarations']) == 2 and {r['id'] for r in proof['declarations']} == {combine, recover}, 'Native viewer recipe identities duplicated'
+    recovery = next(entry for entry in proof['declarations'] if entry['id'] == recover)
+    shown = recovery['displayedInputs']
+    if viewer:
+        assert all(r['class'].startswith('design.inherent.skyweavecompat.client.emi.CanopyRecipePlugin$') for r in proof['declarations']), 'Custom presentation not selected'
+        assert len(shown) == 17 and all(entry['moduleContainsCanopy'] and entry['remainderCount'] == 1 for entry in shown), 'EMI recovery omits component-bearing inputs/remainders'
+        assert {entry['remainder'] for entry in shown} == {'parachutist:' + name for name in proof['assemblies']}, 'EMI recovery remainder variants differ'
+    else:
+        assert all(r['class'] == 'dev.emi.emi.recipe.EmiShapelessRecipe' for r in proof['declarations']), 'Disabled adapter replaced generic recipes'
+    assert len(proof['assemblies']) == 17
+    for name, entry in proof['assemblies'].items():
+        assert entry['uses'].count(combine) == 1, f'EMI {name} usage omits/duplicates module crafting'
+
+
+def verify_canopy_emi(client, viewer=True, reloads=False):
+    client.until(lambda: client.state('misc').get('loaded'), 'owned canopy recipe world did not load')
+    def indexed():
+        value = client.proof('canopy-emi-proof', 'canopy-emi-proof.json')
+        return value if value.get('loaded') else None
+    proof = client.until(indexed, 'the actual EMI index did not finish loading')
+    client.partial = {'nativeEmiIndex': proof}
+    verify_canopy_index(proof, viewer)
+    combine, recover = 'skyweave_compat:canopy_upgrade', 'skyweave_compat:canopy_upgrade_dismantle'
+    panels = []
+    for name, mode, item, expected in [
+        ('module-crafting', 'crafting', 'module', combine),
+        ('module-usage', 'uses', 'module', recover),
+        ('blank-usage', 'uses', 'travelersbackpack:blank_upgrade', combine),
+        ('red-assembly-usage', 'uses', 'parachutist:red_parachute', combine),
+    ]:
+        client.act('canopy-emi-show', mode=mode, item=item)
+        def rendered():
+            value = client.proof('canopy-emi-screen', 'canopy-emi-screen.json')
+            return value if value.get('renderedFrames', 0) >= 3 else None
+        panel = client.until(rendered, 'native EMI recipe screen did not render')
+        assert panel['screen'] == 'dev.emi.emi.screen.RecipeScreen' and expected in panel['recipes'], panel
+        screenshot = f'reform-canopy-{name}.png'
+        client.act('reform-capture', name=screenshot)
+        client.until(lambda: (client.root / 'screenshots' / screenshot).is_file(), 'native recipe screenshot did not finish')
+        panels.append(dict(name=name, screenshot=screenshot, **panel))
+    epochs = []
+    client.partial['reloadEpochs'] = epochs
+    if reloads:
+        before = proof['clientRecipeIdentity']
+        assert before, 'Native synchronized recipe identity missing'
+        for kind in ['data', 'resources']:
+            client.act('canopy-emi-reload', kind=kind)
+            def reloaded():
+                value = indexed()
+                if not value or not value.get('dataReloadComplete' if kind == 'data' else 'resourceReloadComplete'):
+                    return None
+                return value if kind != 'data' or value['clientRecipeIdentity'] != before else None
+            current = client.until(reloaded, f'Native {kind} reload/synchronization did not complete')
+            verify_canopy_index(current, viewer)
+            client.act('canopy-emi-show', mode='uses', item='module')
+            panel = client.until(rendered, 'reloaded native EMI screen did not render')
+            assert panel.get('recipes', []).count(recover) == 1, panel
+            screenshot = f'reform-canopy-after-{kind}.png'
+            client.act('reform-capture', name=screenshot)
+            client.until(lambda: (client.root / 'screenshots' / screenshot).is_file(), 'reloaded recipe screenshot did not finish')
+            epochs.append(dict(owner=kind, proof=current, panel=panel, screenshot=screenshot))
+    return {'nativeEmiIndex': proof, 'panels': panels, 'reloadEpochs': epochs,
+            'scope': 'Actual installed EMI index/input-output queries and rendered native screens; crafting transactions qualify separately'}
+
+
+def verify_journal_migration(client, enabled):
+    client.until(lambda: state if (state := client.act('snapshot')).get('screen') ==
+                 'org.infernalstudios.questlog.client.gui.screen.QuestDetails' else None,
+                 'Native journal details did not open')
+    client.until(lambda: (client.root / 'journal-claims.json').is_file(), 'Integrated native claims did not settle')
+    claims = json.loads((client.root / 'journal-claims.json').read_text())
+    assert claims and all(value is True for value in claims.values()), claims
+
+    def proof():
+        client.act('journal-migration-proof')
+        return json.loads((client.root / 'journal-migration-proof.json').read_text())
+
+    epochs = []
+    for epoch, expected in [('initial', 'Journal component reward'), ('reloaded', 'Reloaded component reward')]:
+        if epoch == 'reloaded':
+            client.act('journal-migration-reload')
+            client.until(lambda: (client.root / 'journal-migration-reload.json').is_file(), 'Native journal reload did not settle')
+            reload = json.loads((client.root / 'journal-migration-reload.json').read_text())
+            assert 'error' not in reload and reload.get('definitionWritten') and reload.get('commandSucceeded'), reload
+            client.until(lambda: current if (current := proof()).get('name') == expected else None,
+                         'Changed component definition did not synchronize to the actual client')
+            client.act('journal-migration-proof', reopen=True)
+        state = client.act('snapshot')
+        if enabled and any(widget.get('label') == 'Rewards' for widget in state.get('widgets', [])):
+            client.click('Rewards')
+        current = client.until(lambda: current if (current := proof()).get('screenFrames', 0) >= 3 else None,
+                               'Native journal page did not render')
+        assert current['name'] == expected and current['marker'] == 7 and current['count'] == 2, current
+        assert current['shownQuest'] == 'questlog:portfolio8/claims' and current['interfaceEnabled'] is enabled, current
+        assert current['informationPane'].endswith('JournalScrollPane') is enabled, current
+        assert expected in current['nativeTooltip'], current
+        name = f'reform-journal-{epoch}.png'
+        client.act('reform-capture', name=name)
+        client.until(lambda: (client.root / 'screenshots' / name).is_file(), 'Native journal capture did not finish')
+        epochs.append(dict(epoch=epoch, screenshot=name, **current))
+    return dict(integratedClaims=claims, epochs=epochs,
+                scope='Actual native client component/tooltip and rendered page, native server definition reload/client synchronization, close/reopen and independent interface OFF. Not in-place open-page replacement, authenticated TCP or whole-pack acceptance.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('java', 'clean', 'output', 'compat', 'probe'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--reform', type=Path)
+    parser.add_argument('--canopy-equipment-pack', type=Path)
+    parser.add_argument('--canopy-icons', type=Path)
+    parser.add_argument('--canopy-viewer-off', action='store_true')
+    parser.add_argument('--canopy-emi-reloads', action='store_true')
+    parser.add_argument('--canopy-emi-metadata-version', choices=['1.1.25'], help='Copied EMI metadata refusal control inside the library range; original code and input artifact remain unchanged')
     scenario = parser.add_mutually_exclusive_group()
     scenario.add_argument('--terrain-pair', action='store_true')
     scenario.add_argument('--integrated-policy', action='store_true')
@@ -616,19 +1037,52 @@ def main():
     scenario.add_argument('--native-preferences', action='store_true')
     scenario.add_argument('--owner-surfaces', action='store_true')
     scenario.add_argument('--action-surfaces', action='store_true')
+    scenario.add_argument('--canopy-emi', action='store_true')
+    scenario.add_argument('--journal-migration', action='store_true')
+    scenario.add_argument('--chalk-input', action='store_true')
+    parser.add_argument('--chalk-extended', action='store_true')
+    parser.add_argument('--chalk-sneak-off', action='store_true')
+    parser.add_argument('--chalk-lifetime', action='store_true')
+    parser.add_argument('--chalk-inventory-only', action='store_true')
+    parser.add_argument('--chalk-settings-only', action='store_true')
+    parser.add_argument('--chalk-features-in', type=Path)
+    parser.add_argument('--chalk-invmove-metadata-version', choices=['999.0.0'])
+    parser.add_argument('--journal-interface-off', action='store_true')
     parser.add_argument('--mod', action='append', required=True, type=Path)
     args = parser.parse_args()
+    if any((args.chalk_extended, args.chalk_sneak_off, args.chalk_lifetime, args.chalk_inventory_only,
+            args.chalk_settings_only, args.chalk_features_in, args.chalk_invmove_metadata_version)) and not args.chalk_input:
+        parser.error('Chalk controls require --chalk-input')
+    if args.chalk_lifetime and (args.chalk_extended or args.chalk_sneak_off):
+        parser.error('Chalk lifetime is a separate enabled control')
+    if args.chalk_inventory_only and (args.chalk_extended or args.chalk_lifetime or args.chalk_settings_only):
+        parser.error('Inventory-only is a separate input control')
+    if args.chalk_settings_only and (args.chalk_extended or args.chalk_lifetime or args.chalk_sneak_off or args.chalk_features_in):
+        parser.error('Settings-only is a separate enabled save control')
+    if args.chalk_features_in and (args.chalk_sneak_off or args.chalk_features_in.is_symlink()
+                                   or not args.chalk_features_in.is_file() or args.chalk_features_in.stat().st_size > 131072):
+        parser.error('Existing bounded regular startup file required, without --chalk-sneak-off')
+    if (args.canopy_viewer_off or args.canopy_emi_reloads or args.canopy_emi_metadata_version) and not args.canopy_emi:
+        parser.error('Canopy controls require --canopy-emi')
+    if args.canopy_emi:
+        if (not args.canopy_equipment_pack or digest(args.canopy_equipment_pack) != '899ebae03ca03509c53ed104f5f00c7dd657bda8534a22ef5f313699d0843eda'
+                or not args.canopy_icons or digest(args.canopy_icons) != '4841e17e68d50c9f50f89c28be0f8ddaf9578c31a9b24c595765bd4ea69dad95'):
+            parser.error('Canopy EMI requires exact published equipment policy and icon resources')
+    elif args.canopy_equipment_pack or args.canopy_icons:
+        parser.error('Canopy resources require --canopy-emi')
+    if args.journal_interface_off and not args.journal_migration:
+        parser.error('--journal-interface-off requires --journal-migration')
     if args.output.exists():
         parser.error('Choose a new receipt path')
     if any((args.terrain_pair, args.integrated_policy, args.integrated_permission, args.startup_property, args.native_preferences,
-            args.owner_surfaces, args.action_surfaces)) and not args.reform:
+            args.owner_surfaces, args.action_surfaces, args.canopy_emi, args.journal_migration, args.chalk_input)) and not args.reform:
         parser.error('This settings scenario requires a re:form artifact')
     artifacts = [args.compat, args.probe, *args.mod]
     if args.reform:
         artifacts.append(args.reform)
     evidence = {'artifacts': {path.name: digest(path) for path in artifacts},
                 'connectorCleanSha256': digest(args.clean),
-                'scenario': ('action-surfaces' if args.action_surfaces else 'owner-surfaces' if args.owner_surfaces else 'native-preferences' if args.native_preferences else 'startup-property' if args.startup_property else 'terrain-pair' if args.terrain_pair
+                'scenario': ('chalk-input' if args.chalk_input else 'journal-migration' if args.journal_migration else 'canopy-emi' if args.canopy_emi else 'action-surfaces' if args.action_surfaces else 'owner-surfaces' if args.owner_surfaces else 'native-preferences' if args.native_preferences else 'startup-property' if args.startup_property else 'terrain-pair' if args.terrain_pair
                              else 'integrated-permission' if args.integrated_permission else 'integrated-policy' if args.integrated_policy
                              else 'migrated' if args.reform else 'baseline')}
     started = time.monotonic()
@@ -637,6 +1091,58 @@ def main():
         (root / 'mods').mkdir()
         for path in artifacts:
             shutil.copy2(path, root / 'mods' / path.name)
+        if args.chalk_invmove_metadata_version:
+            matches = []
+            for path in (root / 'mods').glob('*.jar'):
+                with zipfile.ZipFile(path) as archive:
+                    if 'META-INF/neoforge.mods.toml' in archive.namelist():
+                        metadata = tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+                        if [entry['modId'] for entry in metadata.get('mods', [])] == ['invmove']:
+                            matches.append(path)
+            if len(matches) != 1:
+                parser.error('InvMove metadata control requires exactly one copied InvMove archive')
+            path = matches[0]
+            source_sha = digest(path)
+            with zipfile.ZipFile(path) as archive:
+                entries = [(entry, archive.read(entry.filename)) for entry in archive.infolist()]
+            with zipfile.ZipFile(path, 'w') as archive:
+                for entry, data in entries:
+                    if entry.filename == 'META-INF/neoforge.mods.toml':
+                        changed, count = re.subn(r'(?m)^(version\s*=\s*)"[^"\n]+"',
+                                                lambda match: match[1] + '"999.0.0"', data.decode())
+                        if count != 1:
+                            parser.error('Ambiguous copied InvMove version metadata')
+                        data = changed.encode()
+                    archive.writestr(entry, data)
+            evidence['invmoveMetadataFixture'] = {'advertised': '999.0.0', 'sourceSha256': source_sha,
+                                                  'stagedSha256': digest(path), 'scope': 'Copied metadata only, not a future binary/API qualification'}
+        if args.canopy_emi_metadata_version:
+            targets = []
+            for path in (root / 'mods').glob('*.jar'):
+                with zipfile.ZipFile(path) as archive:
+                    if 'META-INF/neoforge.mods.toml' not in archive.namelist():
+                        continue
+                    metadata = tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())
+                    if [entry['modId'] for entry in metadata.get('mods', [])] == ['emi']:
+                        targets.append(path)
+            if len(targets) != 1:
+                parser.error('EMI metadata control needs exactly one copied NeoForge EMI archive')
+            path = targets[0]
+            source_sha = digest(path)
+            with zipfile.ZipFile(path) as archive:
+                entries = [(entry, archive.read(entry.filename)) for entry in archive.infolist()]
+            with zipfile.ZipFile(path, 'w') as archive:
+                for entry, data in entries:
+                    if entry.filename == 'META-INF/neoforge.mods.toml':
+                        changed, count = re.subn(r'(?m)^(version\s*=\s*)"[^"\n]+"',
+                                                lambda match: match[1] + '"' + args.canopy_emi_metadata_version + '"', data.decode())
+                        if count != 1:
+                            parser.error('Ambiguous copied EMI version metadata')
+                        data = changed.encode()
+                    archive.writestr(entry, data)
+            evidence['emiMetadataFixture'] = {'advertised': args.canopy_emi_metadata_version,
+                                               'sourceSha256': source_sha, 'stagedSha256': digest(path),
+                                               'scope': 'Metadata only; not a future EMI binary/API qualification'}
         for marker in ('config-review-fixture.json', 'misc-review-fixture.json'):
             (root / marker).write_text('{}\n')
         (root / 'options.txt').write_text('onboardAccessibility:false\nguiScale:2\nfullscreen:false\n'
@@ -644,17 +1150,56 @@ def main():
                                          'renderDistance:2\nsimulationDistance:5\nmaxFps:40\n')
         config = root / 'config/skyweave/skyweave_compat-hoofprint.json'
         config.parent.mkdir(parents=True)
+        if args.canopy_emi:
+            packs = config.parent / 'data-packs'; packs.mkdir()
+            shutil.copy2(args.canopy_equipment_pack, packs / 'parachutist-equipment.zip')
+            shutil.copy2(args.canopy_icons, packs / 'canopy-assembly-icons.zip')
+            (config.parent / 'skyweave_compat-features.properties').write_text('parachutist.equipment=true\nparachutist.backpack_canopy=true\nparachutist.red_bull_removal=false\n')
+            with (config.parent / 'skyweave_compat-features.properties').open('a') as stream:
+                stream.write('parachutist.recipe_viewer=' + str(not args.canopy_viewer_off).lower() + '\n')
+            evidence['canopyResources'] = {p.name: digest(p) for p in packs.iterdir()}
         config.write_text('{"zoomMinimum":0.125,"zoomMaximum":32,"zoomInitial":0,"zoomStep":1.25}\n')
         if args.startup_property:
             (config.parent / 'skyweave_compat-features.properties').write_bytes(
                 b'# Retained startup comment\r\n  navigation\\.wayfinder = tr\\\r\n  ue\r\n')
+        if args.journal_migration:
+            quest_root = root / 'config/questlog/quests'
+            shutil.copytree(REPOSITORY / 'tools/fixtures/questlog/quests', quest_root)
+            shutil.copytree(REPOSITORY / 'tools/fixtures/questlog-migration/questlog/quests/portfolio8', quest_root / 'portfolio8')
+            page = quest_root / 'portfolio8/claims.json'
+            document = json.loads(page.read_text())
+            document['details_open_by_default'] = True
+            page.write_text(json.dumps(document, indent=2) + '\n')
+            (config.parent / 'skyweave_compat-features.properties').write_text(
+                'questlog.interface=' + str(not args.journal_interface_off).lower() + '\n')
         log = root / 'console.log'
-        command = packaged_command(root, args.java, args.clean.resolve(strict=True))
+        if args.chalk_sneak_off:
+            (config.parent / 'skyweave_compat-features.properties').write_text('invmove.sneak_release=false\n')
+        if args.chalk_features_in:
+            path = args.chalk_features_in.resolve(strict=True)
+            (config.parent / 'skyweave_compat-features.properties').write_bytes(path.read_bytes())
+            evidence['startupFileInput'] = {'path': str(path), 'sha256': digest(path)}
+        command = packaged_command(root, args.java, args.clean.resolve(strict=True), gameplay=not (args.journal_migration or args.chalk_input))
+        if args.chalk_input:
+            with (root / 'vm.args').open('a') as stream:
+                stream.write('\n-Dskyweave_compat.probe.chalkInput=true\n')
+                if args.chalk_inventory_only:
+                    stream.write('-Dskyweave_compat.probe.chalkInventoryOnly=true\n')
+        if args.journal_migration:
+            with (root / 'vm.args').open('a') as stream:
+                stream.write('\n-Dskyweave_compat.probe.configuration.journal=true\n-Dskyweave_compat.probe.journalMigration=true\n-Dskyweave_compat.probe.journal.entry=questlog:portfolio8/claims\n')
         with log.open('wb') as console:
             process = subprocess.Popen(command, cwd=root, stdout=console, stderr=subprocess.STDOUT)
             client = Client(root, process)
             try:
-                if args.action_surfaces:
+                if args.chalk_input:
+                    evidence['observations'] = (verify_chalk_settings(client, config.parent) if args.chalk_settings_only else
+                        verify_chalk_input(client, args.chalk_extended, not (args.chalk_sneak_off or args.chalk_features_in), args.chalk_lifetime, args.chalk_inventory_only))
+                elif args.journal_migration:
+                    evidence['observations'] = verify_journal_migration(client, not args.journal_interface_off)
+                elif args.canopy_emi:
+                    evidence['observations'] = verify_canopy_emi(client, not args.canopy_viewer_off, args.canopy_emi_reloads)
+                elif args.action_surfaces:
                     evidence['observations'] = verify_action_surfaces(client, config.parent)
                 elif args.owner_surfaces:
                     evidence['observations'] = verify_owner_surfaces(client, config.parent)
@@ -677,6 +1222,8 @@ def main():
             except Exception as failure:
                 evidence.update(status='FAIL', error=str(failure), state=client.state(), misc=client.state('misc'),
                                 partial=getattr(client, 'partial', None))
+                if args.chalk_input:
+                    evidence['chalkFailure'] = client.state('chalk')
                 if args.owner_surfaces and process.poll() is None:
                     try:
                         evidence['nativeFailure'] = client.proof('native-owner-readers', 'native-owner-readers.json')
@@ -686,6 +1233,11 @@ def main():
                         evidence['diagnosticFailure'] = str(diagnostic)
                 raise
             finally:
+                if args.chalk_input and getattr(client, 'chalk_release', None):
+                    try:
+                        client.chalk_release()
+                    except Exception as failure:
+                        evidence.update(status='FAIL', inputReleaseError=str(failure))
                 if process.poll() is None:
                     process.terminate()
                     try:
@@ -704,6 +1256,13 @@ def main():
                         evidence['consoleTail'] = stream.read().decode('utf-8', errors='replace')
                 evidence.update(exitCode=process.returncode, seconds=round(time.monotonic() - started, 3),
                                 command=[Path(command[0]).name, *command[1:]])
+                if args.canopy_emi or args.journal_migration or args.chalk_input:
+                    retained = args.output.parent / (args.output.stem + '-native')
+                    retained.mkdir(exist_ok=False)
+                    for pattern in ['screenshots/*.png', 'canopy-emi-*.json', 'journal-*.json', 'chalk-*.json', 'chalk-*.properties', 'console.log']:
+                        for path in root.glob(pattern):
+                            shutil.copy2(path, retained / path.name)
+                    evidence['nativeEvidence'] = str(retained)
                 args.output.write_text(json.dumps(evidence, indent=2) + '\n')
 
 

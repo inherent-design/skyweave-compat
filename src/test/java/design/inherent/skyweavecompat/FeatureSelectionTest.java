@@ -13,6 +13,57 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void capeCarryRepairKeepsItsIndependentOptOutAndNativeApiPrerequisite() {
+        var feature = Feature.MOVES_CAPE_ATTACHMENTS;
+        var api = Feature.MOVES_TOUCH_MOTION;
+        assertTrue(feature.defaultEnabled);
+        assertEquals(api, FeatureSelection.prerequisite(feature));
+        var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+        var enabled = only(api, feature);
+        var selected = FeatureSelection.select(enabled, mods, true);
+        assertTrue(selected.enabled(feature));
+        assertEquals(5, selected.mixins(true).stream().filter(name -> name.startsWith("client.cape.")).count());
+        assertFalse(FeatureSelection.select(only(feature), mods, true).enabled(feature));
+        assertTrue(FeatureSelection.select(only(api), mods, true).mixins(true).stream().noneMatch(name -> name.startsWith("client.cape.")));
+        assertTrue(FeatureSelection.select(enabled, mods, false).mixins(false).isEmpty());
+        for (var provider : mods.keySet()) {
+            var absent = new HashMap<>(mods); absent.remove(provider);
+            assertTrue(FeatureSelection.select(enabled, absent, true).mixins(true).isEmpty());
+            var future = new HashMap<>(mods); future.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(enabled, future, true));
+            assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(enabled, future, false).mixins(false).isEmpty());
+        }
+    }
+
+    @Test void invMoveSneakReleaseIsIndependentOptionalAndClientOnly() {
+        var feature = Feature.INVMOVE_SNEAK_RELEASE;
+        assertTrue(feature.defaultEnabled);
+        assertNull(FeatureSelection.prerequisite(feature));
+        assertEquals(SettingsCatalog.Group.INVMOVE_INPUT, SettingsCatalog.group(feature));
+        assertEquals(List.of("client.input.InvMoveScreenExitMixin"),
+                FeatureSelection.select(only(feature), Map.of("invmove", "0.9.3"), true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("invmove", "future"), false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("invmove", "future"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("invmove", "future"), true));
+    }
+
+    @Test void migratedSnowProviderKeepsClimateAndOptOutBoundaries() {
+        for (boolean client : new boolean[]{false, true}) {
+            var settings = only(Feature.TERRAIN, Feature.CLIMATE, Feature.SNOW_REAL_MAGIC_CLIMATE);
+            var mods = new HashMap<String,String>(Map.of("sky_archipelago", "1.4", "snowrealmagic", "12.2.8+neoforge"));
+            assertTrue(FeatureSelection.select(settings, mods, client).enabled(Feature.SNOW_REAL_MAGIC_CLIMATE));
+            for (var version : List.of("12.2.7+neoforge", "future")) {
+                mods.put("snowrealmagic", version);
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, mods, client));
+                var disabled = FeatureSelection.select(only(Feature.TERRAIN, Feature.CLIMATE), mods, client);
+                assertFalse(disabled.enabled(Feature.SNOW_REAL_MAGIC_CLIMATE));
+                assertTrue(disabled.mixins(client).stream().noneMatch(name -> name.startsWith("snow.")));
+            }
+        }
+    }
+
     @Test void snowConsumersRequireTheirActualProviderAndClimate() {
         for (var feature : List.of(Feature.SNOW_REAL_MAGIC_CLIMATE, Feature.SNOW_UNDER_TREES_CLIMATE)) {
             var mods = new HashMap<String,String>(FeatureSelection.dependencies(feature)); mods.put("sky_archipelago", "1.4");
@@ -149,7 +200,7 @@ class FeatureSelectionTest {
     @Test void cookeryInsertionIsOptionalCommonAndExactVersionGated() {
         var feature = Feature.COOKERY_MILLSTONE;
         for (boolean client : List.of(false, true)) {
-            var admitted = FeatureSelection.select(only(feature), Map.of("kaleidoscope_cookery", "1.6.0-neoforge+mc1.21.1"), client);
+            var admitted = FeatureSelection.select(only(feature), Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1"), client);
             assertTrue(admitted.enabled(feature));
             assertEquals(List.of("inventory.CookeryMillstoneInputMixin"), admitted.mixins(client));
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
@@ -771,7 +822,7 @@ class FeatureSelectionTest {
             Map.entry("mcwwindows", "2.4.2"), Map.entry("ssrd", "1.8.8"), Map.entry("iris", "1.8.14-beta.1+mc1.21.1"), Map.entry("sodium", "0.8.13+mc1.21.1"),
             Map.entry("sabledynlights", "2.0.1"), Map.entry("lambdynlights", "4.8.11+1.21.1"),
             Map.entry("flywheel", "1.0.6"), Map.entry("colorwheel", "1.3.2+mc1.21.1"),
-            Map.entry("aeronautics", "1.3.3"), Map.entry("questlog", "3.5.0"));
+            Map.entry("aeronautics", "1.3.3"), Map.entry("questlog", "3.5.5"));
 
     @Test void constructMaterialReloadSharesItsOwnerAndOptionalBoundary() {
         var settings = only(Feature.MATERIAL_IDS);
@@ -806,8 +857,13 @@ class FeatureSelectionTest {
     @Test void journalFeaturesNeedOnlyQuestlogAndRespectPhysicalSides() {
         var settings = only(Feature.QUESTLOG_INTERFACE, Feature.QUESTLOG_NOTIFICATIONS, Feature.QUESTLOG_REWARD_VALIDATION);
         var versions = Map.of("questlog", "3.5.4");
-        assertEquals(3, FeatureSelection.select(settings, Map.of("questlog", "3.5.0"), true).active().size());
-        assertEquals(3, FeatureSelection.select(settings, Map.of("questlog", "3.5.3"), true).active().size());
+        assertEquals(3, FeatureSelection.select(settings, Map.of("questlog", "3.5.5"), true).active().size());
+        for (var old : java.util.List.of("3.5.0", "3.5.3")) {
+            for (boolean client : new boolean[]{false, true}) {
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, Map.of("questlog", old), client));
+                assertTrue(FeatureSelection.select(only(), Map.of("questlog", old), client).active().isEmpty());
+            }
+        }
         assertEquals(3, FeatureSelection.select(settings, versions, true).active().size());
         var server = FeatureSelection.select(settings, versions, false);
         assertEquals(java.util.Set.of(Feature.QUESTLOG_REWARD_VALIDATION), server.active());
@@ -1050,13 +1106,13 @@ class FeatureSelectionTest {
     }
 
     @Test void curiosBindingsAreExplicitlyEnabledForTheExactOptionalSet() {
-        var supported = Map.of("curios", "9.6.0+1.21.1", "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");
+        var supported = Map.of("curios", "9.6.1+1.21.1", "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");
         var feature = Feature.ACCESSORIES_CURIOS_BINDINGS;
         assertFalse(new FeatureSettings(Map.of()).enabled(feature));
         for (boolean client : new boolean[]{false, true}) {
             assertEquals(java.util.Set.of(feature), FeatureSelection.select(only(feature), supported, client).active());
             assertTrue(FeatureSelection.select(only(), supported, client).mixins(client).isEmpty());
-            assertFalse(FeatureSelection.select(only(feature), Map.of("curios", "9.6.0+1.21.1"), client).enabled(feature));
+            assertFalse(FeatureSelection.select(only(feature), Map.of("curios", "9.6.1+1.21.1"), client).enabled(feature));
         }
         var changed = new java.util.HashMap<>(supported);
         changed.put("accessories_compat_layer", "0.1.14");
@@ -1065,7 +1121,7 @@ class FeatureSelectionTest {
 
     @Test void curiosBreakRepairIsIndependentAndOptionalOnBothSides() {
         var feature = Feature.ACCESSORIES_CURIO_BREAK;
-        var supported = Map.of("curios", "9.6.0+1.21.1", "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");
+        var supported = Map.of("curios", "9.6.1+1.21.1", "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));
         for (boolean client : new boolean[]{false, true}) {
             assertEquals(java.util.Set.of(feature), FeatureSelection.select(only(feature), supported, client).active());

@@ -3,9 +3,11 @@ package design.inherent.skyweavecompat;
 /** Independently selectable adaptations. Selection happens before target classes load. */
 public enum Feature {
     MAIN_MENU_IDENTITY("interface.main_menu_identity"),
+    COOKERY_SICKLE("kaleidoscope_cookery.perennial_harvest"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     ROPE_CONNECTOR_RANGES("throwable_rope_connector.range_limits"),
     IPN_TEXT_INPUT("inventory_profiles_next.text_input_protection"),
+    INVMOVE_SNEAK_RELEASE("invmove.sneak_release"),
     MOVES_OVERLAY_BONES("punchy_moves.overlay_bones"),
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
     MOVES_KEY_MODIFIERS("punchy_moves.keybinding_modifiers"),
@@ -52,6 +54,7 @@ public enum Feature {
     PARACHUTIST_RED_BULL("parachutist.red_bull_removal", false),
     PARACHUTIST_EQUIPMENT("parachutist.equipment", false),
     PARACHUTIST_BACKPACK("parachutist.backpack_canopy", false),
+    PARACHUTIST_RECIPES("parachutist.recipe_viewer"),
     DELIVERY_DISTANCE("delivery.horizontal_distance"),
     DELIVERY_CHUNKS("delivery.chunk_loading"),
     DELIVERY_STRUCTURE_SEARCH("delivery.structure_search"),
@@ -96,6 +99,7 @@ public enum Feature {
     CONSTRUCT_OCCLUSION("rendering.construct_occlusion"),
     CONSTRUCT_COVERAGE("rendering.construct_coverage"),
     MOVES_TOUCH_MOTION("punchy_moves.touch_n_motion"),
+    MOVES_CAPE_ATTACHMENTS("punchy_moves.cape_attachment"),
     HAND_EFFECTS("iris.hand_effects"),
     HELD_MATERIALS("iris.held_materials"),
     BOW_MODEL_HANDOFF("punchy.modefite_bow_handoff"),

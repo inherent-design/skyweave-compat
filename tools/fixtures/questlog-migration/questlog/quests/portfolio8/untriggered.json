@@ -1,0 +1,8 @@
+{
+  "title": "Owned untriggered claim fixture",
+  "chapter": "main",
+  "hidden": true,
+  "requirements": [{"type": "questlog:read"}],
+  "objectives": [{"type": "questlog:read"}],
+  "rewards": [{"type": "questlog:item", "item": "minecraft:bread", "count": 2}]
+}

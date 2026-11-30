@@ -24,7 +24,7 @@ public interface CuriosEntityBindings {
 
     private static void afterTags(TagsUpdatedEvent event) {
         if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) return;
-        CuriosEntityManager.SERVER.rebuildEntitySlots(event.getRegistryAccess().registryOrThrow(Registries.ENTITY_TYPE));
+        CuriosEntityManager.SERVER.buildEntitySlotsWithTags(event.getRegistryAccess().registryOrThrow(Registries.ENTITY_TYPE));
         loader().skyweave$publishCuriosBindings();
     }
 

@@ -24,6 +24,7 @@ final class ClientJournalProbe {
     private long renderStart;
     private final java.util.ArrayList<Double> frameTimes = new java.util.ArrayList<>();
     ClientJournalProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.journalMigration")) ClientJournalMigrationProbe.register();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RegisterClientCommandsEvent event) ->
             event.getDispatcher().register(net.minecraft.commands.Commands.literal("compatprobe_journal_state").executes(context -> {
                 var result = new JsonObject();

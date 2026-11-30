@@ -4,7 +4,7 @@ Questlog remains the authority for definitions, objectives, progress and reward 
 
 ## Upstream boundary
 
-Compile against Questlog 3.5.4, Modrinth version `McoSDHAk`, SHA-256 `44537dea6ecca72772890af004753b382922bae0987802884940b2ecdda3d395`. The 3.5.4 changes relative to 3.5.3 are confined to editor scrolling and build metadata. The details, bookmark, notification, synchronization and reward handler classes are byte-identical. The previously qualified 3.5.0 and 3.5.3 targets remain admitted. Questlog is compile-only. Missing or disabled adaptations resolve no Questlog classes. Dedicated servers select only the reward handler.
+Compile against Questlog 3.5.5, Modrinth version `HvbaPAjq`, SHA-256 `47482186a67d8c6d90d8bc59123cd2341835c305f92eb21005d5c21b9dd504f9`. Relative to 3.5.4, only `ItemReward` changes: its native parser now applies the editor’s top-level Components field. The other 165 classes, including every interface, notification, synchronization and claim target, remain byte-identical. The reviewed 3.5.4 alias is retained with an actual native guarded-claim control; its native Components limitation remains. Versions 3.5.0 and 3.5.3 remain supported by public Compat 0.46.0, but are not admitted by this candidate. Questlog is compile-only. Missing or disabled adaptations resolve no Questlog classes. Dedicated servers select only the reward handler.
 
 Minecraft/Questlog APIs supply text, item rendering, textures, inputs, narration and toasts. Cloth Config, YACL, Architectury and owo were considered; none removes this screen's coupled layout/input work enough to justify another UI dependency. Playground informed constrained sizing, shared hit geometry, proportional thumbs and cache invalidation, not a framework port.
 

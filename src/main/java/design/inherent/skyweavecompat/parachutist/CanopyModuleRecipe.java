@@ -10,9 +10,36 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
 /** Two original components in; the same two components back out, without modifying recipe input. */
-public final class CanopyModuleRecipe extends CustomRecipe {
+public final class CanopyModuleRecipe extends ShapelessRecipe {
     private final boolean dismantle;
-    public CanopyModuleRecipe(CraftingBookCategory category, boolean dismantle) { super(category); this.dismantle = dismantle; }
+    public CanopyModuleRecipe(CraftingBookCategory category, boolean dismantle) {
+        super("", category, displayResult(dismantle), displayIngredients(dismantle));
+        this.dismantle = dismantle;
+    }
+    private static ItemStack displayResult(boolean dismantle) {
+        var blank = registered("travelersbackpack:blank_upgrade");
+        return dismantle ? blank : CanopyModule.create(registered("parachutist:parachute"), blank);
+    }
+    private static NonNullList<Ingredient> displayIngredients(boolean dismantle) {
+        var ingredients = NonNullList.<Ingredient>create();
+        var assemblies = new java.util.ArrayList<ItemStack>();
+        assemblies.add(registered("parachutist:parachute"));
+        for (var color : net.minecraft.world.item.DyeColor.values())
+            assemblies.add(registered("parachutist:" + color.getName() + "_parachute"));
+        if (dismantle) {
+            var blank = registered("travelersbackpack:blank_upgrade");
+            ingredients.add(Ingredient.of(assemblies.stream().map(canopy -> CanopyModule.create(canopy, blank))));
+        } else {
+            ingredients.add(Ingredient.of(assemblies.stream()));
+            ingredients.add(Ingredient.of(registered("travelersbackpack:blank_upgrade")));
+        }
+        return ingredients;
+    }
+    private static ItemStack registered(String id) {
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)));
+    }
+    // Keep the existing special-recipe book policy; viewer discovery uses ShapelessRecipe metadata.
+    @Override public boolean isSpecial() { return true; }
     @Override public boolean matches(CraftingInput input, Level level) {
         return OptionalIntegrations.enabled(Feature.PARACHUTIST_BACKPACK) && !assemble(input, level.registryAccess()).isEmpty();
     }

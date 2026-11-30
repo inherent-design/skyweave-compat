@@ -49,7 +49,7 @@ public final class DependencyVersions {
         return switch (id) {
             // Architectury is a presence/API prerequisite, not a private injection target.
             case "architectury" -> new Contract(baseline, Set.of(), "[13.0.12,14)");
-            case "questlog" -> exact(baseline, "3.5.0", "3.5.3", "3.5.4");
+            case "questlog" -> exact(baseline, "3.5.4");
             case "surveyor" -> exact(baseline, "1.2.4+1.21");
             case "hoofprint" -> exact(baseline, "1.3.0+1.21");
             default -> exact(baseline);

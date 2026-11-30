@@ -24,7 +24,7 @@ public abstract class MovesTouchMotionApiMixin {
             target = "Lpunchymoves/client/compat/TouchMotionApi$NativeCalls;remember(Ljava/util/UUID;Ljava/util/function/Function;)V"),
             require = 1, allow = 1)
     private void skyweave$singleNativePoseRecord(@Coerce Object calls, UUID player, Function<String, ModelPart> parts) {
-        // This method has already invoked 1.0.5's Posed.keep. The following legacy Drawn.keep
-        // invoker targets a class absent from that release. Preserve the completed native snapshot.
+        // This bridge has already invoked Posed.keep. Native Drawn.keep exists and stores
+        // a different snapshot; preserve this existing skip until its ownership is qualified.
     }
 }

@@ -65,9 +65,9 @@ class DependencyVersionsTest {
 
     @Test void reviewedAliasesDoNotPretendToBeTheDevelopmentBaseline() {
         var questlog = DependencyVersions.contract("questlog", FeatureSelection.dependencies(Feature.QUESTLOG_INTERFACE).get("questlog"));
-        assertEquals("3.5.4", questlog.developedAgainst());
-        for (var version : List.of("3.5.0", "3.5.3", "3.5.4")) assertTrue(questlog.accepts(version));
-        for (var version : List.of("3.5.1", "3.5.5", "3.6.0")) assertFalse(questlog.accepts(version));
+        assertEquals("3.5.5", questlog.developedAgainst());
+        for (var version : List.of("3.5.4", "3.5.5")) assertTrue(questlog.accepts(version));
+        for (var version : List.of("3.5.0", "3.5.1", "3.5.3", "3.6.0")) assertFalse(questlog.accepts(version));
         assertTrue(DependencyVersions.contract("surveyor", "1.2.4_1.21").accepts("1.2.4+1.21"));
         assertFalse(DependencyVersions.contract("surveyor", "1.2.4_1.21").accepts("1.2.5+1.21"));
     }
@@ -96,15 +96,15 @@ class DependencyVersionsTest {
     }
 
     @Test void diagnosticSnapshotIsImmutableAndKeepsActualInstalledSpellings() {
-        var mods = new HashMap<>(Map.of("questlog", "3.5.3"));
+        var mods = new HashMap<>(Map.of("questlog", "3.5.4"));
         var selected = FeatureSelection.select(settings(Feature.QUESTLOG_INTERFACE), mods, true);
         mods.put("questlog", "future");
-        assertEquals("3.5.3", selected.installed().get("questlog"));
+        assertEquals("3.5.4", selected.installed().get("questlog"));
         assertThrows(UnsupportedOperationException.class, () -> selected.installed().clear());
         var diagnostic = selected.describe(Feature.QUESTLOG_INTERFACE);
-        assertTrue(diagnostic.contains("developed against 3.5.4"));
-        assertTrue(diagnostic.contains("installed 3.5.3"));
-        assertTrue(diagnostic.contains("accepts 3.5.0, 3.5.3, 3.5.4"));
+        assertTrue(diagnostic.contains("developed against 3.5.5"));
+        assertTrue(diagnostic.contains("installed 3.5.4"));
+        assertTrue(diagnostic.contains("accepts 3.5.4, 3.5.5"));
     }
 
     private static FeatureSettings settings(Feature... features) {

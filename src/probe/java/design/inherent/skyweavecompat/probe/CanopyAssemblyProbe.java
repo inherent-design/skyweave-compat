@@ -28,6 +28,7 @@ final class CanopyAssemblyProbe {
         check(server.isSameThread(), "Assembly kernel left its server owner");
         check(OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT), "Actual equipment policy inactive");
         var out = new JsonObject(); var cases = new JsonArray();
+        out.add("entityTagBindings", CuriosEntityProbe.run(server));
         var player = FakePlayerFactory.getMinecraft(server.overworld());
         var inventory = CuriosApi.getCuriosInventory(player).orElseThrow();
         var body = inventory.getStacksHandler("body").orElseThrow().getStacks();

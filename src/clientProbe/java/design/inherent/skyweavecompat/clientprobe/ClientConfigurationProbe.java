@@ -42,6 +42,7 @@ final class ClientConfigurationProbe {
     ClientConfigurationProbe() {
         if (!Files.isRegularFile(root.resolve("config-review-fixture.json"))) throw new IllegalStateException("Configuration probe requires its disposable-fixture marker");
         NeoForge.EVENT_BUS.addListener(this::tick);
+        ClientChalkInputProbe.install(root);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true,
                 net.neoforged.neoforge.client.event.ScreenEvent.KeyPressed.Pre.class, event -> {
                     nativeKey = new JsonObject(); nativeKey.addProperty("key", event.getKeyCode());
@@ -195,6 +196,13 @@ final class ClientConfigurationProbe {
                         case "reform-receipt" -> reformReceipt(mc);
                         case "reform-batch-proof" -> reformBatchProof(mc);
                         case "reform-catalog-proof" -> reformCatalogProof(mc);
+                        case "reform-startup-proof" -> reformStartupProof(mc);
+                        case "chalk-prepare" -> ClientChalkInputProbe.prepare();
+                        case "chalk-action" -> ClientChalkInputProbe.action(command);
+                        case "canopy-emi-proof" -> ProbeStateFiles.write(root.resolve("canopy-emi-proof.json"), ClientCanopyRecipesProbe.observe(mc).toString());
+                        case "canopy-emi-show" -> ClientCanopyRecipesProbe.show(command.get("mode").getAsString(), command.get("item").getAsString());
+                        case "canopy-emi-screen" -> ProbeStateFiles.write(root.resolve("canopy-emi-screen.json"), ClientCanopyRecipesProbe.screen(mc).toString());
+                        case "canopy-emi-reload" -> ClientCanopyRecipesProbe.reload(mc, command.get("kind").getAsString());
                         case "reform-task-proof" -> {
                             var workflow = reformWorkflow(mc);
                             var proof = new JsonObject();
@@ -434,6 +442,8 @@ final class ClientConfigurationProbe {
                         case "focus-window" -> org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
                         case "narration" -> narration(mc);
                         case "journal-preferences-proof" -> journalPreferences();
+                        case "journal-migration-proof" -> ClientJournalMigrationProbe.observe(root, mc, command);
+                        case "journal-migration-reload" -> ClientJournalMigrationProbe.reload(root, mc);
                         case "journal-settings" -> {
                             if (!OptionalIntegrations.enabled(Feature.QUESTLOG_INTERFACE)) throw new IllegalStateException("Expected the admitted journal owner");
                             mc.setScreen(new design.inherent.skyweavecompat.questlog.client.JournalSettingsScreen(mc.screen,
@@ -752,6 +762,37 @@ final class ClientConfigurationProbe {
                 .ifPresent(candidate -> result.add("draft", JsonParser.parseString(candidate.authoredJson())));
         result.addProperty("controls", widgets(mc.screen).size());
         ProbeStateFiles.write(root.resolve("reform-editor-proof.json"), result.toString());
+    }
+    private void reformStartupProof(Minecraft mc) throws Exception {
+        Object form = reformForm(mc);
+        if (form instanceof design.inherent.reform.minecraft.client.SettingsScreen<?>) {
+            var view = form.getClass().getDeclaredField("view"); view.setAccessible(true); form = view.get(form);
+        }
+        var targets = form.getClass().getDeclaredMethod("navigationTargets"); targets.setAccessible(true);
+        var fieldHelp = form.getClass().getDeclaredMethod("fieldHelp", design.inherent.reform.definition.FieldPath.class);
+        fieldHelp.setAccessible(true);
+        var rows = new JsonArray();
+        var found = java.util.EnumSet.noneOf(design.inherent.skyweavecompat.Feature.class);
+        for (var target : (java.util.List<?>) targets.invoke(form)) {
+            var identity = target.getClass().getDeclaredMethod("id"); identity.setAccessible(true);
+            if (!(identity.invoke(target) instanceof design.inherent.reform.presentation.FormTarget.Field field)) continue;
+            for (var feature : design.inherent.skyweavecompat.Feature.values()) {
+                if (!field.path().equals(design.inherent.reform.definition.FieldPath.ROOT.field(feature.key))) continue;
+                var title = target.getClass().getDeclaredMethod("title"); title.setAccessible(true);
+                String label = ((net.minecraft.network.chat.Component) title.invoke(target)).getString();
+                String purpose = ((net.minecraft.network.chat.Component) fieldHelp.invoke(form, field.path())).getString();
+                var entry = design.inherent.skyweavecompat.configuration.SettingsCatalog.entry(feature);
+                if (!found.add(feature) || !label.equals(net.minecraft.network.chat.Component.translatable(entry.labelKey()).getString())
+                        || !purpose.equals(net.minecraft.network.chat.Component.translatable(entry.summaryKey()).getString()))
+                    throw new IllegalStateException("Native startup caption/help missing or duplicated: " + feature.key);
+                var row = new JsonObject(); row.addProperty("key", feature.key);
+                row.addProperty("label", label); row.addProperty("help", purpose); rows.add(row);
+            }
+        }
+        if (!found.equals(java.util.EnumSet.allOf(design.inherent.skyweavecompat.Feature.class)))
+            throw new IllegalStateException("Native startup navigation omitted features: " + found.size());
+        var proof = new JsonObject(); proof.addProperty("passed", true); proof.add("fields", rows);
+        ProbeStateFiles.write(root.resolve("reform-startup-proof.json"), proof.toString());
     }
     private void reformFieldProof(Minecraft mc, JsonObject command) throws Exception {
         var form = reformForm(mc);
