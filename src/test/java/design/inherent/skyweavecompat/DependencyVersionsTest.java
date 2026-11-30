@@ -8,6 +8,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyVersionsTest {
+    @Test void recordingBridgeAliasesDoNotWidenOtherContracts() {
+        var bridge=FeatureSelection.dependencyContract(Feature.FLASHBACK_SOUND_RECORDING,"flashback_neoforge_fixed","1.0.19");
+        assertEquals("1.0.19",bridge.developedAgainst());
+        assertEquals(java.util.Set.of("1.0.19","1.0.21"),bridge.exactVersions());
+        assertEquals(bridge.exactVersions(),FeatureSelection.dependencyContract(Feature.FLASHBACK_RECORDING_ACTIONS,"flashback_neoforge_fixed","1.0.19").exactVersions());
+        for(var feature:Feature.values())if(feature!=Feature.FLASHBACK_SOUND_RECORDING && feature!=Feature.FLASHBACK_RECORDING_ACTIONS)
+            assertFalse(FeatureSelection.dependencyContract(feature,"flashback_neoforge_fixed","1.0.19").accepts("1.0.21"),feature.key);
+        assertFalse(DependencyVersions.contract("flashback_neoforge_fixed","1.0.19").accepts("1.0.21"));
+    }
+
     @Test void loaderRangeParsesAndAdmitsBothTheCandidateAndStableFamily() throws Exception {
         String metadata;
         try (var input = getClass().getResourceAsStream("/META-INF/neoforge.mods.toml")) {
