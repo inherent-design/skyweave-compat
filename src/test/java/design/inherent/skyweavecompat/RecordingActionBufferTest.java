@@ -113,7 +113,7 @@ class RecordingActionBufferTest {
         }
         var future=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.22");
         assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,future,true));
-        var off=new FeatureSettings(Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_RECORDING_ACTIONS,false));
+        var off=new FeatureSettings(Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_RECORDING_ACTIONS,false,Feature.FLASHBACK_KEYFRAME_HISTORY,false));
         for(var hook:hooks) assertFalse(FeatureSelection.select(off,future,true).mixins(true).contains(hook));
     }
 }

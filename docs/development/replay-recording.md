@@ -12,7 +12,15 @@ The native direct form retains the sound identifier and fixed/variable range. Na
 
 This fallback addresses a registry-context mismatch in synthetic sound encoding. It is not general recorder failure isolation, queue admission, transactional action framing, or recovery of unrecorded events. Those paths require their own failure, finalization, and recovery evidence.
 
-Bridge admission is specific to these recording adapters. Bridge 1.0.21's stock entity and time-lapse history needs a separately qualified codec repair. Editor history, seek/export, and whole-bridge migration retain their own qualification gates.
+Bridge admission is specific to each adapter. Stock keyframe history uses the separate switch below; custom tracks, seek/export, and whole-bridge migration retain their own qualification gates.
+
+## Entity and timelapse history
+
+`flashback.keyframe_history` is an independent client startup switch, enabled by default for Flashback 0.39.10 with NeoForge bridge 1.0.21. It delegates exactly the native entity-tracking and timelapse keyframe types to their registered concrete serializers when the bridge routes history through the base keyframe serializer. Their original values, serialized fields, interpolation, and history owner remain unchanged. Other concrete and custom keyframe types keep their existing serialization path.
+
+Bridge 1.0.19 already preserves these concrete codecs and selects no adaptation hook. Explicit false selects no history hook and imposes no provider-version constraint for this adaptation. Dedicated servers and installations missing either provider select no history target. The switch does not depend on synthetic-sound recording, experimental action staging, Iris, or Distant Horizons.
+
+The scoped native checks cover the registered history codecs, native editor Undo/Redo, save, and a fresh-process read of an owned stock scene containing FOV, entity-tracking, and timelapse tracks. This does not qualify custom shader tracks, GUI authoring gestures, seek/export, playback, or recovery of arbitrary failed editor saves.
 
 ## Experimental action staging
 

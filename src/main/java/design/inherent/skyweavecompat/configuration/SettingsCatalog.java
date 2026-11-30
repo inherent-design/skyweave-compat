@@ -233,7 +233,7 @@ public final class SettingsCatalog {
         return switch (feature) {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
             case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;
-            case FLASHBACK_SOUND_RECORDING -> Group.FLASHBACK;
+            case FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY -> Group.FLASHBACK;
             case FLASHBACK_RECORDING_ACTIONS -> Group.FLASHBACK;
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;

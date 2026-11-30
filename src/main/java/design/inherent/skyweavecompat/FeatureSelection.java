@@ -36,6 +36,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && installed.containsKey("flashback_neoforge_fixed"))
             contracts.put("flashback_neoforge_fixed", "1.0.19");
+        if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && nativeKeyframeHistory(installed))
+            contracts.put("flashback_neoforge_fixed", "1.0.19");
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.PARACHUTIST_EQUIPMENT
@@ -61,6 +63,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (feature == Feature.LANTERN_GRIP && !active.contains(Feature.ITEM_DEFINITIONS)) prerequisite = Feature.ITEM_DEFINITIONS;
             if (prerequisite != null && !active.contains(prerequisite)) {
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
+            }
+            if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && nativeKeyframeHistory(mods)) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Flashback bridge 1.0.19 native history codecs")));
+                continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
             if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && mods.containsKey("flashback_neoforge_fixed"))
@@ -127,6 +133,11 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         };
     }
 
+    private static boolean nativeKeyframeHistory(Map<String, String> installed) {
+        return "0.39.10".equals(installed.get("flashback"))
+                && "1.0.19".equals(installed.get("flashback_neoforge_fixed"));
+    }
+
     private static Map<String, String> ropeDependencies(Map<String, String> installed) {
         var required = new LinkedHashMap<>(Map.of("simulated", "1.3.3", "sable", "2.0.6", "create", "6.0.10", "veil", "4.3.2"));
         if(installed.containsKey("climbable_ropes"))required.put("climbable_ropes", "2.2.3");
@@ -135,7 +146,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_RECORDING_ACTIONS -> true;
+            case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
                     FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
@@ -153,6 +164,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
+            case FLASHBACK_KEYFRAME_HISTORY -> Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.21");
             case FLASHBACK_RECORDING_ACTIONS -> Map.of("flashback", "0.39.10");
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
             case MAIN_MENU_IDENTITY -> Map.of();
@@ -393,6 +405,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DH_UPDATE_QUEUE -> List.of("dh.UpdateQueueProgressMixin");
                 case DH_HANDOFF -> List.of("dh.ClientWrapperHandoffMixin");
                 case FLASHBACK_SOUND_RECORDING -> List.of("flashback.RecorderSoundMixin");
+                case FLASHBACK_KEYFRAME_HISTORY -> List.of("flashback.KeyframeHistoryMixin");
                 case FLASHBACK_RECORDING_ACTIONS -> List.of("flashback.RecordingActionMixin", "flashback.RecordingActionNameAccess", "flashback.RecordingTaskMixin", "flashback.RecordingFailureMixin", "flashback.RecordingControllerMixin", "flashback.FlashbackToastAccess", "client.RecordingToastWidthAccess");
                 case FLASHBACK_DH_LEVELS -> List.of("flashback.ReplayLevelPublicationMixin", "flashback.ReplayLevelRetirementMixin");
                 case DH_SHUTDOWN -> List.of("dh.ChunkUnloadBudgetMixin");
