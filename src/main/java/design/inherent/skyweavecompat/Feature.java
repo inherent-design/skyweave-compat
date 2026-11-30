@@ -4,6 +4,7 @@ package design.inherent.skyweavecompat;
 public enum Feature {
     MAIN_MENU_IDENTITY("interface.main_menu_identity"),
     COOKERY_SICKLE("kaleidoscope_cookery.perennial_harvest"),
+    COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     ROPE_CONNECTOR_RANGES("throwable_rope_connector.range_limits"),
     IPN_TEXT_INPUT("inventory_profiles_next.text_input_protection"),

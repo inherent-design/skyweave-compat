@@ -179,6 +179,7 @@ def main():
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
     parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen'], help='Exercise native millstone, perennial harvest, or KitchenShelf/food content in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
+    parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -203,6 +204,8 @@ def main():
     parser.add_argument('--adq-max-ticks', type=int, choices=[3600,7200,12000], default=3600, help='Explicit disposable observation window; product deadlines remain unchanged')
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
     args = parser.parse_args()
+    if args.cookery_furniture_tags and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
+        parser.error('--cookery-furniture-tags requires the full curated recipe graph')
     if args.pack_recipe_graph:
         if args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
             parser.error('--pack-recipe-graph requires its separate non-served standalone or full cohort')
@@ -660,6 +663,8 @@ def main():
             (run / 'cookery-fixture.json').write_text('{}\n')
         if args.pack_recipe_graph:
             command.insert(1, '-Dneighbors.probe.packRecipes=' + args.pack_recipe_graph)
+        if args.cookery_furniture_tags:
+            command.insert(1, '-Dneighbors.probe.cookeryFurnitureTags=' + args.cookery_furniture_tags)
         if args.connector:
             command[1:1] = ['-Dneighbors.probe.connector=' + args.connector]
             (run / 'connector-fixture.json').write_text(json.dumps({'ceiling': args.connector_ceiling}) + '\n')
@@ -919,6 +924,8 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
+            if any('COOKERY_OPTIONAL_FURNITURE_TAGS' in line for line in report['active_lines']):
+                expected += ['class/net/minecraft/tags/TagLoader.class']
             if args.dh_queue == 'repaired':
                 expected += ['class/com/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkUpdateQueueManager.class']
             if args.dh_workers:

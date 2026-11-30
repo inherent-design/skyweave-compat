@@ -147,7 +147,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
             case MAIN_MENU_IDENTITY -> Map.of();
-            case COOKERY_SICKLE, COOKERY_MILLSTONE -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
+            case COOKERY_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
             case IPN_TEXT_INPUT -> Map.of("inventoryprofilesnext", "2.2.5", "libipn", "6.6.3");
             case INVMOVE_SNEAK_RELEASE -> Map.of("invmove", "0.9.3");
@@ -264,6 +264,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case MOVES_CAPE_ATTACHMENTS -> List.of("client.cape.MovesCapeCarryMixin", "client.cape.CapeLayerScopeMixin",
                         "client.cape.TouchCapeCarryMixin", "client.cape.TouchCapeStateAccess", "client.cape.TouchCapeSnapshotMixin");
                 case COOKERY_SICKLE -> List.of("inventory.CookeryHarvestInteractionMixin");
+                case COOKERY_OPTIONAL_FURNITURE_TAGS -> List.of("inventory.CookeryOptionalFurnitureTagsMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
                 case ROPE_CONNECTOR_RANGES -> List.of("RopeConnectorRangeMixin");
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");

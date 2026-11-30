@@ -129,6 +129,8 @@ final class PackRecipeGraphProbe {
         report.add("createMilling", milling);
         report.add("unregisteredRecipeTypes", unregisteredTypes);
         check(!milling.isEmpty(), "No native Create milling recipes observed");
+        if (System.getProperty("neighbors.probe.cookeryFurnitureTags") != null)
+            CookeryFurnitureTagProbe.inspect(report);
         report.addProperty("scope", "Actual RecipeManager, resolved ingredients, serializers, yields/chances/work and native recipe selection; no physical machine transaction, progression, saved-world migration or full-pack claim");
     }
 

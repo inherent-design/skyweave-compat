@@ -101,6 +101,12 @@ Configured ranges and effective ranges stay separate across hosts and ceilings. 
 
 Before updating or retiring the adapter, inspect the exact COMMON load/reload listener, three range readers, all launcher/throw consumers, Simulated's `serverLoaded()` contract, and its rope-range owner. Qualify unavailable loading, a higher and a lower actual ceiling, explicit opt-out/absence, raw configuration retention and another JVM. A getter fixture establishes range/config behavior, not actual projectile flight, remote-client synchronization, or full-pack integration. Upstream code and binaries are not bundled.
 
+## Cookery optional furniture tags
+
+`kaleidoscope_cookery.optional_furniture_tags` selects a narrow native tag-loader adapter for Cookery `1.7.0-neoforge+mc1.21.1` on both physical sides. Its original item-content tag and Carry On block blacklist require nine furniture IDs registered only with Quark. Without Quark, those references invalidate the complete merged tags, including unrelated blacklist entries.
+
+The adapter makes only those nine element references optional, only in Cookery’s original resource-pack contribution to the two affected tags, and only while Quark is absent. It preserves each native tag merge, ordinary required entries, foreign resource-pack contributions, removal entries, and Quark-present behavior. It neither adds furniture nor replaces a global blacklist. Startup opt-out prevents hook selection and Cookery version validation. Qualify the actual loaded item/block tags and native ON/OFF behavior before claiming the repair accepted; a recipe-manager pass alone does not prove tag recovery.
+
 ## Cookery millstone insertion
 
 `kaleidoscope_cookery.millstone_insertion` qualifies the exact Cookery `1.7.0-neoforge+mc1.21.1` handler on both physical sides. It is independently optional, defaults on with that owner present, and appears under Machines → Kaleidoscope Cookery → Millstone insertion. Startup opt-out prevents target selection and version checks; optional loader metadata does not constrain disabled installations.
