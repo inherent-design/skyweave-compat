@@ -78,8 +78,16 @@ public final class JukeboxTransitions {
     public static void dataReady(JukeboxBlockEntity tile) {
         var mc = Minecraft.getInstance();
         if (!admit(mc.level) || tile.getLevel() != mc.level) return;
-        var pending = PENDING.remove(tile.getBlockPos());
-        if (pending == null || pending.level != mc.level || pending.after != tile.getBlockState() || source(tile.getBlockPos()) == null) return;
+        var pending = PENDING.get(tile.getBlockPos());
+        if (pending == null) return;
+        if (pending.level != mc.level || pending.after != tile.getBlockState()) {
+            PENDING.remove(tile.getBlockPos());
+            return;
+        }
+        // A rejected native payload is not a completed presentation transaction.
+        // Keep this current request for a later valid full source; state/lifetime withdrawal still retires it.
+        if (source(tile.getBlockPos()) == null) return;
+        PENDING.remove(tile.getBlockPos());
         FancyWorldAnimationsClient.onBlockUpdate(tile.getBlockPos(), pending.before, pending.after, pending.force);
     }
 
