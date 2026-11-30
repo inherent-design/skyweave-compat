@@ -82,8 +82,11 @@ final class ClientCanopyRecipesProbe {
         var namedBlank = blank.copy(); namedBlank.set(DataComponents.CUSTOM_NAME, Component.literal("Retained blank"));
         report.add("componentModule", queries(manager, CanopyModule.create(namedCanopy, namedBlank)));
         var declarations = new JsonArray(); report.add("declarations", declarations);
+        var wrappers = new JsonArray(); report.add("jemiWrappers", wrappers); int foreignWrappers = 0;
         for (var raw : (List<?>) MANAGER.getMethod("getRecipes").invoke(manager)) {
             String id = String.valueOf(RECIPE.getMethod("getId").invoke(raw));
+            if (id.equals("jei:/skyweave_compat/canopy_upgrade") || id.equals("jei:/skyweave_compat/canopy_upgrade_dismantle")) wrappers.add(id);
+            else if (id.startsWith("jei:/")) foreignWrappers++;
             if (!id.startsWith("skyweave_compat:canopy_upgrade")) continue;
             var row = new JsonObject(); row.addProperty("id", id); row.addProperty("class", raw.getClass().getName());
             row.addProperty("inputs", ((List<?>) RECIPE.getMethod("getInputs").invoke(raw)).size());
@@ -102,6 +105,7 @@ final class ClientCanopyRecipesProbe {
                 }
             declarations.add(row);
         }
+        report.addProperty("foreignJemiRecipes", foreignWrappers);
         return report;
     }
     private static boolean completed(java.util.concurrent.CompletableFuture<Void> future) {

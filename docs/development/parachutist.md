@@ -312,6 +312,10 @@ The source proposal is not adopted pack configuration. Native `defaultconfigs` s
 
 Existing Reliable Gliders saves have a separate migration barrier. Retain the original registry, slot data, complete save, provider/configuration cohort, and restorable backup while reviewing offline players, graves, nested containers, item entities, and mod-owned storage. Moving visible equipment into inventory does not remove its registry dependency. An unknown or unresolved old item or storage owner blocks registry removal. No automatic conversion, lossless whole-save upgrade, or rollback after new writes has been qualified. A fresh-save candidate does not authorize opening a personal save without those prerequisites.
 
+## Recipe viewer presentation
+
+The optional EMI adapter keeps one presentation for each stable module combination and recovery recipe ID. It removes JEI bridge copies of those same two recipes while preserving the custom component-bearing choices and returned canopy display. Other JEI recipes remain available. Native crafting and recipe synchronization retain their own owners.
+
 ## Create basin crafting
 
 The active module also exposes its stored canopy through NeoForge's item crafting-remainder API. Create's mechanical crafter assembles the dynamic blank-upgrade result but gathers item remainders rather than calling the recipe's remainder method. Returning a copy of the stored canopy preserves that consumer without changing foreign items or globally wrapping crafting. Malformed modules expose no remainder; the inactive saved-item identity stays passive. The recipe-owned remainder remains authoritative in ordinary crafting and the vanilla Crafter.

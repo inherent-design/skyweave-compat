@@ -919,6 +919,8 @@ def verify_canopy_index(proof, viewer):
     recovery = next(entry for entry in proof['declarations'] if entry['id'] == recover)
     shown = recovery['displayedInputs']
     if viewer:
+        if 'jemiWrappers' in proof:
+            assert not proof['jemiWrappers'], 'JEI bridge duplicates canopy crafting/recovery pages'
         assert all(r['class'].startswith('design.inherent.skyweavecompat.client.emi.CanopyRecipePlugin$') for r in proof['declarations']), 'Custom presentation not selected'
         assert len(shown) == 17 and all(entry['moduleContainsCanopy'] and entry['remainderCount'] == 1 for entry in shown), 'EMI recovery omits component-bearing inputs/remainders'
         assert {entry['remainder'] for entry in shown} == {'parachutist:' + name for name in proof['assemblies']}, 'EMI recovery remainder variants differ'

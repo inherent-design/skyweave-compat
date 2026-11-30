@@ -42,7 +42,9 @@ public final class CanopyRecipePlugin implements EmiPlugin {
             var display = new CanopyCraftingRecipe(inputs,
                     EmiStack.of(recipe.getResultItem(net.minecraft.core.RegistryAccess.EMPTY)), id);
             // EMI applies invalidators after registration; preserve our replacement under the same stable ID.
-            registry.removeRecipes(existing -> id.equals(existing.getId()) && !(existing instanceof CanopyCraftingRecipe));
+            var jeiWrapper = ResourceLocation.fromNamespaceAndPath("jei", "/" + id.getNamespace() + "/" + id.getPath());
+            registry.removeRecipes(existing -> !(existing instanceof CanopyCraftingRecipe)
+                    && (id.equals(existing.getId()) || jeiWrapper.equals(existing.getId())));
             registry.addRecipe(display);
         }
     }
