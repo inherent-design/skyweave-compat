@@ -84,3 +84,9 @@ Implementation credits include CuddlesPrime's [Veil framebuffer fix](https://git
 The optional Right Click Harvest adapter interoperates with Jamalam/JamCoreModding’s RightClickHarvest and JamLib. Their binaries and source are not bundled; native harvesting policy, loot, and reward helpers retain their upstream owner.
 
 The construction adapters interoperate with [Clutter No More](https://modrinth.com/mod/clutternomore), by Tazer, Farcr, and cassiancc; Offgrid, by Tazer; [Chalk](https://www.curseforge.com/minecraft/mc-mods/chalk), by mortuusars; and [Ultramarine](https://modrinth.com/mod/ultramarine), by Soul_Shadow and LocusAzzurro. Authors are attributed from the inspected native descriptors. Their binaries, assets, and recovered implementation are not bundled. Rechiseled, Fusion, Effortless Building, and Sodium retain the credits above.
+
+| Integration source | Authors |
+| --- | --- |
+| [Amendments](https://github.com/MehVahdJukaar/amendments) and [Moonlight](https://github.com/MehVahdJukaar/Moonlight)                                             | MehVahdJukaar, Plantkillable, and contributors                                                                       |
+| [Fancy World Animations](https://github.com/maDU59/FancyWorldAnimations)                                                                                          | maDU59_ and contributors                                                                                             |
+| [Subtle Effects](https://github.com/MincraftEinstein/SubtleEffects)                                                                                               | MincraftEinstein                                                                                                     |

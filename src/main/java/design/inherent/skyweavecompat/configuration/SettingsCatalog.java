@@ -70,6 +70,8 @@ public final class SettingsCatalog {
         DH_CLIENT(Category.MAPS, "distant_horizons"), SABLE_CLIENT(Category.RENDERING, "sable"),
         GRASSRISE(Category.RENDERING, "grassrise"), VEIL(Category.RENDERING, "veil"), IRIS(Category.RENDERING, "iris"),
         PUNCHY(Category.RENDERING, "punchy"),
+        FWA(Category.RENDERING, "fwa"),
+        TOUCH(Category.RENDERING, "touch_n_motion"),
         PLAYER_ANIMATION(Category.RENDERING, "punchy_moves"), COMBAT(Category.RENDERING, "bettercombat"), MODEFITE(Category.RENDERING, "modefite"),
         SSRD(Category.MAPS, "ssrd"), COLORWHEEL(Category.RENDERING, "colorwheel"), LIGHTS(Category.RENDERING, "lighting"),
         CREATE_CLIENT(Category.RENDERING, "create"), FUSION(Category.RENDERING, "fusion"),
@@ -311,6 +313,8 @@ public final class SettingsCatalog {
             case INVMOVE_SNEAK_RELEASE -> Group.INVMOVE_INPUT;
             case BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case VEIL_KEY_MODIFIERS -> Group.VEIL_INPUT;
+            case FWA_CAULDRONS, SUBTLE_CAULDRON_PARTICLES -> Group.FWA;
+            case TOUCH_CAULDRONS -> Group.TOUCH;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
             case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;
             case POWER_GRID_KEY_MODIFIERS -> Group.POWER_GRID_INPUT;

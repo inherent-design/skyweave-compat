@@ -98,6 +98,9 @@ dependencies {
     bootstrapCompileOnly('org.apache.maven:maven-artifact:3.8.5') { transitive = false }
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
+    compileOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
+    compileOnly('maven.modrinth:amendments:EjotNYSA') { transitive = false }
+    compileOnly('maven.modrinth:moonlight:yBea1yLM') { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
     compileOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
     compileOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
@@ -355,7 +358,10 @@ tasks.register('verifyUpstream') {
         if (grassrise == null || java.security.MessageDigest.getInstance('SHA-256').digest(grassrise.bytes).encodeHex().toString() != '469aeeb0d368b1a37e5c5b02af206bfced496722b64e1c350a4aca8367d15351')
             throw new GradleException('Unexpected Grassrise compile-only dependency')
 
-        ['grapplemod-skybound': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248',
+        ['fwa': '4a61037c9acdbce7106c7f42c76ff15764bdc782a8b5db11d8995308dd8ea09f',
+         'amendments': 'ac3cdde90252d76f5580e71f0ee58d9ad454133d592adec0355f26f878c34ef0',
+         'moonlight': 'd487a1101ab90998f5b4a2bceca42789e85a45c25700556de49fb9a2d2a11bd0',
+         'grapplemod-skybound': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248',
          'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',
          'create-aeronautics-throwable-rope-connector': '2c926061b2ace48446ea65193f44a56a5326f48da218c0e1fc5bc2d8182528c8',

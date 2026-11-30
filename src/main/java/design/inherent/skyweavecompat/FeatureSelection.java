@@ -165,6 +165,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case ORE_PLACEMENT, CARVERS, CAVE_BIOMES, ANCIENT_CITIES, SPAWN, NETHER_ACCESS, C2ME_SEARCH, STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION,
                     ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, DYNAMIC_WATERS, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, VILLAGE_PLACEMENT, PRESSURE, DELIVERY_DISTANCE,
                     DELIVERY_CHUNKS, DELIVERY_LANDING -> Feature.TERRAIN;
+            case SUBTLE_CAULDRON_PARTICLES -> Feature.FWA_CAULDRONS;
             case LANTERN_GRIP -> Feature.MOVES_OVERLAY_BONES;
             case COLORWHEEL_MATERIALS -> Feature.MATERIAL_IDS;
             case DYNAMIC_WATERS_SABLE -> Feature.DYNAMIC_WATERS;
@@ -212,7 +213,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW, VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
+            case FWA_CAULDRONS, SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS, CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW, VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
             case BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
@@ -234,6 +235,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FLASHBACK_KEYFRAME_HISTORY -> Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.21");
             case FLASHBACK_RECORDING_ACTIONS -> Map.of("flashback", "0.39.10");
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.1");
+            case TOUCH_CAULDRONS -> Map.of("touch_n_motion", "1.0.5", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
+            case SUBTLE_CAULDRON_PARTICLES -> Map.of("subtle_effects", "1.15.3", "fwa", "1.3.10", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
+            case FWA_CAULDRONS -> Map.of("fwa", "1.3.10", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
@@ -368,6 +372,11 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         ? List.of("inventory.RchHoeFootprintsMixin")
                         : List.of("inventory.RchHoeFootprintsMixin", "inventory.RchHarvestAccess");
                 case RCH_EXPANDED_CROPS -> List.of("inventory.RchExpandedCropsMixin", "inventory.RchHarvestAccess");
+                case TOUCH_CAULDRONS -> List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronMixin");
+                case SUBTLE_CAULDRON_PARTICLES -> List.of("client.fwa.SubtleCauldronParticleMixin");
+                case FWA_CAULDRONS -> List.of("client.fwa.CauldronModelAccess", "client.fwa.CauldronHeightAccess",
+                        "client.fwa.CauldronBlockChangeMixin", "client.fwa.CauldronPacketMixin", "client.fwa.CauldronUpdateMixin",
+                        "client.fwa.CauldronChunkMixin");
                 case MAIN_MENU_IDENTITY -> List.of("client.MainMenuBrandingMixin", "client.MainMenuLayoutMixin");
                 case MODEL_ROTATIONS -> List.of("client.MultiAxisModelMixin");
                 case ITEM_DEFINITIONS -> List.of("client.definitions.DefinitionLoadingMixin", "client.definitions.DefinitionBakeryMixin",

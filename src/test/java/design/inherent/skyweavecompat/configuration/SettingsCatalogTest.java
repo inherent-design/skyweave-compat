@@ -70,6 +70,13 @@ class SettingsCatalogTest {
             for(var group:SettingsCatalog.Group.values())assertTrue(text.has("skyweave_compat.settings.mod."+group.label),group.name());
             for(var file:SettingsCatalog.FILES){assertTrue(text.has(file.labelKey()),file.filename());assertTrue(text.has(file.summaryKey()),file.filename());}
             for(var feature:Feature.values())assertTrue(text.has("skyweave_compat.settings.summary."+feature.key),feature.key);
+            for (var feature : Feature.values()) {
+                var entry = SettingsCatalog.entry(feature);
+                String field = "skyweave_compat:settings/features/fields/" + feature.key;
+                assertTrue(text.has(field), feature.key);
+                assertEquals(text.get(entry.labelKey()), text.get(field), feature.key);
+                assertEquals(text.get(entry.summaryKey()), text.get(field + ".help"), feature.key);
+            }
             var shapes = JsonSettings.find("skyweave_compat-shapes.json");
             translatedFields(text, JsonParser.parseString(shapes.defaults()).getAsJsonObject(), "skyweave_compat.settings.field.shapes");
         }

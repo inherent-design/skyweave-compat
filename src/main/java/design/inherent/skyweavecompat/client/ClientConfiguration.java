@@ -39,6 +39,8 @@ public final class ClientConfiguration {
             design.inherent.skyweavecompat.client.flashback.RecordingFailures.register();
         if (OptionalIntegrations.enabled(Feature.CLIMATE)) ClimateClient.register();
         modBus.addListener(ClientResourceRevision::register);
+        if (OptionalIntegrations.enabled(Feature.FWA_CAULDRONS))
+            design.inherent.skyweavecompat.client.fwa.CauldronTransitions.register(modBus);
         if (OptionalIntegrations.enabled(Feature.LANTERN_GRIP)) modBus.addListener(LanternResources::register);
         if (OptionalIntegrations.enabled(Feature.HELD_MATERIALS)) HandMaterials.register(modBus);
         if (OptionalIntegrations.enabled(Feature.ITEM_DEFINITIONS))

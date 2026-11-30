@@ -359,6 +359,64 @@ class FeatureSelectionTest {
         }
     }
 
+    @Test void enhancedTouchContactsHaveIndependentExactClientAdmission() {
+        var feature = Feature.TOUCH_CAULDRONS;
+        var versions = new HashMap<>(FeatureSelection.dependencies(feature));
+        assertFalse(feature.defaultEnabled);
+        assertEquals(SettingsCatalog.Group.TOUCH, SettingsCatalog.group(feature));
+        assertFalse(versions.containsKey("fwa"));
+        assertFalse(versions.containsKey("punchy_moves"));
+        var active = FeatureSelection.select(only(feature), versions, true);
+        assertTrue(active.enabled(feature));
+        assertEquals(List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronMixin"), active.mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false).isEmpty());
+        for (String provider : versions.keySet()) {
+            var absent = new HashMap<>(versions); absent.remove(provider);
+            assertFalse(FeatureSelection.select(only(feature), absent, true).enabled(feature));
+            var future = new HashMap<>(versions); future.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+            assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
+        }
+    }
+    @Test void cauldronBridgeRequiresExactClientProvidersAndHonorsOptOutBeforeVersionChecks() {
+        var feature = Feature.FWA_CAULDRONS;
+        var versions = new HashMap<>(FeatureSelection.dependencies(feature));
+        assertFalse(feature.defaultEnabled, "Private experimental adapter is not enabled by omission");
+        assertEquals(SettingsCatalog.Group.FWA, SettingsCatalog.group(feature));
+        var clientMixins = FeatureSelection.select(only(feature), versions, true).mixins(true);
+        assertEquals(6, clientMixins.size());
+        assertTrue(clientMixins.contains("client.fwa.CauldronChunkMixin"));
+        assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false).isEmpty());
+        for (var provider : versions.keySet()) {
+            var missing = new HashMap<>(versions); missing.remove(provider);
+            assertTrue(FeatureSelection.select(only(feature), missing, true).mixins(true).isEmpty());
+            var unsupported = new HashMap<>(versions); unsupported.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), unsupported, true));
+            assertTrue(FeatureSelection.select(only(), unsupported, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), unsupported, false).mixins(false).isEmpty());
+        }
+    }
+    @Test void particleOriginNeedsItsOwnOptInAndCauldronPrerequisite() {
+        var feature = Feature.SUBTLE_CAULDRON_PARTICLES;
+        var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+        assertFalse(feature.defaultEnabled);
+        assertFalse(FeatureSelection.select(only(feature), mods, true).enabled(feature));
+        var both = only(feature, Feature.FWA_CAULDRONS);
+        var active = FeatureSelection.select(both, mods, true);
+        assertTrue(active.enabled(feature));
+        assertTrue(active.mixins(true).contains("client.fwa.SubtleCauldronParticleMixin"));
+        assertFalse(FeatureSelection.select(only(Feature.FWA_CAULDRONS), mods, true).mixins(true)
+                .contains("client.fwa.SubtleCauldronParticleMixin"));
+        assertTrue(FeatureSelection.select(both, mods, false).mixins(false).isEmpty());
+        for (String provider : mods.keySet()) {
+            var missing = new HashMap<>(mods); missing.remove(provider);
+            assertFalse(FeatureSelection.select(both, missing, true).enabled(feature));
+            var future = new HashMap<>(mods); future.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(both, future, true));
+            assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+        }
+    }
     @Test void snowConsumersRequireTheirActualProviderAndClimate() {
         for (var feature : List.of(Feature.SNOW_REAL_MAGIC_CLIMATE, Feature.SNOW_UNDER_TREES_CLIMATE)) {
             var mods = new HashMap<String,String>(FeatureSelection.dependencies(feature)); mods.put("sky_archipelago", "1.4");
@@ -1498,7 +1556,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS);
+        var optIn = java.util.EnumSet.of(Feature.FWA_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");
         assertFalse(FeatureSettings.load(directory).enabled(Feature.TERRAIN));

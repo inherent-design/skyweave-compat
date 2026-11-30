@@ -1865,5 +1865,19 @@
   "skyweave_compat.ponder.linear_gyro.text_1": "Mount the Gyroscopic Gearbox on a simulated body to measure its angular velocity.",
   "skyweave_compat.ponder.linear_gyro.text_2": "Its shaft signal follows rotation about the selected axis. It has no stress capacity and supplies no driving power.",
   "skyweave_compat.ponder.linear_gyro.text_3": "A Redstone Converter reads one signal level per 8 RPM, up to 15. Use the signal in a separate control circuit.",
-  "skyweave_compat.ponder.linear_gyro.text_4": "When the body stops rotating, the sensor returns to zero. It does not hold an angle or stabilize the body."
+  "skyweave_compat.ponder.linear_gyro.text_4": "When the body stops rotating, the sensor returns to zero. It does not hold an angle or stabilize the body.",
+  "skyweave_compat.settings.mod.fwa": "Fancy World Animations",
+  "skyweave_compat.configuration.feature.fwa.amendments_cauldrons": "Amendments cauldron animation",
+  "skyweave_compat.settings.summary.fwa.amendments_cauldrons": "Experimental: preserve native fluid models, colors, and layers while Fancy World Animations animates cauldron level changes with Amendments. Requires the supported client providers. Off by default pending full qualification; changes apply after restarting Minecraft.",
+  "skyweave_compat:settings/features/fields/fwa.amendments_cauldrons": "Amendments cauldron animation",
+  "skyweave_compat:settings/features/fields/fwa.amendments_cauldrons.help": "Experimental: preserve native fluid models, colors, and layers while Fancy World Animations animates cauldron level changes with Amendments. Requires the supported client providers. Off by default pending full qualification; changes apply after restarting Minecraft.",
+  "skyweave_compat.configuration.feature.subtle_effects.fwa_cauldron_particles": "Animated cauldron particle origin",
+  "skyweave_compat.settings.summary.subtle_effects.fwa_cauldron_particles": "Experimental: place Subtle Effects cauldron-use particles on the currently animated FWA surface. Requires Amendments cauldron animation and the supported client providers. Preserves native particle types and counts. Off by default; restart Minecraft to apply.",
+  "skyweave_compat:settings/features/fields/subtle_effects.fwa_cauldron_particles": "Animated cauldron particle origin",
+  "skyweave_compat:settings/features/fields/subtle_effects.fwa_cauldron_particles.help": "Experimental: place Subtle Effects cauldron-use particles on the currently animated FWA surface. Requires Amendments cauldron animation and the supported client providers. Preserves native particle types and counts. Off by default; restart Minecraft to apply.",
+  "skyweave_compat.settings.mod.touch_n_motion": "Touch'n Motion",
+  "skyweave_compat.configuration.feature.touch_n_motion.amendments_cauldrons": "Amendments cauldron contacts",
+  "skyweave_compat.settings.summary.touch_n_motion.amendments_cauldrons": "Experimental: restore enhanced-level change tracking and use native content heights for Touch'n Motion cauldron targets. Leaves native use, washing, and fluid rules unchanged. Off by default; restart Minecraft to apply.",
+  "skyweave_compat:settings/features/fields/touch_n_motion.amendments_cauldrons": "Amendments cauldron contacts",
+  "skyweave_compat:settings/features/fields/touch_n_motion.amendments_cauldrons.help": "Experimental: restore enhanced-level change tracking and use native content heights for Touch'n Motion cauldron targets. Leaves native use, washing, and fluid rules unchanged. Off by default; restart Minecraft to apply."
 }
