@@ -5,6 +5,7 @@ import com.google.gson.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import net.irisshaders.iris.Iris;
 import net.minecraft.client.*;
@@ -26,17 +27,26 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Passive native chunk-mesh witness and a fresh, visible grass patch; never included in the product. */
 public final class ClientGrassriseWorldProbe {
-    private record Source(BlockPos position, String model) {}
-    private static final Source NONE = new Source(null, "");
+    private record Source(BlockPos position, String model, Stage stage) {}
+    private static final Source NONE = new Source(null, "", null);
     private static final ThreadLocal<ArrayDeque<Source>> SOURCES = ThreadLocal.withInitial(ArrayDeque::new);
-    private static final AtomicLong QUADS = new AtomicLong(), BLADES = new AtomicLong(), APPROVED = new AtomicLong(), MARKED = new AtomicLong();
-    private static final AtomicLong BASE_MARKED = new AtomicLong(), BLADE_SAMPLES = new AtomicLong(), BASE_SAMPLES = new AtomicLong();
-    public record Capture(int expectedId, boolean blade, boolean marked, JsonObject row) {}
-    private static final ConcurrentLinkedQueue<JsonObject> SAMPLES = new ConcurrentLinkedQueue<>();
+    /** Each worker keeps the stage that owned its model call, even during reload. */
+    public static final class Stage {
+        private final AtomicLong QUADS = new AtomicLong(), BLADES = new AtomicLong(), APPROVED = new AtomicLong(), MARKED = new AtomicLong();
+        private final AtomicLong BASE_MARKED = new AtomicLong(), BLADE_SAMPLES = new AtomicLong(), BASE_SAMPLES = new AtomicLong();
+        private final ConcurrentLinkedQueue<JsonObject> SAMPLES = new ConcurrentLinkedQueue<>();
+    }
+    private static volatile Stage currentStage = new Stage();
+    public record Capture(Stage stage, int expectedId, boolean blade, boolean marked, JsonObject row) {}
     private static final ConcurrentLinkedQueue<String> ERRORS = new ConcurrentLinkedQueue<>();
     private final Path root = FMLPaths.GAMEDIR.get().toAbsolutePath().normalize();
     private final JsonObject report = new JsonObject();
-    private final String shader;
+    private final List<String> sequence;
+    private final JsonArray epochs = new JsonArray();
+    private String shader;
+    private int epoch;
+    private Object originalLevel, originalPlayer;
+    private CompletableFuture<Void> resourceReload;
     private boolean opened, ready, photoRequested, finished;
     private volatile boolean placed, photoReady;
     private volatile Throwable serverFailure;
@@ -49,9 +59,13 @@ public final class ClientGrassriseWorldProbe {
                     && Files.size(marker) < 4096, "Require owned Grassrise fixture");
             var input = JsonParser.parseString(Files.readString(marker)).getAsJsonObject();
             check(input.get("owner").getAsString().equals("portfolio8-grassrise-world"), "Wrong fixture owner");
-            shader = input.get("shader").getAsString();
-            check(shader.equals("off") || (!shader.contains("/") && !shader.contains("\\")
-                    && Files.isRegularFile(root.resolve("shaderpacks").resolve(shader))), "Expected staged shader");
+            var selections = new ArrayList<String>();
+            if (input.has("sequence")) input.getAsJsonArray("sequence").forEach(value -> selections.add(value.getAsString()));
+            else selections.add(input.get("shader").getAsString());
+            check(!selections.isEmpty() && selections.size() <= 8, "Bounded shader sequence required");
+            for (String selection : selections) check(selection.equals("off") || (!selection.contains("/") && !selection.contains("\\")
+                    && Files.isRegularFile(root.resolve("shaderpacks").resolve(selection))), "Expected staged shader");
+            sequence = List.copyOf(selections);shader = sequence.getFirst();
             report.add("input", input);
         } catch (Exception failure) { throw new IllegalStateException(failure); }
         NeoForge.EVENT_BUS.addListener(this::tick);
@@ -62,7 +76,7 @@ public final class ClientGrassriseWorldProbe {
     public static void begin(BakedModel model, BlockState state, BlockPos position) {
         boolean patch = state.is(Blocks.GRASS_BLOCK) && position.getY() == 80 && position.getX() >= 2
                 && position.getX() <= 13 && position.getZ() >= 2 && position.getZ() <= 13;
-        SOURCES.get().push(patch ? new Source(position.immutable(), model.getClass().getName()) : NONE);
+        SOURCES.get().push(patch ? new Source(position.immutable(), model.getClass().getName(), currentStage) : NONE);
     }
     public static void end(Object renderer) {
         var stack = SOURCES.get();var source = stack.pop();
@@ -73,7 +87,7 @@ public final class ClientGrassriseWorldProbe {
     }
     public static Capture beginQuad(Object renderer, Object quad, float[] brightness) {
         var stack = SOURCES.get();var source = stack.peek();if (source == null || source == NONE) return null;
-        long index = QUADS.incrementAndGet();
+        var stage = source.stage();long index = stage.QUADS.incrementAndGet();
         try {
             java.lang.reflect.Method getter;
             try { getter = quad.getClass().getMethod("sodium$getY", int.class); }
@@ -89,9 +103,9 @@ public final class ClientGrassriseWorldProbe {
             // Iris chooses overrideId >= 0; hasOverride is an unrelated retained field.
             int expectedId = overrideId >= 0 ? overrideId : blockId;
             boolean marked = overrideId >= 0 && (overrideId & 0x40000000) != 0;
-            if (blade) BLADES.incrementAndGet();if (approved && blade) APPROVED.incrementAndGet();
+            if (blade) stage.BLADES.incrementAndGet();if (approved && blade) stage.APPROVED.incrementAndGet();
             JsonObject row = null;
-            if ((blade ? BLADE_SAMPLES.getAndIncrement() < 48 : BASE_SAMPLES.getAndIncrement() < 8)) {
+            if ((blade ? stage.BLADE_SAMPLES.getAndIncrement() < 48 : stage.BASE_SAMPLES.getAndIncrement() < 8)) {
                 row = new JsonObject();row.addProperty("quad", index);row.addProperty("position", source.position().toShortString());
                 row.addProperty("model", source.model());row.addProperty("thread", Thread.currentThread().getName());row.add("localY", y);
                 row.addProperty("approved", approved);row.addProperty("hasOverride", override);row.addProperty("overrideId", overrideId);row.addProperty("blockId", blockId);
@@ -102,7 +116,7 @@ public final class ClientGrassriseWorldProbe {
                 var light = new JsonArray();if (brightness != null) for (float value : brightness) { check(Float.isFinite(value), "Nonfinite native brightness");light.add(value); }
                 row.add("nativeBrightness", light);
             }
-            return new Capture(expectedId, blade, marked, row);
+            return new Capture(stage, expectedId, blade, marked, row);
         } catch (ReflectiveOperationException | RuntimeException | AssertionError failure) { error(failure.toString());return null; }
     }
     public static void endQuad(Object renderer, Capture capture) {
@@ -114,8 +128,8 @@ public final class ClientGrassriseWorldProbe {
                 int actual = ((net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension) vertex).getBlockId();
                 check(actual == capture.expectedId(), "Original Iris writer vertex ID differs: " + actual + " != " + capture.expectedId());ids.add(actual);
             }
-            if (capture.marked()) { if (capture.blade()) MARKED.incrementAndGet();else BASE_MARKED.incrementAndGet(); }
-            if (capture.row() != null) { capture.row().add("nativeVertexBlockIds", ids);SAMPLES.add(capture.row()); }
+            if (capture.marked()) { if (capture.blade()) capture.stage().MARKED.incrementAndGet();else capture.stage().BASE_MARKED.incrementAndGet(); }
+            if (capture.row() != null) { capture.row().add("nativeVertexBlockIds", ids);capture.stage().SAMPLES.add(capture.row()); }
         } catch (ReflectiveOperationException | RuntimeException | AssertionError failure) { error(failure.toString()); }
     }
     private static Object field(Object instance, String name) throws ReflectiveOperationException {
@@ -132,8 +146,7 @@ public final class ClientGrassriseWorldProbe {
                 opened = true;check(!Files.exists(root.resolve("saves/grassrise-native-world")), "Fresh world required");
                 mc.options.pauseOnLostFocus = false;mc.options.renderDistance().set(3);mc.options.simulationDistance().set(3);
                 mc.options.hideGui = true;mc.options.bobView().set(false);
-                if (!shader.equals("off")) Iris.getIrisConfig().setShaderPackName(shader);
-                Iris.getIrisConfig().setShadersEnabled(!shader.equals("off"));Iris.getIrisConfig().save();Iris.reload();
+                selectShader();
                 mc.createWorldOpenFlows().createFreshLevel("grassrise-native-world",
                         new LevelSettings("Native grass fixture", GameType.CREATIVE, false, Difficulty.PEACEFUL,
                                 true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(42, false, false),
@@ -141,19 +154,40 @@ public final class ClientGrassriseWorldProbe {
             }
             if (!placed || mc.player == null || mc.level == null || mc.getOverlay() != null) return;
             if (mc.screen != null) return;
+            if (originalLevel == null) { originalLevel = mc.level;originalPlayer = mc.player; }
+            check(mc.level == originalLevel && mc.player == originalPlayer, "Shader changes must retain the native level and player");
+            if (resourceReload != null) {
+                if (!resourceReload.isDone()) return;
+                resourceReload.join();resourceReload = null;mc.levelRenderer.allChanged();wait = 0;frames = 0;
+            }
             if (++wait < 60) return;
             if (Iris.getStoredError().isPresent()) throw new AssertionError("Native shader error: " + Iris.getStoredError().orElseThrow());
             boolean terrain = (boolean) Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer")
                     .getMethod("isTerrainRenderComplete").invoke(Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer").getMethod("instance").invoke(null));
             if (!ERRORS.isEmpty()) throw new AssertionError(ERRORS.toString());
-            if (!terrain || BLADES.get() < 8 || frames < 10) return;
+            var stage = currentStage;
+            if (!terrain || stage.BLADES.get() < 8 || frames < 10) return;
             check(Iris.isPackInUseQuick() == !shader.equals("off"), "Unexpected native shader owner");
-            check(APPROVED.get() > 0 && SAMPLES.stream().anyMatch(row -> row.get("nativeGrassriseCall").getAsBoolean()), "Actual native approved blade emitter required");
-            check(BASE_MARKED.get() == 0, "Ordinary base faces must not receive blade markers");
-            if (!shader.equals("off")) check(MARKED.get() > 0, "Native shadow marker override required");
-            else check(MARKED.get() == 0, "Shader-off retains unmarked native geometry");
+            check(shader.equals("off") || Iris.getCurrentPackName().equals(shader), "Expected current shader archive");
+            check(stage.APPROVED.get() > 0 && stage.SAMPLES.stream().anyMatch(row -> row.get("nativeGrassriseCall").getAsBoolean()), "Actual native approved blade emitter required");
+            check(stage.BASE_MARKED.get() == 0, "Ordinary base faces must not receive blade markers");
+            boolean marking = dev.grassrise.betterlighting.shader.RuntimeGate.shouldMarkGrassriseGeometry();
+            if (!shader.equals("off")) check(marking && stage.MARKED.get() == stage.BLADES.get(), "Every native blade must carry the active shadow marker");
+            else check(!marking && stage.MARKED.get() == 0, "Shader-off retains unmarked native geometry");
             ready = true;
-            if (photoReady) finish(mc, null);
+            if (photoReady) {
+                var snapshot = snapshot(stage);snapshot.addProperty("epoch", epoch);snapshot.addProperty("shader", shader);
+                snapshot.addProperty("levelIdentity", System.identityHashCode(mc.level));snapshot.addProperty("playerIdentity", System.identityHashCode(mc.player));
+                snapshot.addProperty("screenshot", screenshot());snapshot.addProperty("resourceReload", epoch == 1 && sequence.size() > 1);
+                epochs.add(snapshot);
+                if (epoch + 1 == sequence.size()) finish(mc, null);
+                else {
+                    shader = sequence.get(++epoch);currentStage = new Stage();wait = 0;frames = 0;
+                    ready = false;photoReady = false;photoRequested = false;
+                    selectShader();mc.levelRenderer.allChanged();
+                    if (epoch == 1) resourceReload = mc.reloadResourcePacks();
+                }
+            }
         } catch (Throwable failure) { finish(mc, failure); }
     }
     private void frame(RenderFrameEvent.Post event) {
@@ -161,8 +195,13 @@ public final class ClientGrassriseWorldProbe {
         if (!placed || finished || mc.level == null || mc.player == null || mc.screen != null || mc.getOverlay() != null) return;frames++;
         if (ready && !photoRequested) {
             photoRequested = true;
-            Screenshot.grab(root.toFile(), "grassrise-world.png", mc.getMainRenderTarget(), message -> photoReady = true);
+            Screenshot.grab(root.toFile(), screenshot(), mc.getMainRenderTarget(), message -> photoReady = true);
         }
+    }
+    private String screenshot() { return sequence.size() == 1 ? "grassrise-world.png" : "grassrise-world-" + epoch + ".png"; }
+    private void selectShader() throws java.io.IOException {
+        if (!shader.equals("off")) Iris.getIrisConfig().setShaderPackName(shader);
+        Iris.getIrisConfig().setShadersEnabled(!shader.equals("off"));Iris.getIrisConfig().save();Iris.reload();
     }
     private void serverTick(ServerTickEvent.Post event) {
         if (placed || finished || event.getServer().getPlayerList().getPlayers().isEmpty()) return;
@@ -182,16 +221,20 @@ public final class ClientGrassriseWorldProbe {
     private void finish(Minecraft mc, Throwable failure) {
         if (finished) return;finished = true;
         report.addProperty("passed", failure == null);if (failure != null) { failure.printStackTrace();report.addProperty("error", failure.toString()); }
-        report.addProperty("nativeQuads", QUADS.get());report.addProperty("bladeQuads", BLADES.get());
-        report.addProperty("approvedBladeQuads", APPROVED.get());report.addProperty("markedBladeQuads", MARKED.get());report.addProperty("renderFrames", frames);
-        report.addProperty("markedBaseQuads", BASE_MARKED.get());
-        var samples = new JsonArray();SAMPLES.forEach(samples::add);report.add("samples", samples);
+        snapshot(currentStage).entrySet().forEach(entry -> report.add(entry.getKey(), entry.getValue()));
+        report.add("epochs", epochs);
         var errors = new JsonArray();ERRORS.forEach(errors::add);report.add("observerErrors", errors);
         report.addProperty("shaderActive", Iris.isPackInUseQuick());report.addProperty("shader", Iris.getCurrentPackName());
         report.addProperty("scope", "Original chunk compiler and Grassrise emitter/override observations with native rendered grass scene; no moving-body, whole-pack or performance acceptance");
         try { Files.writeString(root.resolve("grassrise-world-proof.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
         catch (Exception problem) { throw new IllegalStateException(problem); }
         mc.stop();
+    }
+    private JsonObject snapshot(Stage stage) {
+        var row = new JsonObject();row.addProperty("nativeQuads", stage.QUADS.get());row.addProperty("bladeQuads", stage.BLADES.get());
+        row.addProperty("approvedBladeQuads", stage.APPROVED.get());row.addProperty("markedBladeQuads", stage.MARKED.get());
+        row.addProperty("markedBaseQuads", stage.BASE_MARKED.get());row.addProperty("renderFrames", frames);
+        var samples = new JsonArray();stage.SAMPLES.forEach(samples::add);row.add("samples", samples);return row;
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 }
