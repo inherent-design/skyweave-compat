@@ -1,8 +1,7 @@
 package design.inherent.skyweavecompat.configuration;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
+import design.inherent.skyweavecompat.bootstrap.StartupInput;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -13,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Bounded optimistic snapshots. Coordinates our writers, not noncooperating external editors. */
 public final class ConfigFile {
-    public static final int LIMIT = 131072;
+    public static final int LIMIT = StartupInput.LIMIT;
     private static final ConcurrentHashMap<Path, Object> WRITERS = new ConcurrentHashMap<>();
     private final Path directory, path;
 
@@ -42,11 +41,7 @@ public final class ConfigFile {
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(directory)
                 || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(path))
             throw new IOException("Configuration must be a regular local file");
-        byte[] bytes;
-        try (var input = Files.newInputStream(path)) { bytes = input.readNBytes(LIMIT + 1); }
-        if (bytes.length > LIMIT) throw new IOException("Configuration exceeds 128 KiB");
-        try { return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(); }
-        catch (CharacterCodingException invalid) { throw new IOException("Configuration is not valid UTF-8", invalid); }
+        return StartupInput.readFile(path);
     }
 
     public void check(String baseline) throws IOException {

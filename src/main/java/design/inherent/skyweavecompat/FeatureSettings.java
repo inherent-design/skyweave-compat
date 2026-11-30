@@ -1,6 +1,7 @@
 package design.inherent.skyweavecompat;
 
 import design.inherent.skyweavecompat.configuration.ConfigFile;
+import design.inherent.skyweavecompat.bootstrap.StartupInput;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -10,7 +11,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Properties;
 
 /** Immutable startup switches, deliberately independent of game and loader classes. */
 public record FeatureSettings(Map<Feature, Boolean> values) {
@@ -23,22 +23,14 @@ public record FeatureSettings(Map<Feature, Boolean> values) {
     }
 
     public static FeatureSettings read(Reader reader) throws IOException {
-        var properties = new Properties() {
-            @Override public synchronized Object put(Object key, Object value) {
-                if (containsKey(key)) throw new IllegalArgumentException("Duplicate feature setting: " + key);
-                return super.put(key, value);
-            }
-        };
-        properties.load(reader);
+        var properties = StartupInput.read(reader,
+                java.util.Arrays.stream(Feature.values()).map(feature -> feature.key).toList());
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (Feature feature : Feature.values()) {
-            String value = (String) properties.remove(feature.key);
+            Boolean value = properties.get(feature.key);
             if (value == null) continue;
-            if (!value.equals("true") && !value.equals("false"))
-                throw new IllegalArgumentException(feature.key + " must be true or false");
-            values.put(feature, Boolean.parseBoolean(value));
+            values.put(feature, value);
         }
-        if (!properties.isEmpty()) throw new IllegalArgumentException("Unknown feature settings: " + properties.keySet());
         return new FeatureSettings(values);
     }
 

@@ -70,6 +70,12 @@ configurations {
     accessoriesLayerSource
     runtimeClasspath.extendsFrom localRuntime
 }
+sourceSets {
+    // Independently packaged early-loader code must not share packages with the game module.
+    bootstrap
+}
+sourceSets.main.compileClasspath += sourceSets.bootstrap.output
+sourceSets.main.runtimeClasspath += sourceSets.bootstrap.output
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 dependencies {
@@ -169,12 +175,41 @@ tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }
+def bootstrapJar = tasks.register('bootstrapJar', Jar) {
+    archiveBaseName = 'skyweave-compat-bootstrap'
+    from sourceSets.bootstrap.output
+    from 'LICENSE', 'NOTICE'
+    manifest.attributes 'FMLModType': 'LIBRARY',
+            'Automatic-Module-Name': 'design.inherent.skyweavecompat.bootstrap'
+}
+def bootstrapMetadata = tasks.register('bootstrapMetadata') {
+    def destination = layout.buildDirectory.file('generated/bootstrap/META-INF/jarjar/metadata.json')
+    inputs.property 'version', project.version
+    outputs.file destination
+    doLast {
+        def target = destination.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(groovy.json.JsonOutput.toJson([jars: [[
+            identifier: [group: project.group.toString(), artifact: 'skyweave-compat-bootstrap'],
+            version: [range: "[${project.version}]", artifactVersion: project.version.toString()],
+            path: "META-INF/jarjar/skyweave-compat-bootstrap-${project.version}.jar",
+            isObfuscated: false
+        ]]]) + '\n', 'UTF-8')
+    }
+}
 tasks.named('jar', Jar) {
+    dependsOn bootstrapMetadata
     archiveFileName = "skyweave-compat-${version}-mc1.21.1-neoforge.jar"
     from 'LICENSE', 'NOTICE'
     from('licenses') { into 'licenses' }
+    from(bootstrapJar.flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
+    from(layout.buildDirectory.dir('generated/bootstrap'))
 }
-tasks.named('sourcesJar', Jar) { from 'LICENSE', 'NOTICE'; from('licenses') { into 'licenses' } }
+tasks.named('sourcesJar', Jar) {
+    from 'LICENSE', 'NOTICE'
+    from('licenses') { into 'licenses' }
+    from sourceSets.bootstrap.allSource
+}
 tasks.register('preparePackagedClient') {
     group = 'verification'
     description = 'Prepare native launch inputs for disposable packaged-client probes without launching Minecraft.'

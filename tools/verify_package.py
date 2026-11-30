@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check release metadata and ensure fixture/upstream classes are not bundled."""
 import json
+import io
 import sys
 import tomllib
 import zipfile
@@ -54,7 +55,30 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         for notice in ['LICENSE', 'NOTICE', 'licenses/LICENSE.txt', 'licenses/LICENSE.LESSER.txt', 'licenses/BlueMap-MIT.txt']:
             expected = (root / notice).read_bytes()
             assert jar.read(notice) == expected and sources.read(notice) == expected, notice
-    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or n.endswith('.jar') for n in names)
+    bootstrap_path = f'META-INF/jarjar/skyweave-compat-bootstrap-{version}.jar'
+    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n != bootstrap_path) for n in names)
+    assert json.loads(jar.read('META-INF/jarjar/metadata.json')) == {'jars': [{
+        'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-compat-bootstrap'},
+        'version': {'range': f'[{version}]', 'artifactVersion': version},
+        'path': bootstrap_path, 'isObfuscated': False,
+    }]}
+    assert jar.read(bootstrap_path) == (root / f'build/libs/skyweave-compat-bootstrap-{version}.jar').read_bytes()
+    # The sole nested payload is our independently compiled early-loader code, never upstream JARs.
+    with zipfile.ZipFile(io.BytesIO(jar.read(bootstrap_path))) as bootstrap:
+        entries = bootstrap.namelist()
+        assert len(entries) == len(set(entries)), 'Duplicate bootstrap entries'
+        classes = root / 'build/classes/java/bootstrap'
+        compiled = {path.relative_to(classes).as_posix(): path.read_bytes() for path in classes.rglob('*.class')}
+        assert compiled and all(name.startswith('design/inherent/skyweavecompat/bootstrap/') for name in compiled)
+        assert {name for name in entries if not name.endswith('/')} == set(compiled) | {'META-INF/MANIFEST.MF', 'LICENSE', 'NOTICE'}
+        assert not any(name.startswith('design/inherent/skyweavecompat/bootstrap/') for name in names), 'No split bootstrap package'
+        for name, data in compiled.items():
+            assert bootstrap.read(name) == data, name
+        for name in ['LICENSE', 'NOTICE']:
+            assert bootstrap.read(name) == (root / name).read_bytes(), name
+        manifest = bootstrap.read('META-INF/MANIFEST.MF').decode()
+        assert 'FMLModType: LIBRARY' in manifest
+        assert 'Automatic-Module-Name: design.inherent.skyweavecompat.bootstrap' in manifest
     mixin = json.loads(jar.read('skyweave_compat.mixins.json'))
     assert mixin['required'] and mixin['injectors']['defaultRequire'] == 1
     assert mixin['mixins'] == [] and mixin['client'] == [], 'Every target hook must be selected at startup'
