@@ -53,7 +53,7 @@ class RecordingSoundsTest {
         var wrongCore=java.util.Map.of("flashback","future");
         assertThrows(IllegalStateException.class,()->FeatureSelection.select(defaults,wrongCore,true));
         assertFalse(FeatureSelection.select(defaults,wrongCore,false).enabled(feature));
-        var disabled=new FeatureSettings(java.util.Map.of(feature,false));
+        var disabled=new FeatureSettings(java.util.Map.of(feature,false,Feature.FLASHBACK_KEYFRAME_HISTORY,false));
         assertFalse(FeatureSelection.select(disabled,wrongCore,true).enabled(feature));
         var missing=FeatureSelection.select(defaults,java.util.Map.of("flashback_neoforge_fixed","future"),true);
         assertEquals(FeatureSelection.InactiveKind.MISSING,missing.reasons().get(feature).kind());
