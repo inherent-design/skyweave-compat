@@ -62,6 +62,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (prerequisite != null && !active.contains(prerequisite)) {
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
+            if (feature == Feature.VEIL_SODIUM_NORMALS
+                    && "4.3.2".equals(mods.get("veil"))
+                    && "0.8.13+mc1.21.1".equals(mods.get("sodium"))) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Veil's native Sodium interface")));
+                continue;
+            }
             var required = new LinkedHashMap<>(dependencies(feature));
             if (feature == Feature.FLASHBACK_SOUND_RECORDING && mods.containsKey("flashback_neoforge_fixed"))
                 required.put("flashback_neoforge_fixed", "1.0.19");
@@ -134,6 +140,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
+            case VEIL_SODIUM_NORMALS -> true;
             case LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
@@ -144,6 +151,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
+            case VEIL_SODIUM_NORMALS -> Map.of("veil", "4.4.0", "sodium", "0.8.14-beta.3+mc1.21.1",
+                    "accessories_compat_layer", "0.1.13");
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
             case MAIN_MENU_IDENTITY -> Map.of();
@@ -375,7 +384,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case LINK_GUI_INTERACTIONS -> List.of("redstone.GuiPacketMixin", "redstone.GuiOpenPacketMixin", "redstone.GuiSwapPacketMixin", "redstone.GuiMenuMixin");
                 case LINK_GUI_RELOCATION -> client ? List.of("redstone.GuiRelocationMixin", "client.GuiRelocationScreenMixin") : List.of("redstone.GuiRelocationMixin");
                 case LINK_GUI_SABLE -> List.of();
-                case ACCESSORIES_CURIO_BREAK -> List.of();
+                case ACCESSORIES_CURIO_BREAK, VEIL_SODIUM_NORMALS -> List.of();
                 case ACCESSORIES_CURIOS_BINDINGS -> List.of("accessories.CuriosEarlyBindingsMixin", "accessories.AccessoriesEntityBindingsMixin");
                 case REDSTONE_LOGIC -> List.of("redstone.CrossroadMixin");
                 case LINEAR_BOOTSTRAP -> client ? List.of() : List.of("linear.LinearBootstrapMixin");

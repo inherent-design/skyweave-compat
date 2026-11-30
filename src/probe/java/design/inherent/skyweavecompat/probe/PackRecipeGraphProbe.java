@@ -56,10 +56,10 @@ final class PackRecipeGraphProbe {
         report.addProperty("mode", mode);
         report.addProperty("runtimeSha256", hash(archive("skyweave_compat")));
         var providers = new JsonObject();
-        for (String id : List.of("create", "createpropulsion", "sable", "createdeco", "create_connected", "kaleidoscope_cookery")) {
+        for (String id : List.of("create", "createpropulsion", "sable", "veil", "createdeco", "create_connected", "kaleidoscope_cookery")) {
             check(ModList.get().isLoaded(id), "Missing provider: " + id);
             var provider = new JsonObject(); provider.addProperty("version", ModList.get().getModContainerById(id).orElseThrow().getModInfo().getVersion().toString());
-            provider.addProperty("sha256", hash(archive(id))); providers.add(id, provider);
+            provider.addProperty("sha256", hash(archive(id))); provider.addProperty("archive", archive(id).toString()); providers.add(id, provider);
         }
         report.add("providers", providers);
         check(providers.getAsJsonObject("kaleidoscope_cookery").get("version").getAsString().startsWith("1.7.0"), "Cookery 1.7 graph required");

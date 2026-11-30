@@ -93,6 +93,7 @@ public enum Feature {
     SURVEYOR_STRUCTURES("surveyor.structure_starts"),
     HOOFPRINT_ZOOM("hoofprint.zoom"),
     FRAMEBUFFER("rendering.veil_framebuffer"),
+    VEIL_SODIUM_NORMALS("veil.sodium_fluid_normals"),
     TEXT_DISPLAY_SHADOW("rendering.text_display_shadow_pass"),
     NAMETAG_SHADOW("rendering.nametag_shadow_pass"),
     TEXT_DISPLAY_LIGHTING("rendering.text_display_lighting"),

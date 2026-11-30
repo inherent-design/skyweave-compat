@@ -13,6 +13,26 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void veilBetaAdapterKeepsStableNativePathAndIndependentBoundaries() {
+        var feature = Feature.VEIL_SODIUM_NORMALS;
+        var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+        assertTrue(feature.defaultEnabled);
+        assertTrue(FeatureSelection.select(only(feature), mods, true).enabled(feature));
+        assertEquals(SettingsCatalog.Group.VEIL, SettingsCatalog.group(feature));
+        for (var provider : mods.keySet()) {
+            var absent = new HashMap<>(mods); absent.remove(provider);
+            assertFalse(FeatureSelection.select(only(feature), absent, true).enabled(feature));
+            var future = new HashMap<>(mods); future.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+            assertFalse(FeatureSelection.select(only(), future, true).enabled(feature));
+            assertFalse(FeatureSelection.select(only(feature), future, false).enabled(feature));
+        }
+        var stable = Map.of("veil", "4.3.2", "sodium", "0.8.13+mc1.21.1");
+        var nativePath = FeatureSelection.select(only(feature), stable, true);
+        assertFalse(nativePath.enabled(feature));
+        assertEquals(FeatureSelection.InactiveKind.EXTERNAL, nativePath.reasons().get(feature).kind());
+    }
+
     @Test void capeCarryRepairKeepsItsIndependentOptOutAndNativeApiPrerequisite() {
         var feature = Feature.MOVES_CAPE_ATTACHMENTS;
         var api = Feature.MOVES_TOUCH_MOTION;

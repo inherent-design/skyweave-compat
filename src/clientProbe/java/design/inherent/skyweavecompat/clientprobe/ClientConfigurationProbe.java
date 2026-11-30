@@ -275,6 +275,10 @@ final class ClientConfigurationProbe {
                         case "native-preferences-proof" -> nativePreferencesProof();
                         case "native-owner-readers" -> nativeOwnerReaders();
                         case "reform-feature-text-proof", "reform-startup-proof" -> reformStartupProof(mc);
+                        case "sodium-migration-proof" -> {
+                            var proof = ClientSodiumMigrationProbe.observe();
+                            ProbeStateFiles.write(root.resolve("sodium-migration-proof.json"), proof.toString());
+                        }
                         case "reform-editor-proof" -> reformEditorProof(mc);
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),
                                 ClientLayoutProof.inspect(mc.screen).toString());
