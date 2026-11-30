@@ -30,6 +30,8 @@ public final class ClientConfiguration {
                 design.inherent.skyweavecompat.configuration.ConfigLocations.registeredName(RenderingPreferences.FILE));
         if (OptionalIntegrations.enabled(Feature.HOOFPRINT_ZOOM))
             HoofprintPreferences.register(modBus, container);
+        if (OptionalIntegrations.enabled(Feature.FLASHBACK_RECORDING_ACTIONS))
+            design.inherent.skyweavecompat.client.flashback.RecordingFailures.register();
         if (OptionalIntegrations.enabled(Feature.CLIMATE)) ClimateClient.register();
         modBus.addListener(ClientResourceRevision::register);
         if (OptionalIntegrations.enabled(Feature.LANTERN_GRIP)) modBus.addListener(LanternResources::register);

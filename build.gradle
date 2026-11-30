@@ -160,6 +160,8 @@ dependencies {
     testRuntimeOnly('maven.modrinth:ssrd:Zdhm9p2k') { transitive = false }
     compileOnly('maven.modrinth:grassrise-mod:dCoBnf1L') { transitive = false }
     testImplementation('maven.modrinth:grassrise-mod:dCoBnf1L') { transitive = false }
+    // Optional recorder interfaces; not bundled or runtime-required.
+    compileOnly('maven.modrinth:flashback:nPzvTtsX') { transitive = false }
     compileOnly('maven.modrinth:iris:KduFYu4t') { transitive = false }
     testImplementation('maven.modrinth:iris:KduFYu4t') { transitive = false }
     testRuntimeOnly 'io.github.llamalad7:mixinextras-neoforge:0.5.5'

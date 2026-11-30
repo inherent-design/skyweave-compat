@@ -1,0 +1,94 @@
+package design.inherent.skyweavecompat;
+
+import com.mojang.serialization.Lifecycle;
+import design.inherent.skyweavecompat.client.flashback.RecordingActionBuffer;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.IdDispatchCodec;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.*;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class RecordingActionBufferTest {
+    @Test void partialNativePacketEncodingNeverEntersCommittedBytes() {
+        var registry=new MappedRegistry<SoundEvent>(Registries.SOUND_EVENT,Lifecycle.stable());
+        var holder=Registry.registerForHolder(registry,ResourceLocation.parse("test:foreign"),
+                SoundEvent.createFixedRangeEvent(ResourceLocation.parse("test:foreign"),37.5f));
+        var local=new MappedRegistry<SoundEvent>(Registries.SOUND_EVENT,Lifecycle.stable());
+        var access=new RegistryAccess.ImmutableRegistryAccess(List.of(local));
+        var committed=new RegistryFriendlyByteBuf(Unpooled.buffer(),access);committed.writeInt(471);
+        var frame=new RecordingActionBuffer(committed);var staged=frame.buffer();
+        try {
+            var packet=new ClientboundSoundPacket(holder,SoundSource.PLAYERS,1,2,3,.37f,.81f,42);
+            var codec=IdDispatchCodec.<RegistryFriendlyByteBuf,ClientboundSoundPacket,String>builder(value->"sound")
+                    .add("sound",ClientboundSoundPacket.STREAM_CODEC).build();
+            assertThrows(RuntimeException.class,()->codec.encode(staged,packet));
+            assertTrue(staged.writerIndex()>0,"Native packet dispatch writes before the failing holder");
+            assertEquals(4,committed.writerIndex());assertEquals(471,committed.getInt(0));
+            frame.close();assertEquals(0,staged.refCnt());assertEquals(1,committed.refCnt());
+        } finally { frame.close();committed.release(); }
+    }
+
+    @Test void completedNativePacketAppendsOnceAndRetainsRegistryAndSoundSemantics() {
+        var committed=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);committed.writeInt(471);
+        var frame=new RecordingActionBuffer(committed);var staged=frame.buffer();
+        try {
+            assertSame(committed.registryAccess(),staged.registryAccess());
+            var packet=new ClientboundSoundPacket(Holder.direct(SoundEvent.createVariableRangeEvent(ResourceLocation.parse("test:inline"))),
+                    SoundSource.NEUTRAL,4.375,5.125,-7.75,.37f,.81f,938104);
+            ClientboundSoundPacket.STREAM_CODEC.encode(staged,packet);
+            assertEquals(4,committed.writerIndex());frame.commit();
+            assertEquals(0,staged.refCnt());assertEquals(471,committed.readInt());
+            var decoded=ClientboundSoundPacket.STREAM_CODEC.decode(committed);
+            assertEquals(packet.getSound().value().getLocation(),decoded.getSound().value().getLocation());
+            assertEquals(48,decoded.getSound().value().getRange(3));
+            assertEquals(packet.getSeed(),decoded.getSeed());assertEquals(packet.getX(),decoded.getX());
+            assertFalse(committed.isReadable());assertThrows(IllegalStateException.class,frame::commit);
+        } finally { frame.close();committed.release(); }
+    }
+
+    @Test void failedAppendRestoresTheCompletePrefixAndReleasesStaging() {
+        var committed=new RegistryFriendlyByteBuf(Unpooled.buffer(4,4),RegistryAccess.EMPTY);committed.writeInt(471);
+        var frame=new RecordingActionBuffer(committed);var staged=frame.buffer();staged.writeInt(24);
+        try {
+            assertThrows(IndexOutOfBoundsException.class,frame::commit);
+            assertEquals(4,committed.writerIndex());assertEquals(471,committed.getInt(0));assertEquals(0,staged.refCnt());
+        } finally { frame.close();committed.release(); }
+    }
+
+    @Test void changedDestinationIsRefusedWithoutDiscardingItsOtherWrite() {
+        var committed=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);committed.writeInt(471);
+        var frame=new RecordingActionBuffer(committed);var staged=frame.buffer();staged.writeInt(24);committed.writeInt(72);
+        try {
+            assertThrows(IllegalStateException.class,frame::commit);
+            assertEquals(8,committed.writerIndex());assertEquals(72,committed.getInt(4));assertEquals(0,staged.refCnt());
+            assertThrows(IllegalStateException.class,frame::buffer);
+        } finally { frame.close();committed.release(); }
+    }
+
+    @Test void prototypeHooksAreIndependentOptionalAndExplicitlyOffByDefault() {
+        var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.19");
+        var enabled=new FeatureSettings(Map.of(Feature.FLASHBACK_RECORDING_ACTIONS,true));
+        assertFalse(FeatureSelection.select(new FeatureSettings(Map.of()),providers,true).enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
+        assertFalse(FeatureSelection.select(enabled,providers,false).enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
+        assertFalse(FeatureSelection.select(enabled,Map.of(),true).enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
+        var selected=FeatureSelection.select(enabled,providers,true);
+        assertTrue(selected.enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
+        var hooks=List.of("flashback.RecordingActionMixin","flashback.RecordingActionNameAccess","flashback.RecordingTaskMixin","flashback.RecordingFailureMixin","flashback.RecordingControllerMixin","flashback.FlashbackToastAccess","client.RecordingToastWidthAccess");
+        assertTrue(selected.mixins(true).containsAll(hooks));
+        for(var hook:hooks) {
+            assertFalse(FeatureSelection.select(enabled,providers,false).mixins(false).contains(hook));
+            assertFalse(FeatureSelection.select(enabled,Map.of(),true).mixins(true).contains(hook));
+        }
+        var future=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.21");
+        assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,future,true));
+        var off=new FeatureSettings(Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_RECORDING_ACTIONS,false));
+        for(var hook:hooks) assertFalse(FeatureSelection.select(off,future,true).mixins(true).contains(hook));
+    }
+}
