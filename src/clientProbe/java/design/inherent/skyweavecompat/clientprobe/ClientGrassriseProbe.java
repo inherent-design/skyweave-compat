@@ -30,6 +30,49 @@ final class ClientGrassriseProbe {
         done=true;var report=new JsonObject();var families=new JsonArray();report.add("families",families);
         try {
             require(Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("grassrise-fixture.json")),"Missing fixture marker");
+            if (Boolean.getBoolean("skyweave_compat.probe.grassrise.modeOnly")) {
+                var integration=Class.forName("dev.grassrise.neoforge.Integration");
+                var select=integration.getMethod("select",boolean.class,String.class,String.class);
+                String mode=integration.getMethod("mode").invoke(null).toString();
+                report.addProperty("nativeBackend",mode);
+                report.addProperty("compatRecipeAdapter",design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                    design.inherent.skyweavecompat.Feature.GRASSRISE_SHADERS));
+                report.addProperty("nativeShaderIntegration",(boolean)integration.getMethod("shaders").invoke(null));
+                require(mode.equals(System.getProperty("skyweave_compat.probe.grassrise.expectedBackend")),"Native backend differs from explicit control");
+                require(select.invoke(null,true,"1.21.1","0.8.13+mc1.21.1").toString().equals("SODIUM"),"Stable native backend");
+                require(select.invoke(null,false,"1.21.1","0.8.14-beta.3+mc1.21.1").toString().equals("DISABLED"),"Server retains native refusal");
+                require(select.invoke(null,true,"1.21.2","0.8.14-beta.3+mc1.21.1").toString().equals("DISABLED"),"Wrong Minecraft retains native refusal");
+                require(select.invoke(null,true,"1.21.1","future").toString().equals("UNSUPPORTED_SODIUM"),"Future provider retains native refusal");
+                var quad=Class.forName("net.caffeinemc.mods.sodium.client.render.frapi.mesh.QuadViewImpl");
+                boolean oldY;
+                try { quad.getMethod("getY",int.class);oldY=true; }
+                catch(NoSuchMethodException missing) { oldY=false; }
+                report.addProperty("nativeLegacyQuadY",oldY);
+                report.addProperty("nativePrefixedQuadY",quad.getMethod("sodium$getY",int.class)!=null);
+                var renderer=Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer");
+                boolean context=Class.forName("dev.grassrise.betterlighting.SodiumLightingContext").isAssignableFrom(renderer);
+                report.addProperty("nativeSodiumLightingContext",context);
+                var exported=FMLPaths.GAMEDIR.get().resolve(".mixin.out/class/net/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer.class");
+                int oldCalls=0,newCalls=0;
+                if(Files.isRegularFile(exported)) {
+                    var node=new org.objectweb.asm.tree.ClassNode();
+                    new org.objectweb.asm.ClassReader(Files.readAllBytes(exported)).accept(node,0);
+                    for(var method:node.methods) if(method.name.contains("grassriseShaders$mark"))
+                        for(var instruction:method.instructions)
+                            if(instruction instanceof org.objectweb.asm.tree.MethodInsnNode call
+                                && call.owner.equals("net/caffeinemc/mods/sodium/client/render/frapi/mesh/MutableQuadViewImpl") && call.desc.equals("(I)F")) {
+                                if(call.name.equals("getY"))oldCalls++;
+                                if(call.name.equals("sodium$getY"))newCalls++;
+                            }
+                }
+                report.addProperty("nativeGrassriseLegacyQuadCalls",oldCalls);
+                report.addProperty("nativeGrassrisePrefixedQuadCalls",newCalls);
+                if(mode.equals("SODIUM")) require(context && oldCalls==0 && newCalls==1,"Actual native Grassrise context and repaired shader emitter required");
+                report.addProperty("privateBootstrapRepairTrial",Boolean.getBoolean("skyweave_compat.probe.grassrise.repairTrial"));
+                report.addProperty("passed",true);
+                report.addProperty("scope","Actual loaded provider backend, native quad API and transformed context/emitter census. No shader transform, blade rendering, canonical bootstrap configuration or migration acceptance claim");
+                return;
+            }
             if(Boolean.getBoolean("skyweave_compat.probe.grassrise.cold")) {
                 Files.delete(FMLPaths.GAMEDIR.get().resolve("shaderpacks/BSL_v10.1.8 + Clrwl_1.0.5 + Skyweave_0.3.1.zip"));
                 Files.delete(FMLPaths.GAMEDIR.get().resolve(".cache/skyweave-shaders/bsl-colorwheel.json"));
