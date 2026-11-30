@@ -13,12 +13,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.mehvahdjukaar.amendments.configs.ClientConfigs;
 
 /** Native FWA insertion clock/curve; the actual registered Amendments disc renderer owns spin and geometry. */
 public final class JukeboxAnimation extends JukeBoxAnimation {
     private final JukeboxTransitions.Source source;
     private BakedModel currentModel;
     private long modelRevision = Long.MIN_VALUE;
+    private BakedModel boundedModel;
+    private AABB modelBounds;
+    private long boundsRevision = Long.MIN_VALUE;
+    private AABB amendmentsBounds;
+    private Vec3 boundsPivot;
+    private boolean boundsSpinning;
 
     public JukeboxAnimation(BlockPos pos, double start, boolean wasOpen, boolean isOpen, BlockState before, BlockState after,
             JukeboxTransitions.Source source) {
@@ -43,6 +52,37 @@ public final class JukeboxAnimation extends JukeBoxAnimation {
         var access = (JukeboxAnimationAccess) (Object) this;
         double offset = .67f * (access.skyweave$deltaY(startTick + getAnimDuration()) - access.skyweave$deltaY(now));
         return Double.isFinite(offset) ? offset : 0;
+    }
+
+    @Override public AABB getBoundingBox() {
+        // The superclass constructor queries this before the actual source is installed.
+        if (source == null || !valid()) return super.getBoundingBox();
+        if (amendmentsRenders(source.tile())) {
+            var pivot = ClientConfigs.JUKEBOX_SPIN_PIVOT.get();
+            boolean spinning = ClientConfigs.JUKEBOX_SPIN.get();
+            if (amendmentsBounds == null || !pivot.equals(boundsPivot) || spinning != boundsSpinning) {
+                amendmentsBounds = JukeboxRenderBounds.amendments(position, pivot, spinning);
+                boundsPivot = pivot;
+                boundsSpinning = spinning;
+            }
+            return amendmentsBounds;
+        }
+        if (Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(source.tile()) != null) return super.getBoundingBox();
+        var model = currentModel();
+        if (modelBounds == null || boundedModel != model || boundsRevision != modelRevision) {
+            modelBounds = JukeboxRenderBounds.fallback(position, source.stack(), model);
+            boundedModel = model;
+            boundsRevision = modelRevision;
+        }
+        return modelBounds;
+    }
+
+    public static AABB boundsFor(JukeboxBlockEntity tile, AABB original) {
+        if (FancyWorldAnimationsClient.animations.getAt(tile.getBlockPos()) instanceof JukeboxAnimation animation
+                && animation.source.tile() == tile && animation.valid() && !animation.isForRemoval()
+                && !animation.isFinished(FancyWorldAnimationsClient.getPartialTick())
+                && SettingsManager.MOD_TOGGLE.getValue() && SettingsManager.JUKEBOX_STATE.getValue()) return animation.getBoundingBox();
+        return original;
     }
 
     public static double liftFor(JukeboxBlockEntity tile) {

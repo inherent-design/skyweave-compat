@@ -9,14 +9,20 @@ import design.inherent.skyweavecompat.client.fwa.JukeboxTransitions;
 import net.mehvahdjukaar.amendments.client.renderers.JukeboxTileRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.extensions.IBlockEntityRendererExtension;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = JukeboxTileRenderer.class, remap = false)
-abstract class JukeboxRendererMixin {
+abstract class JukeboxRendererMixin implements IBlockEntityRendererExtension<JukeboxBlockEntity> {
     @Unique private static final String skyweave$render = "render(Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V";
     @Unique private static final ThreadLocal<double[]> skyweave$lift = new ThreadLocal<>();
+
+    @Override public AABB getRenderBoundingBox(JukeboxBlockEntity tile) {
+        return JukeboxAnimation.boundsFor(tile, IBlockEntityRendererExtension.super.getRenderBoundingBox(tile));
+    }
 
     @WrapMethod(method = skyweave$render)
     private void skyweave$readyDiscOnly(JukeboxBlockEntity tile, float partial, PoseStack poses, MultiBufferSource buffers,
