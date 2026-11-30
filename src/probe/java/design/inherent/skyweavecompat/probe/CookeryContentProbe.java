@@ -243,19 +243,33 @@ final class CookeryContentProbe {
         var rows = new JsonArray(); report.add("nativeConsumptionContainers", rows);
         var previous = player.gameMode.getGameModeForPlayer();
         try {
-            for (String id : List.of("kaleidoscope_cookery:cooked_rice", "kaleidoscope_cookery:egg_fried_rice", "kaleidoscope_cookery:dough_drop_soup")) {
+            var foods = new ArrayList<>(List.of("kaleidoscope_cookery:cooked_rice", "kaleidoscope_cookery:egg_fried_rice", "kaleidoscope_cookery:dough_drop_soup"));
+            for (String fruit : List.of("apple", "caterpillar", "chorus_fruit", "glow_berry", "sweet_berry")) {
+                foods.add("kaleidoscope_cookery:" + fruit + "_skewer");
+                foods.add("kaleidoscope_cookery:candied_" + fruit + "_skewer");
+            }
+            for (String id : foods) {
+                Item container = id.endsWith("_skewer") ? Items.STICK : Items.BOWL;
                 for (int scenario = 0; scenario < 4; scenario++) {
                     boolean creative = scenario == 3, full = scenario == 2; int count = scenario == 0 || creative ? 1 : 2;
                     player.setGameMode(creative ? GameType.CREATIVE : GameType.SURVIVAL); player.getInventory().clearContent();
                     if (full) for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
                     var food = named(item(id), count); var before = food.copy(); player.setItemInHand(InteractionHand.MAIN_HAND, food); player.getFoodData().setFoodLevel(2); drops.clear();
                     var result = food.finishUsingItem(level, player); player.setItemInHand(InteractionHand.MAIN_HAND, result);
-                    int bowls = total(Items.BOWL);
-                    for (int i = 0; i < 36; i++) if (player.getInventory().getItem(i).is(Items.BOWL)) bowls += player.getInventory().getItem(i).getCount();
-                    check(bowls == (creative ? 0 : 1), "Native food container return: " + id + "/" + scenario + " bowls=" + bowls);
+                    int containers = total(container);
+                    for (int i = 0; i < 36; i++) if (player.getInventory().getItem(i).is(container)) containers += player.getInventory().getItem(i).getCount();
+                    int expectedContainers = creative && container == Items.BOWL ? 0 : 1;
+                    check(containers == expectedContainers, "Native food container return: " + id + "/" + scenario + " containers=" + containers);
                     if (creative || count == 2) check(ItemStack.matches(player.getMainHandItem(), before.copyWithCount(creative ? count : count - 1)), "Native food stack/component custody: " + id);
                     var row = new JsonObject(); row.addProperty("item", id); row.addProperty("count", count); row.addProperty("creative", creative);
-                    row.addProperty("inventoryFull", full); row.addProperty("returnedBowls", bowls); rows.add(row);
+                    row.addProperty("inventoryFull", full);
+                    row.addProperty("returnedContainer", BuiltInRegistries.ITEM.getKey(container).toString());
+                    row.addProperty("returnedContainers", containers);
+                    row.addProperty("containerPolicy", container == Items.STICK
+                            ? "Native skewer helper returns one stick even in Creative; food remains unchanged in Creative"
+                            : "Native bowl foods suppress container return in Creative");
+                    if (container == Items.BOWL) row.addProperty("returnedBowls", containers);
+                    rows.add(row);
                 }
             }
         } finally { player.setGameMode(previous); player.getInventory().clearContent(); drops.clear(); }
