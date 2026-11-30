@@ -14,6 +14,8 @@ import org.apache.commons.lang3.function.TriFunction;
 public final class CanopyUpgradeItem extends UpgradeItem {
     private CanopyUpgradeItem() { super(new Item.Properties().stacksTo(1), "tooltip.skyweave_compat.canopy_upgrade"); }
     public static Item create() { return new CanopyUpgradeItem(); }
+    @Override public boolean hasCraftingRemainingItem(ItemStack stack) { return !CanopyModule.canopy(stack).isEmpty(); }
+    @Override public ItemStack getCraftingRemainingItem(ItemStack stack) { return CanopyModule.canopy(stack); }
     @Override public boolean hasBlockFunctionality() { return false; }
     @Override public Class<? extends UpgradeBase<?>> getUpgradeClass() { return CanopyUpgrade.class; }
     @Override public TriFunction<UpgradeManager, Integer, ItemStack, Optional<? extends UpgradeBase<?>>> getUpgrade() {

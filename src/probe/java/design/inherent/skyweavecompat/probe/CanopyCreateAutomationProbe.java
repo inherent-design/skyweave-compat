@@ -89,9 +89,43 @@ final class CanopyCreateAutomationProbe {
         check(found.size() == 1 && ItemStack.matches(found.getFirst(), foreign.value().getResultItem(server.registryAccess())), "Foreign recipe result changed");
         for (int i = 0; i < foreignInput.getSlots(); i++) check(foreignInput.getStackInSlot(i).isEmpty(), "Foreign recipe debit changed");
         report.addProperty("nativeFireChargeUnchanged", true);
+        if (!System.getProperty("neighbors.probe.canopyCreateRemainder", "").isEmpty())
+            report.add("nativeMechanicalRemainder", mechanicalRemainder(server));
         report.addProperty("passed", true); report.addProperty("expectedRepaired", expectedExact);
         report.addProperty("scope", "Native mixer static recipe eligibility plus placed BasinRecipe.apply and exact inventory debit/output. Arranged inputs, not actual powered mixer ticking or player clicks.");
         return report;
+    }
+    private static JsonObject mechanicalRemainder(MinecraftServer server) throws Exception {
+        boolean repaired = System.getProperty("neighbors.probe.canopyCreateRemainder").equals("repaired");
+        var canopy = item("parachutist:red_parachute"); canopy.set(DataComponents.CUSTOM_NAME, Component.literal("Mechanical canopy"));
+        var blank = item("travelersbackpack:blank_upgrade"); blank.set(DataComponents.CUSTOM_NAME, Component.literal("Mechanical blank"));
+        var module = CanopyModule.create(canopy, blank); var before = module.copy();
+        var grouped = Class.forName("com.simibubi.create.content.kinetics.crafter.RecipeGridHandler$GroupedItems");
+        var grid = grouped.getConstructor(ItemStack.class).newInstance(module.copy());
+        var result = (ItemStack) Class.forName("com.simibubi.create.content.kinetics.crafter.RecipeGridHandler")
+                .getMethod("tryToApplyRecipe", net.minecraft.world.level.Level.class, grouped).invoke(null, server.overworld(), grid);
+        check(ItemStack.matches(result, blank), "Original mechanical crafter blank result changed");
+        var collector = Class.forName("com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlockEntity")
+                .getDeclaredMethod("lambda$tick$2", List.class, ItemStack.class); collector.setAccessible(true);
+        var remainders = new java.util.ArrayList<ItemStack>();
+        collector.invoke(null, remainders, module);
+        check(module.hasCraftingRemainingItem() == repaired, "Native module remainder declaration differs");
+        check(repaired ? remainders.size() == 1 && ItemStack.matches(remainders.getFirst(), canopy) : remainders.isEmpty(), "Native mechanical crafter canopy remainder differs");
+        check(ItemStack.matches(module, before), "Native remainder query mutated source module");
+        var returned = module.getCraftingRemainingItem();
+        check(repaired ? ItemStack.matches(returned, canopy) : returned.isEmpty(), "Native item remainder differs");
+        if (repaired) {
+            returned.set(DataComponents.CUSTOM_NAME, Component.literal("Changed returned copy"));
+            check(ItemStack.matches(module, before) && ItemStack.matches(CanopyModule.canopy(module), canopy), "Returned remainder aliases stored payload");
+        }
+        check(!new ItemStack(CanopyModule.item()).hasCraftingRemainingItem(), "Malformed module exposed a remainder");
+        var ordinary = new java.util.ArrayList<ItemStack>();
+        collector.invoke(null, ordinary, new ItemStack(Items.WATER_BUCKET)); collector.invoke(null, ordinary, new ItemStack(Items.STONE));
+        check(ordinary.size() == 1 && ItemStack.matches(ordinary.getFirst(), new ItemStack(Items.BUCKET)), "Foreign item remainder behavior changed");
+        var row = new JsonObject(); row.addProperty("nativeBlankResultExact", true); row.addProperty("nativeCanopyRemainder", repaired);
+        row.addProperty("sourceUnchanged", true); row.addProperty("foreignBucketAndStoneUnchanged", true);
+        row.addProperty("scope", "Original RecipeGridHandler.tryToApplyRecipe plus actual Create tick item-remainder collector; not a powered machine chain or export timing");
+        return row;
     }
     private static ItemStack item(String name) { var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(name)); check(item != Items.AIR, "Missing native item " + name); return new ItemStack(item); }
     private static void check(boolean condition, String reason) { if (!condition) throw new AssertionError(reason); }

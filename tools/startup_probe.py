@@ -165,6 +165,7 @@ def main():
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer', 'entity-reload'], help='Add native canopy/rig custody, crafting-menu, entity-binding reload, environment or charged-release controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-backpack-placement', action='store_true', help='Add original placed-backpack Use/menu/close/break custody to the separate assembly kernel')
     parser.add_argument('--canopy-create-automation', choices=['original', 'repaired'], help='Native placed Create basin component-custody control; requires explicit Create and canopy providers')
+    parser.add_argument('--canopy-create-remainder', choices=['original', 'repaired'], help='Add native mechanical-crafter result and item-remainder controls to the Create canopy kernel')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -298,6 +299,8 @@ def main():
         parser.error('--parachutist-wingsuit requires --parachutist-content')
     if args.canopy_create_automation and (not args.parachutist_content or args.parachutist_wingsuit != 'recipe-viewer'):
         parser.error('--canopy-create-automation requires --parachutist-content and its recipe-viewer kernel')
+    if args.canopy_create_remainder and not args.canopy_create_automation:
+        parser.error('--canopy-create-remainder requires --canopy-create-automation')
     if args.parachutist_backpack_placement and (args.parachutist_wingsuit != 'assembly'
             or not {'parachutist.equipment', 'parachutist.backpack_canopy'} <= set(args.enable)):
         parser.error('--parachutist-backpack-placement requires the assembly kernel and both explicit equipment/backpack enables')
@@ -632,6 +635,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
         if args.canopy_create_automation:
             command.insert(1, '-Dneighbors.probe.canopyCreateAutomation=' + args.canopy_create_automation)
+        if args.canopy_create_remainder:
+            command.insert(1, '-Dneighbors.probe.canopyCreateRemainder=' + args.canopy_create_remainder)
         if args.parachutist_data:
             command.insert(1, '-Dneighbors.probe.parachutistData=' + args.parachutist_data)
         if args.parachutist_progression:
