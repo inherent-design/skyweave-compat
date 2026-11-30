@@ -90,6 +90,13 @@ public final class SettingsCatalog {
         return new FeatureEntry(feature, group(feature), "skyweave_compat.configuration.feature." + feature.key,
                 "skyweave_compat.settings.summary." + feature.key, FeatureSettings.FILE, Timing.GAME_RESTART);
     }
+    /** Native field translations label switches without one structural section per switch. */
+    public static design.inherent.reform.presentation.FormCatalog startupCatalog() {
+        var file=file(FeatureSettings.FILE);
+        return new design.inherent.reform.presentation.FormCatalog(List.of(
+                new design.inherent.reform.presentation.FormCatalog.Section(
+                        design.inherent.reform.definition.FieldPath.ROOT,file.labelKey(),"Startup switches","")));
+    }
     public record FileEntry(String filename, String id, Group group, String help, List<Feature> owners, SectionKind section) {
         public FileEntry {
             owners = List.copyOf(owners);

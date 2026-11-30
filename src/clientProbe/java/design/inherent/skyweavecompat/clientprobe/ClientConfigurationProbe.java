@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -266,6 +267,7 @@ final class ClientConfigurationProbe {
                         }
                         case "native-preferences-proof" -> nativePreferencesProof();
                         case "native-owner-readers" -> nativeOwnerReaders();
+                        case "reform-feature-text-proof", "reform-startup-proof" -> reformStartupProof(mc);
                         case "reform-editor-proof" -> reformEditorProof(mc);
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),
                                 ClientLayoutProof.inspect(mc.screen).toString());
@@ -752,6 +754,42 @@ final class ClientConfigurationProbe {
                 .ifPresent(candidate -> result.add("draft", JsonParser.parseString(candidate.authoredJson())));
         result.addProperty("controls", widgets(mc.screen).size());
         ProbeStateFiles.write(root.resolve("reform-editor-proof.json"), result.toString());
+    }
+    private void reformStartupProof(Minecraft mc) throws Exception {
+        var surface=reformForm(mc);Object form=surface;
+        if(form instanceof design.inherent.reform.minecraft.client.SettingsScreen<?>) {
+            var view=form.getClass().getDeclaredField("view");view.setAccessible(true);form=view.get(form);
+        }
+        var targets=form.getClass().getDeclaredMethod("navigationTargets");targets.setAccessible(true);
+        var help=form.getClass().getDeclaredMethod("fieldHelp",design.inherent.reform.definition.FieldPath.class);help.setAccessible(true);
+        var rows=new JsonArray();var mounted=new JsonObject();
+        var found=java.util.EnumSet.noneOf(design.inherent.skyweavecompat.Feature.class);
+        for(var target:(java.util.List<?>)targets.invoke(form)) {
+            var identity=target.getClass().getDeclaredMethod("id");identity.setAccessible(true);
+            if(!(identity.invoke(target) instanceof design.inherent.reform.presentation.FormTarget.Field field))continue;
+            for(var feature:design.inherent.skyweavecompat.Feature.values()) {
+                if(!field.path().equals(design.inherent.reform.definition.FieldPath.ROOT.field(feature.key)))continue;
+                var title=target.getClass().getDeclaredMethod("title");title.setAccessible(true);
+                String label=((Component)title.invoke(target)).getString(),purpose=((Component)help.invoke(form,field.path())).getString();
+                var entry=design.inherent.skyweavecompat.configuration.SettingsCatalog.entry(feature);
+                if(!found.add(feature) || !label.equals(Component.translatable(entry.labelKey()).getString())
+                        || !purpose.equals(Component.translatable(entry.summaryKey()).getString()))
+                    throw new IllegalStateException("Native startup caption/help missing or duplicated: "+feature.key);
+                var row=new JsonObject();row.addProperty("key",feature.key);
+                row.add("field",new GsonBuilder().create().toJsonTree(field.path()));row.addProperty("translationKey",entry.labelKey());
+                row.addProperty("label",label);row.addProperty("helpTranslationKey",entry.summaryKey());row.addProperty("help",purpose);
+                row.addProperty("supplementalHelp","");rows.add(row);mounted.addProperty(entry.labelKey(),surface.fieldControl(field.path()).isPresent());
+            }
+        }
+        if(!found.equals(java.util.EnumSet.allOf(design.inherent.skyweavecompat.Feature.class)))
+            throw new IllegalStateException("Native startup navigation omitted features: "+found.size());
+        var result=new JsonObject();result.addProperty("passed",true);result.addProperty("document",surface.document().toString());
+        result.addProperty("sections",surface.fieldPresentation().catalog().sections().size());
+        result.add("fieldOrder",new GsonBuilder().create().toJsonTree(surface.fieldOrder().stream().map(Object::toString).toList()));
+        result.add("fieldText",rows);result.add("fields",rows.deepCopy());result.add("mounted",mounted);
+        result.addProperty("observer","Actual native navigation captions and fieldHelp; does not infer every row was drawn");
+        ProbeStateFiles.write(root.resolve("reform-feature-text-proof.json"),result.toString());
+        ProbeStateFiles.write(root.resolve("reform-startup-proof.json"),result.toString());
     }
     private void reformFieldProof(Minecraft mc, JsonObject command) throws Exception {
         var form = reformForm(mc);
