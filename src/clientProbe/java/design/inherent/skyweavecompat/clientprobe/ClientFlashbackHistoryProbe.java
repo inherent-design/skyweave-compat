@@ -47,9 +47,9 @@ final class ClientFlashbackHistoryProbe {
             var interpolation = Class.forName("com.moulberry.flashback.keyframe.interpolation.InterpolationType");
             var part = Class.forName("com.moulberry.flashback.combo_options.TrackingBodyPart");
             var entity = Class.forName("com.moulberry.flashback.keyframe.impl.TrackEntityKeyframe").getConstructor(
-                    UUID.class, part, int.class, int.class, Vector3d.class, Vector3d.class, int.class, interpolation)
-                    .newInstance(new UUID(17, 23), enumValue(part, "BODY"), 13, -7,
-                            new Vector3d(1, 2, 3), new Vector3d(4, 5, 6), 9, enumValue(interpolation, "LINEAR"));
+                    UUID.class, part, float.class, float.class, Vector3d.class, Vector3d.class, float.class, interpolation)
+                    .newInstance(new UUID(17, 23), enumValue(part, "BODY"), 13f, -7f,
+                            new Vector3d(1, 2, 3), new Vector3d(4, 5, 6), 9f, enumValue(interpolation, "LINEAR"));
             Object[] subjects = {
                 Class.forName("com.moulberry.flashback.keyframe.impl.FOVKeyframe").getConstructor(float.class).newInstance(74.5f),
                 entity,
