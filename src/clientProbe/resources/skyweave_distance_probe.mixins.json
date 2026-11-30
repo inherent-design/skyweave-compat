@@ -5,6 +5,7 @@
   "plugin": "design.inherent.skyweavecompat.clientprobe.ClientDistanceMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GrassriseMeshWitnessMixin",
     "SodiumFluidMeshWitnessMixin",
     "GrappleRopeControlAccess",
     "GrappleRopeWitnessMixin",

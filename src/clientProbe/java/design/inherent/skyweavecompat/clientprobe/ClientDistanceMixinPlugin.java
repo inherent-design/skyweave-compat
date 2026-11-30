@@ -10,6 +10,9 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".GrassriseMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.grassriseWorld")
+                && configProvider("grassrise_better_lighting", "2.0.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1")
+                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.13+mc1.21.1"));
         if (mixin.endsWith(".SodiumFluidMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.sodiumFluidMesh")
                 && configProvider("sodium", "0.8.14-beta.3+mc1.21.1") && configProvider("veil", "4.4.0");
         if(mixin.endsWith(".CanopyLayerWitnessMixin") || mixin.endsWith(".CanopyCubeWitnessMixin") || mixin.endsWith(".CanopyTextureWitnessMixin") || mixin.endsWith(".CanopyTextureMapAccess"))return Boolean.getBoolean("skyweave_compat.probe.canopyPresentation") && configProvider("parachutist","1.1.0");
