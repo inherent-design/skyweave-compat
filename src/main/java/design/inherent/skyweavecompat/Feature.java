@@ -19,6 +19,7 @@ public enum Feature {
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
     VEIL_KEY_MODIFIERS("veil.keybinding_modifiers"),
     FWA_CAULDRONS("fwa.amendments_cauldrons", false),
+    FWA_JUKEBOXES("fwa.amendments_jukeboxes", false),
     SUBTLE_CAULDRON_PARTICLES("subtle_effects.fwa_cauldron_particles", false),
     TOUCH_CAULDRONS("touch_n_motion.amendments_cauldrons", false),
     MOVES_KEY_MODIFIERS("punchy_moves.keybinding_modifiers"),

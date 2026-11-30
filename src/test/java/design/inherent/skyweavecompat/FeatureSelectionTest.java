@@ -251,6 +251,28 @@ class FeatureSelectionTest {
         assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("veil", "4.4.1"), true));
     }
 
+    @Test void jukeboxReadinessIsIndependentAndRequiresOnlyExactClientPresentationProviders() {
+        var feature = Feature.FWA_JUKEBOXES;
+        var versions = new HashMap<>(FeatureSelection.dependencies(feature));
+        assertFalse(new FeatureSettings(Map.of()).enabled(feature));
+        assertNull(FeatureSelection.prerequisite(feature));
+        assertEquals(SettingsCatalog.Group.FWA, SettingsCatalog.group(feature));
+        var active = FeatureSelection.select(only(feature), versions, true);
+        assertTrue(active.enabled(feature));
+        assertEquals(7, active.mixins(true).size());
+        assertTrue(active.mixins(true).contains("client.fwa.JukeboxDataMixin"));
+        assertFalse(active.enabled(Feature.FWA_CAULDRONS));
+        assertTrue(active.mixins(true).stream().noneMatch(name -> name.contains("Cauldron")));
+        assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false).isEmpty());
+        for (var provider : versions.keySet()) {
+            var absent = new HashMap<>(versions); absent.remove(provider);
+            assertTrue(FeatureSelection.select(only(feature), absent, true).mixins(true).isEmpty());
+            var future = new HashMap<>(versions); future.put(provider, "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+            assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
+        }
+    }
     @Test void nativeUnloadOwnershipIsIndependentAndRefusesOtherChunkEngines() {
         var feature = Feature.CHUNK_UNLOAD_OWNER;
         var versions = Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
@@ -1557,7 +1579,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.FWA_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS);
+        var optIn = java.util.EnumSet.of(Feature.FWA_JUKEBOXES, Feature.FWA_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");
         assertFalse(FeatureSettings.load(directory).enabled(Feature.TERRAIN));
