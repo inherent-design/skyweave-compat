@@ -242,12 +242,17 @@ def loaded_choices(client, features, loaded, output, name):
     return {'loadedChoice': loaded, 'sourceUnchanged': True, 'restoredDraft': restored, 'capture': frame}
 
 
-def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=False):
+def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=False, additional_fields=()):
+    additional_fields = tuple(additional_fields)
+    if (len(set(additional_fields)) != len(additional_fields)
+            or 'navigation.wayfinder' in additional_fields):
+        raise ValueError('Additional startup fields must be unique and exclude Wayfinder')
     if output.exists():
         raise ValueError('Choose a new receipt directory')
     output.mkdir(parents=True)
     report = {'status': 'FAIL', 'scope': 'Actual minimum Compat Configure factory, native controls and saved JVM reopen; no world or personal operations',
               'artifacts': {path.name: digest(path) for path in artifacts}, 'boots': [], 'longLabels': long_labels,
+              'additionalStartupFields': list(additional_fields),
               'tools': {path.name: digest(path) for path in
                         (Path(__file__), Path(__file__).with_name('reform_probe.py'),
                          Path(__file__).with_name('client_bootstrap.py'))}}
@@ -289,6 +294,11 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                 command = packaged_command(game, java, gameplay=False)
                 with (output / ('reopen.log' if reopen else 'first.log')).open('wb') as console:
                     process = subprocess.Popen(command, cwd=game, stdout=console, stderr=subprocess.STDOUT)
+                    boot['nativePid'] = process.pid
+                    boot['runtime'] = str(game)
+                    (output / 'native-processes.json').write_text(json.dumps(
+                        [{'pid': value['nativePid'], 'runtime': value['runtime'], 'reopen': value['reopen']}
+                         for value in report['boots'] if 'nativePid' in value], indent=2) + '\n')
                     client = Client(game, process)
                     if long_labels:
                         client.context_title = LONG_CONTEXT
@@ -363,13 +373,43 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     client.click('Close information')
                     if not reopen:
                         previous = features.read_bytes()
+                        boot['additionalInitialInformation'] = {}
+                        for field in additional_fields:
+                            assert boot['initialEditor']['draft'].get(field, True) is True, ('Expected an inherited ON choice', field)
+                            client.navigate('skyweave_compat:features/' + field)
+                            client.ready_editor()
+                            details = open_information(client, field)
+                            choices = {fact['label']: fact['value'] for fact in details['facts']}
+                            assert choices['Loaded startup choice'].upper().startswith('ON')
+                            assert choices['Draft choice'].upper().startswith('ON')
+                            boot['additionalInitialInformation'][field] = details
+                            client.reveal('Close information')
+                            client.click('Close information')
+                            choices = []
+                            # Default (On) is a distinct authored state from explicit On.
+                            # Exercise the native cycle, including omission recovery, rather
+                            # than treating the defaulted control as a binary toggle.
+                            for expected in (True, False, None, True, False):
+                                client.act('reform-focus-field', field=field)
+                                client.act('reform-field-click', field=field)
+                                edited = client.until(
+                                    lambda: value if (value := editor(client)) and (
+                                        field not in value['draft'] if expected is None
+                                        else value['draft'].get(field) is expected) else None,
+                                    'The native default/on/off choice did not settle: ' + field)
+                                choices.append({'authored': expected, 'draft': edited['draft']})
+                                assert features.read_bytes() == previous
+                            boot.setdefault('additionalChoiceCycles', {})[field] = choices
+                        client.navigate('skyweave_compat:features/navigation.wayfinder')
+                        client.ready_editor()
                         client.act('reform-focus-field', field='navigation.wayfinder')
                         client.act('reform-field-click', field='navigation.wayfinder')
                         draft = client.until(lambda: value if (value := editor(client)) and value['dirty'] else None,
                                              'The actual startup draft did not change')
                         assert draft['draft']['navigation.wayfinder'] is False and features.read_bytes() == previous
-                        expected_draft = dict(boot['initialEditor']['draft'], **{'navigation.wayfinder': False})
-                        assert draft['draft'] == expected_draft, 'Editing one switch changed another startup choice'
+                        expected_draft = dict(boot['initialEditor']['draft'],
+                                              **{field: False for field in ('navigation.wayfinder', *additional_fields)})
+                        assert draft['draft'] == expected_draft, 'Editing selected switches changed another startup choice'
                         before_home = client.proof('reform-catalog-proof', 'reform-catalog-proof.json')
                         opened_before = {owner['route'] for owner in before_home['owners'] if owner['opened']}
                         expected_opened = {'skyweave_compat:features'}
@@ -419,6 +459,20 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         assert facts['Running adaptation'] == 'Disabled'
                         boot['loadedChoices'] = loaded_choices(client, features, False, output, 'reform-compat-reopen-loaded-choices.png')
 
+                    boot['additionalInformation'] = {}
+                    for field in additional_fields:
+                        client.navigate('skyweave_compat:features/' + field)
+                        value = client.ready_editor()
+                        assert value['draft'][field] is False
+                        details = open_information(client, field)
+                        assert details['key'] == field and details['purpose']
+                        facts = {fact['label']: fact['value'] for fact in details['facts']}
+                        assert facts['Loaded startup choice'].upper().startswith('OFF' if reopen else 'ON')
+                        assert facts['Last observed next-launch choice'].upper().startswith('OFF')
+                        boot['additionalInformation'][field] = details
+                        client.reveal('Close information')
+                        client.click('Close information')
+
                     client.navigate('skyweave_compat:features/navigation.wayfinder_dh')
                     client.until(lambda: editor(client), 'Optional startup field is unavailable')
                     if long_labels:
@@ -458,7 +512,8 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     boot['closed'] = closed
                     boot['sourceSha256'] = digest(features)
                     client.act('quit')
-                    assert process.wait(timeout=20) == 0
+                    boot['nativeExit'] = process.wait(timeout=20)
+                    assert boot['nativeExit'] == 0
                     boot['status'] = 'PASS'
                     process = None
             report['status'] = 'PASS'
@@ -490,7 +545,8 @@ if __name__ == '__main__':
     parser.add_argument('--long-labels', action='store_true', help='Use an owned temporary language pack for long-label layout and native narration checks')
     parser.add_argument('--layout-scenes', action='store_true', help='Capture the actual context chooser and generation, interior and shape forms at matched wide/narrow/high-GUI sizes without editing')
     parser.add_argument('--owner-visits', action='store_true', help='Visit the actual composed document owners before Home retention checks, without repeating layout captures')
+    parser.add_argument('--startup-field', action='append', default=[], help='Additional inherited ON startup choice to turn off, save, and inspect after reopening')
     args = parser.parse_args()
     if args.layout_scenes and args.owner_visits:
         parser.error('Choose layout scenes or owner visits')
-    run(args.java, [args.compat, args.probe, args.reform], args.output, args.long_labels, args.layout_scenes, args.owner_visits)
+    run(args.java, [args.compat, args.probe, args.reform], args.output, args.long_labels, args.layout_scenes, args.owner_visits, args.startup_field)
