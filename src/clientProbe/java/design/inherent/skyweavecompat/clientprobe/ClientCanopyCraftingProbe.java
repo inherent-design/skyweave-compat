@@ -102,6 +102,28 @@ final class ClientCanopyCraftingProbe {
         check(active && waitingForCapture, "No native crafting output waiting for capture");
         capturedSteps.add(step); waitingForCapture = false; proof.addProperty("awaitingCapture", false); write();
     }
+    static void observeCustody() {
+        check(!active && canopy != null && blank != null && MC.player != null && MC.getSingleplayerServer() != null,
+                "Completed owned crafting scene required");
+        var row = new JsonObject();
+        row.addProperty("actor", MC.player.getUUID().toString());
+        row.addProperty("clientLevelIdentity", System.identityHashCode(MC.level));
+        row.addProperty("clientPlayerIdentity", System.identityHashCode(MC.player));
+        row.addProperty("clientConnectionIdentity", System.identityHashCode(MC.getConnection()));
+        row.addProperty("integratedServerIdentity", System.identityHashCode(MC.getSingleplayerServer()));
+        var inventory = MC.player.getInventory();
+        row.addProperty("clientRecoveredExact", ItemStack.matches(inventory.getItem(18), blank)
+                && ItemStack.matches(inventory.getItem(19), canopy) && inventory.getItem(17).isEmpty()
+                && ItemStack.matches(inventory.getItem(20), new ItemStack(Items.DIAMOND, 7))
+                && MC.player.containerMenu.getCarried().isEmpty());
+        server(false, "").whenComplete((state, failure) -> {
+            row.addProperty("status", failure == null ? "OBSERVED" : "FAIL");
+            if (failure == null) row.add("server", state);
+            else row.addProperty("error", failure.toString());
+            try { ProbeStateFiles.write(MC.gameDirectory.toPath().resolve("canopy-crafting-custody.json"), row.toString()); }
+            catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+        });
+    }
     private static CompletableFuture<JsonObject> server(boolean setup, String variant) {
         var server = MC.getSingleplayerServer(); check(server != null, "Owned integrated server disappeared");
         var actor = MC.player.getUUID(); var result = new CompletableFuture<JsonObject>();

@@ -205,6 +205,7 @@ final class ClientConfigurationProbe {
                         case "canopy-emi-reload" -> ClientCanopyRecipesProbe.reload(mc, command.get("kind").getAsString());
                         case "canopy-crafting-start" -> ClientCanopyCraftingProbe.start(command.get("variant").getAsString());
                         case "canopy-crafting-continue" -> ClientCanopyCraftingProbe.continueAfterCapture();
+                        case "canopy-crafting-custody" -> ClientCanopyCraftingProbe.observeCustody();
                         case "reform-task-proof" -> {
                             var workflow = reformWorkflow(mc);
                             var proof = new JsonObject();
