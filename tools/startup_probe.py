@@ -143,6 +143,7 @@ def main():
     parser.add_argument('--adq-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only a synthetic future ADQ; supply real terrain/library inputs explicitly')
     parser.add_argument('--snow-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only future SRM metadata; supply the real Sky Archipelago/library inputs explicitly')
     parser.add_argument('--output', type=Path, help='New owned evidence directory; preserve other probe reports')
+    parser.add_argument('--minimum-free-bytes', type=int, default=0, help='With a bounded native/curated recipe graph, refuse low-capacity staging/launch and stop only its owned JVM if this free-space reserve is crossed; zero leaves this optional guard disabled')
     parser.add_argument('--fixture-config', type=Path, help='Explicit read-only config tree for this disposable fixture')
     parser.add_argument('--capture-config', action='store_true', help='Retain bounded generated fixture configs with the evidence')
     parser.add_argument('--resource-patches', type=Path, help='Read-only candidate resource JAR for full/all-disabled or explicit curated recipe-graph fixtures')
@@ -180,6 +181,7 @@ def main():
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
     parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen'], help='Exercise native millstone, perennial harvest, or KitchenShelf/food content in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
@@ -256,6 +258,8 @@ def main():
         parser.error('--dh-queue requires a separate non-served standalone fixture')
     if args.cookery and args.scenario != 'standalone':
         parser.error('--cookery requires standalone')
+    if args.propulsion_drops and not args.pack_recipe_graph:
+        parser.error('--propulsion-drops requires the separate native/curated recipe graph')
     if (args.cookery == 'content-reopen') != bool(args.cookery_shelf_snapshot):
         parser.error('Only content-reopen requires --cookery-shelf-snapshot')
     shelf_input = cookery_shelf_snapshot(args.cookery_shelf_snapshot) if args.cookery_shelf_snapshot else None
@@ -359,10 +363,24 @@ def main():
     if len(launch) != 1:
         parser.error(f"Expected the developed-against NeoForge {properties['neo_version']} launch configuration")
     output = args.output.expanduser().resolve() if args.output else ROOT / 'build/verification'
+    if args.minimum_free_bytes < 0 or args.minimum_free_bytes and (args.serve or not args.pack_recipe_graph):
+        parser.error('--minimum-free-bytes requires a nonnegative reserve and the bounded native/curated recipe graph')
+    admission = None
+    if args.minimum_free_bytes:
+        parent = output.parent
+        while not parent.exists():
+            parent = parent.parent
+        free = min(shutil.disk_usage(parent).free, shutil.disk_usage(tempfile.gettempdir()).free)
+        if free < args.minimum_free_bytes:
+            parser.error('Fixture free-space reserve is unavailable before staging; no output or native process created')
+        admission = {'minimumFreeBytes': args.minimum_free_bytes, 'beforeStagingFreeBytes': free,
+                     'lowestObservedFreeBytes': free, 'stoppedForCapacity': False}
     if args.output and output.exists():
         parser.error('Explicit evidence directory must not already exist')
     output.mkdir(parents=True, exist_ok=True)
     report = {'scenario': args.scenario, 'artifact': str(mod), 'sha256': hashlib.sha256(mod.read_bytes()).hexdigest()}
+    if admission is not None:
+        report['resourceGuard'] = admission
     if shelf_input and shelf_input[1].get('runtimeSha256') != report['sha256']:
         parser.error('Shelf writer/reader runtime artifacts must match')
     if args.wingsuit_session_root and marker['productSha256'] != report['sha256']:
@@ -673,6 +691,8 @@ def main():
             (run / 'cookery-fixture.json').write_text('{}\n')
         if args.pack_recipe_graph:
             command.insert(1, '-Dneighbors.probe.packRecipes=' + args.pack_recipe_graph)
+        if args.propulsion_drops:
+            command.insert(1, '-Dneighbors.probe.propulsionDrops=true')
         if args.cookery_furniture_tags:
             command.insert(1, '-Dneighbors.probe.cookeryFurnitureTags=' + args.cookery_furniture_tags)
         if args.connector:
@@ -686,6 +706,14 @@ def main():
         log_path = output / f'startup-{args.scenario}.log'
         started = time.monotonic()
         done = False
+        if admission is not None:
+            free = min(shutil.disk_usage(run).free, shutil.disk_usage(output).free)
+            admission['beforeLaunchFreeBytes'] = free
+            admission['lowestObservedFreeBytes'] = min(admission['lowestObservedFreeBytes'], free)
+            if free < args.minimum_free_bytes:
+                admission['stoppedForCapacity'] = True
+                (output / 'resource-admission.json').write_text(json.dumps(admission, indent=2) + '\n')
+                raise SystemExit('Fixture free-space reserve crossed during staging; native process not launched')
         with log_path.open('w') as log:
             process = subprocess.Popen(command, cwd=run, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True)
             (output / 'native-process.json').write_text(json.dumps({'pid':process.pid,'runtime':str(run),
@@ -693,6 +721,16 @@ def main():
             try:
                 deadline = time.monotonic() + (max(240,args.adq_max_ticks/20+120) if args.adq_search else 240)
                 while process.poll() is None and time.monotonic() < deadline:
+                    if admission is not None:
+                        free = min(shutil.disk_usage(run).free, shutil.disk_usage(output).free)
+                        admission['lowestObservedFreeBytes'] = min(admission['lowestObservedFreeBytes'], free)
+                        if free < args.minimum_free_bytes:
+                            admission['stoppedForCapacity'] = True
+                            try:
+                                process.communicate('stop\n', timeout=15)
+                            except subprocess.TimeoutExpired:
+                                pass  # The existing owned-process finally block retires an unresponsive JVM.
+                            break
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
@@ -728,6 +766,17 @@ def main():
                         process.kill()
                         process.wait()
         text = log_path.read_text(errors='replace')
+        if admission is not None:
+            admission['afterNativeFreeBytes'] = min(shutil.disk_usage(run).free, shutil.disk_usage(output).free)
+            admission['lowestObservedFreeBytes'] = min(admission['lowestObservedFreeBytes'], admission['afterNativeFreeBytes'])
+            if admission['stoppedForCapacity']:
+                proof = run / 'pack-recipes-proof.json'
+                if proof.is_file():
+                    copy_owned(proof, output / proof.name, output)
+                report.update(startup='Done (' in text, exit_code=process.returncode,
+                              seconds=round(time.monotonic() - started, 2), passed=False)
+                (output / f'startup-{args.scenario}.json').write_text(json.dumps(report, indent=2) + '\n')
+                raise SystemExit('Owned recipe fixture stopped for capacity; partial report retained, no native acceptance')
         if args.adq_search or args.adq_cargo or args.dh_data:
             (output/'process-retirement.json').write_text(json.dumps({'pid':process.pid,'exitCode':process.returncode,'pollTerminal':process.poll() is not None},indent=2))
             quest=run/'probe-world/adq_quests.json'
