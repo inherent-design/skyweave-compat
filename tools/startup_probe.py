@@ -178,7 +178,7 @@ def main():
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
     parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen'], help='Exercise native millstone, perennial harvest, or KitchenShelf/food content in the owned server; requires explicit Cookery and probe extra JARs')
-    parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort; curated requires --resource-patches')
+    parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -204,8 +204,10 @@ def main():
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
     args = parser.parse_args()
     if args.pack_recipe_graph:
-        if args.scenario != 'standalone' or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
-            parser.error('--pack-recipe-graph requires its separate non-served standalone explicit cohort')
+        if args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
+            parser.error('--pack-recipe-graph requires its separate non-served standalone or full cohort')
+        if args.scenario == 'full' and args.pack_recipe_graph != 'curated':
+            parser.error('The full recipe cohort requires an explicit curated resource archive')
         if bool(args.resource_patches) != (args.pack_recipe_graph == 'curated'):
             parser.error('Only the curated recipe graph requires --resource-patches')
         if args.configuration_pack or args.reform_metadata_version or args.replay_regions or args.replay_dh or args.adq_world or args.parachutist_restart_metadata or args.islands:
