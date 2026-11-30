@@ -72,6 +72,27 @@ class RecordingActionBufferTest {
         } finally { frame.close();committed.release(); }
     }
 
+    @Test void recorderSuccessorRetainsIndependentOptionalSidesAndOldBridge() {
+        var feature=Feature.FLASHBACK_RECORDING_ACTIONS;
+        var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
+        for(var value:Feature.values())choices.put(value,false);
+        choices.put(feature,true);var enabled=new FeatureSettings(choices);
+        for(var bridge:List.of("1.0.19","1.0.21")) {
+            var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
+            var selected=FeatureSelection.select(enabled,providers,true);
+            assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));
+            assertTrue(selected.mixins(true).contains("flashback.RecordingActionMixin"));
+            assertFalse(FeatureSelection.select(enabled,providers,false).enabled(feature));
+        }
+        assertTrue(FeatureSelection.select(enabled,Map.of("flashback","0.39.10"),true).enabled(feature));
+        for(var unsupported:List.of("1.0.20","1.0.22","1.0.21-dev")) {
+            var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",unsupported);
+            var refusal=assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,providers,true));
+            assertTrue(refusal.getMessage().contains(feature.key));
+            choices.put(feature,false);assertTrue(FeatureSelection.select(new FeatureSettings(choices),providers,true).mixins(true).isEmpty());choices.put(feature,true);
+        }
+    }
+
     @Test void prototypeHooksAreIndependentOptionalAndExplicitlyOffByDefault() {
         var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.19");
         var enabled=new FeatureSettings(Map.of(Feature.FLASHBACK_RECORDING_ACTIONS,true));
@@ -86,9 +107,9 @@ class RecordingActionBufferTest {
             assertFalse(FeatureSelection.select(enabled,providers,false).mixins(false).contains(hook));
             assertFalse(FeatureSelection.select(enabled,Map.of(),true).mixins(true).contains(hook));
         }
-        var future=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.21");
+        var future=Map.of("flashback","0.39.10","flashback_neoforge_fixed","1.0.22");
         assertThrows(IllegalStateException.class,()->FeatureSelection.select(enabled,future,true));
-        var off=new FeatureSettings(Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_RECORDING_ACTIONS,false));
+        var off=new FeatureSettings(Map.of(Feature.FLASHBACK_SOUND_RECORDING,false,Feature.FLASHBACK_RECORDING_ACTIONS,false,Feature.FLASHBACK_KEYFRAME_HISTORY,false));
         for(var hook:hooks) assertFalse(FeatureSelection.select(off,future,true).mixins(true).contains(hook));
     }
 }

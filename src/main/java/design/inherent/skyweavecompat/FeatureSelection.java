@@ -150,7 +150,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
-        if (feature == Feature.FLASHBACK_SOUND_RECORDING && id.equals("flashback_neoforge_fixed")
+        if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && id.equals("flashback_neoforge_fixed")
                 && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21");
         return DependencyVersions.contract(id, baseline);
     }

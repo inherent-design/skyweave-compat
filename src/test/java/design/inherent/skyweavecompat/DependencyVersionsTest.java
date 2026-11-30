@@ -8,14 +8,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyVersionsTest {
-    @Test void soundBridgeSuccessorAdmissionDoesNotWidenOtherBaselines() {
+    @Test void recordingBridgeSuccessorAdmissionDoesNotWidenOtherBaselines() {
         var bridge=FeatureSelection.dependencyContract(Feature.FLASHBACK_SOUND_RECORDING, "flashback_neoforge_fixed", "1.0.19");
         assertEquals("1.0.19", bridge.developedAgainst());
         assertEquals(java.util.Set.of("1.0.19", "1.0.21"), bridge.exactVersions());
         for (String unsupported : List.of("1.0.20", "1.0.22", "1.0.21-dev", "future")) assertFalse(bridge.accepts(unsupported));
+        assertEquals(bridge.exactVersions(), FeatureSelection.dependencyContract(Feature.FLASHBACK_RECORDING_ACTIONS, "flashback_neoforge_fixed", "1.0.19").exactVersions());
         assertFalse(DependencyVersions.contract("flashback_neoforge_fixed", "1.0.21").accepts("1.0.19"));
         assertFalse(DependencyVersions.contract("flashback_neoforge_fixed", "1.0.19").accepts("1.0.21"));
-        for (var feature : Feature.values()) if (feature != Feature.FLASHBACK_SOUND_RECORDING)
+        for (var feature : Feature.values()) if (feature != Feature.FLASHBACK_SOUND_RECORDING && feature != Feature.FLASHBACK_RECORDING_ACTIONS)
             assertFalse(FeatureSelection.dependencyContract(feature, "flashback_neoforge_fixed", "1.0.19").accepts("1.0.21"), feature.key);
     }
 
