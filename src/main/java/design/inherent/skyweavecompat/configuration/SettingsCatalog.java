@@ -10,7 +10,7 @@ public final class SettingsCatalog {
     public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD, MOVEMENT }
     public enum Group {
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
-        MOVES_INPUT(Category.INTERFACE, "punchy_moves"),
+        MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
         POWER_GRID_INPUT(Category.INTERFACE, "powergrid"),
         INVMOVE_INPUT(Category.INTERFACE, "invmove"),
@@ -232,6 +232,7 @@ public final class SettingsCatalog {
     public static Group group(Feature feature) {
         return switch (feature) {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
+            case FLASHBACK_SOUND_RECORDING -> Group.FLASHBACK;
             case COOKERY_SICKLE, COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
             case SKYBOUND_SHARED_USE -> Group.SKYBOUND;

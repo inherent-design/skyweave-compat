@@ -86,6 +86,7 @@ public enum Feature {
     DH_SHUTDOWN("distant_horizons.shutdown"),
     DH_CACHE("distant_horizons.world_cache"),
     DH_INITIALIZATION("distant_horizons.initialization", false),
+    FLASHBACK_SOUND_RECORDING("flashback.synthetic_sounds"),
     FLASHBACK_DH_LEVELS("flashback.distant_horizons_levels", false),
     BLUEMAP("bluemap.viewer"),
     SURVEYOR_STRUCTURES("surveyor.structure_starts"),

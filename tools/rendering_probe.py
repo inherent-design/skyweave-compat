@@ -8,9 +8,25 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import tomllib
 import zipfile
 
 from client_bootstrap import REPOSITORY, argument_file, connector_bootstrap, mod_ids, packaged_bootstrap
+
+
+def disable_recording_sounds(root):
+    """Set only the owned control's startup opt-out at Compat's admitted location."""
+    legacy = root / 'config/skyweave_compat-features.properties'
+    if legacy.exists():
+        raise ValueError('Legacy Compat settings in owned sound fixture: ' + str(legacy))
+    settings = root / 'config/skyweave/skyweave_compat-features.properties'
+    text = settings.read_text() if settings.exists() else ''
+    pattern = r'(?m)^flashback\.synthetic_sounds[ \t]*=[ \t]*(true|false)[ \t]*$'
+    if len(re.findall(pattern, text)) > 1:
+        raise ValueError('Duplicate synthetic-sound fixture setting')
+    text = re.sub(pattern, 'flashback.synthetic_sounds=false', text) if re.search(pattern, text) else text.rstrip() + '\nflashback.synthetic_sounds=false\n'
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(text)
 
 
 def resource_format_range(path):
@@ -36,7 +52,7 @@ def main():
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--compat', type=Path, help='Explicit packaged Compat artifact for a matched before/after control')
     parser.add_argument('--source-prism', type=Path, help='Read-only owned stage made from a native Prism export and instance install')
-    parser.add_argument('--scene', choices=('startup', 'poses', 'hand-effects', 'visual-options', 'resource-evolution', 'villages', 'foliage'), required=True)
+    parser.add_argument('--scene', choices=('startup', 'poses', 'hand-effects', 'visual-options', 'resource-evolution', 'villages', 'foliage', 'recording-sounds'), required=True)
     parser.add_argument('--foliage-control', action='store_true', help='Remove only the foliage shader repair from the owned Visual Patches copy')
     parser.add_argument('--village-data', type=Path, help='Generated, provenance-bound village fixture for the villages scene')
     parser.add_argument('--reform', type=Path, help='Explicit required re:form candidate when absent from the owned pack stage')
@@ -51,7 +67,11 @@ def main():
     parser.add_argument('--shader', choices=('off', 'complementary', 'bsl'), default='off', help='Hand-effects fixture shader')
     parser.add_argument('--connector-clean', type=Path, help='Clean NeoForm 1.21.1 rename output for Connector development bootstrap')
     parser.add_argument('--timeout', type=int, default=600, choices=range(60, 901), metavar='60..900')
+    parser.add_argument('--early-window-off', action='store_true', help='Fixture-only startup discriminator: disable the native NeoForge loading window; retain actual game rendering')
+    parser.add_argument('--recording-sounds-control', action='store_true', help='Synthetic-sound scene with its adapter explicitly OFF; expect the original native encoding failure inside the owned witness')
     args = parser.parse_args()
+    if args.recording_sounds_control and args.scene != 'recording-sounds':
+        parser.error('--recording-sounds-control requires the recording-sounds scene')
     if args.foliage_control and args.scene != 'foliage':
         parser.error('--foliage-control requires the foliage scene')
     if bool(args.village_data) != (args.scene == 'villages'):
@@ -229,6 +249,14 @@ def main():
             else:
                 lines.append(prefix + json.dumps(acknowledgments))
         options.write_text('\n'.join(lines) + '\n')
+    if args.scene == 'recording-sounds':
+        if args.recording_sounds_control:
+            disable_recording_sounds(root)
+        iris = root / 'config/iris.properties'
+        text = iris.read_text() if iris.exists() else ''
+        text = re.sub(r'(?m)^enableShaders=.*$', 'enableShaders=false', text) if re.search(r'(?m)^enableShaders=', text) else text.rstrip() + '\nenableShaders=false\n'
+        iris.parent.mkdir(parents=True, exist_ok=True)
+        iris.write_text(text)
     if args.scene == 'startup':
         (root / 'options.txt').write_text(
             'resourcePacks:["vanilla","mod_resources"]\npauseOnLostFocus:false\nfullscreen:false\nmaxFps:60\n')
@@ -238,6 +266,18 @@ def main():
         text, count = re.subn(r'(?m)^pauseOnLostFocus:(?:true|false)$', 'pauseOnLostFocus:false', text)
         if count != 1: raise RuntimeError('Expected one disposable-client focus preference')
         options.write_text(text)
+
+    if args.early_window_off:
+        config = root / 'config/fml.toml'
+        text = config.read_text() if config.exists() else ''
+        pattern = r'(?m)^earlyWindowControl[ \t]*=[ \t]*(true|false)[ \t]*$'
+        if len(re.findall(pattern, text)) > 1:
+            parser.error('Duplicate native earlyWindowControl fixture setting')
+        text = re.sub(pattern, 'earlyWindowControl = false', text) if re.search(pattern, text) else text.rstrip() + '\nearlyWindowControl = false\n'
+        if tomllib.loads(text).get('earlyWindowControl') is not False:
+            parser.error('Native earlyWindowControl must be a false root setting in the owned fixture')
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(text)
 
     # Keep the pinned ModDev loader/bootstrap, but remove content mods and project source roots.
     # The only gameplay/probe artifacts must be the packaged JARs above.
@@ -255,6 +295,10 @@ def main():
         shader = json.loads(recipe.read_text())['output']
     if args.scene == 'startup':
         vm.append('-Dskyweave_compat.probe.renderStartup=true')
+    elif args.scene == 'recording-sounds':
+        vm.append('-Dskyweave_compat.probe.recordingSounds=true')
+        if args.recording_sounds_control:
+            vm.append('-Dskyweave_compat.probe.recordingSounds.control=true')
     elif args.scene == 'poses':
         vm.append('-Dskyweave_compat.probe.playerPoses=true')
     elif args.scene == 'foliage':
@@ -305,6 +349,7 @@ def main():
                 raise RuntimeError(f'Owned client timed out; inspect {root / "client.log"}')
     report = root / {
         'startup': 'rendering-startup-results.json',
+        'recording-sounds': 'recording-sounds-results.json',
         'foliage': 'foliage-veil-results.json',
         'villages': 'village-preview-results.json',
         'resource-evolution': 'resource-evolution-results.json',
@@ -339,7 +384,7 @@ def main():
         missing = ['file/' + entry['file'] for entry in requested if 'file/' + entry['file'] not in data.get('selectedPacks', [])]
         if missing:
             raise RuntimeError(f'Requested resource candidates were not selected: {missing}')
-    count_key = 'passes' if args.scene == 'foliage' else 'samples'
+    count_key = 'sounds' if args.scene == 'recording-sounds' else 'passes' if args.scene == 'foliage' else 'samples'
     rows = data.get('profiles' if args.scene == 'visual-options' else count_key, [])
     print(json.dumps({'root': str(root), 'scene': args.scene, count_key: len(rows), 'complete': True}, indent=2))
 

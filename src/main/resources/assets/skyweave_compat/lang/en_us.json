@@ -1,4 +1,9 @@
 {
+  "skyweave_compat.settings.mod.flashback": "Flashback",
+  "skyweave_compat.configuration.feature.flashback.synthetic_sounds": "Synthetic recording sounds",
+  "skyweave_compat.settings.summary.flashback.synthetic_sounds": "Record locally generated sounds inline when the recording registry cannot encode their reference.",
+  "skyweave_compat:settings/features/fields/flashback.synthetic_sounds": "Synthetic recording sounds",
+  "skyweave_compat:settings/features/fields/flashback.synthetic_sounds.help": "Record locally generated sounds inline when the recording registry cannot encode their reference.",
   "skyweave_compat.settings.local_files": "Local files",
   "skyweave_compat.settings.home": "Home",
   "skyweave_compat.settings.local_home_help": "Choose a settings category. Local files include preferences and defaults for a future launch or world. Each setting explains when a saved change takes effect. Open drafts remain when you return here.",
