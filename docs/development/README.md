@@ -40,6 +40,7 @@ Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering head
 | ADQ structure discovery, endpoint custody, and retirement          | [Delivery generation](delivery.md)                |
 | Proposed extended projectile/rope authority and loading contracts  | [Longshot adaptation design](longshot.md)         |
 | DH lifecycle, cache, and optional data boundaries                  | [DH integration](lod.md)                          |
+| Native chunk unload owner and queued-callback lifetime             | [Chunk unloading](chunk-unloading.md)             |
 | BlueMap's optional terrain view                                    | [BlueMap](bluemap.md)                             |
 | Client renderers, shaders, and item/model handoffs                 | [Rendering](rendering.md)                         |
 | Patrols, spawners, and Murk water rules                            | [Encounters](encounters.md)                       |

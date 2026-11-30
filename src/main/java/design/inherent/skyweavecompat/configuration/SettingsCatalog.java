@@ -14,6 +14,7 @@ public final class SettingsCatalog {
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
         POWER_GRID_INPUT(Category.INTERFACE, "powergrid"),
         ENCOUNTERS(Category.WORLD, "encounters"),
+        MINECRAFT_WORLD(Category.WORLD, "minecraft"),
         NAVIGATION(Category.MAPS, "skyweave_compat"),
         FTB_QUESTS(Category.INTERFACE, "ftbquests"),
         FTB_LIBRARY(Category.INVENTORY, "ftblibrary"), JOURNAL(Category.INTERFACE, "questlog"), AUDIO_CLIENT(Category.AUDIO, "analog_audio"),
@@ -231,6 +232,7 @@ public final class SettingsCatalog {
     public static Group group(Feature feature) {
         return switch (feature) {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
+            case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;
             case FLASHBACK_SOUND_RECORDING -> Group.FLASHBACK;
             case COOKERY_MILLSTONE -> Group.COOKERY;
             case ROPE_CONNECTOR_RANGES -> Group.ROPE_CONNECTOR;
