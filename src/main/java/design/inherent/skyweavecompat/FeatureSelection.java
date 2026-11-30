@@ -126,7 +126,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public static Feature prerequisite(Feature feature) {
         return switch (feature) {
             case PARACHUTIST_BACKPACK -> Feature.PARACHUTIST_EQUIPMENT;
-            case PARACHUTIST_RECIPES -> Feature.PARACHUTIST_BACKPACK;
+            case PARACHUTIST_RECIPES, PARACHUTIST_CREATE_BASIN -> Feature.PARACHUTIST_BACKPACK;
             case MOVES_CAPE_ATTACHMENTS -> Feature.MOVES_TOUCH_MOTION;
             case DELIVERY_STRUCTURE_SEARCH -> Feature.DELIVERY_CHUNKS;
             case WAYFINDER_DH -> Feature.WAYFINDER;
@@ -251,6 +251,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
             case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1");
             case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
+            case PARACHUTIST_CREATE_BASIN -> Map.of("create", "6.0.10");
             case PARACHUTIST_RECIPES -> Map.of("emi", "1.1.24+1.21.1+neoforge");
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
@@ -382,6 +383,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case VILLAGE_PLACEMENT -> List.of("VillageHeightMixin", "VillageStructureStateMixin", "GeneratorStructureStateMixin");
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK, PARACHUTIST_RECIPES -> List.of();
+                case PARACHUTIST_CREATE_BASIN -> List.of("parachutist.CanopyBasinRecipeMixin");
                 case PARACHUTIST_EQUIPMENT -> {
                     var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin",

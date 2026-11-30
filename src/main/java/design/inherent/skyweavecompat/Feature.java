@@ -57,6 +57,7 @@ public enum Feature {
     PARACHUTIST_RED_BULL("parachutist.red_bull_removal", false),
     PARACHUTIST_EQUIPMENT("parachutist.equipment", false),
     PARACHUTIST_BACKPACK("parachutist.backpack_canopy", false),
+    PARACHUTIST_CREATE_BASIN("parachutist.create_basin_crafting"),
     PARACHUTIST_RECIPES("parachutist.recipe_viewer"),
     DELIVERY_DISTANCE("delivery.horizontal_distance"),
     DELIVERY_CHUNKS("delivery.chunk_loading"),

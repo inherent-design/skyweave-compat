@@ -46,6 +46,10 @@ public final class ParachutistContentProbe {
         boolean repaired = System.getProperty("neighbors.probe.parachutistContent").equals("repaired");
         report.addProperty("expectedPolicy", repaired);
         try {
+            if (!System.getProperty("neighbors.probe.canopyCreateAutomation", "").isEmpty()) {
+                report.add("nativeCreateAutomation", CanopyCreateAutomationProbe.run(server));
+                report.addProperty("passed", true); return;
+            }
             if (!OptionalIntegrations.enabled(Feature.PARACHUTIST_BACKPACK)) {
                 var moduleItem = design.inherent.skyweavecompat.parachutist.CanopyModule.item();
                 check(moduleItem.getClass() == net.minecraft.world.item.Item.class, "Inactive module loaded native upgrade implementation");

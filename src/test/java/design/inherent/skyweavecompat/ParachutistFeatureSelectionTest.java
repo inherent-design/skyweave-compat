@@ -6,6 +6,31 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParachutistFeatureSelectionTest {
+    @Test void basinCraftingHasIndependentProviderAdmissionAndOptOutOnBothSides() {
+        var values = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var feature : Feature.values()) values.put(feature, false);
+        for (var feature : java.util.List.of(Feature.PARACHUTIST_EQUIPMENT, Feature.PARACHUTIST_BACKPACK, Feature.PARACHUTIST_CREATE_BASIN)) values.put(feature, true);
+        var providers = new java.util.HashMap<>(Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42", "create", "6.0.10"));
+        for (boolean client : new boolean[]{false, true}) {
+            var selected = FeatureSelection.select(new FeatureSettings(values), providers, client);
+            assertTrue(selected.enabled(Feature.PARACHUTIST_CREATE_BASIN));
+            assertTrue(selected.mixins(client).contains("parachutist.CanopyBasinRecipeMixin"));
+            providers.put("create", "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(new FeatureSettings(values), providers, client));
+            values.put(Feature.PARACHUTIST_CREATE_BASIN, false);
+            var disabled = FeatureSelection.select(new FeatureSettings(values), providers, client);
+            assertTrue(disabled.enabled(Feature.PARACHUTIST_BACKPACK));
+            assertFalse(disabled.mixins(client).contains("parachutist.CanopyBasinRecipeMixin"));
+            values.put(Feature.PARACHUTIST_CREATE_BASIN, true); providers.remove("create");
+            var absent = FeatureSelection.select(new FeatureSettings(values), providers, client);
+            assertEquals(FeatureSelection.InactiveKind.MISSING, absent.reasons().get(Feature.PARACHUTIST_CREATE_BASIN).kind());
+            assertTrue(absent.enabled(Feature.PARACHUTIST_BACKPACK));
+            providers.put("create", "6.0.10"); values.put(Feature.PARACHUTIST_BACKPACK, false);
+            assertEquals(FeatureSelection.InactiveKind.PREREQUISITE, FeatureSelection.select(new FeatureSettings(values), providers, client).reasons().get(Feature.PARACHUTIST_CREATE_BASIN).kind());
+            values.put(Feature.PARACHUTIST_BACKPACK, true);
+        }
+    }
+
     @Test void migratedEquipmentRejectsTheOldAbiOnlyWhileEnabled() {
         var supported = Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42",
                 "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");

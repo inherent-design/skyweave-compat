@@ -164,6 +164,7 @@ def main():
     parser.add_argument('--parachutist-restart-metadata', type=Path, help='Read an owned closed flat-world metadata snapshot into a new disposable data control; no chunks, players, or personal world input')
     parser.add_argument('--parachutist-wingsuit', choices=['original', 'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer', 'entity-reload'], help='Add native canopy/rig custody, crafting-menu, entity-binding reload, environment or charged-release controls to the separate Parachutist content kernel')
     parser.add_argument('--parachutist-backpack-placement', action='store_true', help='Add original placed-backpack Use/menu/close/break custody to the separate assembly kernel')
+    parser.add_argument('--canopy-create-automation', choices=['original', 'repaired'], help='Native placed Create basin component-custody control; requires explicit Create and canopy providers')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -295,6 +296,8 @@ def main():
     server = args.server.expanduser().resolve()
     if args.parachutist_wingsuit and not args.parachutist_content:
         parser.error('--parachutist-wingsuit requires --parachutist-content')
+    if args.canopy_create_automation and (not args.parachutist_content or args.parachutist_wingsuit != 'recipe-viewer'):
+        parser.error('--canopy-create-automation requires --parachutist-content and its recipe-viewer kernel')
     if args.parachutist_backpack_placement and (args.parachutist_wingsuit != 'assembly'
             or not {'parachutist.equipment', 'parachutist.backpack_canopy'} <= set(args.enable)):
         parser.error('--parachutist-backpack-placement requires the assembly kernel and both explicit equipment/backpack enables')
@@ -627,6 +630,8 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
         if args.parachutist_content:
             command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
+        if args.canopy_create_automation:
+            command.insert(1, '-Dneighbors.probe.canopyCreateAutomation=' + args.canopy_create_automation)
         if args.parachutist_data:
             command.insert(1, '-Dneighbors.probe.parachutistData=' + args.parachutist_data)
         if args.parachutist_progression:
@@ -978,6 +983,8 @@ def main():
                     # The menu-only kernel never queries flight/deployment state. Keep its
                     # exact native target inventory separate from the source/flight kernels.
                     state_targets = ['ParachuteItem', 'WingsuitRig'] if args.parachutist_wingsuit in {'crafting', 'recipe-viewer'} else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
+                    if args.canopy_create_automation and any('PARACHUTIST_CREATE_BASIN' in line for line in report['active_lines']):
+                        expected += ['class/com/simibubi/create/content/processing/basin/BasinRecipe.class']
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in state_targets]
                     # Historical content-only artifacts predate UI, climbing, and Body-source hooks.
