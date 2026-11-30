@@ -147,6 +147,10 @@ final class ClientRecordingSoundsProbe {
     }
     private static void require(boolean condition,String message) { if(!condition)throw new IllegalStateException(message); }
     private void finish(Throwable failure) {
+        if (Boolean.getBoolean("skyweave_compat.probe.nativeProfile")) {
+            try { report.add("profile", ClientFixtureProfile.capture()); }
+            catch (Throwable problem) { report.addProperty("profileError", problem.toString());if(failure==null)failure=problem; }
+        }
         finished=true;report.addProperty("complete",failure==null);
         if(failure!=null){report.addProperty("failure",failure.toString());failure.printStackTrace();}
         try { ProbeStateFiles.write(root.resolve("recording-sounds-results.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report)); }

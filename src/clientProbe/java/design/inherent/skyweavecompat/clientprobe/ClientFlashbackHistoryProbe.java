@@ -84,6 +84,10 @@ final class ClientFlashbackHistoryProbe {
         } catch (Throwable failure) {
             unwrap(failure).printStackTrace();report.addProperty("probeCompleted", false);report.addProperty("contextError", unwrap(failure).toString());
         } finally {
+            if (Boolean.getBoolean("skyweave_compat.probe.nativeProfile")) {
+                try { report.add("profile", ClientFixtureProfile.capture()); }
+                catch (Throwable failure) { report.addProperty("probeCompleted", false);report.addProperty("profileError", failure.toString()); }
+            }
             try { Files.writeString(root.resolve("flashback-history-proof.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
             catch (Exception failure) { throw new IllegalStateException(failure); }
             mc.stop();
