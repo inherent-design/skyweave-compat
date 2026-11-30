@@ -949,7 +949,7 @@ def main():
                     # The explicit CanopyToggleWitness still instruments original state when
                     # equipment adapters are false; no shipping equipment targets are selected.
                     expected += ['class/com/diggydwarff/parachutist/ParachuteState.class']
-                if args.cookery == 'sickle-repaired':
+                if args.cookery == 'sickle-repaired' or args.pack_recipe_graph:
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/block/crop/' + name + '.class' for name in ['BaseCropBlock', 'ChiliCropBlock', 'TeaTreeBlock']]
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']

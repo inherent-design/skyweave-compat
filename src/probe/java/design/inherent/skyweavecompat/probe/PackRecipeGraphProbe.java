@@ -67,6 +67,12 @@ final class PackRecipeGraphProbe {
 
         var platinum = new JsonArray(); report.add("platinum", platinum); int differences = 0;
         for (String name : List.of("platinum_ore", "raw_platinum", "raw_platinum_block")) {
+            if (!curated && !name.equals("raw_platinum")) {
+                String id = "create:crushing/" + name;
+                check(server.getRecipeManager().byKey(ResourceLocation.parse(id)).isEmpty(), "Native Propulsion no longer disables " + id);
+                var row = new JsonObject(); row.addProperty("id", id); row.addProperty("present", false);
+                row.addProperty("matchesCreatePolicy", false); platinum.add(row); differences++; continue;
+            }
             var holder = require(server, "create:crushing/" + name); var recipe = processing(holder);
             check(BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer()).toString().equals("create:crushing"), "Wrong platinum serializer");
             var row = row(server, holder); platinum.add(row);
@@ -74,16 +80,17 @@ final class PackRecipeGraphProbe {
             row.addProperty("matchesCreatePolicy", same); if (!same) differences++;
             if (curated) {
                 check(same, "Create platinum yields/XP/work changed: " + name);
-                var candidates = recipe.getIngredients().getFirst().getItems(); check(candidates.length > 0, "Empty platinum input: " + name);
-                row.addProperty("nativeSelectedId", selected(server, holder, candidates[0]).id().toString());
-                check(row.get("nativeSelectedId").getAsString().equals(holder.id().toString()), "Another crushing recipe owns the platinum input");
+                row.add("nativeSelections", checkSelections(server, holder));
             }
         }
         report.addProperty("platinumDifferencesFromCreate", differences);
         if (!curated) check(differences > 0, "Native control no longer distinguishes the selected platinum policy");
-        for (String name : List.of("platinum_ore", "deepslate_platinum_ore", "raw_platinum_block"))
+        var competing = new JsonArray(); report.add("propulsionCrushing", competing);
+        for (String name : List.of("platinum_ore", "deepslate_platinum_ore", "raw_platinum_block")) {
             check(server.getRecipeManager().byKey(ResourceLocation.parse("createpropulsion:crushing/" + name)).isPresent() != curated,
                     "Competing Propulsion recipe differs: " + name);
+            if (!curated) competing.add(row(server, require(server, "createpropulsion:crushing/" + name)));
+        }
         check(server.getRecipeManager().byKey(ResourceLocation.parse("createpropulsion:cutting/copycat_wing")).isEmpty(), "Retired wing cutting recipe remains");
 
         var millstones = new JsonArray(); report.add("nativeCookeryMillstones", millstones);
@@ -102,14 +109,26 @@ final class PackRecipeGraphProbe {
         if (curated) {
             var oil = require(server, "create_skyweave:milling/oil_from_seeds");
             var rice = require(server, "create_skyweave:milling/rice_from_rice_panicle");
-            checkMilling(server, oil, new ItemStack(Items.WHEAT_SEEDS), "kaleidoscope_cookery:oil", 1);
-            checkMilling(server, rice, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("kaleidoscope_cookery:rice_panicle"))), "kaleidoscope_cookery:rice", 3);
+            var selections = new JsonObject(); report.add("curatedMillingSelections", selections);
+            selections.add(oil.id().toString(), checkMilling(server, oil, new ItemStack(Items.WHEAT_SEEDS), "kaleidoscope_cookery:oil", 1));
+            selections.add(rice.id().toString(), checkMilling(server, rice, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("kaleidoscope_cookery:rice_panicle"))), "kaleidoscope_cookery:rice", 3));
         } else for (String name : List.of("oil_from_seeds", "rice_from_rice_panicle"))
             check(server.getRecipeManager().byKey(ResourceLocation.parse("create_skyweave:milling/" + name)).isEmpty(), "Curated recipe leaked into native control");
-        var milling = new JsonArray();
-        for (var holder : server.getRecipeManager().getRecipes().stream().sorted(java.util.Comparator.comparing(h -> h.id().toString())).toList())
-            if (BuiltInRegistries.RECIPE_TYPE.getKey(holder.value().getType()).toString().equals("create:milling")) milling.add(row(server, holder));
+        var milling = new JsonArray(); var unregisteredTypes = new JsonArray();
+        for (var holder : server.getRecipeManager().getRecipes().stream().sorted(java.util.Comparator.comparing(h -> h.id().toString())).toList()) {
+            var type = BuiltInRegistries.RECIPE_TYPE.getKey(holder.value().getType());
+            if (type == null) {
+                var unknown = new JsonObject(); unknown.addProperty("id", holder.id().toString());
+                unknown.addProperty("recipeClass", holder.value().getClass().getName());
+                unknown.addProperty("typeClass", holder.value().getType().getClass().getName());
+                unknown.addProperty("serializer", String.valueOf(BuiltInRegistries.RECIPE_SERIALIZER.getKey(holder.value().getSerializer())));
+                unregisteredTypes.add(unknown);
+            }
+            if (ResourceLocation.parse("create:milling").equals(type)) milling.add(row(server, holder));
+        }
         report.add("createMilling", milling);
+        report.add("unregisteredRecipeTypes", unregisteredTypes);
+        check(!milling.isEmpty(), "No native Create milling recipes observed");
         report.addProperty("scope", "Actual RecipeManager, resolved ingredients, serializers, yields/chances/work and native recipe selection; no physical machine transaction, progression, saved-world migration or full-pack claim");
     }
 
@@ -135,13 +154,27 @@ final class PackRecipeGraphProbe {
         row.addProperty("sourcePack", server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(holder.id().getNamespace(), "recipe/" + holder.id().getPath() + ".json")).map(resource -> resource.sourcePackId()).orElse("runtime-generated"));
         return row;
     }
-    private static void checkMilling(MinecraftServer server, RecipeHolder<?> holder, ItemStack input, String result, int count) {
+    private static JsonArray checkMilling(MinecraftServer server, RecipeHolder<?> holder, ItemStack input, String result, int count) {
         var recipe = processing(holder); check(!input.isEmpty(), "Missing native milling input");
         check(BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer()).toString().equals("create:milling"), "Wrong milling serializer");
         check(recipe.getProcessingDuration() == 150 && recipe.getRollableResults().size() == 1, "Milling work/output count changed");
         var output = recipe.getRollableResults().getFirst();
         check(output.getChance() == 1 && output.getStack().getCount() == count && BuiltInRegistries.ITEM.getKey(output.getStack().getItem()).toString().equals(result), "Milling result differs");
         check(selected(server, holder, input).id().equals(holder.id()), "Another recipe owns the curated milling input");
+        check(!recipe.getIngredients().getFirst().test(new ItemStack(Items.DIAMOND)), "Unrelated item accepted by curated milling");
+        return checkSelections(server, holder);
+    }
+    private static JsonArray checkSelections(MinecraftServer server, RecipeHolder<?> holder) {
+        var candidates = processing(holder).getIngredients().getFirst().getItems();
+        check(candidates.length > 0, "Empty resolved recipe input: " + holder.id());
+        var selections = new JsonArray();
+        for (var input : candidates) {
+            var selected = selected(server, holder, input);
+            var row = new JsonObject(); row.addProperty("input", BuiltInRegistries.ITEM.getKey(input.getItem()).toString());
+            row.addProperty("selected", selected.id().toString()); selections.add(row);
+            check(selected.id().equals(holder.id()), "Another processing recipe owns input " + input + " for " + holder.id());
+        }
+        return selections;
     }
     @SuppressWarnings("unchecked")
     private static RecipeHolder<?> selected(MinecraftServer server, RecipeHolder<?> holder, ItemStack stack) {
