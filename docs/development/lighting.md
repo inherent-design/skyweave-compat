@@ -99,3 +99,11 @@ Use the retained dependency manifest, native reports and focused fixture for a r
 ## Opaque Sodium samples
 
 Preserve Sodium's full-opaque, nonemissive zero-light sentinel before SDL dynamic-light lookup. Raising that sentinel changes the native AO fallback. Nonopaque and emissive samples retain the existing adapter. This scoped repair does not resolve every dark-corner or initial client-light artifact.
+
+Ordinary air is not a sufficient hook-retirement test. SDL and Lamb already supply dynamic light through native `LevelRenderer.getLightColor` hooks, and SDL can also populate client chunk-light data. Sodium's emissive-rendering branch instead reads brightness directly from its chunk view. A native magma block exercises that branch while preserving its own emission of 3. Compare the actual cloned `LevelSlice` cache with SDL's resolved value, retain ordinary air controls, and verify unchanged packed flags and server lighting before treating the current cache hook as redundant.
+
+## Candidate cache migration control
+
+The unpublished `0.46.1-playtest-dev.22` candidate passes a matched native client control with original Sodium `0.8.14-beta.3`, Sodium Extra `0.9.6-beta.2`, Veil `4.4.0`, SDL `2.0.1`, and LambDynamicLights `4.8.11+1.21.1`. A native glowstone item moves between two stationary positions and is then removed. The observer calls native `LevelSlice.prepare`, `copyData`, and `HashLightDataCache.compute`; it replaces no lookup or chunk data.
+
+With `lighting.sodium=false`, the nearby magma cache stays at 3 while SDL resolves 14. With the hook enabled, that same branch follows 14 at each source position and returns to 3 after removal. Ordinary air remains correct, all non-block-light packed fields match between controls, and authoritative server light stays unchanged. Both native processes exit normally. This supports retaining the cache adaptation; it does not qualify chunk-worker execution, GPU brightness, moving coordinate frames, shader appearance, the complete playing cohort, or the whole renderer migration. The admitted stable fallback remains separate.

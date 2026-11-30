@@ -306,9 +306,16 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     # full workspace/reopen assertions. Its first measured run used
                     # all115seconds before quit could be polled; retain a bounded
                     # larger first-boot allowance rather than skipping those checks.
+                    # Each additional field exercises native cycling, information,
+                    # save, and reopen checks. The 136-field/three-extra-field
+                    # control exhausted the old 115s total after saving, despite
+                    # completing its individual requests. Keep each request's
+                    # 45s bound and account for this extra finite work explicitly.
+                    field_budget = 20 * len(additional_fields)
+                    client.deadline += field_budget
                     if layouts and not reopen:
                         client.deadline += 65
-                    boot['timeoutSeconds'] = 180 if layouts and not reopen else 115
+                    boot['timeoutSeconds'] = 115 + field_budget + (65 if layouts and not reopen else 0)
                     context = client.ready_context()
                     assert context['pid'] == process.pid, context
                     boot['loadedMods'] = client.state()['loadedMods']

@@ -281,6 +281,8 @@ final class ClientConfigurationProbe {
                         }
                         case "sodium-fluid-seed" -> ClientSodiumFluidProbe.seed();
                         case "sodium-fluid-rebuild" -> ClientSodiumFluidProbe.rebuild();
+                        case "sodium-light-action" -> ClientSodiumLightingProbe.action(command.get("action").getAsString());
+                        case "sodium-light-proof" -> ProbeStateFiles.write(root.resolve("sodium-light-proof.json"), ClientSodiumLightingProbe.snapshot().toString());
                         case "sodium-fluid-proof" -> ProbeStateFiles.write(root.resolve("sodium-fluid-proof.json"), ClientSodiumFluidProbe.snapshot().toString());
                         case "reform-editor-proof" -> reformEditorProof(mc);
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),
