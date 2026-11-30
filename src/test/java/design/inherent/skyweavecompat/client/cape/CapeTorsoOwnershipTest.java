@@ -22,10 +22,14 @@ class CapeTorsoOwnershipTest {
         return result[0];
     }
     private static void carried(PoseStack stack, ModelPart part, Runnable draw) {
-        var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
-        // Execute the actual pinned provider's push/ModelPart.translateAndRotate/finally/pop.
-        LegacyTorsoAttachments.body(stack, part,
-                () -> CapeTorsoOwnership.carried(stack, part, root, normal, draw));
+        CapeTorsoOwnership.carry(stack, part, () -> {
+            var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
+            // The real-Mixin probe separately verifies the observation's exact native call site.
+            LegacyTorsoAttachments.body(stack, part, () -> {
+                CapeTorsoOwnership.translated(stack, part, root, normal);
+                CapeTorsoOwnership.draw(stack, part, draw);
+            });
+        });
     }
 
     @Test void originalNativeBodyProvesNoncommutingRotationsAndPartScales() {
@@ -46,6 +50,29 @@ class CapeTorsoOwnershipTest {
             assertEquals(root, stack.last().pose()); assertEquals(normal, stack.last().normal());
             assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached));
         }
+    }
+
+    @Test void nativeOptimizedBodyMathStillOwnsItsActualCarry() {
+        var body = part();
+        body.x = -.04109256f; body.y = .17651176f; body.z = -.97010994f;
+        body.xRot = .065603316f; body.yRot = -.04599376f; body.zRot = -.019532166f;
+        var nativeTransform = new net.caffeinemc.mods.sodium.mixin.features.render.entity.ModelPartMixin();
+        nativeTransform.x = body.x; nativeTransform.y = body.y; nativeTransform.z = body.z;
+        nativeTransform.xRot = body.xRot; nativeTransform.yRot = body.yRot; nativeTransform.zRot = body.zRot;
+        nativeTransform.xScale = body.xScale; nativeTransform.yScale = body.yScale; nativeTransform.zScale = body.zScale;
+        var cached = snapshot(ACTOR, body); var stack = new PoseStack();
+        stack.mulPose(new Quaternionf().rotationZYX(.37f, -.52f, .18f));
+        var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
+        CapeTorsoOwnership.carry(stack, body, () -> {
+            stack.pushPose();
+            try {
+                // Execute the pinned optimizer's actual method; no copy of its matrix algorithm.
+                nativeTransform.translateAndRotate(stack);
+                CapeTorsoOwnership.translated(stack, body, root, normal);
+                CapeTorsoOwnership.draw(stack, body, () -> CapeTorsoOwnership.render(ACTOR, body, stack, () ->
+                        assertTrue(CapeTorsoOwnership.owns(stack, ACTOR, cached))));
+            } finally { stack.popPose(); }
+        });
     }
 
     @Test void restoredBodiesForeignActorsModelsAndRenderTransformsKeepNativeFallback() {
@@ -97,10 +124,37 @@ class CapeTorsoOwnershipTest {
 
     @Test void unprovenBodyCarryCannotOwnTouchsNativeDelta() {
         var body = part(); body.xRot = .7f; var cached = snapshot(ACTOR, body); var stack = new PoseStack();
-        var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
-        CapeTorsoOwnership.carried(stack, body, root, normal, () ->
-                CapeTorsoOwnership.render(ACTOR, body, stack, () -> assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached))));
+        CapeTorsoOwnership.carry(stack, body, () -> CapeTorsoOwnership.draw(stack, body, () ->
+                CapeTorsoOwnership.render(ACTOR, body, stack, () -> assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached)))));
         body.xScale = Float.NaN;
         assertNull(snapshot(ACTOR, body));
+    }
+
+    @Test void duplicateForeignOrChangedNativeCallCannotBorrowOwnership() {
+        var body = part(); body.xRot = .7f; var cached = snapshot(ACTOR, body); var stack = new PoseStack();
+        var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
+        CapeTorsoOwnership.carry(stack, body, () -> {
+            stack.pushPose();
+            try {
+                body.translateAndRotate(stack);
+                CapeTorsoOwnership.translated(stack, part(), root, normal);
+                CapeTorsoOwnership.draw(stack, body, () -> CapeTorsoOwnership.render(ACTOR, body, stack, () ->
+                        assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached))));
+                CapeTorsoOwnership.translated(stack, body, root, normal);
+                stack.translate(.001f, 0, 0);
+                CapeTorsoOwnership.draw(stack, body, () -> CapeTorsoOwnership.render(ACTOR, body, stack, () ->
+                        assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached))));
+            } finally { stack.popPose(); }
+        });
+        CapeTorsoOwnership.carry(stack, body, () -> {
+            stack.pushPose();
+            try {
+                body.translateAndRotate(stack);
+                CapeTorsoOwnership.translated(stack, body, root, normal);
+                CapeTorsoOwnership.translated(stack, body, root, normal);
+                CapeTorsoOwnership.draw(stack, body, () -> CapeTorsoOwnership.render(ACTOR, body, stack, () ->
+                        assertFalse(CapeTorsoOwnership.owns(stack, ACTOR, cached))));
+            } finally { stack.popPose(); }
+        });
     }
 }

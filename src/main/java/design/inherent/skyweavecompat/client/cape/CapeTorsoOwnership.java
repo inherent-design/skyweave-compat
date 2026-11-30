@@ -7,19 +7,32 @@ import java.util.UUID;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
 /** Proves one existing native Moves torso carry; never supplies a second attachment transform. */
 public final class CapeTorsoOwnership {
     private static final ThreadLocal<Keep> KEEP = new ThreadLocal<>();
     private static final ThreadLocal<Body> BODY = new ThreadLocal<>();
     private static final ThreadLocal<Render> RENDER = new ThreadLocal<>();
+    private static final ThreadLocal<Call> CALL = new ThreadLocal<>();
     private CapeTorsoOwnership() {}
 
     private record Keep(UUID actor, ModelPart part) {}
     private record Render(UUID actor, ModelPart part, PoseStack stack) {}
     private record Body(ModelPart part, PoseStack stack, PartPose pose, Matrix4f carried,
                         Matrix3f normal, boolean proven) {}
+    private static final class Call {
+        final ModelPart part;
+        final PoseStack stack;
+        final PartPose pose;
+        final Matrix4f root;
+        final Matrix3f normal;
+        int observations;
+        Body translated;
+        Call(ModelPart part, PoseStack stack) {
+            this.part = part; this.stack = stack; pose = PartPose.of(part);
+            root = new Matrix4f(stack.last().pose()); normal = new Matrix3f(stack.last().normal());
+        }
+    }
 
     /** Attached to the original native cache entry, whose frame expiry remains authoritative. */
     public record Snapshot(UUID actor, WeakReference<ModelPart> part, PartPose pose) {}
@@ -35,12 +48,6 @@ public final class CapeTorsoOwnership {
             return Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z)
                     && Float.isFinite(xRot) && Float.isFinite(yRot) && Float.isFinite(zRot)
                     && Float.isFinite(xScale) && Float.isFinite(yScale) && Float.isFinite(zScale);
-        }
-        private void apply(PoseStack stack) {
-            stack.translate(x / 16f, y / 16f, z / 16f);
-            if (xRot != 0 || yRot != 0 || zRot != 0)
-                stack.mulPose(new Quaternionf().rotationZYX(zRot, yRot, xRot));
-            if (xScale != 1 || yScale != 1 || zScale != 1) stack.scale(xScale, yScale, zScale);
         }
     }
 
@@ -65,19 +72,38 @@ public final class CapeTorsoOwnership {
         finally { restore(RENDER, previous); }
     }
 
-    /** Called inside the native body's callback, after its translateAndRotate operation. */
-    public static void carried(PoseStack stack, ModelPart part, Matrix4f root, Matrix3f rootNormal, Runnable nativeDraw) {
-        var pose = PartPose.of(part);
-        var expected = new PoseStack();
-        expected.last().pose().set(root);
-        expected.last().normal().set(rootNormal);
-        pose.apply(expected);
-        var carried = new Matrix4f(stack.last().pose());
+    /** Owns only the existing Moves cape-to-body invocation. */
+    public static void carry(PoseStack stack, ModelPart part, Runnable nativeBody) {
+        var previous = CALL.get();
+        CALL.set(new Call(part, stack));
+        try { nativeBody.run(); }
+        finally { restore(CALL, previous); }
+    }
+
+    public static boolean observes(PoseStack stack, ModelPart part) {
+        var call = CALL.get();
+        return call != null && call.part == part && call.stack == stack;
+    }
+
+    /** Observes the original ModelPart operation, including the renderer's native math. */
+    public static void translated(PoseStack stack, ModelPart part, Matrix4f before, Matrix3f beforeNormal) {
+        var call = CALL.get();
+        if (call == null || call.part != part || call.stack != stack) return;
+        call.observations++;
+        var pose = PartPose.of(part); var carried = new Matrix4f(stack.last().pose());
         var normal = new Matrix3f(stack.last().normal());
-        boolean proven = pose.finite() && carried.isFinite() && normal.isFinite()
-                && expected.last().pose().equals(carried) && expected.last().normal().equals(normal);
+        boolean proven = pose.finite() && call.root.isFinite() && call.normal.isFinite()
+                && carried.isFinite() && normal.isFinite()
+                && call.pose.matches(part) && call.root.equals(before) && call.normal.equals(beforeNormal);
+        call.translated = new Body(part, stack, pose, carried, normal, proven);
+    }
+
+    /** Keeps the exact observed output through the original cape callback. */
+    public static void draw(PoseStack stack, ModelPart part, Runnable nativeDraw) {
+        var call = CALL.get();
         var previous = BODY.get();
-        BODY.set(new Body(part, stack, pose, carried, normal, proven));
+        BODY.set(call != null && call.part == part && call.stack == stack && call.observations == 1
+                ? call.translated : null);
         try { nativeDraw.run(); }
         finally { restore(BODY, previous); }
     }

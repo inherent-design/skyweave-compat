@@ -16,7 +16,20 @@ abstract class MovesCapeCarryMixin {
             at = @At(value = "INVOKE", target = "Lpunchymoves/client/render/LegacyTorsoAttachments;body(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Ljava/lang/Runnable;)V", remap = false),
             require = 1, allow = 1, remap = false)
     private static void carry(PoseStack stack, ModelPart body, Runnable draw, Operation<Void> original) {
-        var root = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
-        original.call(stack, body, (Runnable) () -> CapeTorsoOwnership.carried(stack, body, root, normal, draw));
+        CapeTorsoOwnership.carry(stack, body, () -> original.call(stack, body,
+                (Runnable) () -> CapeTorsoOwnership.draw(stack, body, draw)));
+    }
+
+    @WrapOperation(method = "body(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Ljava/lang/Runnable;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/geom/ModelPart;translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V", remap = false),
+            require = 1, allow = 1, remap = false)
+    private static void translated(ModelPart body, PoseStack stack, Operation<Void> original) {
+        if (!CapeTorsoOwnership.observes(stack, body)) {
+            original.call(body, stack);
+            return;
+        }
+        var before = new Matrix4f(stack.last().pose()); var normal = new Matrix3f(stack.last().normal());
+        original.call(body, stack);
+        CapeTorsoOwnership.translated(stack, body, before, normal);
     }
 }
