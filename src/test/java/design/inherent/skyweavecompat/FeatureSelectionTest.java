@@ -268,6 +268,24 @@ class FeatureSelectionTest {
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));
         assertEquals(SettingsCatalog.Group.COOKERY, SettingsCatalog.group(feature));
     }
+    @Test void steamerContentsAreIndependentCommonAndExactVersionGated() {
+        var feature = Feature.COOKERY_STEAMER_CONTENTS;
+        var versions = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
+        for (boolean client : List.of(false, true)) {
+            assertEquals(List.of("inventory.CookerySteamerItemMixin"),
+                    FeatureSelection.select(only(feature), versions, client).mixins(client));
+            assertTrue(FeatureSelection.select(only(), versions, client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            for (String unsupported : List.of("1.6.0-neoforge+mc1.21.1", "future")) {
+                var other = Map.of("kaleidoscope_cookery", unsupported);
+                assertTrue(FeatureSelection.select(only(), other, client).mixins(client).isEmpty());
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), other, client));
+            }
+            assertNull(FeatureSelection.prerequisite(feature));
+        }
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(SettingsCatalog.Group.COOKERY, SettingsCatalog.group(feature));
+    }
     @Test void flexibleFlourKeepsCoupledOptionalMetadataAndIndependentOptOut() {
         var feature = Feature.COOKERY_FLEXIBLE_FLOUR;
         var exact = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");

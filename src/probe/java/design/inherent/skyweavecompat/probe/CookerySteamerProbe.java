@@ -26,6 +26,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /** Filled items originate from native placed containers; native inventory merge and game-mode Use. */
 final class CookerySteamerProbe {
+    private record Case(String name, int count, boolean creative, boolean blocked, boolean empty) { }
     private CookerySteamerProbe() { }
 
     static void run(MinecraftServer server, JsonObject report) {
@@ -44,16 +45,28 @@ final class CookerySteamerProbe {
         report.addProperty("scope", "Arranged native placed containers/food insertion/dropAsItem query, native Inventory.add and survival game-mode Use to combine tiers; component/count and native NBT observations. FakePlayer, no TCP, natural cooking, actual block-break/drop pickup, GUI, pixel, or full-pack claim. Custody violations are observed counterexamples, not silently accepted invariants.");
         try {
             player.setGameMode(GameType.SURVIVAL); player.setShiftKeyDown(false);
-            for (int count : new int[]{1, 2}) {
+            var cases = java.util.List.of(new Case("single", 1, false, false, false),
+                    new Case("stacked", 2, false, false, false), new Case("full-stack", 64, false, false, false),
+                    new Case("creative", 2, true, false, false), new Case("blocked-single", 1, false, true, false),
+                    new Case("blocked", 2, false, true, false),
+                    new Case("empty", 2, false, false, true));
+            for (int index = 0; index < cases.size(); index++) {
+                var scenario = cases.get(index); int count = scenario.count();
+                player.setGameMode(scenario.creative() ? GameType.CREATIVE : GameType.SURVIVAL);
                 player.getInventory().clearContent(); player.getInventory().selected = 0;
                 var row = new JsonObject(); rows.add(row); row.addProperty("offeredContainers", count);
-                var base = new BlockPos(224 + count * 8, 90, 224);
+                row.addProperty("case", scenario.name()); row.addProperty("creative", scenario.creative());
+                row.addProperty("blocked", scenario.blocked()); row.addProperty("emptyContainer", scenario.empty());
+                var base = new BlockPos(224 + index * 8, 90, 224);
                 var resident = filled(server, base, "Resident steamer food", tickets);
                 var first = filled(server, base.east(2), "Incoming steamer food", tickets);
                 var second = filled(server, base.east(4), "Incoming steamer food", tickets);
                 var incoming = first.dropAsItem(level).getFirst();
                 var duplicate = second.dropAsItem(level).getFirst();
                 check(ItemStack.matches(incoming, duplicate) && incoming.getCount() == 1, "Separately prepared containers are not equivalent");
+                if (scenario.empty()) {
+                    incoming.remove(DataComponents.BLOCK_ENTITY_DATA); duplicate.remove(DataComponents.BLOCK_ENTITY_DATA);
+                }
                 row.addProperty("nativeFilledMaxStack", incoming.getMaxStackSize());
                 if (count > incoming.getMaxStackSize()) {
                     row.addProperty("status", "NOT_REACHABLE_BY_NATIVE_INVENTORY_STACKING"); continue;
@@ -62,9 +75,20 @@ final class CookerySteamerProbe {
                 var expectedResidentFood = resident.getItems().getFirst().copy();
                 var singleBefore = incoming.copy();
                 check(player.getInventory().add(incoming) && incoming.isEmpty(), "Native inventory rejected first container");
-                if (count == 2) check(player.getInventory().add(duplicate) && duplicate.isEmpty(), "Native inventory rejected second container");
+                for (int extra = 1; extra < count; extra++) {
+                    var additional = duplicate.copy();
+                    check(player.getInventory().add(additional) && additional.isEmpty(), "Native inventory rejected equivalent container");
+                }
                 var held = player.getMainHandItem();
                 check(ItemStack.matches(held, singleBefore.copyWithCount(count)), "Native inventory merge lost container components/count");
+                var cargo = new ItemStack(Items.STONE, 7); cargo.set(DataComponents.CUSTOM_NAME, Component.literal("Unrelated steamer cargo"));
+                player.getInventory().setItem(8, cargo.copy());
+                if (scenario.blocked()) {
+                    level.setBlockAndUpdate(base, resident.getBlockState().setValue(SteamerBlock.HAS_LID, true));
+                    level.setBlockAndUpdate(base.above(), Blocks.STONE.defaultBlockState());
+                }
+                var beforeUse = resident.saveWithoutMetadata(level.registryAccess());
+                var beforeState = level.getBlockState(base);
                 player.setPos(Vec3.atCenterOf(base.north()));
                 var hit = new BlockHitResult(Vec3.atCenterOf(base), Direction.UP, base, false);
                 var use = player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, hit);
@@ -73,6 +97,14 @@ final class CookerySteamerProbe {
                 check(level.getBlockEntity(base) instanceof SteamerBlockEntity, "Native Use removed the target steamer");
                 var after = (SteamerBlockEntity) level.getBlockEntity(base);
                 row.addProperty("halfAfter", after.getBlockState().getValue(SteamerBlock.HALF));
+                check(ItemStack.matches(player.getInventory().getItem(8), cargo), "Native Use changed unrelated cargo");
+                row.addProperty("unrelatedCargoUnchanged", true);
+                if (scenario.blocked()) {
+                    check(beforeUse.equals(after.saveWithoutMetadata(level.registryAccess()))
+                            && beforeState.equals(level.getBlockState(base)) && level.getBlockState(base.above()).is(Blocks.STONE)
+                            && ItemStack.matches(player.getMainHandItem(), singleBefore.copyWithCount(count)), "Blocked placement changed held/resident contents");
+                    row.addProperty("status", "REFUSED_UNCHANGED"); continue;
+                }
                 var slots = new JsonArray(); row.add("afterSlots", slots);
                 int residentCount = 0, incomingCount = 0;
                 for (int slot = 0; slot < 8; slot++) {
@@ -91,11 +123,11 @@ final class CookerySteamerProbe {
                 for (int slot = 0; slot < 8; slot++) check(ItemStack.matches(after.getItems().get(slot), restored.getItems().get(slot)), "Native NBT changed steamer slot " + slot);
                 row.addProperty("nativeNbtRoundtrip", true);
                 check(!after.getBlockState().getValue(SteamerBlock.HALF), "Native Use did not combine two tiers");
-                check(ItemStack.matches(player.getMainHandItem(), singleBefore.copyWithCount(count - 1)), "Native Use container debit/components differ");
-                boolean conserved = residentCount == 4 && incomingCount == 4;
+                check(ItemStack.matches(player.getMainHandItem(), singleBefore.copyWithCount(scenario.creative() ? count : count - 1)), "Native Use container debit/components differ");
+                boolean conserved = residentCount == 4 && incomingCount == (scenario.empty() ? 0 : 4);
                 row.addProperty("foodConserved", conserved);
                 row.addProperty("status", conserved ? "CONSERVED" : "OBSERVED_CUSTODY_VIOLATION");
-                if (!conserved) violations.add("filled-containers-" + count);
+                if (!conserved) violations.add(scenario.name());
             }
             report.addProperty("nativeControlsCompleted", true);
         } finally {

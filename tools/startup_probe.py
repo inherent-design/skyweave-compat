@@ -1128,6 +1128,8 @@ def main():
             if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/world/item/ItemStack.class',
                              'class/com/github/ysbbbbbb/kaleidoscopecookery/item/TransmutationLunchBagItem$ItemContainer.class']
+            if any('COOKERY_STEAMER_CONTENTS' in line for line in report['active_lines']):
+                expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/item/SteamerItem.class']
             if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/server/level/ChunkMap.class']
             if args.dh_queue == 'repaired':
