@@ -272,7 +272,7 @@ class FeatureSelectionTest {
         var feature = Feature.COOKERY_STEAMER_CONTENTS;
         var versions = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
         for (boolean client : List.of(false, true)) {
-            assertEquals(List.of("inventory.CookerySteamerItemMixin"),
+            assertEquals(List.of("inventory.CookerySteamerItemMixin", "inventory.CookerySteamerPlacementSyncMixin"),
                     FeatureSelection.select(only(feature), versions, client).mixins(client));
             assertTrue(FeatureSelection.select(only(), versions, client).mixins(client).isEmpty());
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());

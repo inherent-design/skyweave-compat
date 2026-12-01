@@ -312,7 +312,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
                 case COOKERY_FLEXIBLE_FLOUR -> List.of("inventory.CookeryFlexibleFlourMixin");
                 case COOKERY_LUNCH_BAG_COPIES -> List.of("inventory.CookeryLunchBagStackMixin", "inventory.CookeryLunchBagValueMixin");
-                case COOKERY_STEAMER_CONTENTS -> List.of("inventory.CookerySteamerItemMixin");
+                case COOKERY_STEAMER_CONTENTS -> List.of("inventory.CookerySteamerItemMixin", "inventory.CookerySteamerPlacementSyncMixin");
                 case ROPE_CONNECTOR_RANGES -> List.of("RopeConnectorRangeMixin");
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");
                 case INVMOVE_SNEAK_RELEASE -> List.of("client.input.InvMoveScreenExitMixin");
