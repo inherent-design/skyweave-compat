@@ -21,10 +21,23 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Real loaded loot tables and condition controls, without creating or breaking fixture blocks. */
 final class OptionalLootProbe {
-    OptionalLootProbe() { NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> inspect(event.getServer())); }
+    private MinecraftServer pending;
+
+    OptionalLootProbe() {
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            if (System.getProperty("neighbors.probe.packRecipes") == null) inspect(event.getServer());
+            else pending = event.getServer();
+        });
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
+            if (pending != event.getServer()) return;
+            var server = pending; pending = null;
+            inspect(server);
+        });
+    }
 
     private void inspect(MinecraftServer server) {
         var report = new JsonObject(); var rows = new JsonArray(); report.add("tables", rows);
@@ -75,6 +88,7 @@ final class OptionalLootProbe {
             net.neoforged.fml.ModList.get().getMods().forEach(mod -> versions.addProperty(mod.getModId(), mod.getVersion().toString()));
             report.add("loadedVersions", versions);
             report.addProperty("recipeCount", server.getRecipeManager().getRecipes().size());
+            report.addProperty("serverTickCount", server.getTickCount());
             report.addProperty("worldGenerator", server.overworld().getChunkSource().getGenerator().getClass().getName());
             report.addProperty("scope", "Native absent-item table loads and same native condition codec with a registered stone control; no Dye Depot-present content, physical mining, or complete pack acceptance");
             report.addProperty("passed", true);
