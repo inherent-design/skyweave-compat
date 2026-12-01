@@ -22,9 +22,14 @@ public final class ClientRendererUniformProbe {
     private static final Map<Integer, String> CURRENT = new LinkedHashMap<>();
     private static final Map<String, JsonObject> UPLOADS = new LinkedHashMap<>();
     private static final JsonArray ERRORS = new JsonArray();
+    private static final JsonArray HANDS = new JsonArray();
+    private static ClientRendererUniformProbe active;
     private int frames;
+    private int handStart = -1;
+    private String handSite;
+    private long handCalls;
 
-    ClientRendererUniformProbe() { NeoForge.EVENT_BUS.addListener(this::frame); }
+    ClientRendererUniformProbe() { active = this; NeoForge.EVENT_BUS.addListener(this::frame); }
 
     public static void locations(int program, String name, String owner, Map<String, Uniform> vanilla) {
         try {
@@ -81,6 +86,37 @@ public final class ClientRendererUniformProbe {
 
     private void frame(RenderFrameEvent.Post event) {
         if (++frames % 20 != 0) return;
+        flush();
+    }
+
+    /** Change only the disposable client's native main-hand preference and wait for real draws. */
+    public static boolean hands(Minecraft client) {
+        if (active == null) throw new IllegalStateException("Uniform observer is absent");
+        if (HANDS.size() == 3) return true;
+        if (client.player.getMainHandItem().isEmpty()) return false;
+        var arm = HANDS.size() == 1 ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT;
+        if (active.handStart < 0) {
+            client.options.mainHand().set(arm); active.handStart = active.frames;
+        }
+        if (active.frames - active.handStart < 10) return false;
+        int expected = arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : 0;
+        for (var entry : UPLOADS.entrySet()) {
+            var upload = entry.getValue();
+            if (!upload.get("uniform").getAsString().equals("isRightHanded") || upload.get("written").getAsInt() != expected) continue;
+            if (active.handSite != null && !active.handSite.equals(entry.getKey())) continue;
+            if (upload.get("calls").getAsLong() <= active.handCalls) continue;
+            int program = upload.get("program").getAsInt(), location = upload.get("location").getAsInt();
+            if (!GL20C.glIsProgram(program) || GL20C.glGetUniformi(program, location) != expected) continue;
+            var phase = upload.deepCopy(); phase.addProperty("phase", HANDS.size()); phase.addProperty("nativeMainHand", client.options.mainHand().get().name());
+            phase.addProperty("frame", active.frames); phase.addProperty("actualReadback", GL20C.glGetUniformi(program, location));
+            phase.addProperty("heldItem", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(client.player.getMainHandItem().getItem()).toString());
+            HANDS.add(phase); active.handSite = entry.getKey(); active.handCalls = upload.get("calls").getAsLong(); active.handStart = -1;
+            flush(); return HANDS.size() == 3;
+        }
+        return false;
+    }
+
+    public static void flush() {
         try {
             var report = new JsonObject(); var programs = new JsonArray(); var uploads = new JsonArray();
             for (var entry : PROGRAMS.entrySet()) {
@@ -95,8 +131,8 @@ public final class ClientRendererUniformProbe {
                 programs.add(row);
             }
             UPLOADS.values().forEach(uploads::add);
-            report.add("programs", programs); report.add("uploads", uploads); report.add("errors", ERRORS.deepCopy());
-            report.addProperty("frames", frames); report.addProperty("worldPresent", Minecraft.getInstance().level != null);
+            report.add("programs", programs); report.add("uploads", uploads); report.add("errors", ERRORS.deepCopy()); report.add("handPhases", HANDS.deepCopy());
+            report.addProperty("frames", active == null ? 0 : active.frames); report.addProperty("worldPresent", Minecraft.getInstance().level != null);
             report.addProperty("renderer", GL11C.glGetString(GL11C.GL_RENDERER));
             report.addProperty("oitSupported", dev.djefrey.colorwheel.util.GlCompat.SUPPORTS_OIT);
             report.addProperty("readFramebuffer", GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING));

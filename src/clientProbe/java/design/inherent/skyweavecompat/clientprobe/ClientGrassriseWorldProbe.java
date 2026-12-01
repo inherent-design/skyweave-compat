@@ -43,6 +43,7 @@ public final class ClientGrassriseWorldProbe {
     private final JsonObject report = new JsonObject();
     private final List<String> sequence;
     private final List<String> expectedFilePacks;
+    private final boolean uniformHands;
     private final JsonArray epochs = new JsonArray();
     private String shader;
     private int epoch;
@@ -60,6 +61,8 @@ public final class ClientGrassriseWorldProbe {
                     && Files.size(marker) < 4096, "Require owned Grassrise fixture");
             var input = JsonParser.parseString(Files.readString(marker)).getAsJsonObject();
             check(input.get("owner").getAsString().equals("portfolio8-grassrise-world"), "Wrong fixture owner");
+            uniformHands = input.has("uniformHands") && input.get("uniformHands").getAsBoolean();
+            check(!uniformHands || Boolean.getBoolean("skyweave_compat.probe.rendererUniforms"), "Uniform witness required");
             var selections = new ArrayList<String>();
             if (input.has("sequence")) input.getAsJsonArray("sequence").forEach(value -> selections.add(value.getAsString()));
             else selections.add(input.get("shader").getAsString());
@@ -172,6 +175,7 @@ public final class ClientGrassriseWorldProbe {
             if (!ERRORS.isEmpty()) throw new AssertionError(ERRORS.toString());
             var stage = currentStage;
             if (!terrain || stage.BLADES.get() < 8 || frames < 10) return;
+            if (uniformHands && !ClientRendererUniformProbe.hands(mc)) return;
             check(Iris.isPackInUseQuick() == !shader.equals("off"), "Unexpected native shader owner");
             if (!expectedFilePacks.isEmpty()) check(mc.getResourcePackRepository().getSelectedIds().stream()
                     .filter(id -> id.startsWith("file/")).toList().equals(expectedFilePacks), "Authored file packs changed or disappeared");
@@ -221,12 +225,19 @@ public final class ClientGrassriseWorldProbe {
                 level.setBlock(new BlockPos(x, 79, z), Blocks.STONE.defaultBlockState(), 3);
                 level.setBlock(new BlockPos(x, 80, z), x >= 2 && x <= 13 && z >= 2 && z <= 13 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
             }
-            var player = server.getPlayerList().getPlayers().getFirst();player.setGameMode(GameType.SPECTATOR);
+            var player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(uniformHands ? GameType.CREATIVE : GameType.SPECTATOR);
+            if (uniformHands) {
+                player.getAbilities().flying = true;player.onUpdateAbilities();
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+                player.getInventory().setChanged();player.containerMenu.broadcastChanges();
+            }
             player.teleportTo(8.5, 83, 18.5);player.connection.teleport(8.5, 83, 18.5, 180, 25);placed = true;
         } catch (Throwable failure) { serverFailure = failure; }
     }
     private void finish(Minecraft mc, Throwable failure) {
         if (finished) return;finished = true;
+        if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) ClientRendererUniformProbe.flush();
         report.addProperty("passed", failure == null);if (failure != null) { failure.printStackTrace();report.addProperty("error", failure.toString()); }
         snapshot(currentStage).entrySet().forEach(entry -> report.add(entry.getKey(), entry.getValue()));
         report.add("epochs", epochs);
