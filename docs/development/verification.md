@@ -974,11 +974,23 @@ Sable's embedded Veil dependency allows newer versions through `[4.3.2,)`; that 
 
 ## Cookery stockpot candidate
 
+The filled-steamer repair is qualified separately below; these stockpot controls do not cover steamer placement.
+
 The full selected server profile passes native Cookery 1.7.0 stockpot controls with the curated recipe graph. Forty-seven placed stockpots cover all 45 syrup recipes, fixed dough-drop soup, and an unheated control. Original survival FakePlayer game-mode Use and 305 ordinary server ticks produce 225 candied-skewer portions and one soup portion. Named ingredient, lid, remaining-carrier, and unrelated offhand custody checks pass, along with full nine-slot overflow refusal, unsuitable carriers, exhausted-serving refusal, and all 46 in-memory native NBT roundtrips. The unheated station remains uncooked. The process exits normally, and the selected platinum, milling, oil, rice, and disabled-mill recipe graph matches the prior curated control.
 
 The initial probe incorrectly assumed a dense ingredient list; native recipes pad that list with empty slots. Its original failure is retained. The corrected observer ignores only padding, requires each declared ingredient count, and still rejects unresolved ingredients. These are native behavior checks, not a new cooking adapter. They use the first resolved ingredient variant and bounded inventories; they do not qualify every flour alternative, flexible soup, the lunch bag, authenticated TCP, client rendering, moving hosts, or disk-world reopen.
 
 A separate six-case native flexible-recipe diagnostic confirms that either ordinary flour works alone, but combining Create and Cookery flour with lettuce rejects the same tagged dough-drop recipe and selects no flexible recipe. Missing lettuce, stone, and a different soup base refuse correctly; the native queries preserve all named input stacks. This is an interoperability counterexample, not repaired cooking or quality acceptance. The native matcher deduplicates item identities before matching ingredient groups, so different items in one flour tag become extra input types.
+
+## Cookery filled steamer candidate
+
+Private `0.46.1-playtest-dev.40`, runtime SHA-256 `787381084c8b4b9d07fd932bc1e9f4e0480dff7d451fc74ccc7fa35c8b695b2d`, passes a matched native server component comparison on Minecraft 1.21.1, NeoForge 21.1.265, public re:form 0.4.0, and Cookery 1.7.0. Only `kaleidoscope_cookery.steamer_contents` changes between the two processes; the four staged JARs match. Native inventory insertion creates the filled stacks, and original game-mode Use performs placement. With the adapter off, placement from stacks of 2 or 64 and Creative placement overwrite the four named resident ingredients. With it on, each preserves four resident and four incoming ingredients while retaining the remaining containers' original components and native debit. The native filled-item stack limit stays 64.
+
+Seven cases also cover single-container placement, blocked placement with one or two containers, and ordinary empty-container placement. Both blocked cases refuse without changing the held item, resident NBT, block state, or solid block above. All cases retain unrelated named cargo; successful placements preserve native NBT roundtrips. Both native JVMs and strict wrappers exit normally. The adapter uses the original held stack and native placement; it scopes the transient merged block-entity data and retains no global stack or player state.
+
+The first blocked fixture used a half tier with a lid and solid block above, which still permits native tier combination. That negative is retained. Correcting only the fixture to a full tier preserves the unchanged-state assertions, with all production artifacts byte-identical. The original 1.6-to-1.7 comparison is retained separately: 1.6 limits filled stacks to one, whereas 1.7 admits 64 and exposes this overwrite.
+
+These are arranged FakePlayer, native inventory, placement, and in-memory serialization controls. Filled items come from the native container's drop query, without an actual block-break or pickup claim. Physical client and TCP behavior, the new startup field's native save/reopen, full playing-cohort admission, late place-event cancellation, natural cooking, rendering, and disk migration remain open. The required build passes 716 Java and 42 tooling tests; those checks do not replace the remaining native gates.
 
 ## InvMove and Chalk Sneak retirement
 
