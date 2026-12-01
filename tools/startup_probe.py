@@ -221,6 +221,7 @@ def main():
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
     parser.add_argument('--cookery-stations', action='store_true', help='With the full curated recipe graph, exercise native placed stockpot cooking and serving on ordinary server ticks')
+    parser.add_argument('--backpack-workstations', action='store_true', help='With the full curated recipe graph, exercise native portable anvil/stonecutter menu transactions on constructed survival actors; no client/TCP claim')
     parser.add_argument('--cookery-flex', choices=['original', 'repaired'], help='With the full curated recipe graph, compare native flexible soup admission for individual and mixed ordinary flours')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
@@ -307,6 +308,8 @@ def main():
     shelf_input = cookery_shelf_snapshot(args.cookery_shelf_snapshot) if args.cookery_shelf_snapshot else None
     if args.cookery in {'content', 'content-reopen'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
         parser.error('Shelf content controls require their separate flat fixture')
+    if args.backpack_workstations and (args.scenario != 'full' or args.pack_recipe_graph != 'curated' or args.serve):
+        parser.error('--backpack-workstations requires its non-served full curated recipe graph fixture')
     if args.connector and (args.scenario != 'standalone' or args.cookery or args.serve):
         parser.error('--connector requires a non-served standalone fixture without --cookery')
     if args.reform_metadata_version and args.scenario != 'standalone':
@@ -785,6 +788,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.cookeryFurnitureTags=' + args.cookery_furniture_tags)
         if args.cookery_stations:
             command.insert(1, '-Dneighbors.probe.cookeryStations=true')
+        if args.backpack_workstations:
+            command.insert(1, '-Dneighbors.probe.backpackWorkstations=true')
         if args.cookery_flex:
             command.insert(1, '-Dneighbors.probe.cookeryFlex=' + args.cookery_flex)
         if args.connector:
