@@ -45,6 +45,7 @@ final class CookeryLunchBagProbe {
             var nativeSaved = original.save(level.registryAccess());
             copyFamilies(item, server, repaired, report);
             callbackTiming(item, player, repaired, report);
+            CookeryLunchBagContentProbe.run(item, player, repaired, report);
             player.getInventory().setItem(5, original);
             var copy = original.copy(); var before = contents(original);
             check(ItemStack.matches(original, copy) && count(copy) == 3, "Native ItemStack copy changed initial bag contents");
@@ -79,7 +80,7 @@ final class CookeryLunchBagProbe {
             check(ItemStack.matches(player.getOffhandItem(), named(Items.DIAMOND, 7)), "Unrelated offhand cargo changed");
             report.addProperty("decodedActionIndependent", true); report.addProperty("nonFoodRefusedWithoutMutation", true);
             report.addProperty("nativeCapacity", TransmutationLunchBagItem.getItems(original).getSlots());
-            report.addProperty("scope", "Arranged native copy families, finite nested/nonstandard-slot components, value equality/hash, real item right-click callbacks including destination failure and same-bag reentrancy, survival FakePlayer and native in-memory codec. No survival duplication, mouse/menu, TCP, disk, consumption, capacity filling, renderer or whole-Cookery acceptance.");
+            report.addProperty("scope", "Arranged native copy families, finite nested/nonstandard-slot components, value equality/hash, real item right-click callbacks including destination failure and same-bag reentrancy, survival FakePlayer and native in-memory codec. Additional food/capacity/copy-work scope is reported separately. No survival duplication, mouse/menu, TCP, disk, renderer or whole-Cookery acceptance.");
         } finally { player.getInventory().clearContent(); player.setGameMode(previous); }
     }
     private static void copyFamilies(Item item, MinecraftServer server, boolean repaired, JsonObject report) {
