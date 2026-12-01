@@ -23,11 +23,14 @@ public final class ClientRendererUniformProbe {
     private static final Map<String, JsonObject> UPLOADS = new LinkedHashMap<>();
     private static final JsonArray ERRORS = new JsonArray();
     private static final JsonArray HANDS = new JsonArray();
+    private static final JsonArray RAW_UPLOADS = new JsonArray();
+    private static long rawUploadCalls;
     private static ClientRendererUniformProbe active;
     private int frames;
     private int handStart = -1;
     private String handSite;
     private long handCalls;
+    private int handAttempts;
 
     ClientRendererUniformProbe() { active = this; NeoForge.EVENT_BUS.addListener(this::frame); }
 
@@ -61,6 +64,11 @@ public final class ClientRendererUniformProbe {
     public static void upload(int location, int expected, String owner) {
         try {
             int program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+            rawUploadCalls++;
+            if (RAW_UPLOADS.size() < 16) {
+                var raw = new JsonObject(); raw.addProperty("program", program); raw.addProperty("location", location);
+                raw.addProperty("written", expected); raw.addProperty("owner", owner); raw.addProperty("knownProgram", CURRENT.containsKey(program)); RAW_UPLOADS.add(raw);
+            }
             if (CURRENT.containsKey(program)) {
                 var row = PROGRAMS.get(CURRENT.get(program));
                 for (var element : row.getAsJsonArray("booleans")) {
@@ -92,6 +100,7 @@ public final class ClientRendererUniformProbe {
     /** Change only the disposable client's native main-hand preference and wait for real draws. */
     public static boolean hands(Minecraft client) {
         if (active == null) throw new IllegalStateException("Uniform observer is absent");
+        active.handAttempts++;
         if (HANDS.size() == 3) return true;
         if (client.player.getMainHandItem().isEmpty()) return false;
         var arm = HANDS.size() == 1 ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT;
@@ -132,6 +141,17 @@ public final class ClientRendererUniformProbe {
             }
             UPLOADS.values().forEach(uploads::add);
             report.add("programs", programs); report.add("uploads", uploads); report.add("errors", ERRORS.deepCopy()); report.add("handPhases", HANDS.deepCopy());
+            report.add("firstRawUploads", RAW_UPLOADS.deepCopy()); report.addProperty("rawUploadCalls", rawUploadCalls);
+            report.addProperty("handAttempts", active == null ? 0 : active.handAttempts);
+            var client = Minecraft.getInstance(); var state = new JsonObject();
+            state.addProperty("mainHandOption", client.options.mainHand().get().name());
+            state.addProperty("cameraType", client.options.getCameraType().name()); state.addProperty("hideGui", client.options.hideGui);
+            if (client.player != null) {
+                state.addProperty("spectator", client.player.isSpectator()); state.addProperty("mainArm", client.player.getMainArm().name());
+                state.addProperty("heldItem", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(client.player.getMainHandItem().getItem()).toString());
+                state.addProperty("heldCount", client.player.getMainHandItem().getCount());
+            }
+            report.add("nativeClientState", state);
             report.addProperty("frames", active == null ? 0 : active.frames); report.addProperty("worldPresent", Minecraft.getInstance().level != null);
             report.addProperty("renderer", GL11C.glGetString(GL11C.GL_RENDERER));
             report.addProperty("oitSupported", dev.djefrey.colorwheel.util.GlCompat.SUPPORTS_OIT);
