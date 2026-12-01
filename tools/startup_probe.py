@@ -14,6 +14,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 from fixture_files import copy_owned, stage_configs, stage_replay
+from steamer_world_fixture import steamer_world_snapshot, stage_steamer_world, capture_steamer_world
 from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_snapshot, stage_backpack_cold_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -241,7 +242,7 @@ def main():
     parser.add_argument('--canopy-custody-writer-runtime-sha256', help='Explicit exact different writer runtime for a copied closed canopy migration fixture; requires --canopy-custody-restart')
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
-    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'oil', 'skewer', 'skewer-combat', 'skewer-attraction'], help='Exercise native millstone, perennial harvest, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, skewer-combat, or attraction interactions in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'steamer-world-write', 'steamer-world-read', 'oil', 'skewer', 'skewer-combat', 'skewer-attraction'], help='Exercise native millstone, perennial harvest, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, skewer-combat, or attraction interactions in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
@@ -250,6 +251,7 @@ def main():
     parser.add_argument('--backpack-cold', choices=['write', 'read'], help='With the curated server graph, place and save module/cargo/tanks or load a closed owned flat snapshot in a fresh JVM, then native menu/break; no personal worlds or client claim')
     parser.add_argument('--backpack-cold-world', type=Path, help='Only with --backpack-cold read: exact closed task-owned Backpack snapshot, copied before native launch; original retained')
     parser.add_argument('--cookery-flex', choices=['original', 'repaired'], help='With the full curated recipe graph, compare native flexible soup admission for individual and mixed ordinary flours')
+    parser.add_argument('--cookery-steamer-world-snapshot', type=Path, help='Exact closed native flat steamer world, required only for steamer-world-read')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -333,7 +335,10 @@ def main():
     if (args.cookery == 'content-reopen') != bool(args.cookery_shelf_snapshot):
         parser.error('Only content-reopen requires --cookery-shelf-snapshot')
     shelf_input = cookery_shelf_snapshot(args.cookery_shelf_snapshot) if args.cookery_shelf_snapshot else None
-    if args.cookery in {'content', 'content-reopen', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'oil', 'skewer', 'skewer-combat'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
+    if (args.cookery == 'steamer-world-read') != bool(args.cookery_steamer_world_snapshot):
+        parser.error('Only steamer-world-read requires --cookery-steamer-world-snapshot')
+    steamer_input = steamer_world_snapshot(args.cookery_steamer_world_snapshot) if args.cookery_steamer_world_snapshot else None
+    if args.cookery in {'content', 'content-reopen', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'steamer-world-write', 'steamer-world-read', 'oil', 'skewer', 'skewer-combat'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
         parser.error('Cookery content controls require their separate flat fixture')
     if args.backpack_workstations and (args.scenario != 'full' or args.pack_recipe_graph != 'curated' or args.serve):
         parser.error('--backpack-workstations requires its non-served full curated recipe graph fixture')
@@ -732,6 +737,11 @@ def main():
                 stage_backpack_cold_snapshot(*backpack_cold_input, run, cold_cohort)
                 report['backpackColdInput'] = backpack_cold_input[1]
         report['worldPreset']=preset
+        if args.cookery in {'steamer-world-write', 'steamer-world-read'}:
+            steamer_cohort = {'runtimeSha256': report['sha256'], 'dependencies': dict(selected), 'fixtureConfig': report.get('fixtureConfig', {})}
+            if steamer_input:
+                stage_steamer_world(*steamer_input, run, steamer_cohort)
+                report['steamerWorldInput'] = steamer_input[1]
         port = args.fixture_port
         (run / 'server.properties').write_text(
             f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nlevel-name=probe-world\n'
@@ -1337,6 +1347,28 @@ def main():
                     if args.adq_world:
                         report['passed']=report['passed'] and proof.get('initialPersistence',{}).get('sha256')==report['adqWorldInput']['questSha256'] and proof.get('initialQuestCount',0)>0
                     if args.adq_lifetime:report['passed']=report['passed'] and proof.get('lifecycleControl',{}).get('passed',False)
+        if args.cookery == 'steamer-world-write':
+            stop_path = run / 'steamer-world-stop.json'
+            stop = json.loads(stop_path.read_text()) if stop_path.is_file() else {'passed': False}
+            report['steamerWorldStop'] = stop
+            if stop_path.is_file(): copy_owned(stop_path, output / stop_path.name, output)
+            if report['passed']:
+                try:
+                    snapshot, metadata = capture_steamer_world(run, output, steamer_cohort, report['cookery'], stop, process.pid, process.returncode, args.minimum_free_bytes)
+                    report['steamerWorldSnapshot'] = {'path': str(snapshot), 'metadata': metadata}
+                except (ValueError, OSError) as failure:
+                    report['passed'] = False
+                    report['steamerWorldSnapshotError'] = str(failure)
+        if args.cookery == 'steamer-world-read':
+            source, metadata = steamer_input
+            if (report['cookery'].get('writerPid') != metadata['writerPid']
+                    or report['cookery'].get('expectedSha256') != metadata['files']['steamer-world-expected.nbt']
+                    or report['cookery'].get('nativeReadTick') != 0 or report['cookery'].get('ownedTicketRetired') is not True
+                    or steamer_world_snapshot(source)[1] != metadata):
+                report['passed'] = False
+                report['steamerWorldReadError'] = 'Native reader/source identity or before-first-tick comparison failed'
+            else:
+                report['steamerWorldSourceUnchanged'] = True
         (output / f'startup-{args.scenario}.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps({key: report[key] for key in ['scenario', 'sha256', 'startup', 'exit_code', 'seconds', 'active_lines', 'passed']}, indent=2), flush=True)
         if not report['passed']:

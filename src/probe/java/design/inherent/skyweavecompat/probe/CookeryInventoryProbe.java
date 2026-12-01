@@ -27,11 +27,14 @@ final class CookeryInventoryProbe {
     CookeryInventoryProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("cookery-fixture.json")))
             throw new IllegalStateException("Missing owned Cookery fixture marker");
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> pending = event.getServer());
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            if (System.getProperty("neighbors.probe.cookery", "").equals("steamer-world-read")) { CookerySteamerWorldProbe.read(event.getServer()); return; }
+            pending = event.getServer();
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             if (pending == null) return;
             var server = pending; pending = null;
-            if (System.getProperty("neighbors.probe.cookery", "").equals("steamer-cooking") || System.getProperty("neighbors.probe.cookery", "").startsWith("steamer-lifecycle-")) { CookerySteamerCookingProbe.start(server); return; }
+            if (System.getProperty("neighbors.probe.cookery", "").equals("steamer-cooking") || System.getProperty("neighbors.probe.cookery", "").startsWith("steamer-lifecycle-") || System.getProperty("neighbors.probe.cookery", "").equals("steamer-world-write")) { CookerySteamerCookingProbe.start(server); return; }
             if (System.getProperty("neighbors.probe.cookery", "").startsWith("content")) {
                 CookeryContentProbe.start(server); return;
             }

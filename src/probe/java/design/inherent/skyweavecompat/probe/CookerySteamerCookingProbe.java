@@ -138,7 +138,15 @@ final class CookerySteamerCookingProbe {
                     check(level.getBlockEntity(value.entity().getBlockPos()) == value.entity(), "Cold/open native owner changed during lifecycle");
                     for (int slot = 0; slot < 8; slot++) check(ItemStack.matches(value.entity().getItems().get(slot), value.inputs().get(slot)), "Cold/open contents changed during lifecycle");
                 }
-                drain(false); if (lifecycle.tick()) finish(null); return;
+                drain(false);
+                if (lifecycle.tick()) {
+                    check(ItemStack.matches(player.getInventory().getItem(8), cargo()), "Lifecycle completion changed unrelated named cargo");
+                    for (var value : cases) if (!value.cooks()) for (int slot = 0; slot < 8; slot++) check(ItemStack.matches(value.entity().getItems().get(slot), value.inputs().get(slot)), "Lifecycle completion changed cold/open inputs");
+                    report.addProperty("writerFinalCargoVerified", true);
+                    if (System.getProperty("neighbors.probe.cookery", "").equals("steamer-world-write")) CookerySteamerWorldProbe.armWriter(server, cases.getFirst().entity().getCookingProgress()[0], report);
+                    finish(null);
+                }
+                return;
             }
             for (var value : cases) {
                 check(level.getBlockEntity(value.entity().getBlockPos()) == value.entity(), "Original placed steamer owner changed");
@@ -163,8 +171,8 @@ final class CookerySteamerCookingProbe {
             report.add("ripePackets", particles); report.addProperty("ripePacketWindowTicks", 20); report.addProperty("nativeServerTicks", elapsed);
             report.addProperty("lowerRipePackets", lowerRipe); report.addProperty("upperRipePackets", upperRipe);
             String mode = System.getProperty("neighbors.probe.cookery", "");
-            if (mode.startsWith("steamer-lifecycle-")) {
-                boolean repaired = mode.endsWith("-repaired");
+            if (mode.startsWith("steamer-lifecycle-") || mode.equals("steamer-world-write")) {
+                boolean repaired = mode.endsWith("-repaired") || mode.equals("steamer-world-write");
                 check(design.inherent.skyweavecompat.OptionalIntegrations.selection().enabled(design.inherent.skyweavecompat.Feature.COOKERY_STEAMER_CONTENTS) == repaired, "Lifecycle mode/adapter selection mismatch");
                 report.add("cookedStateBeforeLifecycle", state()); var outcome = new JsonObject(); report.add("lifecycle", outcome);
                 lifecycle = new CookerySteamerLifecycleProbe(level, player, cases.getFirst().entity(), cases.get(1).entity(), result, repaired, outcome); lifecycle.begin(); return;
