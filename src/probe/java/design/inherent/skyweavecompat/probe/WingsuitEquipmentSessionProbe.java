@@ -193,7 +193,16 @@ public final class WingsuitEquipmentSessionProbe {
         var back = inv.getStacksHandler("back").orElseThrow().getStacks();
         body.extractItem(0, 1, false); back.extractItem(0, 1, false);
         check(body.getSlots() == 1 && back.getSlots() == 1, "Actual Body/Back capacities differ");
-        check(back.insertItem(0, named("travelersbackpack:standard", "Connected Back backpack"), false).isEmpty(), "Backpack setup failed");
+        var backpack = named("travelersbackpack:standard", "Connected Back backpack");
+        if (menu) {
+            // Initialize native lazy components before replication; retain full client/server component comparison.
+            var setup = new JsonObject(); setup.add("before", stack(player, backpack));
+            var wrapper = com.tiviacz.travelersbackpack.inventory.BackpackWrapper.fromStack(backpack);
+            check(wrapper.getBackpackStack() == backpack
+                    && com.tiviacz.travelersbackpack.inventory.BackpackWrapper.isSizeInitialized(backpack), "Native Backpack setup did not initialize the arranged stack");
+            setup.add("after", stack(player, backpack)); current.add("nativeBackpackSetup", setup);
+        }
+        check(back.insertItem(0, backpack, false).isEmpty(), "Backpack setup failed");
         if (!name.equals("main-body")) check(body.insertItem(0, named("parachutist:red_wingsuit", "Previous Body source"), false).isEmpty(), "Body setup failed");
         var armor = new ItemStack(Items.IRON_CHESTPLATE); armor.setDamageValue(17); player.setItemSlot(EquipmentSlot.CHEST, armor);
         var suit = named("parachutist:wingsuit", "Connected incoming suit"); suit.setDamageValue(43);
