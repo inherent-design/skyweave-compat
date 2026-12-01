@@ -18,6 +18,19 @@ from fixture_files import copy_owned, stage_configs, stage_replay
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def preserve_crash_reports(run, output):
+    """Retain owned native crash text even when the server exits with code zero."""
+    directory = Path(run) / 'crash-reports'
+    if directory.is_symlink():
+        raise ValueError('Native crash directory must not be a symlink')
+    result = {}
+    for source in sorted(directory.glob('crash-*.txt')):
+        target = Path(output) / 'crash-reports' / source.name
+        copy_owned(source, target, output)
+        result[source.name] = hashlib.sha256(target.read_bytes()).hexdigest()
+    return result
+
+
 def cookery_bag_player_snapshot(source):
     """Admit one closed disposable TCP actor store, never a general world directory."""
     if source.is_symlink():
@@ -1066,6 +1079,7 @@ def main():
             proof = run / 'cookery-stations-proof.json'
             report['cookeryStations'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native station fixture produced no report'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+        report['nativeCrashReports'] = preserve_crash_reports(run, output)
         report['generated_config_files'] = sorted(str(path.relative_to(run / 'config'))
                                                 for path in (run / 'config').rglob('*') if path.is_file())
         inactive = args.scenario in {'all-disabled', 'terrain-disabled', 'unsupported-disabled', 'questlog-disabled', 'macaw-disabled'}

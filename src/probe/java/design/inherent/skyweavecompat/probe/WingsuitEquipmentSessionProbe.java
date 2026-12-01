@@ -97,8 +97,8 @@ public final class WingsuitEquipmentSessionProbe {
             catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
             player = joined; server = joined.server;
             var packs = server.getPackRepository().getSelectedIds();
-            check(packs.contains("skyweave_compat/parachutist-wingsuit-only") == bodyOnly
-                    && packs.contains("skyweave_compat/parachutist-red-bull-removal") == drinkRemoval, "Connected policy data admission differs");
+            check(packs.contains("skyweave_compat/parachutist-equipment") == bodyOnly
+                    && packs.contains("skyweave_compat/parachutist-red-bull-removal") == drinkRemoval, "Connected policy data admission differs: " + packs);
             var selected = new JsonArray(); packs.forEach(selected::add); report.add("nativeServerDataPacks", selected);
             report.addProperty("uuid", player.getUUID().toString());
             report.addProperty("memoryConnection", player.connection.getConnection().isMemoryConnection());
