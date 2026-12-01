@@ -84,7 +84,7 @@ final class CookerySteamerProbe {
                 var cargo = new ItemStack(Items.STONE, 7); cargo.set(DataComponents.CUSTOM_NAME, Component.literal("Unrelated steamer cargo"));
                 player.getInventory().setItem(8, cargo.copy());
                 if (scenario.blocked()) {
-                    level.setBlockAndUpdate(base, resident.getBlockState().setValue(SteamerBlock.HAS_LID, true));
+                    level.setBlockAndUpdate(base, resident.getBlockState().setValue(SteamerBlock.HALF, false));
                     level.setBlockAndUpdate(base.above(), Blocks.STONE.defaultBlockState());
                 }
                 var beforeUse = resident.saveWithoutMetadata(level.registryAccess());
