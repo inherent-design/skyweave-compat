@@ -19,6 +19,17 @@ from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def steamer_transformed_targets(artifact, active_lines):
+    """Require the exact selected steamer targets, including a packaged placement-sync hook."""
+    if not any('COOKERY_STEAMER_CONTENTS' in line for line in active_lines):
+        return []
+    targets = ['class/com/github/ysbbbbbb/kaleidoscopecookery/item/SteamerItem.class']
+    with zipfile.ZipFile(artifact) as archive:
+        if 'design/inherent/skyweavecompat/mixin/inventory/CookerySteamerPlacementSyncMixin.class' in archive.namelist():
+            targets.append('class/net/neoforged/neoforge/common/CommonHooks.class')
+    return targets
+
+
 def preserve_crash_reports(run, output):
     """Retain owned native crash text even when the server exits with code zero."""
     directory = Path(run) / 'crash-reports'
@@ -1129,8 +1140,7 @@ def main():
             if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/world/item/ItemStack.class',
                              'class/com/github/ysbbbbbb/kaleidoscopecookery/item/TransmutationLunchBagItem$ItemContainer.class']
-            if any('COOKERY_STEAMER_CONTENTS' in line for line in report['active_lines']):
-                expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/item/SteamerItem.class']
+            expected += steamer_transformed_targets(args.mod, report['active_lines'])
             if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/server/level/ChunkMap.class']
             if args.dh_queue == 'repaired':
