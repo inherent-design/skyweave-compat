@@ -203,6 +203,8 @@ final class ClientConfigurationProbe {
                         case "cookery-bag-menu-continue" -> ClientCookeryBagMenuProbe.continueAfterCapture();
                         case "cookery-sickle-player-start" -> ClientCookerySickleProbe.start(command.get("mode").getAsString());
                         case "cookery-sickle-player-continue" -> ClientCookerySickleProbe.continueAfterCapture();
+                        case "cookery-steamer-player-start" -> ClientCookerySteamerProbe.start(command.get("mode").getAsString());
+                        case "cookery-steamer-player-continue" -> ClientCookerySteamerProbe.continueAfterCapture();
                         case "cookery-flex-proof" -> ProbeStateFiles.write(root.resolve("cookery-flex-client-proof.json"), ClientCookeryRecipesProbe.observe(mc,
                                 command.get("mode").getAsString(), command.get("stage").getAsString()).toString());
                         case "canopy-emi-proof" -> ProbeStateFiles.write(root.resolve("canopy-emi-proof.json"), ClientCanopyRecipesProbe.observe(mc).toString());
