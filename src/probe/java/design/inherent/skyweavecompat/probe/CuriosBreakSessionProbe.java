@@ -57,6 +57,7 @@ final class CuriosBreakSessionProbe {
                 check(handshake.getBoolean(null), "Native dedicated handshake must remain enabled");
                 report.addProperty("dedicatedOwoHandshakeEnabled", true);
                 player = actor; server = actor.server;
+                report.addProperty("uuid", player.getStringUUID()); report.addProperty("entityId", player.getId());
             } catch (Throwable failure) { fail(failure); }
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
@@ -85,38 +86,40 @@ final class CuriosBreakSessionProbe {
         check(inventory.getStacksHandler("back").orElseThrow().getStacks().insertItem(0, backpack, false).isEmpty(), "Native Back refused fixture backpack");
         check(inventory.getStacksHandler("body").orElseThrow().getStacks().insertItem(0, named("parachutist:wingsuit"), false).isEmpty(), "Native Body refused fixture suit");
         check(inventory.getStacksHandler("head").orElseThrow().getStacks().insertItem(0, named("parachutist:parachutist_goggles"), false).isEmpty(), "Native Head refused fixture goggles");
-        check(head().isDamageableItem() && head().getMaxDamage() > 2, "Native goggles need actual durability");
-        report.addProperty("uuid", player.getStringUUID()); report.addProperty("entityId", player.getId());
+        // Control the stack damage API independently of the provider's nonbreaking flight wear.
+        report.addProperty("controlledItem", BuiltInRegistries.ITEM.getKey(target().getItem()).toString());
+        report.addProperty("nativeMaxDamage", target().getMaxDamage()); report.addProperty("nativeDamageable", target().isDamageableItem());
+        check(target().isDamageableItem() && target().getMaxDamage() > 2, "Native Body wingsuit needs actual durability");
         report.add("unrelatedBefore", gear(player));
     }
 
-    private ItemStack head() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("head").orElseThrow().getStacks().getStackInSlot(0); }
+    private ItemStack target() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks().getStackInSlot(0); }
 
     private void damage(int step) {
         var row = new JsonObject(); cases.add(row); row.addProperty("step", step);
         if (step == 3) {
-            var protectedItem = named("parachutist:parachutist_goggles"); protectedItem.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-            CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("head").orElseThrow().getStacks().setStackInSlot(0, protectedItem);
+            var protectedItem = named("parachutist:wingsuit"); protectedItem.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+            CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks().setStackInSlot(0, protectedItem);
         }
-        var stack = head(); if (step == 2) stack.setDamageValue(stack.getMaxDamage() - 1);
+        var stack = target(); if (step == 2) stack.setDamageValue(stack.getMaxDamage() - 1);
         int before = callbacks; Throwable caught = null;
         try {
             stack.hurtAndBreak(1, server.overworld(), player, item -> {
                 callbacks++;
-                var context = new SlotContext("head", player, 0, false, true);
+                var context = new SlotContext("body", player, 0, false, true);
                 report.addProperty("nativeAccessorySlot", io.wispforest.accessories_compat.curios.wrapper.CuriosConversionUtils.convertToA(context).slotName());
                 CuriosApi.broadcastCurioBreakEvent(context);
             });
         } catch (Throwable failure) { caught = failure; row.addProperty("error", failure.toString()); failure.printStackTrace(); }
         row.addProperty("callbackDelta", callbacks - before); row.addProperty("returnedNormally", caught == null);
         if (step == 2) {
-            check(callbacks - before == 1 && head().isEmpty(), "Native break callback/debit differs");
+            check(callbacks - before == 1 && target().isEmpty(), "Native break callback/debit differs");
             check(repaired ? caught == null : caught instanceof org.spongepowered.asm.mixin.injection.callback.CancellationException, "Native original/repaired break boundary differs");
         } else {
-            check(caught == null && callbacks == before && head().getCount() == 1 && head().getDamageValue() == (step == 1 ? 1 : 0), "Normal/protected durability boundary differs");
+            check(caught == null && callbacks == before && target().getCount() == 1 && target().getDamageValue() == (step == 1 ? 1 : 0), "Normal/protected durability boundary differs");
         }
-        var beforeGear = report.getAsJsonObject("unrelatedBefore").deepCopy(); beforeGear.remove("head");
-        var after = gear(player); var unrelatedAfter = after.deepCopy(); unrelatedAfter.remove("head");
+        var beforeGear = report.getAsJsonObject("unrelatedBefore").deepCopy(); beforeGear.remove("body");
+        var after = gear(player); var unrelatedAfter = after.deepCopy(); unrelatedAfter.remove("body");
         check(beforeGear.equals(unrelatedAfter), "Break changed unrelated gear/cargo/components");
         row.add("gear", after); row.addProperty("passed", true);
         if (step == 3) { finished = true; phase = "complete"; report.addProperty("passed", true); }
