@@ -150,6 +150,7 @@ def main():
     parser.add_argument('--configuration-pack', type=Path, help='Authored common/server settings for the owned full served fixture')
     parser.add_argument('--serve', action='store_true', help='Keep an owned loopback server running; forward console input until stop')
     parser.add_argument('--fixture-port', type=int, default=0, metavar='0|1024..65535', help='Explicit loopback port for a served disposable fixture; zero retains ephemeral binding')
+    parser.add_argument('--cookery-bag-session-root', type=Path, help='Explicit matching owned client root for a separate native TCP bag inventory fixture')
     parser.add_argument('--wingsuit-session-root', type=Path, help='Matching marked client root for a separate served native wingsuit session')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
     parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
@@ -362,6 +363,28 @@ def main():
         marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
         if marker.get('owner') not in {'skyweave-wingsuit-session', 'skyweave-canopy-session'} or marker.get('tcpPort') != args.fixture_port or not args.fixture_port:
             parser.error('The wingsuit client marker must admit the selected loopback fixture port')
+    if args.cookery_bag_session_root:
+        if (not args.serve or args.scenario != 'standalone' or not args.fixture_port
+                or any((args.without_compat, args.wingsuit_session_root, args.cookery, args.pack_recipe_graph,
+                        args.connector, args.parachutist_content, args.parachutist_data, args.dh_data,
+                        args.adq_search, args.adq_cargo, args.questlog_claims, args.islands))):
+            parser.error('--cookery-bag-session-root requires its own standalone served flat Compat fixture and explicit port')
+        try:
+            if args.cookery_bag_session_root.is_symlink():
+                raise ValueError('session root is a symlink')
+            args.cookery_bag_session_root = args.cookery_bag_session_root.expanduser().resolve(strict=True)
+            bag_file = args.cookery_bag_session_root / 'cookery-bag-session.json'
+            if bag_file.is_symlink() or bag_file.stat().st_size > 8192:
+                raise ValueError('session marker must be an ordinary bounded file')
+            bag_marker = json.loads(bag_file.read_text())
+            if not isinstance(bag_marker, dict):
+                raise ValueError('session marker must be an object')
+            if (bag_marker.get('owner') != 'portfolio8-cookery-bag-tcp' or bag_marker.get('tcpPort') != args.fixture_port
+                    or type(bag_marker.get('repaired')) is not bool
+                    or not re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', bag_marker.get('nonce', ''))):
+                raise ValueError('session identity, mode, nonce or loopback port differs')
+        except (OSError, ValueError, TypeError) as failure:
+            parser.error(f'Invalid Cookery bag session: {failure}; prepare a fresh matching owned session')
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
     mod = args.mod or ROOT / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar'
@@ -617,6 +640,8 @@ def main():
             + ('difficulty=peaceful\ngamemode=creative\n' if args.serve else ''))
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
+        if args.cookery_bag_session_root:
+            command[1:1] = ['-Dneighbors.probe.cookeryBagRoot=' + str(args.cookery_bag_session_root.resolve(strict=True))]
         if args.wingsuit_session_root:
             equipment = marker.get('equipment', False)
             canopy = marker.get('owner') == 'skyweave-canopy-session' and marker.get('canopySession', False)
@@ -1011,7 +1036,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.pack_recipe_graph or args.cookery or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
+            if args.pack_recipe_graph or args.cookery or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [

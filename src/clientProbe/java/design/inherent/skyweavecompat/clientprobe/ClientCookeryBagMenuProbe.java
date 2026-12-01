@@ -29,6 +29,9 @@ final class ClientCookeryBagMenuProbe {
     private static CompletableFuture<JsonObject> pending;
     private static int step, frames, lastFrame, ticks;
     private static boolean active, repaired, waitingForCapture, captured, opened;
+    private static java.nio.file.Path remoteRoot;
+    private static String remoteNonce;
+    private static int remoteSequence;
     static {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> { if (active && MC.screen instanceof InventoryScreen) frames++; });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> {
@@ -41,11 +44,18 @@ final class ClientCookeryBagMenuProbe {
         check(!active && List.of("original", "repaired").contains(mode), "Explicit nonoverlapping bag menu expectation required");
         var marker = MC.gameDirectory.toPath().resolve("misc-review-fixture.json");
         check(Files.isRegularFile(marker) && JsonParser.parseString(Files.readString(marker)).getAsJsonObject().get("owner").getAsString().equals("portfolio8-cookery-bag-menu"), "Wrong bag menu fixture owner");
-        check(MC.getSingleplayerServer() != null && MC.player != null && MC.level != null, "Owned integrated player required");
+        check(MC.player != null && MC.level != null && MC.getConnection() != null, "Owned connected player required");
+        remoteRoot = null;remoteSequence = 0;
+        if (MC.getSingleplayerServer() == null) {
+            var path = System.getProperty("skyweave_compat.probe.cookeryBagRoot");check(path != null, "Explicit owned TCP fixture root required");remoteRoot = java.nio.file.Path.of(path).toRealPath();
+            var identity = JsonParser.parseString(Files.readString(remoteRoot.resolve("cookery-bag-session.json"))).getAsJsonObject();check(identity.get("owner").getAsString().equals("portfolio8-cookery-bag-tcp"), "Wrong TCP bag fixture owner");remoteNonce = identity.get("nonce").getAsString();java.util.UUID.fromString(remoteNonce);
+            var connection = MC.getConnection().getConnection();check(!connection.isMemoryConnection() && connection.getRemoteAddress() instanceof java.net.InetSocketAddress address && address.getAddress().isLoopbackAddress() && address.getPort() == identity.get("tcpPort").getAsInt(), "Actual matching loopback TCP connection required");
+        }
         repaired = mode.equals("repaired");
         check(design.inherent.skyweavecompat.OptionalIntegrations.selection().enabled(design.inherent.skyweavecompat.Feature.COOKERY_LUNCH_BAG_COPIES) == repaired, "Bag menu expectation differs from the loaded startup choice");
         proof = new JsonObject();proof.addProperty("status", "RUNNING");proof.addProperty("mode", mode);proof.add("clicks", new JsonArray());
-        proof.addProperty("scope", "Arranged native server ItemStack.copy pair, original InventoryScreen mouse press/release, integrated native menu synchronization and native OPTIONAL_STREAM_CODEC on the client. No TCP, actual wire transport, disk reopen, survival duplication or whole pack acceptance.");
+        proof.addProperty("transport", remoteRoot == null ? "integrated" : "loopback TCP");
+        proof.addProperty("scope", remoteRoot == null ? "Arranged native server ItemStack.copy pair, original InventoryScreen mouse press/release, integrated native menu synchronization and native OPTIONAL_STREAM_CODEC on the client. No TCP, actual wire transport, disk reopen, survival duplication or whole pack acceptance." : "Actual accepted loopback TCP player, server-arranged native copied bags, original InventoryScreen mouse input and native inventory packets; file requests only arrange fixed inputs/read state. Direct native client item codec separately checked. No Mojang online authentication, saved reopen, survival duplication or whole pack acceptance.");
         step = frames = lastFrame = ticks = 0;waitingForCapture = captured = opened = false;active = true;pending = server(true);write();
     }
     private static void tick() throws Exception {
@@ -53,6 +63,7 @@ final class ClientCookeryBagMenuProbe {
         var access = JsonParser.parseString(Files.readString(MC.gameDirectory.toPath().resolve("config-review-lease.json"))).getAsJsonObject();
         check(!access.get("paused").getAsBoolean() && access.get("validUntilEpochMillis").getAsLong() > System.currentTimeMillis(), "Bag menu desktop access expired");
         check(MC.isWindowActive() && org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(MC.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_FOCUSED) == org.lwjgl.glfw.GLFW.GLFW_TRUE, "Bag menu lost its native foreground window");
+        pollRemote();
         if (!pending.isDone() || MC.player.isCreative()) return;
         var state = pending.join();
         if (!opened) { MC.setScreen(new InventoryScreen(MC.player));opened = true;return; }
@@ -87,6 +98,11 @@ final class ClientCookeryBagMenuProbe {
     }
     static void continueAfterCapture() { check(active && waitingForCapture, "No bag menu capture barrier");captured = true;waitingForCapture = false;proof.addProperty("awaitingCapture", false);write(); }
     private static CompletableFuture<JsonObject> server(boolean setup) {
+        if (remoteRoot != null) {
+            var request = new JsonObject();request.addProperty("sequence", ++remoteSequence);request.addProperty("operation", setup ? "setup" : "snapshot");request.addProperty("nonce", remoteNonce);request.addProperty("actor", MC.player.getUUID().toString());
+            try { ProbeStateFiles.write(remoteRoot.resolve("bag-request.json"), request.toString()); } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            return new CompletableFuture<>();
+        }
         var server = MC.getSingleplayerServer();check(server != null, "Owned bag menu server disappeared");var actor = MC.player.getUUID();var future = new CompletableFuture<JsonObject>();
         server.execute(() -> {
             try {
@@ -104,6 +120,14 @@ final class ClientCookeryBagMenuProbe {
                 row.addProperty("emptyBagExact", ItemStack.matches(player.getInventory().getItem(13), emptyBag()));row.addProperty("retainedFood", count(player.getInventory().getItem(9)));row.addProperty("copiedFood", count(player.getInventory().getItem(13)));row.addProperty("extractedExact", ItemStack.matches(player.getInventory().getItem(12), food()));future.complete(row);
             } catch (Throwable failure) { future.completeExceptionally(failure); }
         });return future;
+    }
+    private static void pollRemote() throws java.io.IOException {
+        if (remoteRoot == null || pending.isDone()) return;
+        var file = remoteRoot.resolve("bag-response.json");if (!Files.isRegularFile(file) || Files.size(file) > 131072) return;
+        var response = JsonParser.parseString(Files.readString(file)).getAsJsonObject();if (response.get("sequence").getAsInt() != remoteSequence) return;
+        check(response.get("nonce").getAsString().equals(remoteNonce), "Bag response belongs to another fixture");
+        if (!response.get("passed").getAsBoolean()) { pending.completeExceptionally(new IllegalStateException(response.get("error").getAsString()));return; }
+        var value = response.getAsJsonObject("state");check(value.get("actor").getAsString().equals(MC.player.getUUID().toString()) && value.get("tcp").getAsBoolean(), "Bag response belongs to another TCP actor");pending.complete(value);
     }
     private static JsonObject codec(ItemStack source) {
         var before = stack(source, MC.player.registryAccess());var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), MC.player.registryAccess());
