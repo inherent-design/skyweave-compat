@@ -133,6 +133,8 @@ final class PackRecipeGraphProbe {
             CookeryFurnitureTagProbe.inspect(report);
         if (Boolean.getBoolean("neighbors.probe.propulsionDrops")) PropulsionDropsProbe.inspect(server, report);
         if (Boolean.getBoolean("neighbors.probe.cookeryStations")) CookeryStationsProbe.start(server);
+        if (System.getProperty("neighbors.probe.cookeryFlex") != null)
+            CookeryStationsProbe.inspectFlex(server, report, System.getProperty("neighbors.probe.cookeryFlex"));
         report.addProperty("scope", "Actual RecipeManager, resolved ingredients, serializers, yields/chances/work and native recipe selection; no physical machine transaction, progression, saved-world migration or full-pack claim");
     }
 

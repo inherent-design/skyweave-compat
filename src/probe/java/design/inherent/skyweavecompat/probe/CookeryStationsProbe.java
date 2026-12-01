@@ -2,6 +2,8 @@
 package design.inherent.skyweavecompat.probe;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.blockentity.kitchen.StockpotBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.StockpotInput;
+import com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.FlexStockpotRecipe;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.StockpotRecipe;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.ModRecipes;
 import com.google.gson.JsonArray;
@@ -14,6 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -63,6 +66,36 @@ final class CookeryStationsProbe {
             probe.setup(); probe.started = server.getTickCount();
             NeoForge.EVENT_BUS.addListener(probe.ticker);
         } catch (Throwable failure) { probe.finish(failure); }
+    }
+
+    static void inspectFlex(MinecraftServer server, JsonObject graph, String mode) {
+        check(List.of("original", "repaired").contains(mode), "Explicit flexible-recipe expectation required");
+        var holder = server.getRecipeManager().byKey(ResourceLocation.parse("kaleidoscope_cookery:flex_stockpot/dough_drop_soup")).orElseThrow();
+        check(holder.value() instanceof FlexStockpotRecipe, "Actual flexible dough-drop recipe missing");
+        var recipe = (FlexStockpotRecipe) holder.value();
+        var rows = new JsonArray(); var result = new JsonObject(); result.add("rows", rows); graph.add("cookeryFlex", result);
+        var lettuce = item("kaleidoscope_cookery:lettuce"); var create = item("create:wheat_flour"); var cookery = item("kaleidoscope_cookery:flour");
+        var variants = List.of(List.of(lettuce, create, create), List.of(lettuce, cookery, cookery),
+                List.of(lettuce, create, cookery), List.of(create, cookery), List.of(lettuce, create, Items.STONE), List.of(lettuce, create));
+        for (int index = 0; index < variants.size(); index++) {
+            var items = NonNullList.withSize(9, ItemStack.EMPTY);
+            for (int slot = 0; slot < variants.get(index).size(); slot++) items.set(slot, named(variants.get(index).get(slot), 1));
+            var before = items.stream().map(ItemStack::copy).toList();
+            var base = index == 5 ? ResourceLocation.parse("minecraft:lava") : recipe.soupBase();
+            var input = new StockpotInput(items, base);
+            boolean matched = recipe.matches(input, server.overworld());
+            var selected = server.getRecipeManager().getRecipeFor(ModRecipes.FLEX_STOCKPOT_RECIPE, input, server.overworld());
+            boolean expected = index < 2 || index == 2 && mode.equals("repaired");
+            var row = new JsonObject(); row.addProperty("case", index); row.addProperty("matched", matched);
+            row.addProperty("expected", expected); row.addProperty("soupBase", base.toString());
+            row.addProperty("selected", selected.map(value -> value.id().toString()).orElse("none"));
+            var ids = new JsonArray(); variants.get(index).forEach(value -> ids.add(BuiltInRegistries.ITEM.getKey(value).toString())); row.add("items", ids); rows.add(row);
+            check(matched == expected, "Flexible soup admission differs in case " + index + ": " + matched);
+            if (expected) check(selected.isPresent() && selected.get().id().equals(holder.id()), "Native flexible picker selected another recipe");
+            for (int slot = 0; slot < 9; slot++) check(ItemStack.matches(items.get(slot), before.get(slot)), "Recipe query mutated caller ingredients");
+        }
+        result.addProperty("mode", mode); result.addProperty("mixedOrdinaryFlourGapObserved", mode.equals("original"));
+        result.addProperty("scope", "Actual loaded flexible Recipe.matches and RecipeManager selection, named input read-only. Original mixed-flour negative is a compatibility gap, not repaired cooking/quality or whole migration acceptance.");
     }
 
     private void setup() {

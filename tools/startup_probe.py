@@ -185,6 +185,7 @@ def main():
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
     parser.add_argument('--cookery-stations', action='store_true', help='With the full curated recipe graph, exercise native placed stockpot cooking and serving on ordinary server ticks')
+    parser.add_argument('--cookery-flex', choices=['original', 'repaired'], help='With the full curated recipe graph, compare native flexible soup admission for individual and mixed ordinary flours')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -213,6 +214,8 @@ def main():
         parser.error('--cookery-furniture-tags requires the full curated recipe graph')
     if args.cookery_stations and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
         parser.error('--cookery-stations requires the full curated recipe graph')
+    if args.cookery_flex and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
+        parser.error('--cookery-flex requires the full curated recipe graph')
     if args.pack_recipe_graph:
         if args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
             parser.error('--pack-recipe-graph requires its separate non-served standalone or full cohort')
@@ -700,6 +703,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.cookeryFurnitureTags=' + args.cookery_furniture_tags)
         if args.cookery_stations:
             command.insert(1, '-Dneighbors.probe.cookeryStations=true')
+        if args.cookery_flex:
+            command.insert(1, '-Dneighbors.probe.cookeryFlex=' + args.cookery_flex)
         if args.connector:
             command[1:1] = ['-Dneighbors.probe.connector=' + args.connector]
             (run / 'connector-fixture.json').write_text(json.dumps({'ceiling': args.connector_ceiling}) + '\n')
