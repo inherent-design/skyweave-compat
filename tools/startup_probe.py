@@ -229,6 +229,7 @@ def main():
     parser.add_argument('--parachutist-backpack-placement', action='store_true', help='Add original placed-backpack Use/menu/close/break custody to the separate assembly kernel')
     parser.add_argument('--canopy-create-automation', choices=['original', 'repaired'], help='Native placed Create basin component-custody control; requires explicit Create and canopy providers')
     parser.add_argument('--canopy-create-remainder', choices=['original', 'repaired'], help='Add native mechanical-crafter result and item-remainder controls to the Create canopy kernel')
+    parser.add_argument('--canopy-powered', action='store_true', help='Separate owned standalone kernel: actual Creative Motor, cogwheel, mixer and basin ticks; exact canopy custody, full-output refusal and foreign recipe')
     parser.add_argument('--parachutist-flight', action='store_true', help='Trace original wing travel and the separate native server-player fall-damage operation; requires content kernel')
     parser.add_argument('--parachutist-body-flight', action='store_true', help='Use native Body equipment with separate backpack and chest armor in the controlled flight kernel; requires --parachutist-flight and explicit Curios')
     parser.add_argument('--parachutist-climbing', choices=['original', 'repaired'], help='Check original complete player ticks entering a real ladder; controlled server kernel only')
@@ -389,6 +390,10 @@ def main():
         parser.error('--canopy-create-automation requires --parachutist-content and its recipe-viewer kernel')
     if args.canopy_create_remainder and not args.canopy_create_automation:
         parser.error('--canopy-create-remainder requires --canopy-create-automation')
+    if args.canopy_powered and (args.scenario != 'standalone' or args.serve or args.without_compat
+            or args.parachutist_content or args.pack_recipe_graph or args.cookery or args.questlog_claims or args.connector
+            or not {'parachutist.equipment', 'parachutist.backpack_canopy', 'parachutist.create_basin_crafting'} <= set(args.enable)):
+        parser.error('--canopy-powered requires a separate non-served standalone kernel and the equipment, backpack_canopy and create_basin_crafting enables')
     if args.parachutist_backpack_placement and (args.parachutist_wingsuit != 'assembly'
             or not {'parachutist.equipment', 'parachutist.backpack_canopy'} <= set(args.enable)):
         parser.error('--parachutist-backpack-placement requires the assembly kernel and both explicit equipment/backpack enables')
@@ -799,6 +804,9 @@ def main():
             command.insert(1, '-Dneighbors.probe.canopyCreateAutomation=' + args.canopy_create_automation)
         if args.canopy_create_remainder:
             command.insert(1, '-Dneighbors.probe.canopyCreateRemainder=' + args.canopy_create_remainder)
+        if args.canopy_powered:
+            (run / '.canopy-powered-fixture').write_text('Owned disposable powered canopy fixture\n')
+            command.insert(1, '-Dneighbors.probe.canopyPowered=true')
         if args.parachutist_data:
             command.insert(1, '-Dneighbors.probe.parachutistData=' + args.parachutist_data)
         if args.parachutist_progression:
@@ -886,6 +894,7 @@ def main():
                                 pass  # The existing owned-process finally block retires an unresponsive JVM.
                             break
                     if ('Done (' in log_path.read_text(errors='replace')
+                            and (not args.canopy_powered or (run / 'canopy-powered-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -940,7 +949,8 @@ def main():
                 world=output/'adq-world';shutil.copytree(run/'probe-world',world)
                 (world/'skyweave-adq-fixture.json').write_text(json.dumps({'scope':'Disposable ADQ native qualification world; no personal source','seed':args.seed,'artifactSha256':report['sha256']}))
         if not args.serve and process.returncode == 0 and 'Done (' in text:
-            done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
+            done = done or ((not args.canopy_powered or (run / 'canopy-powered-proof.json').is_file())
+                            and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
@@ -1123,6 +1133,10 @@ def main():
             proof = run / 'cookery-stations-proof.json'
             report['cookeryStations'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native station fixture produced no report'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
+        if args.canopy_powered:
+            proof = run / 'canopy-powered-proof.json'
+            report['canopyPowered'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native powered mixer produced no report'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
         report['nativeCrashReports'] = preserve_crash_reports(run, output)
         report['generated_config_files'] = sorted(str(path.relative_to(run / 'config'))
                                                 for path in (run / 'config').rglob('*') if path.is_file())
@@ -1159,7 +1173,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.pack_recipe_graph or args.cookery or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims:
+            if args.pack_recipe_graph or args.cookery or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims or args.canopy_powered:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -1202,11 +1216,12 @@ def main():
                         if any(entry['modId'] == 'parachutist' for entry in metadata.get('mods', [])):
                             data_wingsuit = True
                             break
-                if args.parachutist_wingsuit in {'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
+                if args.canopy_powered or args.parachutist_wingsuit in {'repaired', 'assembly', 'crafting', 'environment', 'release', 'recipe-viewer'} or data_wingsuit or ((args.wingsuit_session_root or args.parachutist_equipment_disk) and 'parachutist.equipment' in args.enable):
                     # The menu-only kernel never queries flight/deployment state. Keep its
                     # exact native target inventory separate from the source/flight kernels.
-                    state_targets = ['ParachuteItem', 'WingsuitRig'] if args.parachutist_wingsuit in {'crafting', 'recipe-viewer'} else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
-                    if args.canopy_create_automation and any('PARACHUTIST_CREATE_BASIN' in line for line in report['active_lines']):
+                    canopy_recipe_kernel = args.canopy_powered or args.parachutist_wingsuit in {'crafting', 'recipe-viewer'}
+                    state_targets = ['ParachuteItem', 'WingsuitRig'] if canopy_recipe_kernel else ['ParachuteItem', 'ParachuteState', 'WingsuitRig']
+                    if (args.canopy_powered or args.canopy_create_automation) and any('PARACHUTIST_CREATE_BASIN' in line for line in report['active_lines']):
                         expected += ['class/com/simibubi/create/content/processing/basin/BasinRecipe.class']
                     expected += ['class/com/diggydwarff/parachutist/' + name + '.class'
                                  for name in state_targets]
@@ -1220,7 +1235,7 @@ def main():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitItem.class']
                         if 'design/inherent/skyweavecompat/mixin/parachutist/ParachutistTabIconMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/Parachutist.class']
-                        if args.parachutist_wingsuit not in {'crafting', 'recipe-viewer'} and 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
+                        if not canopy_recipe_kernel and 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitClimbingMixin.class' in artifact.namelist():
                             expected += ['class/com/diggydwarff/parachutist/WingsuitState.class']
                         curio_use = 'design/inherent/skyweavecompat/mixin/parachutist/WingsuitCurioUseMixin.class' in artifact.namelist()
                         canopy_curio = 'design/inherent/skyweavecompat/mixin/parachutist/ParachuteCurioMixin.class' in artifact.namelist()
@@ -1329,6 +1344,8 @@ def main():
             report['passed'] = report['passed'] and report['packRecipeGraph'].get('passed', False)
         if args.cookery_stations:
             report['passed'] = report['passed'] and report['cookeryStations'].get('passed', False)
+        if args.canopy_powered:
+            report['passed'] = report['passed'] and report['canopyPowered'].get('passed', False)
         if args.connector:
             report['passed'] = report['passed'] and report['connector'].get('passed', False)
         if args.dh_data:
