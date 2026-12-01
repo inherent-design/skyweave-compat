@@ -191,7 +191,7 @@ def main():
     parser.add_argument('--adq-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only a synthetic future ADQ; supply real terrain/library inputs explicitly')
     parser.add_argument('--snow-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only future SRM metadata; supply the real Sky Archipelago/library inputs explicitly')
     parser.add_argument('--output', type=Path, help='New owned evidence directory; preserve other probe reports')
-    parser.add_argument('--minimum-free-bytes', type=int, default=0, help='With a bounded native/curated recipe graph, refuse low-capacity staging/launch and stop only its owned JVM if this free-space reserve is crossed; zero leaves this optional guard disabled')
+    parser.add_argument('--minimum-free-bytes', type=int, default=0, help='With a bounded recipe graph or non-served steamer control, refuse low-capacity staging/launch and stop only its owned JVM if this free-space reserve is crossed; zero leaves this optional guard disabled')
     parser.add_argument('--fixture-config', type=Path, help='Explicit read-only config tree for this disposable fixture')
     parser.add_argument('--capture-config', action='store_true', help='Retain bounded generated fixture configs with the evidence')
     parser.add_argument('--resource-patches', type=Path, help='Read-only candidate resource JAR for full/all-disabled or explicit curated recipe-graph fixtures')
@@ -462,8 +462,8 @@ def main():
     if len(launch) != 1:
         parser.error(f"Expected the developed-against NeoForge {properties['neo_version']} launch configuration")
     output = args.output.expanduser().resolve() if args.output else ROOT / 'build/verification'
-    if args.minimum_free_bytes < 0 or args.minimum_free_bytes and (args.serve or not args.pack_recipe_graph):
-        parser.error('--minimum-free-bytes requires a nonnegative reserve and the bounded native/curated recipe graph')
+    if args.minimum_free_bytes < 0 or args.minimum_free_bytes and (args.serve or not (args.pack_recipe_graph or args.cookery == 'steamer')):
+        parser.error('--minimum-free-bytes requires a nonnegative reserve and a bounded recipe graph or non-served steamer control')
     admission = None
     if args.minimum_free_bytes:
         parent = output.parent
