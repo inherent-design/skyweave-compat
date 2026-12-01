@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.tiviacz.travelersbackpack.blockentity.BackpackBlockEntity;
 import com.tiviacz.travelersbackpack.inventory.BackpackWrapper;
+import com.tiviacz.travelersbackpack.inventory.OpenContext;
 import com.tiviacz.travelersbackpack.inventory.upgrades.tanks.TanksUpgrade;
 import design.inherent.skyweavecompat.parachutist.CanopyModule;
 import design.inherent.skyweavecompat.parachutist.backpack.BackpackCanopies;
@@ -104,6 +105,7 @@ final class BackpackColdProbe {
         wrapper.getUpgrades().setStackInSlot(1, named("travelersbackpack:tanks_upgrade", "Cold tank upgrade"));
         var cargo = named("minecraft:diamond", "Cold unrelated cargo"); cargo.setCount(7);
         wrapper.getStorage().setStackInSlot(0, cargo);
+        wrapper = new BackpackWrapper(backpack, OpenContext.ITEM, server.overworld());
         var tanks = wrapper.getUpgrade(TanksUpgrade.class).orElseThrow();
         int leftAccepted = tanks.getLeftTank().fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
         int rightAccepted = tanks.getRightTank().fill(new FluidStack(Fluids.LAVA, 500), FluidAction.EXECUTE);
@@ -165,7 +167,7 @@ final class BackpackColdProbe {
         check(!entity.isRemoved() && server.overworld().getEntity(entity.getId()) == entity, "Backpack drop was not actually added to its native level");
         check(entity.getItem().is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("travelersbackpack:standard")))
                 && entity.getItem().getCount() == 1 && entity.getItem().getHoverName().getString().equals("Cold placed backpack"), "Native cold break changed item identity/name/count");
-        custody(BackpackWrapper.fromStack(entity.getItem()), module, server, report);
+        custody(new BackpackWrapper(entity.getItem(), OpenContext.ITEM, server.overworld()), module, server, report);
         report.addProperty("nativeMenuActors", actors.size()); report.addProperty("nativePublishedBackpackEntities", entities.size());
         report.addProperty("publishedEntityUuid", entity.getUUID().toString()); report.addProperty("writerPid", expected.getLong("writerPid"));
         report.addProperty("expectedSha256", sha(expectedFile)); report.addProperty("stage", "complete");
