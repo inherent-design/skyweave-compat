@@ -153,7 +153,7 @@ public final class ClientGrassriseWorldProbe {
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;check(!Files.exists(root.resolve("saves/grassrise-native-world")), "Fresh world required");
                 mc.options.pauseOnLostFocus = false;mc.options.renderDistance().set(3);mc.options.simulationDistance().set(5);
-                mc.options.hideGui = true;mc.options.bobView().set(false);
+                mc.options.hideGui = !uniformHands;mc.options.bobView().set(false);
                 selectShader();
                 mc.createWorldOpenFlows().createFreshLevel("grassrise-native-world",
                         new LevelSettings("Native grass fixture", GameType.CREATIVE, false, Difficulty.PEACEFUL,
