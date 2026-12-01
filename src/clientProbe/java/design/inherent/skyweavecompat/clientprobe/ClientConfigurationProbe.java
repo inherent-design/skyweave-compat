@@ -199,6 +199,8 @@ final class ClientConfigurationProbe {
                         case "reform-catalog-proof" -> reformCatalogProof(mc);
                         case "chalk-prepare" -> ClientChalkInputProbe.prepare();
                         case "chalk-action" -> ClientChalkInputProbe.action(command);
+                        case "cookery-bag-menu-start" -> ClientCookeryBagMenuProbe.start(command.get("mode").getAsString());
+                        case "cookery-bag-menu-continue" -> ClientCookeryBagMenuProbe.continueAfterCapture();
                         case "cookery-flex-proof" -> ProbeStateFiles.write(root.resolve("cookery-flex-client-proof.json"), ClientCookeryRecipesProbe.observe(mc,
                                 command.get("mode").getAsString(), command.get("stage").getAsString()).toString());
                         case "canopy-emi-proof" -> ProbeStateFiles.write(root.resolve("canopy-emi-proof.json"), ClientCanopyRecipesProbe.observe(mc).toString());
