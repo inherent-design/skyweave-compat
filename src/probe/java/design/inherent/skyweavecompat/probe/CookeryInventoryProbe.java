@@ -35,7 +35,13 @@ final class CookeryInventoryProbe {
                 CookeryContentProbe.start(server); return;
             }
             var report = new JsonObject();
-            try { if (System.getProperty("neighbors.probe.cookery", "").startsWith("sickle-")) SickleHarvestProbe.run(server, report); else run(server.overworld(), report); report.addProperty("passed", true); }
+            try {
+                String mode = System.getProperty("neighbors.probe.cookery", "");
+                if (mode.startsWith("sickle-")) SickleHarvestProbe.run(server, report);
+                else if (mode.startsWith("lunchbag-")) CookeryLunchBagProbe.run(server, report);
+                else run(server.overworld(), report);
+                report.addProperty("passed", true);
+            }
             catch (Throwable failure) { report.addProperty("passed", false); report.addProperty("error", failure.toString()); failure.printStackTrace(); }
             try { Files.writeString(FMLPaths.GAMEDIR.get().resolve("cookery-proof.json"), report.toString()); }
             catch (Exception failure) { throw new IllegalStateException(failure); }
