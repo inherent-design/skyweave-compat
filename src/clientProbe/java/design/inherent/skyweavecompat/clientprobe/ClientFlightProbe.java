@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) new ClientRendererUniformProbe();
         if (Boolean.getBoolean("skyweave_compat.probe.colorwheelFormat")) { new ClientColorwheelFormatProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.curiosBreak")) { new ClientCuriosBreakProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.flashbackHistory")) { new ClientFlashbackHistoryProbe(); return; }
