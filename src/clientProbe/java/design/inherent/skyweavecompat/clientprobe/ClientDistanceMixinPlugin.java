@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.substring(mixin.lastIndexOf('.') + 1).startsWith("Steamer") && mixin.endsWith("PresentationMixin")) return Boolean.getBoolean("skyweave_compat.probe.steamerPresentation") && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
         if (mixin.endsWith(".CuriosBreakClientWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.curiosBreak") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".GrassriseMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.grassriseWorld")
                 && configProvider("grassrise_better_lighting", "2.0.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1")
