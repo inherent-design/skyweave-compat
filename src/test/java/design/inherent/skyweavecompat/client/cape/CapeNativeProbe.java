@@ -28,6 +28,8 @@ public final class CapeNativeProbe {
         MixinEnvironment.getCurrentEnvironment().setActiveTransformer(transformer);
         MixinExtrasBootstrap.init(); MixinEnvironment.getDefaultEnvironment().setSide(MixinEnvironment.Side.CLIENT);
         Mixins.addConfiguration("cape-clock-test.mixins.json");
+        Mixins.addConfiguration("cape-pal-test.mixins.json");
+        org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(PlayerAnimatorCapeSelector.class, "skyweave");
         if (repaired) Mixins.addConfiguration("cape-ownership-test.mixins.json");
         var loader = new ClassLoader(CapeNativeProbe.class.getClassLoader()) {
             @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
@@ -52,7 +54,19 @@ public final class CapeNativeProbe {
         if (repaired) {
             String cape = "net.minecraft.client.renderer.entity.layers.CapeLayer";
             try (var in = service.getResourceAsStream(cape.replace('.', '/') + ".class")) {
-                assertNotNull(transformer.transformClassBytes(cape, cape, in.readAllBytes()));
+                byte[] transformed = transformer.transformClassBytes(cape, cape, in.readAllBytes());
+                assertNotNull(transformed);
+                var node = new org.objectweb.asm.tree.ClassNode();
+                new org.objectweb.asm.ClassReader(transformed).accept(node, 0);
+                long guards = 0, bends = 0;
+                for (var method : node.methods) for (var instruction : method.instructions) {
+                    if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call) {
+                        if (call.owner.equals("design/inherent/skyweavecompat/client/cape/CapeTorsoOwnership") && call.name.equals("carries")) guards++;
+                        if (call.owner.equals("dev/kosmx/playerAnim/impl/animation/IBendHelper") && call.name.equals("rotateMatrixStack")) bends++;
+                    }
+                }
+                assertEquals(2, guards, "Only the two PAL body operations receive ownership guards");
+                assertEquals(1, bends, "The original PAL cape bend remains intact");
             }
         }
         var touch = Class.forName("strm.touchnmotion.cape.CapeAndElytra", true, loader);

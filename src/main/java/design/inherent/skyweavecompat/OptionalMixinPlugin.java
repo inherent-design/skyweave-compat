@@ -45,6 +45,9 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
         if (OptionalIntegrations.enabled(Feature.LANTERN_GRIP))
             org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
                     design.inherent.skyweavecompat.client.MovesHeldItemSelector.class,"skyweave");
+        if (OptionalIntegrations.enabled(Feature.MOVES_CAPE_ATTACHMENTS))
+            org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
+                    design.inherent.skyweavecompat.client.cape.PlayerAnimatorCapeSelector.class, "skyweave");
         org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
                 design.inherent.skyweavecompat.water.WaterCallbackSelector.class, "skyweave");
     }

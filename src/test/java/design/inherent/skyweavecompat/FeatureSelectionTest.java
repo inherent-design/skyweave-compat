@@ -77,6 +77,22 @@ class FeatureSelectionTest {
         }
     }
 
+    @Test void capePlayerAnimatorBindingIsOptionalExactAndCoveredByCapeOptOut() {
+        var settings = only(Feature.MOVES_TOUCH_MOTION, Feature.MOVES_CAPE_ATTACHMENTS);
+        var mods = new HashMap<>(Map.of("punchy_moves", "1.0.9b", "touch_n_motion", "1.0.5"));
+        String hook = "client.cape.PlayerAnimatorCapeBodyMixin";
+        assertFalse(FeatureSelection.select(settings, mods, true).mixins(true).contains(hook));
+        mods.put("playeranimator", "2.0.4+1.21.1");
+        var accepted = FeatureSelection.select(settings, mods, true);
+        assertTrue(accepted.mixins(true).contains(hook));
+        assertTrue(accepted.describe(Feature.MOVES_CAPE_ATTACHMENTS).contains("playeranimator"));
+        assertTrue(FeatureSelection.select(settings, mods, false).mixins(false).isEmpty());
+        mods.put("playeranimator", "future");
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, mods, true));
+        assertFalse(FeatureSelection.select(only(Feature.MOVES_TOUCH_MOTION), mods, true).mixins(true).contains(hook));
+        assertTrue(FeatureSelection.select(settings, mods, false).mixins(false).isEmpty());
+    }
+
     @Test void invMoveSneakReleaseIsIndependentOptionalAndClientOnly() {
         var feature = Feature.INVMOVE_SNEAK_RELEASE;
         assertTrue(feature.defaultEnabled);

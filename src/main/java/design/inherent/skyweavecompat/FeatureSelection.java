@@ -41,6 +41,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             contracts.put("flashback_neoforge_fixed", "1.0.19");
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
+        if (feature == Feature.MOVES_CAPE_ATTACHMENTS && installed.containsKey("playeranimator"))
+            contracts.put("playeranimator", "2.0.4+1.21.1");
         if (feature == Feature.PARACHUTIST_EQUIPMENT
                 && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
@@ -82,6 +84,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
+            if (feature == Feature.MOVES_CAPE_ATTACHMENTS && mods.containsKey("playeranimator"))
+                required.put("playeranimator", "2.0.4+1.21.1");
             if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && mods.containsKey("flashback_neoforge_fixed"))
                 required.put("flashback_neoforge_fixed", "1.0.19");
             if (feature == Feature.PARACHUTIST_EQUIPMENT
@@ -305,8 +309,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case MOVES_OVERLAY_BONES -> List.of("client.MovesOverlayBoneMixin");
                 case COMBAT_ATTACK_PITCH -> List.of("client.CombatAdjustmentAccess", "client.CombatPitchMixin", "client.CombatArmViewMixin");
                 case MOVES_TOUCH_MOTION -> List.of("client.MovesTouchMotionApiMixin", "client.TouchMotionCapeInvoker");
-                case MOVES_CAPE_ATTACHMENTS -> List.of("client.cape.MovesCapeCarryMixin", "client.cape.CapeLayerScopeMixin",
-                        "client.cape.TouchCapeCarryMixin", "client.cape.TouchCapeStateAccess", "client.cape.TouchCapeSnapshotMixin");
+                case MOVES_CAPE_ATTACHMENTS -> {
+                    var cape = new ArrayList<>(List.of("client.cape.MovesCapeCarryMixin", "client.cape.CapeLayerScopeMixin",
+                            "client.cape.TouchCapeCarryMixin", "client.cape.TouchCapeStateAccess", "client.cape.TouchCapeSnapshotMixin"));
+                    if (installed.containsKey("playeranimator")) cape.add("client.cape.PlayerAnimatorCapeBodyMixin");
+                    yield cape;
+                }
                 case COOKERY_SICKLE -> List.of("inventory.CookeryHarvestInteractionMixin");
                 case COOKERY_OPTIONAL_FURNITURE_TAGS -> List.of("inventory.CookeryOptionalFurnitureTagsMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");

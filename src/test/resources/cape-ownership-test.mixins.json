@@ -3,6 +3,15 @@
   "minVersion": "0.8",
   "package": "design.inherent.skyweavecompat.mixin.client.cape",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MovesCapeCarryMixin", "CapeLayerScopeMixin", "TouchCapeCarryMixin", "TouchCapeStateAccess", "TouchCapeSnapshotMixin"],
-  "injectors": {"defaultRequire": 1}
+  "client": [
+    "MovesCapeCarryMixin",
+    "CapeLayerScopeMixin",
+    "TouchCapeCarryMixin",
+    "TouchCapeStateAccess",
+    "TouchCapeSnapshotMixin",
+    "PlayerAnimatorCapeBodyMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

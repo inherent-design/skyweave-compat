@@ -124,6 +124,11 @@ public final class CapeTorsoOwnership {
                 && body.normal.equals(stack.last().normal());
     }
 
+    /** The current native Moves operation already carried this render's exact torso basis. */
+    public static boolean carries(PoseStack stack, UUID actor) {
+        return aligned(stack, actor);
+    }
+
     static boolean owns(PoseStack stack, UUID actor, Snapshot snapshot) {
         return aligned(stack, actor) && snapshot != null && actor.equals(snapshot.actor)
                 && snapshot.part.get() == BODY.get().part && snapshot.pose.matches(BODY.get().part);

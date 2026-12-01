@@ -32,6 +32,33 @@ class CapeTorsoOwnershipTest {
         });
     }
 
+    @Test void palBodyProofNeedsCurrentActorPartStackPoseAndNormalButNoTouchCache() {
+        var body = part(); body.x = 1.5f; body.xRot = .45f; body.yRot = -.23f;
+        body.xScale = 1.2f; body.yScale = .8f; body.zScale = 1.1f;
+        var stack = new PoseStack();
+        carried(stack, body, () -> CapeTorsoOwnership.render(ACTOR, body, stack, () -> {
+            assertTrue(CapeTorsoOwnership.carries(stack, ACTOR));
+            assertFalse(CapeTorsoOwnership.carries(stack, UUID.randomUUID()));
+            assertFalse(CapeTorsoOwnership.carries(new PoseStack(), ACTOR));
+            var pose = new Matrix4f(stack.last().pose());
+            stack.translate(.1f, 0, 0);
+            assertFalse(CapeTorsoOwnership.carries(stack, ACTOR));
+            stack.last().pose().set(pose);
+            var normal = new Matrix3f(stack.last().normal());
+            stack.last().normal().scale(1.01f);
+            assertFalse(CapeTorsoOwnership.carries(stack, ACTOR));
+            stack.last().normal().set(normal);
+            body.xScale = 1;
+            assertFalse(CapeTorsoOwnership.carries(stack, ACTOR));
+            body.xScale = 1.2f;
+            assertTrue(CapeTorsoOwnership.carries(stack, ACTOR));
+            CapeTorsoOwnership.render(ACTOR, part(), stack,
+                    () -> assertFalse(CapeTorsoOwnership.carries(stack, ACTOR)));
+            assertTrue(CapeTorsoOwnership.carries(stack, ACTOR));
+        }));
+        assertFalse(CapeTorsoOwnership.carries(stack, ACTOR));
+    }
+
     @Test void originalNativeBodyProvesNoncommutingRotationsAndPartScales() {
         var random = new Random(80317);
         for (int i = 0; i < 240; i++) {
