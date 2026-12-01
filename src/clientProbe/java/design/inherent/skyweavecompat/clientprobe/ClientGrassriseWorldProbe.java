@@ -176,6 +176,7 @@ public final class ClientGrassriseWorldProbe {
             var stage = currentStage;
             if (!terrain || stage.BLADES.get() < 8 || frames < 10) return;
             if (uniformHands && !ClientRendererUniformProbe.hands(mc)) return;
+            if (Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer") && !ClientVeilFramebufferProbe.ready()) return;
             check(Iris.isPackInUseQuick() == !shader.equals("off"), "Unexpected native shader owner");
             if (!expectedFilePacks.isEmpty()) check(mc.getResourcePackRepository().getSelectedIds().stream()
                     .filter(id -> id.startsWith("file/")).toList().equals(expectedFilePacks), "Authored file packs changed or disappeared");
@@ -238,6 +239,7 @@ public final class ClientGrassriseWorldProbe {
     private void finish(Minecraft mc, Throwable failure) {
         if (finished) return;finished = true;
         if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) ClientRendererUniformProbe.flush();
+        if (Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer")) ClientVeilFramebufferProbe.flush();
         report.addProperty("passed", failure == null);if (failure != null) { failure.printStackTrace();report.addProperty("error", failure.toString()); }
         snapshot(currentStage).entrySet().forEach(entry -> report.add(entry.getKey(), entry.getValue()));
         report.add("epochs", epochs);
