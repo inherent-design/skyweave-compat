@@ -1010,6 +1010,14 @@ The retained full-fixture negatives include a mismatched access-file path before
 
 Inputs remain arranged, and filled items come from the native container's drop query, without an actual block-break or pickup claim. TCP and physical OS input, broader playing-cohort admission, natural cooking, broader rendering, and disk migration remain open. The earlier public configuration UI evidence above stays attributed to dev.40. The required dev.41 build passes 716 Java tests and the tooling checks, preserving all six frozen dev.39/dev.40 artifacts. The UI and client fixtures disable the FML early loading window and do not qualify default or unattended startup.
 
+## Cookery native oil interactions
+
+The same private probe on actual Cookery 1.6 and 1.7 passes 44 minimum-provider cases per version with all six Cookery adapters explicitly off. Native survival game-mode Use covers stove placement, 12 pot admission/refusal cases, 24 open-basin exchanges/refusals, six stove-extinguishing cases, and a pot offhand refusal. The tests check exact oil conservation, held tool identity/count/components, unrelated cargo, native survival wear, and unchanged refusal state. Both native processes and helpers exit normally, release their fixture tickets, and remove their temporary worlds.
+
+The explicit test resource merges the original Cookery shovel and a wooden shovel into the plural oil-tool tag while leaving the singular serving tag unchanged; an iron shovel is the untagged negative. The two runs differ in the provider JAR only. Nine case results change through the new stove placement default or the wooden tool's plural-tag admission; the other 35 cases remain identical. These are native upgrade behaviors, and no production repair or pack tag extension is selected from this test. All three shipping artifacts remain byte-identical after the verification-only source and required build.
+
+The original fixture's closed basin opens on its first click before oil transfer. That failed run is retained; the corrected fixture explicitly opens the basin and records unchanged lid state without relaxing the oil/refusal assertions. The controls use arranged FakePlayers, not connected input or physical input. Full playing-cohort behavior, cooking cadence, finished serving, rendering, disk persistence, and broader Cookery admission remain open.
+
 ## InvMove and Chalk Sneak retirement
 
 Matched native integrated controls reproduce a hold-mode Sneak latch with InvMove 0.9.3 in both Chalk 2.0.4's symbol selector and ordinary inventory screens. Physical Sneak is released while the menu is open, but logical input and crouching remain active after closing. Without InvMove, both hold-mode cases return to standing. Toggle Sneak remains active after closing in both cohorts, which is ordinary toggle behavior. Chalk's own player-query override applies only while its selector is open; these controls do not support blaming Chalk alone.
