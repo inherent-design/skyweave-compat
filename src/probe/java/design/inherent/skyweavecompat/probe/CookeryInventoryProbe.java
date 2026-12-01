@@ -31,6 +31,7 @@ final class CookeryInventoryProbe {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
             if (pending == null) return;
             var server = pending; pending = null;
+            if (System.getProperty("neighbors.probe.cookery", "").equals("steamer-cooking")) { CookerySteamerCookingProbe.start(server); return; }
             if (System.getProperty("neighbors.probe.cookery", "").startsWith("content")) {
                 CookeryContentProbe.start(server); return;
             }
