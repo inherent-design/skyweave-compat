@@ -13,6 +13,7 @@ public final class ProbeEntry {
     private MinecraftServer pending;
     public ProbeEntry() {
         SideLoadingProbe.install();
+        if (Boolean.getBoolean("neighbors.probe.connectedInventory")) { ConnectedInventoryProbe.install(); return; }
         if (Boolean.getBoolean("neighbors.probe.canopyPowered")) { CanopyPoweredMixerProbe.install(); return; }
         if (!System.getProperty("neighbors.probe.optionalLoot", "").isEmpty()) { new OptionalLootProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.curiosBreak")) { new CuriosBreakSessionProbe(); return; }
