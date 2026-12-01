@@ -184,6 +184,7 @@ def main():
     parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
+    parser.add_argument('--cookery-stations', action='store_true', help='With the full curated recipe graph, exercise native placed stockpot cooking and serving on ordinary server ticks')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
     parser.add_argument('--connector-ceiling', type=int, choices=[40, 255], default=255, help='Expected actual Simulated ceiling in the explicit connector fixture config')
@@ -210,6 +211,8 @@ def main():
     args = parser.parse_args()
     if args.cookery_furniture_tags and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
         parser.error('--cookery-furniture-tags requires the full curated recipe graph')
+    if args.cookery_stations and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
+        parser.error('--cookery-stations requires the full curated recipe graph')
     if args.pack_recipe_graph:
         if args.scenario not in {'standalone', 'full'} or args.serve or args.cookery or args.parachutist_content or args.parachutist_data or args.questlog_claims or args.connector or args.dh_queue or args.adq_search or args.adq_cargo:
             parser.error('--pack-recipe-graph requires its separate non-served standalone or full cohort')
@@ -695,6 +698,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.propulsionDrops=true')
         if args.cookery_furniture_tags:
             command.insert(1, '-Dneighbors.probe.cookeryFurnitureTags=' + args.cookery_furniture_tags)
+        if args.cookery_stations:
+            command.insert(1, '-Dneighbors.probe.cookeryStations=true')
         if args.connector:
             command[1:1] = ['-Dneighbors.probe.connector=' + args.connector]
             (run / 'connector-fixture.json').write_text(json.dumps({'ceiling': args.connector_ceiling}) + '\n')
@@ -734,6 +739,7 @@ def main():
                     if ('Done (' in log_path.read_text(errors='replace')
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
+                            and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
@@ -787,6 +793,7 @@ def main():
         if not args.serve and process.returncode == 0 and 'Done (' in text:
             done = done or ((not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
+                            and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
                             and (not args.parachutist_content or (run / 'parachutist-content-proof.json').is_file())
                             and (not args.parachutist_data or (run / 'parachutist-data-proof.json').is_file())
@@ -960,6 +967,10 @@ def main():
             (output / 'process-retirement.json').write_text(json.dumps({'pid':process.pid,'exitCode':process.returncode,'pollTerminal':process.poll() is not None}, indent=2) + '\n')
             proof = run / 'pack-recipes-proof.json'
             report['packRecipeGraph'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native graph fixture produced no report'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+        if args.cookery_stations:
+            proof = run / 'cookery-stations-proof.json'
+            report['cookeryStations'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'Native station fixture produced no report'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
         report['generated_config_files'] = sorted(str(path.relative_to(run / 'config'))
                                                 for path in (run / 'config').rglob('*') if path.is_file())
@@ -1139,6 +1150,8 @@ def main():
             report['passed'] = report['passed'] and report['cookery'].get('passed', False)
         if args.pack_recipe_graph:
             report['passed'] = report['passed'] and report['packRecipeGraph'].get('passed', False)
+        if args.cookery_stations:
+            report['passed'] = report['passed'] and report['cookeryStations'].get('passed', False)
         if args.connector:
             report['passed'] = report['passed'] and report['connector'].get('passed', False)
         if args.dh_data:

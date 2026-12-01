@@ -966,6 +966,12 @@ The [upstream API-prefix change](https://github.com/CaffeineMC/sodium/pull/3955)
 
 Sable's embedded Veil dependency allows newer versions through `[4.3.2,)`; that range alone proves no API compatibility. The inspected published 4.4.0 and 4.5.2 source still contains the old fluid calls. A future renderer migration must qualify a compatible Veil/Sable delivery and the existing Iris, Colorwheel, dynamic-light, material/depth/resource and capture consumers together. Other playtest repairs continue independently on the stable renderer pair.
 
+## Cookery stockpot candidate
+
+The full selected server profile passes native Cookery 1.7.0 stockpot controls with the curated recipe graph. Forty-seven placed stockpots cover all 45 syrup recipes, fixed dough-drop soup, and an unheated control. Original survival FakePlayer game-mode Use and 305 ordinary server ticks produce 225 candied-skewer portions and one soup portion. Named ingredient, lid, remaining-carrier, and unrelated offhand custody checks pass, along with full nine-slot overflow refusal, unsuitable carriers, exhausted-serving refusal, and all 46 in-memory native NBT roundtrips. The unheated station remains uncooked. The process exits normally, and the selected platinum, milling, oil, rice, and disabled-mill recipe graph matches the prior curated control.
+
+The initial probe incorrectly assumed a dense ingredient list; native recipes pad that list with empty slots. Its original failure is retained. The corrected observer ignores only padding, requires each declared ingredient count, and still rejects unresolved ingredients. These are native behavior checks, not a new cooking adapter. They use the first resolved ingredient variant and bounded inventories; they do not qualify every flour alternative, flexible soup, the lunch bag, authenticated TCP, client rendering, moving hosts, or disk-world reopen.
+
 ## InvMove and Chalk Sneak retirement
 
 Matched native integrated controls reproduce a hold-mode Sneak latch with InvMove 0.9.3 in both Chalk 2.0.4's symbol selector and ordinary inventory screens. Physical Sneak is released while the menu is open, but logical input and crouching remain active after closing. Without InvMove, both hold-mode cases return to standing. Toggle Sneak remains active after closing in both cohorts, which is ordinary toggle behavior. Chalk's own player-query override applies only while its selector is open; these controls do not support blaming Chalk alone.
