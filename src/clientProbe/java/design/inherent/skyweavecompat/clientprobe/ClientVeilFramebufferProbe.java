@@ -29,13 +29,15 @@ import static org.lwjgl.opengl.GL20C.*;
 import static org.lwjgl.opengl.GL30C.*;
 
 /** Actual Veil wrapper calls and native GL targets; no shader replacement or simulated framebuffer. */
-final class ClientVeilFramebufferProbe {
+public final class ClientVeilFramebufferProbe {
     private static ClientVeilFramebufferProbe active;
     private final Map<String, JsonObject> contexts = new LinkedHashMap<>();
     private final boolean adapted;
     private Throwable failure;
     private int attempts;
     private String missingPrograms = "";
+    private int shadowEntries;
+    private int requestedShadowDistance = -1, effectiveShadowDistance = -1;
 
     ClientVeilFramebufferProbe() {
         try {
@@ -57,7 +59,23 @@ final class ClientVeilFramebufferProbe {
         if (active == null) throw new AssertionError("Framebuffer observer absent");
         if (active.failure != null) throw new AssertionError("Native framebuffer control failed", active.failure);
         String prefix = key();
-        return active.contexts.containsKey(prefix + "/world") && active.contexts.containsKey(prefix + "/frame");
+        boolean shadowRequired = Boolean.getBoolean("skyweave_compat.probe.framebufferShadow")
+                && Iris.getPipelineManager().getPipeline().orElse(null) instanceof IrisRenderingPipeline;
+        return active.contexts.containsKey(prefix + "/world") && active.contexts.containsKey(prefix + "/frame")
+                && (!shadowRequired || active.contexts.containsKey(prefix + "/shadow"));
+    }
+
+    public static void shadowEntry() {
+        if (active == null) return;
+        active.shadowEntries++;
+        active.requestedShadowDistance = net.irisshaders.iris.gui.option.IrisVideoSettings.shadowDistance;
+        active.effectiveShadowDistance = net.irisshaders.iris.gui.option.IrisVideoSettings.getOverriddenShadowDistance(active.requestedShadowDistance);
+    }
+
+    public static void shadowViewport() {
+        if (active == null) return;
+        if (!ShadowRenderer.ACTIVE) { active.failure = new AssertionError("Original shadow callback is not active"); flush(); return; }
+        active.observe("shadow");
     }
 
     private static String key() {
@@ -167,6 +185,9 @@ final class ClientVeilFramebufferProbe {
             var result = new JsonObject(); var rows = new JsonArray(); active.contexts.values().forEach(rows::add);
             result.add("contexts", rows); result.addProperty("adapted", active.adapted); result.addProperty("passed", active.failure == null && !active.contexts.isEmpty());
             result.addProperty("attempts", active.attempts); result.addProperty("missingPrograms", active.missingPrograms);
+            result.addProperty("shadowEntries", active.shadowEntries);
+            result.addProperty("requestedShadowDistance", active.requestedShadowDistance); result.addProperty("effectiveShadowDistance", active.effectiveShadowDistance);
+            if (active.failure != null) result.addProperty("error", active.failure.toString());
             result.addProperty("scope", "Actual original Veil wrapper apply/clear and complete native GL read/draw targets in observed Iris world/shadow/frame contexts; no geometry, moving-body, arbitrary FBO or performance acceptance");
             Files.writeString(FMLPaths.GAMEDIR.get().resolve("veil-framebuffer-proof.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result));
         } catch (Exception error) { throw new IllegalStateException(error); }
@@ -193,20 +214,26 @@ final class ClientVeilFramebufferProbe {
     private static final class State {
         private final int read = glGetInteger(GL_READ_FRAMEBUFFER_BINDING), draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         private final int program = glGetInteger(GL_CURRENT_PROGRAM), activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
-        private final int[] viewport = new int[4], textures = new int[8];
+        private final int[] viewport = new int[4], textures = new int[8], samplers = new int[8];
         private final float[] clear = new float[4];
         private final double clearDepth = glGetDouble(GL_DEPTH_CLEAR_VALUE);
         private final ShaderProgram veil = VeilRenderSystem.getShader();
         private final boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
         private State() {
             glGetIntegerv(GL_VIEWPORT, viewport); glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
-            for (int index = 0; index < textures.length; index++) { GlStateManager._activeTexture(GL_TEXTURE0 + index); textures[index] = glGetInteger(GL_TEXTURE_BINDING_2D); }
+            for (int index = 0; index < textures.length; index++) {
+                GlStateManager._activeTexture(GL_TEXTURE0 + index); textures[index] = glGetInteger(GL_TEXTURE_BINDING_2D);
+                samplers[index] = glGetIntegeri(org.lwjgl.opengl.GL33C.GL_SAMPLER_BINDING, index);
+            }
             GlStateManager._activeTexture(activeTexture);
         }
         private void restore() {
             if (veil != null) veil.bind(); else ShaderProgram.unbind();
             GlStateManager._glUseProgram(program);
-            for (int index = 0; index < textures.length; index++) { GlStateManager._activeTexture(GL_TEXTURE0 + index); GlStateManager._bindTexture(textures[index]); }
+            for (int index = 0; index < textures.length; index++) {
+                GlStateManager._activeTexture(GL_TEXTURE0 + index); GlStateManager._bindTexture(textures[index]);
+                org.lwjgl.opengl.GL33C.glBindSampler(index, samplers[index]);
+            }
             GlStateManager._activeTexture(activeTexture);
             bind(new int[]{read, draw}); RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             RenderSystem.clearColor(clear[0], clear[1], clear[2], clear[3]); RenderSystem.depthMask(depthMask);

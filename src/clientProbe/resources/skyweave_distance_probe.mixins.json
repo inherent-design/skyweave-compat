@@ -8,6 +8,7 @@
     "RendererUniformLocationsMixin",
     "RendererUniformUploadMixin",
     "RendererCachedBooleanUploadMixin",
+    "RendererFramebufferShadowMixin",
     "SteamerWorldPresentationMixin",
     "SteamerOverlayPresentationMixin",
     "SteamerTooltipPresentationMixin",
