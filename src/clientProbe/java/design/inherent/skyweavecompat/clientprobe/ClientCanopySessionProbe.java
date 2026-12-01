@@ -81,7 +81,7 @@ final class ClientCanopySessionProbe {
             }
             if(marker.has("canopyPlaying"))ClientCanopyPlaying.timing(report);
             else check(!net.neoforged.fml.ModList.get().isLoaded("dynamic_fps"), "This explicit minimum control requires Dynamic FPS absent");
-            report.addProperty("scope", "Original native KeyboardHandler deployment/retraction with actual TCP source replication and source withdrawal; fixture equipment, teleport, camera, and file setup only. No physical hardware, real menu/disk, shared Use, remote viewer, shaders, or full E0 claim");
+            if (upgradeMenu == null) report.addProperty("scope", "Original native KeyboardHandler deployment/retraction with actual TCP source replication and source withdrawal; fixture equipment, teleport, camera, and file setup only. No physical hardware, real menu/disk, shared Use, remote viewer, shaders, or full E0 claim");
             if (actions) {
                 report.addProperty("scope", "Native KeyMapping rebind to J, H rejection, original keyboard/MouseHandler callbacks and TCP block placement/debit; SneakUse and wing/canopy policy. Fixture equipment/wall/teleport only; no hardware, Controls-screen interaction, menu, grapple, remote viewer or whole-cohort claim");
                 mousePress = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class); mousePress.setAccessible(true);
