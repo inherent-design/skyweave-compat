@@ -40,6 +40,7 @@ final class CookeryInventoryProbe {
                 if (mode.startsWith("sickle-")) SickleHarvestProbe.run(server, report);
                 else if (mode.startsWith("lunchbag-")) CookeryLunchBagProbe.run(server, report);
                 else if (mode.equals("steamer")) CookerySteamerProbe.run(server, report);
+                else if (mode.equals("oil")) CookeryOilProbe.run(server, report);
                 else run(server.overworld(), report);
                 report.addProperty("passed", true);
             }
