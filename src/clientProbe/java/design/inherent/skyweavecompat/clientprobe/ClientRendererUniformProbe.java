@@ -101,9 +101,10 @@ public final class ClientRendererUniformProbe {
     public static boolean hands(Minecraft client) {
         if (active == null) throw new IllegalStateException("Uniform observer is absent");
         active.handAttempts++;
-        if (HANDS.size() == 3) return true;
+        if (HANDS.size() == 4) return true;
         if (client.player.getMainHandItem().isEmpty()) return false;
-        var arm = HANDS.size() == 1 ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT;
+        // Prime LEFT before the original RIGHT/LEFT/RIGHT sequence: Iris skips unchanged values.
+        var arm = HANDS.size() % 2 == 0 ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT;
         if (active.handStart < 0) {
             client.options.mainHand().set(arm); active.handStart = active.frames;
         }
@@ -120,7 +121,7 @@ public final class ClientRendererUniformProbe {
             phase.addProperty("frame", active.frames); phase.addProperty("actualReadback", GL20C.glGetUniformi(program, location));
             phase.addProperty("heldItem", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(client.player.getMainHandItem().getItem()).toString());
             HANDS.add(phase); active.handSite = entry.getKey(); active.handCalls = upload.get("calls").getAsLong(); active.handStart = -1;
-            flush(); return HANDS.size() == 3;
+            flush(); return HANDS.size() == 4;
         }
         return false;
     }
