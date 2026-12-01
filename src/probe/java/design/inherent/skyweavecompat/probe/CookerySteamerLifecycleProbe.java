@@ -27,7 +27,6 @@ final class CookerySteamerLifecycleProbe {
     private final ServerPlayer player;
     private final SteamerBlockEntity lower, upper;
     private final ItemStack food;
-    private final boolean repaired;
     private final JsonObject report;
     private final JsonArray actions = new JsonArray();
     private final List<ItemEntity> drops = new ArrayList<>();
@@ -37,8 +36,8 @@ final class CookerySteamerLifecycleProbe {
     CookerySteamerLifecycleProbe(ServerLevel level, ServerPlayer player, SteamerBlockEntity lower,
             SteamerBlockEntity upper, ItemStack food, boolean repaired, JsonObject report) {
         this.level = level; this.player = player; this.lower = lower; this.upper = upper;
-        this.food = food.copy(); this.repaired = repaired; this.report = report;
-        report.addProperty("expectedRemainingContentsConserved", repaired); report.add("actions", actions);
+        this.food = food.copy(); this.report = report;
+        report.addProperty("steamerContentsAdapterExpectedActive", repaired); report.addProperty("expectedRemainingContentsConserved", true); report.add("actions", actions);
     }
 
     void begin() {
@@ -94,7 +93,7 @@ final class CookerySteamerLifecycleProbe {
         check(selected >= 0 && selected < 9, "Merged native filled item missing from controlled hotbar");
         player.getInventory().selected = selected;
         var held = player.getMainHandItem(); var before = held.copy();
-        report.addProperty("nativePickupDelayTicks", elapsed); report.addProperty("nativePickupCallbacks", live.size()); report.addProperty("mergedHeldBefore", before.save(level.registryAccess()).toString());
+        report.addProperty("nativeCompletionTick", level.getServer().getTickCount()); report.addProperty("nativePickupDelayTicks", elapsed); report.addProperty("nativePickupCallbacks", live.size()); report.addProperty("mergedHeldBefore", before.save(level.registryAccess()).toString());
         var firstBase = new BlockPos(387, 98, 386); var secondBase = new BlockPos(391, 98, 386);
         use(firstBase, "place-first-picked-up-half");
         check(player.getMainHandItem() == held && held.getCount() == 1, "First placement changed original held identity/debit");
@@ -103,18 +102,17 @@ final class CookerySteamerLifecycleProbe {
         check(first.getBlockState().getValue(SteamerBlock.HALF) && foodSlots(first) == 4, "First native placement lost cooked food");
         boolean conserved = ItemStack.matches(held, before.copyWithCount(1));
         report.addProperty("remainingComponentsConserved", conserved); report.addProperty("remainingAfterFirstPlace", held.save(level.registryAccess()).toString());
-        if (repaired) check(conserved, "Repaired remaining native filled item lost components");
-        else check(!conserved && !held.has(DataComponents.BLOCK_ENTITY_DATA), "Expected original remaining-item data loss was not reproduced");
+        check(conserved, "Ordinary new placement changed remaining native filled item components");
         use(secondBase, "place-surviving-half");
         check(player.getMainHandItem().isEmpty(), "Second native placement did not debit surviving container");
         check(level.getBlockEntity(secondBase.above()) instanceof SteamerBlockEntity, "Second native replacement steamer missing");
         var second = (SteamerBlockEntity) level.getBlockEntity(secondBase.above());
         int secondFood = foodSlots(second);
-        check(second.getBlockState().getValue(SteamerBlock.HALF) && secondFood == (repaired ? 4 : 0), "Second placement differs from exact repaired/original custody expectation");
+        check(second.getBlockState().getValue(SteamerBlock.HALF) && secondFood == 4, "Second ordinary placement lost native cooked contents");
         check(foodInInventory() == 4 && emptyContainers() == 1, "Lifecycle changed served food or retrieved empty container");
         report.addProperty("servedCookedFood", 4); report.addProperty("firstPlacedFood", 4); report.addProperty("secondPlacedFood", secondFood);
         report.addProperty("nativeDropEntitiesRetired", drops.stream().allMatch(Entity::isRemoved));
-        report.addProperty("status", repaired ? "CONSERVED_ALL12_COOKED_FOOD" : "ORIGINAL_REMAINING_DATA_LOSS4_REPRODUCED");
+        report.addProperty("status", "CONSERVED_ALL12_COOKED_FOOD");
         report.addProperty("scope", "Actual game-mode Use/lid/empty-tier retirement and survival destroyBlock, real native drop entities and ordinary item-entity ticks, explicit original playerTouch pickup callback, native inventory merge, original held instance and two native placements. Constructed level player/mock channel; no physical mining/input, automatic player collision, TCP, disk reopen, cancellation or full-cohort claim.");
         return true;
     }
