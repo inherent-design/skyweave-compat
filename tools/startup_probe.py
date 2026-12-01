@@ -14,6 +14,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 from fixture_files import copy_owned, stage_configs, stage_replay
+from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_snapshot, stage_backpack_cold_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -235,6 +236,8 @@ def main():
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
     parser.add_argument('--cookery-stations', action='store_true', help='With the full curated recipe graph, exercise native placed stockpot cooking and serving on ordinary server ticks')
     parser.add_argument('--backpack-workstations', action='store_true', help='With the full curated recipe graph, exercise native portable anvil/stonecutter menu transactions on constructed survival actors; no client/TCP claim')
+    parser.add_argument('--backpack-cold', choices=['write', 'read'], help='With the curated server graph, place and save module/cargo/tanks or load a closed owned flat snapshot in a fresh JVM, then native menu/break; no personal worlds or client claim')
+    parser.add_argument('--backpack-cold-world', type=Path, help='Only with --backpack-cold read: exact closed task-owned Backpack snapshot, copied before native launch; original retained')
     parser.add_argument('--cookery-flex', choices=['original', 'repaired'], help='With the full curated recipe graph, compare native flexible soup admission for individual and mixed ordinary flours')
     parser.add_argument('--cookery-shelf-snapshot', type=Path, help='Exact closed two-file flat shelf snapshot, required only for content-reopen')
     parser.add_argument('--connector', choices=['original', 'repaired'], help='Observe actual connector COMMON loading and native range readers; requires explicit connector, Aeronautics, Create, Ponder and probe JARs')
@@ -323,6 +326,13 @@ def main():
         parser.error('Shelf content controls require their separate flat fixture')
     if args.backpack_workstations and (args.scenario != 'full' or args.pack_recipe_graph != 'curated' or args.serve):
         parser.error('--backpack-workstations requires its non-served full curated recipe graph fixture')
+    if args.backpack_cold and (args.scenario != 'full' or args.pack_recipe_graph != 'curated' or args.serve
+                               or args.backpack_workstations or args.cookery_stations or args.propulsion_drops
+                               or not {'parachutist.equipment', 'parachutist.backpack_canopy'} <= set(args.enable)):
+        parser.error('--backpack-cold requires a separate non-served curated graph and both explicit canopy enables')
+    if bool(args.backpack_cold_world) != (args.backpack_cold == 'read'):
+        parser.error('Only --backpack-cold read requires its closed --backpack-cold-world')
+    backpack_cold_input = backpack_cold_snapshot(args.backpack_cold_world) if args.backpack_cold_world else None
     if args.connector and (args.scenario != 'standalone' or args.cookery or args.serve):
         parser.error('--connector requires a non-served standalone fixture without --cookery')
     if args.reform_metadata_version and args.scenario != 'standalone':
@@ -701,6 +711,14 @@ def main():
         # The generator must establish its own fresh identity. Distant region replay
         # follows startup and refuses any region the new world already created.
         report['replayInputs']=stage_replay(None,args.replay_dh,run,args.seed)
+        if args.backpack_cold:
+            cold_cohort = {'runtimeSha256': report['sha256'], 'dependencies': dict(selected),
+                           'resourceSha256': hashlib.sha256(args.resource_patches.read_bytes()).hexdigest(),
+                           'authoredConfig': report.get('fixtureConfig', {}), 'enabledFeatures': sorted(set(args.enable))}
+            report['backpackColdCohort'] = cold_cohort
+            if backpack_cold_input:
+                stage_backpack_cold_snapshot(*backpack_cold_input, run, cold_cohort)
+                report['backpackColdInput'] = backpack_cold_input[1]
         report['worldPreset']=preset
         port = args.fixture_port
         (run / 'server.properties').write_text(
@@ -803,6 +821,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.cookeryStations=true')
         if args.backpack_workstations:
             command.insert(1, '-Dneighbors.probe.backpackWorkstations=true')
+        if args.backpack_cold:
+            command.insert(1, '-Dneighbors.probe.backpackCold=' + args.backpack_cold)
         if args.cookery_flex:
             command.insert(1, '-Dneighbors.probe.cookeryFlex=' + args.cookery_flex)
         if args.connector:
@@ -1242,6 +1262,27 @@ def main():
                 report['passed'] = (not done and not report['active_lines']
                                     and 'reform: developed against ' in text
                                     and f'installed {args.reform_metadata_version}' in text)
+        if args.backpack_cold:
+            cold = report.get('packRecipeGraph', {}).get('backpackCold', {})
+            report['backpackCold'] = cold
+            for name in ['backpack-cold-expected.nbt', 'backpack-cold-observed.nbt']:
+                path = run / name
+                if path.is_file(): copy_owned(path, output / name, output)
+            (output / 'backpack-cold-control.json').write_text(json.dumps({'nativeExit': process.returncode, 'proof': cold}, indent=2) + '\n')
+            if (process.returncode != 0 or report.get('passed') is not True
+                    or not report.get('packRecipeGraph', {}).get('passed') or cold.get('passed') is not True or cold.get('mode') != args.backpack_cold
+                    or cold.get('pid') != process.pid):
+                raise ValueError('Native Backpack cold control did not complete; no closed snapshot admitted')
+            if args.backpack_cold == 'write':
+                snapshot, metadata = capture_backpack_cold_snapshot(run, output, cold_cohort, cold, process.returncode)
+                report['backpackColdSnapshot'] = {'path': str(snapshot), 'metadata': metadata}
+            else:
+                source, metadata = backpack_cold_input
+                if (cold.get('writerPid') != metadata['writerPid'] or cold.get('pid') == metadata['writerPid']
+                        or cold.get('expectedSha256') != metadata['files']['backpack-cold-expected.nbt']
+                        or backpack_cold_snapshot(source)[1] != metadata):
+                    raise ValueError('Backpack cold reader identity or source snapshot changed')
+                report['backpackColdSourceUnchanged'] = True
         if args.capture_config:
             configs = sorted(path for path in (run / 'config').rglob('*') if path.is_file())
             if len(configs) > 64 or sum(path.stat().st_size for path in configs) > 4 * 1024 * 1024:

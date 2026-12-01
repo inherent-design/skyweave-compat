@@ -134,9 +134,10 @@ final class PackRecipeGraphProbe {
         if (Boolean.getBoolean("neighbors.probe.propulsionDrops")) PropulsionDropsProbe.inspect(server, report);
         if (Boolean.getBoolean("neighbors.probe.cookeryStations")) CookeryStationsProbe.start(server);
         if (Boolean.getBoolean("neighbors.probe.backpackWorkstations")) BackpackWorkstationsProbe.run(server, report);
+        if (System.getProperty("neighbors.probe.backpackCold") != null) BackpackColdProbe.run(server, report);
         if (System.getProperty("neighbors.probe.cookeryFlex") != null)
             CookeryStationsProbe.inspectFlex(server, report, System.getProperty("neighbors.probe.cookeryFlex"));
-        report.addProperty("scope", "Actual RecipeManager, resolved ingredients, serializers, yields/chances/work and native recipe selection; no physical machine transaction, progression, saved-world migration or full-pack claim");
+        report.addProperty("scope", "Recipe graph: actual RecipeManager, resolved ingredients, serializers, yields/chances/work and native recipe selection. Explicit optional native fixture kernels report their own action and persistence scopes separately; no complete progression or full-pack claim");
     }
 
     private static JsonArray expectedPlatinum(String name) {
