@@ -119,10 +119,13 @@ public final class ClientVeilFramebufferProbe {
         var pipeline = Iris.getPipelineManager().getPipeline().orElse(null);
         boolean world = pipeline instanceof IrisRenderingPipeline iris && iris.shouldOverrideShaders() && !ShadowRenderer.ACTIVE;
         row.addProperty("worldOverride", world);
+        int entryError = glGetError(); row.addProperty("entryGlError", entryError);
+        check(entryError == GL_NO_ERROR, "Preexisting GL error before framebuffer state capture: " + entryError);
         var state = new State(); Target a = null, b = null, c = null;
         ShaderInstance one = null, two = null;
         try {
-            check(glGetError() == GL_NO_ERROR, "Preexisting GL error before framebuffer control");
+            int captureError = glGetError(); row.addProperty("stateCaptureGlError", captureError);
+            check(captureError == GL_NO_ERROR, "GL error from framebuffer state capture: " + captureError);
             a = new Target(); b = new Target(); c = new Target();
             check(a.framebuffer != b.framebuffer && a.framebuffer != c.framebuffer, "Distinct owned targets required");
             int[] ab = {a.framebuffer, b.framebuffer}, ca = {c.framebuffer, a.framebuffer};
@@ -223,7 +226,7 @@ public final class ClientVeilFramebufferProbe {
             glGetIntegerv(GL_VIEWPORT, viewport); glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
             for (int index = 0; index < textures.length; index++) {
                 GlStateManager._activeTexture(GL_TEXTURE0 + index); textures[index] = glGetInteger(GL_TEXTURE_BINDING_2D);
-                samplers[index] = glGetIntegeri(org.lwjgl.opengl.GL33C.GL_SAMPLER_BINDING, index);
+                samplers[index] = glGetInteger(org.lwjgl.opengl.GL33C.GL_SAMPLER_BINDING);
             }
             GlStateManager._activeTexture(activeTexture);
         }
