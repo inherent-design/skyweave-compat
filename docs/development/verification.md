@@ -980,6 +980,10 @@ The verification source at `79882e7412d6dca5a044049a8682fec5d1e28f7f` passes req
 
 That control qualifies parser behavior only. Shader compilation, framebuffer allocation, rendering, and pipeline lifetime remain untested for the preview. The maintained pack recipe and dev.41's exact generated-family admission remain unchanged; the preview is not adopted. Veil's separate unsupported-boolean-uniform diagnostics still require actual uniform-name, upload-owner, and consumer readback before any correction or harmlessness claim.
 
+The later passive uniform observer at `3ed8159c` passes required build and an original-BSL world control with the coupled 17-JAR renderer tuple. Both native client and wrapper exit normally in 25.95 seconds. It records 152 linked programs and exactly 25 live scalar booleans, matching the 25 Veil warnings: seven `skyweaveVoidVisuals`, five `skyweaveWorld`, five `skyweaveOpenSky`, and eight `isRightHanded`. All belong to Iris `ExtendedShader` instances and lack vanilla uniform mirrors. Their linked and sampled GPU values remain zero. The scene is a spectator with the environment adaptation explicitly OFF, so it exercises neither normal hand uploads nor active island-world environment uploads. Zero observed Iris upload sites in this scene is not evidence of a broken uploader.
+
+On the observed Apple M4 Pro/OpenGL 4.1 renderer, Colorwheel reports OIT unsupported through its original capability path. Frame-boundary read and draw framebuffers are complete, but that snapshot does not prove restoration around Veil calls or exercise OIT allocation. The verification-only successor `9c8c7f24` builds a Creative held-stone control for native RIGHT/LEFT/RIGHT preference changes and same-program GPU readback. That new native control remains unrun while graphical access is paused. No diagnostic has been suppressed, and shipping dev.41 remains byte-identical.
+
 ## Cookery stockpot candidate
 
 The filled-steamer repair is qualified separately below; these stockpot controls do not cover steamer placement.
