@@ -50,13 +50,13 @@ final class ClientCookerySteamerProbe {
     static {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 (net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> {
-                    if (owns(event.getEntity()) && event.getPos().equals(BASE)
+                    if (owns(event.getEntity()) && event.getPos().equals(hitTarget())
                             && event.getHand() == InteractionHand.MAIN_HAND) nativeUses++;
                 });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
                 (net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
                     if (active && player != null && event.getEntity() == player && CASES.get(index).cancel
-                            && event.getPos().equals(BASE)) {
+                            && event.getPos().equals(hitTarget().above())) {
                         event.setCanceled(true);canceledPlacements++;
                     }
                 });
@@ -111,9 +111,13 @@ final class ClientCookerySteamerProbe {
             var cargo = new ItemStack(Items.DIAMOND, 7);cargo.set(DataComponents.CUSTOM_NAME, Component.literal("Unrelated steamer cargo"));
             player.getInventory().setItem(20, cargo);
             beforeNbt = nbt(resident.saveWithoutMetadata(level.registryAccess()));
+            // Combining native tiers calls SteamerItem.place directly from the block interaction,
+            // bypassing ItemStack.useOn and its NeoForge placement event. Exercise late cancellation
+            // on ordinary new placement, where native CommonHooks actually publishes that event.
+            if (scenario.cancel) level.setBlockAndUpdate(hitTarget(), Blocks.STONE.defaultBlockState());
             // A raised support lets the native ray hit the steamer's top within ordinary reach.
-            level.setBlockAndUpdate(BASE.offset(0, 1, 2), Blocks.STONE.defaultBlockState());
-            player.connection.teleport(.5, 83, 2.5, 180, 60);level.setDayTime(6000);
+            level.setBlockAndUpdate(hitTarget().offset(0, 1, 2), Blocks.STONE.defaultBlockState());
+            player.connection.teleport(hitTarget().getX() + .5, 83, 2.5, 180, 60);level.setDayTime(6000);
             player.inventoryMenu.broadcastFullState();before = observe();return before;
         });
     }
@@ -129,10 +133,11 @@ final class ClientCookerySteamerProbe {
         if (!used) {
             if (frames < 3 || MC.player.isCreative() != scenario.creative || MC.screen != null
                     || !state.get("held").equals(stack(MC.player.getMainHandItem(), MC.player.registryAccess()))
-                    || !(MC.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(BASE)
+                    || !(MC.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(hitTarget())
                     || !(MC.level.getBlockEntity(BASE) instanceof SteamerBlockEntity readySteamer)
                     || !state.get("slots").equals(slots(readySteamer))) return;
             var row = new JsonObject();row.addProperty("case", scenario.name);row.add("before", state);
+            row.addProperty("placementRoute", scenario.cancel ? "Native ItemStack.useOn/CommonHooks new placement" : "Native SteamerBlock.useItemOn direct tier merge; no CommonHooks placement event");
             row.addProperty("actualCrosshair", hit.toString());proof.getAsJsonArray("cases").add(row);
             row.addProperty("clientUseResult", MC.gameMode.useItemOn(MC.player, InteractionHand.MAIN_HAND, hit).toString());
             used = true;useFrame = frames;pending = onServer(ClientCookerySteamerProbe::observe);write();return;
@@ -144,7 +149,8 @@ final class ClientCookerySteamerProbe {
         check(state.get("remainingExact").getAsBoolean(), "Native remaining-container count/components changed");
         if (scenario.cancel) {
             check(state.get("canceledPlacements").getAsInt() == 1 && state.get("nbt").equals(beforeNbt)
-                    && state.get("half").getAsBoolean(), "Late native cancellation changed resident contents/state");
+                    && state.get("half").getAsBoolean() && state.get("cancellationDestinationAir").getAsBoolean(),
+                    "Late native cancellation changed resident contents/state or left a placed block");
         } else {
             int expectedResident = !repaired && (scenario.count > 1 || scenario.creative) && !scenario.empty ? 0 : 4;
             check(!state.get("half").getAsBoolean() && state.get("residentFood").getAsInt() == expectedResident
@@ -154,6 +160,7 @@ final class ClientCookerySteamerProbe {
         if (!(MC.level.getBlockEntity(BASE) instanceof SteamerBlockEntity clientSteamer)
                 || !state.get("slots").equals(slots(clientSteamer))
                 || state.get("half").getAsBoolean() != clientSteamer.getBlockState().getValue(SteamerBlock.HALF)
+                || scenario.cancel && !MC.level.getBlockState(hitTarget().above()).isAir()
                 || !state.get("held").equals(stack(MC.player.getMainHandItem(), MC.player.registryAccess()))) {
             pending = onServer(ClientCookerySteamerProbe::observe);return;
         }
@@ -174,6 +181,8 @@ final class ClientCookerySteamerProbe {
         var scenario = CASES.get(index);var row = new JsonObject();row.add("slots", slots(steamer));
         row.add("nbt", nbt(steamer.saveWithoutMetadata(player.registryAccess())));row.add("held", stack(player.getMainHandItem(), player.registryAccess()));
         row.addProperty("half", steamer.getBlockState().getValue(SteamerBlock.HALF));row.addProperty("nativeUses", nativeUses);
+        row.addProperty("cancellationDestinationAir", !scenario.cancel || player.level().getBlockState(hitTarget().above()).isAir()
+                && player.level().getBlockEntity(hitTarget().above()) == null);
         row.addProperty("canceledPlacements", canceledPlacements);row.addProperty("sameHeldIdentity", player.getMainHandItem() == held);
         row.addProperty("remainingExact", ItemStack.matches(player.getMainHandItem(), expectedHeld.copyWithCount(
                 nativeUses == 0 || scenario.cancel || scenario.creative ? scenario.count : scenario.count - 1)));
@@ -205,6 +214,7 @@ final class ClientCookerySteamerProbe {
         });return future;
     }
     private static boolean owns(net.minecraft.world.entity.player.Player value) { return active && player != null && value == player && !value.level().isClientSide(); }
+    private static BlockPos hitTarget() { return CASES.get(index).cancel ? BASE.east() : BASE; }
     private static JsonElement stack(ItemStack value, net.minecraft.core.HolderLookup.Provider registry) {
         return ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, registry), value).getOrThrow();
     }
