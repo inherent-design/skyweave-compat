@@ -964,6 +964,14 @@ Native controls use two natural island surfaces with five controlled biome palet
 
 Four concurrent workers also perform 32,768 actual native converter-cache lookups across 2,048 vanilla block states, exceeding the 1,024-entry cache, and retain the original converter identities. Only pure selection runs off-thread; world access remains on the server. This is a bounded cache control, not a general concurrent-worldgen or renderer qualification. The mixed foreign-generator/owned-dimension fixture is now refused by the existing generation-identity guard before the snow probe, and remains a retained negative rather than a successful foreign-world result. Broader snowy shapes, complete-cohort rendering and combined playtesting remain separate gates.
 
+## Conditional block-loot resource guard
+
+The actual playing fixture retains 273 missing-item loot-table errors from Design n' Decor 2.2b, Create Connected 1.3.4, and Analog Audio 0.1.5-hotfix.1. The pack's reviewed resource candidate adds native `neoforge:item_exists` gates to those exact self-drop tables. Its independent generator preserves all original decoded payloads, including roll counts, explosion conditions, and random-sequence IDs. All other resource members remain byte-identical except the two optional load-order declarations.
+
+The common opt-in `OptionalLootProbe` checks a matched eight-JAR dedicated cohort with explicit loot-only projections. The original run records all 273 errors and native empty results for those absent items. The repaired run records zero target errors and all 273 winning conditional resources. Both preserve a native registered-stone positive control and a missing-item negative control, then stop normally. Native and wrapper exits are zero in both runs, at 9.20 and 8.45 seconds; owned processes and temporary worlds retire. Required `check build probeJar`, two generator tests, authoring validation, and resource generation/current-output checks pass; shipping dev.41 stays byte-identical.
+
+This is a resource repair, with no new Compat switch or interface. It does not qualify the complete Resource archive or playing cohort, optional Dye Depot-present content, or physical mining. Original native errors and payloads remain retained, and full resource-cohort qualification remains open.
+
 ## Sodium and Sodium Extra migration
 
 Sodium 0.8.14-beta.3 explicitly declares Veil below 4.3.3 incompatible. The original native client confirms that loader refusal with the selected Sable 2.0.6 bundle's Veil 4.3.2. Sodium Extra 0.9.6-beta.2 requires that exact Sodium beta. This combination remains unsupported; Sodium 0.8.13 and Extra 0.9.5 remain the stable fallback. No loader override or metadata change was used.
