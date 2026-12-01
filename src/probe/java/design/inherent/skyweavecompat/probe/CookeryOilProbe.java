@@ -99,7 +99,8 @@ final class CookeryOilProbe {
                 }
                 for (int count : new int[]{0, 1, 31, 32}) for (boolean oil : new boolean[]{false, true}) {
                     var pos = position(level, rows.size(), tickets);
-                    level.setBlockAndUpdate(pos, block("enamel_basin").defaultBlockState().setValue(EnamelBasinBlock.OIL_COUNT, count));
+                    level.setBlockAndUpdate(pos, block("enamel_basin").defaultBlockState()
+                            .setValue(EnamelBasinBlock.HAS_LID, false).setValue(EnamelBasinBlock.OIL_COUNT, count));
                     var held = tool(tool, oil); var before = held.copy(); cargo = prepare(player, held);
                     BlockState beforeState = level.getBlockState(pos);
                     String result = use(level, player, pos, InteractionHand.MAIN_HAND);
@@ -108,12 +109,15 @@ final class CookeryOilProbe {
                     boolean heldOil = accepted ? !oil : oil;
                     check(level.getBlockState(pos).getValue(EnamelBasinBlock.OIL_COUNT) == after, "Basin native oil count differs");
                     check(KitchenShovelItem.hasOil(held) == heldOil, "Basin held oil differs");
+                    check(!level.getBlockState(pos).getValue(EnamelBasinBlock.HAS_LID), "Oil exchange changed the open basin lid");
                     check(count + (oil ? 1 : 0) == after + (heldOil ? 1 : 0), "Basin exchange lost or created oil");
                     verifyTool(player, held, before, cargo, heldOil, 0);
                     if (!accepted) check(beforeState.equals(level.getBlockState(pos)), "Refused basin changed block state");
                     var row = row(rows, "basin", tool, result); row.addProperty("countBefore", count);
                     row.addProperty("oilBefore", oil); row.addProperty("accepted", accepted);
                     row.addProperty("countAfter", after); row.addProperty("oilAfter", heldOil);
+                    row.addProperty("lidBefore", beforeState.getValue(EnamelBasinBlock.HAS_LID));
+                    row.addProperty("lidAfter", level.getBlockState(pos).getValue(EnamelBasinBlock.HAS_LID));
                 }
                 for (boolean oil : new boolean[]{false, true}) {
                     var pos = position(level, rows.size(), tickets);
