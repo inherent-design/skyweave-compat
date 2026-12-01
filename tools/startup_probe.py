@@ -230,7 +230,7 @@ def main():
     parser.add_argument('--canopy-custody-writer-runtime-sha256', help='Explicit exact different writer runtime for a copied closed canopy migration fixture; requires --canopy-custody-restart')
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
-    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'oil', 'skewer'], help='Exercise native millstone, perennial harvest, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, or placed-skewer interactions in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'oil', 'skewer', 'skewer-combat'], help='Exercise native millstone, perennial harvest, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, or skewer-combat interactions in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
@@ -322,7 +322,7 @@ def main():
     if (args.cookery == 'content-reopen') != bool(args.cookery_shelf_snapshot):
         parser.error('Only content-reopen requires --cookery-shelf-snapshot')
     shelf_input = cookery_shelf_snapshot(args.cookery_shelf_snapshot) if args.cookery_shelf_snapshot else None
-    if args.cookery in {'content', 'content-reopen', 'steamer', 'oil', 'skewer'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
+    if args.cookery in {'content', 'content-reopen', 'steamer', 'oil', 'skewer', 'skewer-combat'} and (args.serve or args.adq_world or args.replay_regions or args.parachutist_restart_metadata):
         parser.error('Cookery content controls require their separate flat fixture')
     if args.backpack_workstations and (args.scenario != 'full' or args.pack_recipe_graph != 'curated' or args.serve):
         parser.error('--backpack-workstations requires its non-served full curated recipe graph fixture')

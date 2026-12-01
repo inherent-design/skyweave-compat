@@ -34,7 +34,7 @@ final class CookeryInventoryProbe {
             if (System.getProperty("neighbors.probe.cookery", "").startsWith("content")) {
                 CookeryContentProbe.start(server); return;
             }
-            if (System.getProperty("neighbors.probe.cookery", "").equals("skewer")) {
+            if (System.getProperty("neighbors.probe.cookery", "").startsWith("skewer")) {
                 CookerySkewerProbe.start(server); return;
             }
             var report = new JsonObject();

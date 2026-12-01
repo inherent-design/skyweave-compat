@@ -46,6 +46,7 @@ final class CookerySkewerProbe {
     private final ServerLevel level;
     private final FakePlayer player;
     private final MinecraftServer server;
+    private final boolean combat;
     private final JsonObject report = new JsonObject();
     private final JsonObject readiness = new JsonObject();
     private final JsonArray rows = new JsonArray();
@@ -60,7 +61,8 @@ final class CookerySkewerProbe {
     private boolean finished;
 
     private CookerySkewerProbe(MinecraftServer server) {
-        this.server = server; level = server.overworld(); player = FakePlayerFactory.getMinecraft(level);
+        this.server = server; combat = System.getProperty("neighbors.probe.cookery", "").equals("skewer-combat");
+        level = server.overworld(); player = FakePlayerFactory.getMinecraft(level);
     }
 
     static void start(MinecraftServer server) {
@@ -68,11 +70,12 @@ final class CookerySkewerProbe {
         context.report.add("skewerCases", context.rows); context.report.add("entityReadiness", context.readiness);
         try {
             // A FULL block chunk alone does not establish native entity visibility.
-            for (int index = 1; index <= 80; index++) {
-                var support = new BlockPos(672 + index * 4, 90, 672);
-                context.force(new ChunkPos(support));
-                for (var face : Direction.values()) context.force(new ChunkPos(support.relative(face)));
-            }
+            if (context.combat) context.force(new ChunkPos(new BlockPos(680, 90, 680)));
+            else for (int index = 1; index <= 80; index++) {
+                    var support = new BlockPos(672 + index * 4, 90, 672);
+                    context.force(new ChunkPos(support));
+                    for (var face : Direction.values()) context.force(new ChunkPos(support.relative(face)));
+                }
             context.readiness.add("afterFullRequests", context.chunkStates());
             NeoForge.EVENT_BUS.addListener(context.warmer); NeoForge.EVENT_BUS.addListener(context.stopping);
         } catch (Throwable failure) { context.finish(failure); }
@@ -86,7 +89,8 @@ final class CookerySkewerProbe {
         readiness.addProperty("waitedServerTicks", warmTicks);
         readiness.addProperty("allEntityChunksReadyBeforeActions", true); readiness.add("beforeActions", chunkStates());
         NeoForge.EVENT_BUS.unregister(warmer);
-        try { run(); } catch (Throwable failure) { finish(failure); return; }
+        try { if (combat) CookerySkewerCombatProbe.run(server, report); else run(); }
+        catch (Throwable failure) { finish(failure); return; }
         finish(null);
     }
 
@@ -99,7 +103,8 @@ final class CookerySkewerProbe {
         NeoForge.EVENT_BUS.unregister(warmer); NeoForge.EVENT_BUS.unregister(stopping);
         for (var chunk : tickets) level.setChunkForced(chunk.x, chunk.z, false);
         report.addProperty("fixtureTicketsReleased", tickets.stream().noneMatch(chunk -> level.getForcedChunks().contains(chunk.toLong())));
-        if (failure == null && (!report.has("ownedDropEntitiesRetired") || !report.get("ownedDropEntitiesRetired").getAsBoolean()
+        String retiredKey = combat ? "combatActorsRetired" : "ownedDropEntitiesRetired";
+        if (failure == null && (!report.has(retiredKey) || !report.get(retiredKey).getAsBoolean()
                 || !report.get("fixtureTicketsReleased").getAsBoolean())) failure = new AssertionError("Owned skewer resources did not retire");
         report.addProperty("passed", failure == null);
         if (failure != null) { report.addProperty("error", failure.toString()); failure.printStackTrace(); }
