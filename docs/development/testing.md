@@ -429,6 +429,8 @@ Connector's development bootstrap needs `--connector-clean /path/to/rename_HASH_
 
 The dedicated CurioBreakProbe retains original failure and repaired back/glider slot controls. The client counterpart observes self and tracked equipment removal and one native Accessories notification. Requalify the exact bridge versions before changing admission.
 
+The packaged equipment runner's separate `--equipment --equipment-break original|repaired --tcp-port <port>` control uses a connected survival player, native server item damage, the Curios break callback, and the original Accessories client notification handler. It compares full equipment and cargo data, checks non-breaking damage and unbreakable-item refusal, and retains the original cancellation exception when the repair is explicitly disabled. The fixture supplies controlled damage, not natural combat or hardware input; its self notification does not qualify a tracked observer. It requires matching marked endpoints and the actual client notification probe roster.
+
 ## Native DH progress checks
 
 `./gradlew --no-daemon --max-workers=2 dhUpdateQueueProbe` transforms the pinned DH manager and exercises its actual worker with controlled wrapper/chunk inputs. `-PdhClient` additionally checks native client center updates. `-PdhControl` retains the original worker; `-PdhExpectWait` requires the intentional retry-loop red predicate. These are scoped queue/debounce/termination controls, not a world-output or throughput benchmark.

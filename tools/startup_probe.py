@@ -823,6 +823,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.backpackWorkstations=true')
         if args.backpack_cold:
             command.insert(1, '-Dneighbors.probe.backpackCold=' + args.backpack_cold)
+        if args.wingsuit_session_root and marker.get('equipmentBreak') in {'original', 'repaired'}:
+            command.insert(1, '-Dneighbors.probe.curiosBreak=true')
         if args.cookery_flex:
             command.insert(1, '-Dneighbors.probe.cookeryFlex=' + args.cookery_flex)
         if args.connector:

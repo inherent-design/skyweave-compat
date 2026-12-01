@@ -86,6 +86,10 @@ def prepare(args):
         raise ValueError('Equipment input controls require the actual native Use observer roster')
     if args.equipment_menu and "WingsuitEquipmentMenuTraceMixin" not in roster["mixins"]:
         raise ValueError("Equipment menu requires actual native packet observer roster")
+    if args.equipment_break:
+        with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
+            if 'CuriosBreakClientWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:
+                raise ValueError('Break control requires its native client notification observer')
     if args.grapple_wing and 'GrappleWingKeyTraceMixin' not in roster['mixins']:
         raise ValueError('Grapple/wing requires actual original key source observers')
     if args.rope_wing and 'RopePacketTraceMixin' not in roster['mixins']:
@@ -138,6 +142,9 @@ def prepare(args):
         f'parachutist.equipment={str(not args.native_canopies).lower()}\nparachutist.red_bull_removal={str(not args.native_drink).lower()}\n'
         'accessories_compat_layer.curios_bindings=true\n' +
         ('grapplemod.shared_use=true\n' if args.grapple_wing else ''))
+    if args.equipment_break:
+        with (config / 'skyweave_compat-features.properties').open('a') as feature_file:
+            feature_file.write('accessories_compat_layer.curio_break=' + str(args.equipment_break == 'repaired').lower() + '\n')
     if args.grapple_wing:
         shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     if args.rope_wing:
@@ -179,6 +186,10 @@ def prepare(args):
         marker['scope'] = 'Connected native mouse/per-hand equipment Use and item/component replication; no equipment GUI, flight, tracked rendering or saved migration acceptance'
     if args.equipment_menu:
         marker['scope'] = 'Connected original Accessories screen callbacks, native menu packets and full component replication; not hardware input, other screen variants, flight, tracked world rendering or disk migration'
+    if args.equipment_break:
+        marker['equipmentBreak'] = args.equipment_break
+        marker['equipmentCaseCount'] = 3
+        marker['scope'] = 'Controlled native server durability/break callback and TCP self notification/gear replication; original or repaired cancellation boundary. Not natural combat wear, tracked peer, hardware input, disk or full playing cohort.'
     marker['policyDataInputs'] = {name: digest(path) for name, path in policies.items()}
     marker['inventoryKeyFixture'] = args.client_policy
     marker['wingsuitOnly'] = not args.native_canopies
@@ -285,6 +296,7 @@ def prepare(args):
            f'-Dskyweave_compat.probe.instruments={str(args.instruments).lower()}', f'-Dneighbors.probe.instruments={str(args.instruments).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEarlyPacket={str(args.flight_early_packet).lower()}',
            f'-Dneighbors.probe.wingsuitEquipmentMenu={str(args.equipment_menu).lower()}',
+           f'-Dneighbors.probe.curiosBreak={str(bool(args.equipment_break)).lower()}', f'-Dskyweave_compat.probe.curiosBreak={str(bool(args.equipment_break)).lower()}',
            f'-Dskyweave_compat.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments)).lower()}', f'-Dneighbors.probe.wingsuitSession={str(not (args.client_policy or args.equipment or args.instruments or args.rope_wing or args.tracking_role == "viewer")).lower()}',
            f'-Dskyweave_compat.probe.wingsuitEquipment={str(args.equipment).lower()}', f'-Dneighbors.probe.wingsuitEquipment={str(args.equipment).lower()}',
            f'-Dskyweave_compat.probe.wingsuitClientPolicy={str(args.client_policy).lower()}',
@@ -392,6 +404,7 @@ def main():
     parser.add_argument('--creative-config-trace', action='store_true', help='Passive original root registration/lookup callbacks alongside a TCP viewer; exact CreativeCore/CMDcam required')
     parser.add_argument('--client-policy', action='store_true', help='Observe native title/control/tooltip registration without creating a world')
     parser.add_argument('--equipment-menu', action='store_true', help='Actual original Accessories screen/slot callbacks; requires --equipment')
+    parser.add_argument('--equipment-break', choices=['original', 'repaired'], help='Separate TCP equipment control: native server damage, self break notification and exact gear replication; explicitly select the cancellation repair')
     parser.add_argument('--equipment', action='store_true', help='Observe connected native mouse/per-hand equipment Use and ordinary item/release controls; requires exact --policy-packs')
     parser.add_argument('--policy-packs', type=Path, help='Stage the exact qualified two policy ZIPs for the selected native client/session control')
     parser.add_argument('--native-canopies', action='store_true', help='Select native wingsuit-only OFF in a new disposable fixture')
@@ -512,6 +525,9 @@ def main():
         parser.error('--flight-correction requires the actual ordinary flight fixture')
     if args.equipment_menu and not args.equipment:
         parser.error('--equipment-menu requires --equipment')
+    if args.equipment_break and (not args.equipment or args.equipment_menu or args.tcp_port is None
+                                 or args.tracking_role != 'none' or args.progression or args.instruments):
+        parser.error('--equipment-break requires its separate --equipment TCP fixture without menu/tracking/progression/instrument controls')
     if args.equipment and (args.client_policy or args.climbing or args.safe_landing or not args.policy_packs):
         parser.error('--equipment requires its own native input fixture and exact --policy-packs')
     if args.climbing and args.client_policy:
