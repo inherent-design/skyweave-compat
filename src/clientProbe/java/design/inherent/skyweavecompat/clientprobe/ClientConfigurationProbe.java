@@ -205,6 +205,7 @@ final class ClientConfigurationProbe {
                         case "cookery-sickle-player-continue" -> ClientCookerySickleProbe.continueAfterCapture();
                         case "cookery-steamer-player-start" -> ClientCookerySteamerProbe.start(command.get("mode").getAsString());
                         case "cookery-steamer-player-continue" -> ClientCookerySteamerProbe.continueAfterCapture();
+                        case "cookery-steamer-presentation-capture" -> ClientCookerySteamerPresentation.capture(command.get("name").getAsString());
                         case "cookery-steamer-presentation-prepare" -> ClientCookerySteamerPresentation.prepare(command.get("phase").getAsInt());
                         case "cookery-steamer-presentation-proof" -> ProbeStateFiles.write(root.resolve("cookery-steamer-presentation.json"), ClientCookerySteamerPresentation.observe().toString());
                         case "cookery-steamer-presentation-disconnect" -> ProbeStateFiles.write(root.resolve("cookery-steamer-presentation-disconnect.json"), ClientCookerySteamerPresentation.disconnectGuard().toString());

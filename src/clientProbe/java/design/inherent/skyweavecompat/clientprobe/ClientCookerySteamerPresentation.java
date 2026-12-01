@@ -55,13 +55,38 @@ public final class ClientCookerySteamerPresentation {
     private static String error;
     private static double largestPoseError, smallestOldPoseDifference;
 
+    private static long renderedFrame;
+    private static int frameOverlayCalls;
+    private static String requestedCapture;
+    static {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) -> {
+            renderedFrame++; frameOverlayCalls = 0;
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> {
+            if (requestedCapture == null) return;
+            String name = requestedCapture; requestedCapture = null;
+            var proof = new JsonObject(); proof.addProperty("phase", phase); proof.addProperty("frame", renderedFrame); proof.addProperty("nativeOverlayCallsThisFrame", frameOverlayCalls);
+            proof.addProperty("capturePoint", "RenderFrameEvent.Post"); proof.addProperty("screenAbsent", MC.screen == null); proof.addProperty("windowActive", MC.isWindowActive());
+            proof.addProperty("framebufferWidth", MC.getMainRenderTarget().width); proof.addProperty("framebufferHeight", MC.getMainRenderTarget().height);
+            net.minecraft.client.Screenshot.grab(MC.gameDirectory, name, MC.getMainRenderTarget(), ignored -> {});
+            try { ProbeStateFiles.write(MC.gameDirectory.toPath().resolve(name + ".json"), proof.toString()); }
+            catch (Exception failure) { error = "Owned end-frame capture receipt failed"; }
+        });
+    }
     private ClientCookerySteamerPresentation() { }
+
+    static void capture(String name) {
+        check(armed && phase >= 0 && phase <= 2 && requestedCapture == null && MC.level != null && MC.screen == null, "Settled owned world presentation required");
+        check(name.matches("reform-steamer-frame-[a-z0-9-]+\\.png") && !Files.exists(MC.gameDirectory.toPath().resolve("screenshots").resolve(name)), "Fresh owned end-frame capture name required");
+        requestedCapture = name;
+    }
 
     static void prepare(int next) throws Exception {
         check(next >= 0 && next < PHASES.size() && next == phase + 1, "Sequential native steamer presentation phase required");
         check(Boolean.getBoolean("skyweave_compat.probe.steamerPresentation") && MC.player != null && MC.level != null && MC.getSingleplayerServer() != null, "Owned integrated steamer presentation required");
         var marker = MC.gameDirectory.toPath().resolve("misc-review-fixture.json");
         check(JsonParser.parseString(Files.readString(marker)).getAsJsonObject().get("owner").getAsString().equals("portfolio8-steamer-presentation"), "Wrong steamer presentation owner");
+        check(requestedCapture == null, "Previous native frame capture still pending");
         armed = false; phase = next; screenPrepared = false; if (MC.screen != null) MC.screen.onClose();
         worldEntries = overlayEntries = tooltipEntries = tooltipItemCalls = emptyTextCalls = 0;
         worldRows.clear(); overlayRows.clear(); tooltipRows.clear(); error = null; largestPoseError = 0; smallestOldPoseDifference = Double.POSITIVE_INFINITY;
@@ -159,7 +184,7 @@ public final class ClientCookerySteamerPresentation {
         armed = false; check(phase == 7 && filledSnapshot != null, "Completed tooltip fixture required");
         if (MC.screen != null) MC.screen.onClose(); var server = MC.getSingleplayerServer(); check(server != null, "Owned integrated server missing"); server.halt(false); MC.disconnect(new TitleScreen());
         check(MC.level == null && MC.player == null && filledSnapshot.getTooltipImage().isEmpty(), "Native no-level tooltip guard failed");
-        filledSnapshot = null; pending = null; tooltipContents = List.of(); WORLD.remove(); TOOLTIP.remove(); var result = new JsonObject(); result.addProperty("passed", true); result.addProperty("actualDisconnectedLevelAbsent", true); result.addProperty("nativeMissingLevelTooltipEmpty", true); result.addProperty("observerContextsRetired", WORLD.get() == null && TOOLTIP.get() == null); return result;
+        requestedCapture = null; filledSnapshot = null; pending = null; tooltipContents = List.of(); WORLD.remove(); TOOLTIP.remove(); var result = new JsonObject(); result.addProperty("passed", true); result.addProperty("actualDisconnectedLevelAbsent", true); result.addProperty("nativeMissingLevelTooltipEmpty", true); result.addProperty("observerContextsRetired", WORLD.get() == null && TOOLTIP.get() == null); return result;
     }
 
     public static Object beginWorld(SteamerBlockEntity entity, PoseStack pose) {
@@ -189,6 +214,7 @@ public final class ClientCookerySteamerPresentation {
     public static void overlayEntry() { if (armed) overlayEntries++; }
     public static void overlayItem(ItemStack stack, int x, int y) {
         if (!armed) return;
+        frameOverlayCalls++;
         if (!(MC.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(BASE) || !(MC.level.getBlockEntity(BASE) instanceof SteamerBlockEntity entity)) { error = "Native overlay drew outside the steamer target"; return; }
         int index = 0; boolean found = false; for (var value : entity.getItems()) { if (value == stack) { found = true; break; } if (!value.isEmpty()) index++; }
         if (!found) error = "Native overlay item lacks native slot identity";
