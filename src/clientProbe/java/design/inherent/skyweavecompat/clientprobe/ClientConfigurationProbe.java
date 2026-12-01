@@ -205,6 +205,9 @@ final class ClientConfigurationProbe {
                         case "cookery-sickle-player-continue" -> ClientCookerySickleProbe.continueAfterCapture();
                         case "cookery-steamer-player-start" -> ClientCookerySteamerProbe.start(command.get("mode").getAsString());
                         case "cookery-steamer-player-continue" -> ClientCookerySteamerProbe.continueAfterCapture();
+                        case "cookery-skewer-visual-start" -> ClientCookerySkewerVisualProbe.start();
+                        case "cookery-skewer-visual-proof" -> ProbeStateFiles.write(root.resolve("cookery-skewer-visual-" + command.get("stage").getAsString() + ".json"),
+                                ClientCookerySkewerVisualProbe.observe(command.get("stage").getAsString()).toString());
                         case "cookery-flex-proof" -> ProbeStateFiles.write(root.resolve("cookery-flex-client-proof.json"), ClientCookeryRecipesProbe.observe(mc,
                                 command.get("mode").getAsString(), command.get("stage").getAsString()).toString());
                         case "canopy-emi-proof" -> ProbeStateFiles.write(root.resolve("canopy-emi-proof.json"), ClientCanopyRecipesProbe.observe(mc).toString());
