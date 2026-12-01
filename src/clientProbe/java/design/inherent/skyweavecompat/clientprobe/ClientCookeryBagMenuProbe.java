@@ -28,7 +28,7 @@ final class ClientCookeryBagMenuProbe {
     private static JsonObject proof;
     private static CompletableFuture<JsonObject> pending;
     private static int step, frames, lastFrame, ticks;
-    private static boolean active, repaired, waitingForCapture, captured, opened;
+    private static boolean active, repaired, reopening, waitingForCapture, captured, opened;
     private static java.nio.file.Path remoteRoot;
     private static String remoteNonce;
     private static int remoteSequence;
@@ -41,7 +41,8 @@ final class ClientCookeryBagMenuProbe {
         });
     }
     static void start(String mode) throws Exception {
-        check(!active && List.of("original", "repaired").contains(mode), "Explicit nonoverlapping bag menu expectation required");
+        check(!active && List.of("original", "repaired", "original-reopen", "repaired-reopen").contains(mode), "Explicit nonoverlapping bag menu expectation required");
+        reopening = mode.endsWith("-reopen");
         var marker = MC.gameDirectory.toPath().resolve("misc-review-fixture.json");
         check(Files.isRegularFile(marker) && JsonParser.parseString(Files.readString(marker)).getAsJsonObject().get("owner").getAsString().equals("portfolio8-cookery-bag-menu"), "Wrong bag menu fixture owner");
         check(MC.player != null && MC.level != null && MC.getConnection() != null, "Owned connected player required");
@@ -49,14 +50,17 @@ final class ClientCookeryBagMenuProbe {
         if (MC.getSingleplayerServer() == null) {
             var path = System.getProperty("skyweave_compat.probe.cookeryBagRoot");check(path != null, "Explicit owned TCP fixture root required");remoteRoot = java.nio.file.Path.of(path).toRealPath();
             var identity = JsonParser.parseString(Files.readString(remoteRoot.resolve("cookery-bag-session.json"))).getAsJsonObject();check(identity.get("owner").getAsString().equals("portfolio8-cookery-bag-tcp"), "Wrong TCP bag fixture owner");remoteNonce = identity.get("nonce").getAsString();java.util.UUID.fromString(remoteNonce);
+            check(reopening == (identity.has("reopen") && identity.get("reopen").getAsBoolean()), "Bag reader mode differs from the served session");
             var connection = MC.getConnection().getConnection();check(!connection.isMemoryConnection() && connection.getRemoteAddress() instanceof java.net.InetSocketAddress address && address.getAddress().isLoopbackAddress() && address.getPort() == identity.get("tcpPort").getAsInt(), "Actual matching loopback TCP connection required");
         }
-        repaired = mode.equals("repaired");
+        check(!reopening || remoteRoot != null, "Reopen requires a distinct owned TCP server");
+        repaired = mode.startsWith("repaired");
         check(design.inherent.skyweavecompat.OptionalIntegrations.selection().enabled(design.inherent.skyweavecompat.Feature.COOKERY_LUNCH_BAG_COPIES) == repaired, "Bag menu expectation differs from the loaded startup choice");
         proof = new JsonObject();proof.addProperty("status", "RUNNING");proof.addProperty("mode", mode);proof.add("clicks", new JsonArray());
         proof.addProperty("transport", remoteRoot == null ? "integrated" : "loopback TCP");
         proof.addProperty("scope", remoteRoot == null ? "Arranged native server ItemStack.copy pair, original InventoryScreen mouse press/release, integrated native menu synchronization and native OPTIONAL_STREAM_CODEC on the client. No TCP, actual wire transport, disk reopen, survival duplication or whole pack acceptance." : "Actual accepted loopback TCP player, server-arranged native copied bags, original InventoryScreen mouse input and native inventory packets; file requests only arrange fixed inputs/read state. Direct native client item codec separately checked. No Mojang online authentication, saved reopen, survival duplication or whole pack acceptance.");
-        step = frames = lastFrame = ticks = 0;waitingForCapture = captured = opened = false;active = true;pending = server(true);write();
+        if (reopening) proof.addProperty("scope", "Fresh JVM/server native player-data login and original InventoryScreen observation over actual TCP; fixed file channel reads state only and performs no inventory setup. Exact saved item components/cargo/cursor checked against the closed native writer. No personal world or full-pack acceptance.");
+        step = frames = lastFrame = ticks = 0;waitingForCapture = captured = opened = false;active = true;pending = server(!reopening);write();
     }
     private static void tick() throws Exception {
         check(MC.isSameThread() && MC.player != null && MC.level != null && !MC.isPaused() && ++ticks < 600, "Bag menu actor/deadline changed");
@@ -72,6 +76,15 @@ final class ClientCookeryBagMenuProbe {
         if (state.get("menuId").getAsInt() != menu.containerId || !state.get("cursor").equals(stack(menu.getCarried(), MC.player.registryAccess()))) { pending = server(false);return; }
         for (int index : new int[]{10, 12, 13, 20}) {
             if (!state.getAsJsonArray("inventory").get(index).equals(stack(MC.player.getInventory().getItem(index), MC.player.registryAccess()))) { pending = server(false);return; }
+        }
+        if (reopening) {
+            if (!state.getAsJsonArray("inventory").get(9).equals(stack(MC.player.getInventory().getItem(9), MC.player.registryAccess()))) { pending = server(false);return; }
+            check(state.get("nativeLoginReopened").getAsBoolean() && count(MC.player.getInventory().getItem(9)) == (repaired ? 3 : 0)
+                    && ItemStack.matches(MC.player.getInventory().getItem(13), emptyBag()) && MC.player.getInventory().getItem(10).isEmpty()
+                    && ItemStack.matches(MC.player.getInventory().getItem(12), food()) && menu.getCarried().isEmpty()
+                    && ItemStack.matches(MC.player.getInventory().getItem(20), new ItemStack(Items.DIAMOND, 7)), "Reopened native inventory/cursor/cargo differs");
+            if (!captured) { waitingForCapture = true;proof.addProperty("awaitingCapture", true);write();return; }
+            proof.add("serverFinal", state);proof.addProperty("clientRetainedFood", count(MC.player.getInventory().getItem(9)));proof.addProperty("nativeClicks", 0);proof.addProperty("nativeLoginReopened", true);proof.addProperty("status", "PASS");active = false;MC.player.closeContainer();write();return;
         }
         if (step == 0) {
             if (!state.getAsJsonArray("inventory").get(9).equals(stack(MC.player.getInventory().getItem(9), MC.player.registryAccess()))) { pending = server(false);return; }

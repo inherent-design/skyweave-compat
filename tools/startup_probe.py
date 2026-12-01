@@ -18,6 +18,40 @@ from fixture_files import copy_owned, stage_configs, stage_replay
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def cookery_bag_player_snapshot(source):
+    """Admit one closed disposable TCP actor store, never a general world directory."""
+    if source.is_symlink():
+        raise ValueError('Bag player snapshot root must not be a symlink')
+    source = source.expanduser().resolve(strict=True)
+    marker = source / 'bag-player-snapshot.json'
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 65536:
+        raise ValueError('Bounded bag player snapshot marker required')
+    metadata = json.loads(marker.read_text())
+    if (not isinstance(metadata, dict) or metadata.get('owner') != 'portfolio8-cookery-bag-player-store'
+            or metadata.get('nativeClosed') is not True or metadata.get('nativePassed') is not True
+            or type(metadata.get('repaired')) is not bool
+            or type(metadata.get('writerPid')) is not int or metadata['writerPid'] <= 0
+            or not isinstance(metadata.get('actor'), str)
+            or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', metadata['actor'])
+            or not isinstance(metadata.get('runtimeSha256'), str)
+            or not re.fullmatch(r'[0-9a-f]{64}', metadata['runtimeSha256'])
+            or metadata.get('cookerySha256') != '49f61b54e38298d90bccd22d23af4ae2a43a5c260c97f2c90941845f11bd0aff'
+            or not isinstance(metadata.get('expectedNativeState'), dict)
+            or metadata['expectedNativeState'].get('actor') != metadata['actor']
+            or metadata['expectedNativeState'].get('tcp') is not True
+            or not isinstance(metadata.get('files'), dict) or set(metadata['files']) != {'saved-player.dat'}):
+        raise ValueError('Successful closed native bag TCP writer required')
+    if set(p.name for p in source.iterdir()) != {'saved-player.dat', marker.name}:
+        raise ValueError('Unexpected bag snapshot members')
+    path = source / 'saved-player.dat'
+    if (path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 2 * 1024 * 1024
+            or hashlib.sha256(path.read_bytes()).hexdigest() != metadata['files']['saved-player.dat']):
+        raise ValueError('Bag player snapshot changed or exceeds its bound')
+    if subprocess.run(['ps', '-p', str(metadata['writerPid']), '-o', 'pid='], capture_output=True).returncode == 0:
+        raise ValueError('Bag snapshot writer PID is still present; retain the closed source')
+    return source, metadata
+
+
 def cookery_shelf_snapshot(source):
     """Admit only the two bounded files from a successful closed owned shelf writer."""
     if source.is_symlink():
@@ -151,6 +185,7 @@ def main():
     parser.add_argument('--serve', action='store_true', help='Keep an owned loopback server running; forward console input until stop')
     parser.add_argument('--fixture-port', type=int, default=0, metavar='0|1024..65535', help='Explicit loopback port for a served disposable fixture; zero retains ephemeral binding')
     parser.add_argument('--cookery-bag-session-root', type=Path, help='Explicit matching owned client root for a separate native TCP bag inventory fixture')
+    parser.add_argument('--cookery-bag-player-store', type=Path, help='Closed bounded TCP actor snapshot to stage for native login in a fresh bag fixture')
     parser.add_argument('--wingsuit-session-root', type=Path, help='Matching marked client root for a separate served native wingsuit session')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
     parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
@@ -363,6 +398,9 @@ def main():
         marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
         if marker.get('owner') not in {'skyweave-wingsuit-session', 'skyweave-canopy-session'} or marker.get('tcpPort') != args.fixture_port or not args.fixture_port:
             parser.error('The wingsuit client marker must admit the selected loopback fixture port')
+    bag_player_input = None
+    if args.cookery_bag_player_store and not args.cookery_bag_session_root:
+        parser.error('--cookery-bag-player-store requires its separate served bag session')
     if args.cookery_bag_session_root:
         if (not args.serve or args.scenario != 'standalone' or not args.fixture_port
                 or any((args.without_compat, args.wingsuit_session_root, args.cookery, args.pack_recipe_graph,
@@ -383,6 +421,12 @@ def main():
                     or type(bag_marker.get('repaired')) is not bool
                     or not re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', bag_marker.get('nonce', ''))):
                 raise ValueError('session identity, mode, nonce or loopback port differs')
+            if bag_marker.get('reopen', False) is not bool(args.cookery_bag_player_store):
+                raise ValueError('Only the explicit reopen session may read a closed player store')
+            if args.cookery_bag_player_store:
+                bag_player_input = cookery_bag_player_snapshot(args.cookery_bag_player_store)
+                if bag_player_input[1]['repaired'] != bag_marker['repaired']:
+                    raise ValueError('Bag player writer and reader startup choices differ')
         except (OSError, ValueError, TypeError) as failure:
             parser.error(f'Invalid Cookery bag session: {failure}; prepare a fresh matching owned session')
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
@@ -414,6 +458,8 @@ def main():
         parser.error('Shelf writer/reader runtime artifacts must match')
     if args.wingsuit_session_root and marker['productSha256'] != report['sha256']:
         parser.error('Wingsuit server/client product archives must match')
+    if bag_player_input and bag_player_input[1]['runtimeSha256'] != report['sha256']:
+        parser.error('Bag player writer and reader runtime archives must match')
     if canopy_input:
         try:
             report['canopyRuntimeIdentity'] = canopy_runtime_identity(canopy_input[1], report['sha256'], args.canopy_custody_writer_runtime_sha256)
@@ -426,6 +472,17 @@ def main():
         (run / 'mods').mkdir()
         (run / 'config').mkdir()
         (run / 'config/skyweave').mkdir()
+        if bag_player_input:
+            source, metadata = cookery_bag_player_snapshot(bag_player_input[0])
+            if metadata != bag_player_input[1]:
+                raise ValueError('Bag player snapshot identity changed before staging')
+            destination = run / 'probe-world/playerdata' / (metadata['actor'] + '.dat')
+            destination.parent.mkdir(parents=True)
+            copy_owned(source / 'saved-player.dat', destination, run)
+            if hashlib.sha256(destination.read_bytes()).hexdigest() != metadata['files']['saved-player.dat']:
+                raise ValueError('Staged bag player store digest differs')
+            (run / 'cookery-bag-reopen-expected.json').write_text(json.dumps(metadata) + '\n')
+            report['cookeryBagPlayerInput'] = metadata
         if shelf_input:
             source, metadata = shelf_input
             for name in metadata['files']:
@@ -837,6 +894,8 @@ def main():
         for target in (run / '.mixin.out').rglob('*.class'):
             if b'design/inherent/skyweavecompat/' in target.read_bytes():
                 references.append(str(target.relative_to(run / '.mixin.out')))
+        if bag_player_input and cookery_bag_player_snapshot(bag_player_input[0])[1] != bag_player_input[1]:
+            raise ValueError('Original bag player store changed during native read')
         report.update(dependencies=selected, startup=done, exit_code=process.returncode,
                       seconds=round(time.monotonic() - started, 2), transformed_targets=references,
                       active_lines=[line for line in text.splitlines() if 'Skyweave: Compatibility Patches active adaptations:' in line],

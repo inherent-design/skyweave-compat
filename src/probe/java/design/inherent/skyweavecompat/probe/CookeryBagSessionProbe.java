@@ -31,6 +31,7 @@ final class CookeryBagSessionProbe {
     private UUID actor;
     private boolean arranged;
     private JsonObject latest;
+    private JsonObject reopened;
     CookeryBagSessionProbe() {
         try {
             root = Path.of(System.getProperty("neighbors.probe.cookeryBagRoot")).toRealPath();
@@ -38,6 +39,10 @@ final class CookeryBagSessionProbe {
             check(marker.get("owner").getAsString().equals("portfolio8-cookery-bag-tcp"), "Wrong bag TCP fixture owner");
             UUID.fromString(marker.get("nonce").getAsString());
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.COOKERY_LUNCH_BAG_COPIES) == marker.get("repaired").getAsBoolean(), "Bag TCP startup choice differs");
+            if (marker.has("reopen") && marker.get("reopen").getAsBoolean()) {
+                reopened = JsonParser.parseString(Files.readString(FMLPaths.GAMEDIR.get().resolve("cookery-bag-reopen-expected.json"))).getAsJsonObject();
+                check(reopened.get("owner").getAsString().equals("portfolio8-cookery-bag-player-store") && reopened.get("nativeClosed").getAsBoolean(), "Closed bag player input required");
+            }
         } catch (Exception failure) { throw new IllegalStateException("Invalid explicit bag TCP fixture", failure); }
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> server = event.getServer());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tick());
@@ -57,6 +62,10 @@ final class CookeryBagSessionProbe {
                 check(player.connection.getConnection().getRemoteAddress() instanceof java.net.InetSocketAddress address && address.getAddress().isLoopbackAddress(), "Bag actor is not a loopback TCP peer");
                 if (actor == null) actor = id;check(actor.equals(id), "Bag TCP actor changed");
                 String operation = request.get("operation").getAsString();check(java.util.Set.of("setup", "snapshot").contains(operation), "Unknown bag fixture request");
+                if (reopened != null) {
+                    check(operation.equals("snapshot") && reopened.get("actor").getAsString().equals(id.toString()), "Reopened player may only be observed, never arranged");
+                    arranged = true;
+                }
                 if (operation.equals("setup")) {
                     check(!arranged, "Bag TCP fixture already arranged");
                     player.closeContainer();player.setGameMode(GameType.SURVIVAL);player.getInventory().clearContent();
@@ -69,6 +78,11 @@ final class CookeryBagSessionProbe {
                 var row = new JsonObject();row.addProperty("actor", id.toString());row.addProperty("menuId", player.containerMenu.containerId);row.addProperty("tcp", true);row.addProperty("serverPid", ProcessHandle.current().pid());
                 row.addProperty("remoteAddress", player.connection.getConnection().getRemoteAddress().toString());var inventory = new JsonArray();for (int i = 0; i < player.getInventory().getContainerSize(); i++) inventory.add(stack(player.getInventory().getItem(i)));row.add("inventory", inventory);row.add("cursor", stack(player.containerMenu.getCarried()));
                 row.addProperty("retainedFood", count(player.getInventory().getItem(9)));row.addProperty("copiedFood", count(player.getInventory().getItem(13)));row.addProperty("emptyBagExact", ItemStack.matches(player.getInventory().getItem(13), emptyBag()));row.addProperty("extractedExact", ItemStack.matches(player.getInventory().getItem(12), food()));latest = row.deepCopy();result.add("state", row);result.addProperty("passed", true);
+                if (reopened != null) {
+                    var expected = reopened.getAsJsonObject("expectedNativeState");
+                    check(inventory.equals(expected.getAsJsonArray("inventory")) && row.get("cursor").equals(expected.get("cursor")), "Native login changed saved player item counts/components/cursor");
+                    row.addProperty("nativeLoginReopened", true);row.addProperty("sourcePlayerStoreSHA256", reopened.getAsJsonObject("files").get("saved-player.dat").getAsString());latest = row.deepCopy();
+                }
             } catch (Throwable failure) { result.addProperty("passed", false);result.addProperty("error", failure.toString()); }
             write(root.resolve("bag-response.json"), result);
         } catch (Exception failure) { throw new IllegalStateException("Owned bag TCP observation failed", failure); }
