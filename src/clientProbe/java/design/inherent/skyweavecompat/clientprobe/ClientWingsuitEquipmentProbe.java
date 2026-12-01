@@ -37,6 +37,7 @@ public final class ClientWingsuitEquipmentProbe {
     private final boolean menu;
     private int menuSent = -1, menuWait;
     private boolean menuOpened, menuCapturePending, menuInitialCaptured, menuFinalCaptured;
+    private boolean menuDiagnosticCaptured;
     private final JsonArray menuJournal = new JsonArray();
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = FMLPaths.GAMEDIR.get();
@@ -170,6 +171,23 @@ public final class ClientWingsuitEquipmentProbe {
     }
 
     private void menuTick(JsonObject state) throws Exception {
+        var owner = new JsonObject();
+        owner.addProperty("screen", mc.screen == null ? "game" : mc.screen.getClass().getName());
+        owner.addProperty("screenTitle", mc.screen == null ? "" : mc.screen.getTitle().getString());
+        owner.addProperty("container", mc.player.containerMenu.getClass().getName());
+        owner.addProperty("containerId", mc.player.containerMenu.containerId);
+        owner.addProperty("openRequestSent", menuOpened);
+        owner.addProperty("caseTicks", caseTicks);
+        report.add("nativeMenuOwner", owner);
+        if (menuOpened && !menuDiagnosticCaptured && caseTicks >= 8) {
+            menuDiagnosticCaptured = true;
+            net.minecraft.client.Screenshot.grab(root.toFile(), "equipment-requested-screen.png", mc.getMainRenderTarget(),
+                    message -> mc.execute(() -> {
+                        report.addProperty("nativeRequestedScreenCapture", "screenshots/equipment-requested-screen.png");
+                        report.addProperty("nativeRequestedScreenCaptureSaved", Files.isRegularFile(root.resolve("screenshots/equipment-requested-screen.png")));
+                        report.addProperty("nativeRequestedScreenCaptureMessage", message.getString());
+                    }));
+        }
         check(++caseTicks < 420, "Native equipment screen deadline exceeded");
         if (!menuOpened) {
             if (!gear().equals(state.getAsJsonObject("before"))) return;

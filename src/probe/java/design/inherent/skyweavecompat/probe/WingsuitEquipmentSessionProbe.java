@@ -342,6 +342,10 @@ public final class WingsuitEquipmentSessionProbe {
     }
     private void write() {
         try {
+            if (player != null) {
+                report.addProperty("nativeMenuOwner", player.containerMenu.getClass().getName());
+                report.addProperty("nativeContainerId", player.containerMenu.containerId);
+            }
             var out = new JsonObject(); out.addProperty("phase", phase); out.addProperty("case", mode); out.addProperty("sequence", sequence); out.addProperty("completedCases", cases.size());
             if (player != null) { out.add("gear", gear(player)); out.addProperty("shift", player.isShiftKeyDown()); out.addProperty("equipControl", control()); }
             out.addProperty("menuStep", menuStep); out.addProperty("menuClicks", menuClicks);
