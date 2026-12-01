@@ -251,6 +251,24 @@ class FeatureSelectionTest {
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));
         assertEquals(SettingsCatalog.Category.MACHINES, SettingsCatalog.group(feature).category);
     }
+    @Test void flexibleFlourKeepsCoupledOptionalMetadataAndIndependentOptOut() {
+        var feature = Feature.COOKERY_FLEXIBLE_FLOUR;
+        var exact = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
+        for (boolean client : List.of(false, true)) {
+            var admitted = FeatureSelection.select(only(feature), exact, client);
+            assertTrue(admitted.enabled(feature));
+            assertEquals(List.of("inventory.CookeryFlexibleFlourMixin"), admitted.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            for (String provider : exact.keySet()) {
+                assertTrue(FeatureSelection.select(only(feature), Map.of(provider, exact.get(provider)), client).mixins(client).isEmpty());
+                var future = new java.util.HashMap<>(exact); future.put(provider, "future");
+                assertTrue(FeatureSelection.select(only(), future, client).mixins(client).isEmpty());
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, client));
+            }
+        }
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(SettingsCatalog.Category.MACHINES, SettingsCatalog.group(feature).category);
+    }
     @Test void powerGridInputRepairKeepsOptionalClientAdmissionAndIndependentOptOut() {
         var feature = Feature.POWER_GRID_KEY_MODIFIERS;
         var selected = FeatureSelection.select(only(feature), Map.of("powergrid", "0.6.2"), true);

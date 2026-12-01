@@ -6,6 +6,8 @@ import com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.StockpotInput;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.FlexStockpotRecipe;
 import com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.StockpotRecipe;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.ModRecipes;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.QualityEvaluator;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.quality.QualityUtils;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.nio.file.Files;
@@ -43,12 +45,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Original placed stockpots, native game-mode Use and normal server ticks; no cooking replacement. */
 final class CookeryStationsProbe {
     private record Case(RecipeHolder<StockpotRecipe> recipe, StockpotBlockEntity pot) { }
+    private record FlexCase(StockpotBlockEntity pot, ItemStack expected, List<ItemStack> inputs, boolean admitted) { }
     private final MinecraftServer server;
     private final ServerLevel level;
     private final FakePlayer player;
     private final GameType previousMode;
     private final JsonObject report = new JsonObject();
     private final List<Case> cases = new ArrayList<>();
+    private final List<FlexCase> flexCases = new ArrayList<>();
     private final Set<ChunkPos> tickets = new HashSet<>();
     private final Consumer<ServerTickEvent.Post> ticker = this::tick;
     private StockpotBlockEntity cold;
@@ -94,12 +98,22 @@ final class CookeryStationsProbe {
             if (expected) check(selected.isPresent() && selected.get().id().equals(holder.id()), "Native flexible picker selected another recipe");
             for (int slot = 0; slot < 9; slot++) check(ItemStack.matches(items.get(slot), before.get(slot)), "Recipe query mutated caller ingredients");
         }
+        var mixed = NonNullList.withSize(9, ItemStack.EMPTY);
+        mixed.set(0, named(lettuce, 1)); mixed.set(1, named(create, 1)); mixed.set(2, named(cookery, 1));
+        var before = mixed.stream().map(ItemStack::copy).toList();
+        var input = new StockpotInput(mixed, recipe.soupBase());
+        check(!recipe.matches(input, null), "Unavailable recipe context acquired mixed-flour admission");
+        var copy = new FlexStockpotRecipe(recipe.ingredients(), recipe.soupBase(), recipe.result().copy(), recipe.time(), recipe.carrier(), recipe.visuals());
+        check(!copy.matches(input, server.overworld()), "Unmanaged recipe copy acquired mixed-flour admission");
+        for (int slot = 0; slot < 9; slot++) check(ItemStack.matches(mixed.get(slot), before.get(slot)), "Guard query changed named input");
+        result.addProperty("missingLevelRefused", true); result.addProperty("unmanagedRecipeRefused", true);
         result.addProperty("mode", mode); result.addProperty("mixedOrdinaryFlourGapObserved", mode.equals("original"));
         result.addProperty("scope", "Actual loaded flexible Recipe.matches and RecipeManager selection, named input read-only. Original mixed-flour negative is a compatibility gap, not repaired cooking/quality or whole migration acceptance.");
     }
 
     private void setup() {
         player.setGameMode(GameType.SURVIVAL);
+        if (System.getProperty("neighbors.probe.cookeryFlex") != null) { setupFlex(); return; }
         var recipes = server.getRecipeManager().getAllRecipesFor(ModRecipes.STOCKPOT_RECIPE).stream()
                 .filter(holder -> holder.value().syrup()).sorted(java.util.Comparator.comparing(holder -> holder.id().toString())).toList();
         check(recipes.size() == 45, "Expected all 45 native syrup recipes");
@@ -116,6 +130,39 @@ final class CookeryStationsProbe {
         report.addProperty("placedStockpots", cases.size() + 1);
         report.addProperty("syrupRecipes", recipes.size());
         report.addProperty("worldGenerator", level.getChunkSource().getGenerator().getClass().getName());
+    }
+
+    private void setupFlex() {
+        var mode = System.getProperty("neighbors.probe.cookeryFlex");
+        check(List.of("original", "repaired").contains(mode), "Explicit flexible station mode required");
+        var holder = server.getRecipeManager().byKey(ResourceLocation.parse("kaleidoscope_cookery:flex_stockpot/dough_drop_soup")).orElseThrow();
+        var recipe = (FlexStockpotRecipe) holder.value();
+        var lettuce = item("kaleidoscope_cookery:lettuce"); var create = item("create:wheat_flour"); var cookery = item("kaleidoscope_cookery:flour");
+        var variants = List.of(List.of(lettuce, create, create), List.of(lettuce, cookery, cookery),
+                List.of(lettuce, create, cookery), List.of(lettuce, create, cookery, create, cookery, create, cookery, create, cookery));
+        var setup = new JsonArray(); report.add("flexibleSetup", setup);
+        for (int index = 0; index < variants.size(); index++) {
+            var pot = create(index, true); clear(); use(pot, new ItemStack(Items.WATER_BUCKET));
+            check(pot.getSoupBaseId().equals(recipe.soupBase()) && count(Items.BUCKET) == 1, "Flexible water container custody");
+            for (var ingredient : variants.get(index)) {
+                var offered = named(ingredient, 2); use(pot, offered);
+                check(ItemStack.matches(player.getMainHandItem(), offered.copyWithCount(1)), "Flexible ingredient debit/components");
+            }
+            var inputs = pot.getInputs().stream().map(ItemStack::copy).toList();
+            check(inputs.stream().filter(stack -> !stack.isEmpty()).count() == variants.get(index).size(), "Flexible pot lost an input slot");
+            boolean admitted = index < 2 || mode.equals("repaired");
+            var expected = admitted ? recipe.result().copy() : new ItemStack(Items.SUSPICIOUS_STEW);
+            if (admitted) QualityUtils.setQuality(expected, QualityEvaluator.evaluate(inputs, recipe.ingredients(), holder.id(), level.getSeed()));
+            use(pot, named(item("kaleidoscope_cookery:stockpot_lid"), 1));
+            check(pot.hasLid(), "Flexible native lid not retained");
+            flexCases.add(new FlexCase(pot, expected, inputs, admitted));
+            var row = new JsonObject(); row.addProperty("case", index); row.addProperty("occupiedSlots", variants.get(index).size());
+            row.addProperty("expectedItem", BuiltInRegistries.ITEM.getKey(expected.getItem()).toString());
+            row.addProperty("nativeRecipeCount", expected.getCount()); row.addProperty("nativeQuality", QualityUtils.getQuality(expected).toString()); setup.add(row);
+        }
+        check(recipe.time() > 0 && recipe.time() <= 1800, "Flexible cooking time exceeds bounded fixture");
+        deadlineTicks = Math.max(recipe.time(), 300) + 100;
+        report.addProperty("mode", mode); report.addProperty("placedStockpots", flexCases.size());
     }
 
     private void prepare(RecipeHolder<StockpotRecipe> holder) {
@@ -162,6 +209,7 @@ final class CookeryStationsProbe {
         if (finished || event.getServer() != server) return;
         try {
             int elapsed = server.getTickCount() - started;
+            if (!flexCases.isEmpty()) { tickFlex(elapsed); return; }
             check(cold.getStatus() == 1 && cold.getInputs().stream().filter(stack -> !stack.isEmpty()).count() == 1,
                     "Unheated stockpot cooked or changed ingredient count");
             check(elapsed <= deadlineTicks, "Native placed stockpots did not finish within recipe time + 100 ticks");
@@ -174,16 +222,36 @@ final class CookeryStationsProbe {
         } catch (Throwable failure) { finish(failure); }
     }
 
+    private void tickFlex(int elapsed) {
+        check(elapsed <= deadlineTicks, "Native flexible pots did not finish in recipe time + 100 ticks");
+        for (var value : flexCases) if (value.pot().getStatus() != 3)
+            for (int slot = 0; slot < 9; slot++) check(ItemStack.matches(value.pot().getInputs().get(slot), value.inputs().get(slot)), "Native active cooking changed named source ingredients");
+        if (flexCases.stream().anyMatch(value -> value.pot().getStatus() != 3)) return;
+        var rows = new JsonArray(); report.add("serving", rows);
+        for (int index = 0; index < flexCases.size(); index++) {
+            var value = flexCases.get(index); var pot = value.pot();
+            check(ItemStack.matches(pot.getResult(), value.expected()), "Flexible native result/count/quality changed in case " + index);
+            check(pot.getInputs().stream().allMatch(ItemStack::isEmpty), "Native completed cooking did not consume ingredient slots");
+            int portions = Math.min(9, value.expected().getCount());
+            serve(pot, ResourceLocation.parse("skyweave_compat:flex_case_" + index), value.expected(), portions, Items.BOWL, false, rows);
+        }
+        report.addProperty("nativeServerTicks", elapsed); report.addProperty("nativeQualityAndRecipeCountExact", true);
+        finish(null);
+    }
+
     private void serve(Case value, JsonArray rows) {
         var pot = value.pot(); var recipe = value.recipe().value(); var id = value.recipe().id();
         int portions = recipe.syrup() ? Integer.parseInt(id.getPath().substring(id.getPath().lastIndexOf('_') + 1)) : Math.min(9, recipe.result().getCount());
-        check(pot.getTakeoutCount() == portions && pot.getSyrupUses() == (recipe.syrup() ? portions : 0),
+        serve(pot, id, pot.getResult().copy(), portions, recipe.carrier().getItems()[0].getItem(), recipe.syrup(), rows);
+    }
+
+    private void serve(StockpotBlockEntity pot, ResourceLocation id, ItemStack expected, int portions, Item carrier, boolean syrup, JsonArray rows) {
+        check(pot.getTakeoutCount() == portions && pot.getSyrupUses() == (syrup ? portions : 0),
                 "Cooked portion accounting: " + id);
         var saved = pot.saveWithoutMetadata(level.registryAccess());
         var loaded = new StockpotBlockEntity(pot.getBlockPos(), pot.getBlockState()); loaded.setLevel(level);
         loaded.loadWithComponents(saved, level.registryAccess());
         check(saved.equals(loaded.saveWithoutMetadata(level.registryAccess())), "Native station NBT changed: " + id);
-        var carrier = recipe.carrier().getItems()[0].getItem();
         clear(); var blocked = named(carrier, portions + 1); var before = blocked.copy();
         check(!pot.takeOutProduct(level, player, blocked) && ItemStack.matches(before, blocked)
                 && saved.equals(pot.saveWithoutMetadata(level.registryAccess())), "Lid did not block native serving");
@@ -198,17 +266,17 @@ final class CookeryStationsProbe {
         var remaining = player.getMainHandItem().copyWithCount(1);
         for (int i = 0; i < portions; i++) {
             click(pot);
-            check(player.getMainHandItem().getCount() == portions - i && count(recipe.result().getItem()) == i + 1,
+            check(player.getMainHandItem().getCount() == portions - i && countExact(expected) == i + 1,
                     "Native serving debit/result: " + id + " portion " + i);
         }
         check(ItemStack.matches(player.getMainHandItem(), remaining), "Serving lost remaining carrier components: " + id);
         check(pot.getStatus() != 3 && pot.getTakeoutCount() == 0 && pot.getSyrupUses() == 0, "Exhausted pot stayed ready: " + id);
         var empty = pot.saveWithoutMetadata(level.registryAccess()); click(pot);
         check(empty.equals(pot.saveWithoutMetadata(level.registryAccess())) && ItemStack.matches(player.getMainHandItem(), remaining)
-                && count(recipe.result().getItem()) == portions, "Repeated empty serving duplicated or consumed items: " + id);
-        var row = new JsonObject(); row.addProperty("recipe", id.toString()); row.addProperty("syrup", recipe.syrup());
-        row.addProperty("portions", portions); row.addProperty("result", BuiltInRegistries.ITEM.getKey(recipe.result().getItem()).toString());
-        row.addProperty("namedCarrierRemainderExact", true); row.addProperty("nativeNbtRoundtrip", true); rows.add(row);
+                && countExact(expected) == portions, "Repeated empty serving duplicated or consumed items: " + id);
+        var row = new JsonObject(); row.addProperty("recipe", id.toString()); row.addProperty("syrup", syrup);
+        row.addProperty("portions", portions); row.addProperty("result", BuiltInRegistries.ITEM.getKey(expected.getItem()).toString());
+        row.addProperty("namedCarrierRemainderExact", true); row.addProperty("nativeNbtRoundtrip", true); row.addProperty("resultComponentsExact", true); rows.add(row);
     }
 
     private void clear() { player.getInventory().clearContent(); player.setItemInHand(InteractionHand.OFF_HAND, named(Items.DIAMOND, 7)); }
@@ -222,6 +290,12 @@ final class CookeryStationsProbe {
     private int count(Item item) {
         int count = 0; for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             var stack = player.getInventory().getItem(i); if (stack.is(item)) count += stack.getCount();
+        } return count;
+    }
+    private int countExact(ItemStack expected) {
+        int count = 0; for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var stack = player.getInventory().getItem(i);
+            if (ItemStack.isSameItemSameComponents(stack, expected)) count += stack.getCount();
         } return count;
     }
     private static Item item(String id) { var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); check(item != Items.AIR, "Missing item: " + id); return item; }
