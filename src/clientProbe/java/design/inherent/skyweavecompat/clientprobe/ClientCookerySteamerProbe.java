@@ -67,7 +67,9 @@ final class ClientCookerySteamerProbe {
             if (!active) return;
             try { tick(); }
             catch (Throwable failure) {
-                active = false;proof.addProperty("status", "FAIL");proof.addProperty("error", failure.toString());write();
+                active = false;proof.addProperty("status", "FAIL");proof.addProperty("error", failure.toString());
+                var trace = new JsonArray();for (var frame : failure.getStackTrace()) { if (trace.size() == 16) break;trace.add(frame.toString()); }
+                proof.add("errorFrames", trace);write();
             }
         });
     }
@@ -157,14 +159,22 @@ final class ClientCookerySteamerProbe {
                     && state.get("incomingFood").getAsInt() == (scenario.empty ? 0 : 4), "Native steamer content expectation differs");
             check(state.get("sameHeldIdentity").getAsBoolean() || scenario.count == 1, "Native placement replaced remaining held stack");
         }
-        if (!(MC.level.getBlockEntity(BASE) instanceof SteamerBlockEntity clientSteamer)
-                || !state.get("slots").equals(slots(clientSteamer))
-                || state.get("half").getAsBoolean() != clientSteamer.getBlockState().getValue(SteamerBlock.HALF)
-                || scenario.cancel && !MC.level.getBlockState(hitTarget().above()).isAir()
-                || !state.get("held").equals(stack(MC.player.getMainHandItem(), MC.player.registryAccess()))) {
+        var clientObservation = new JsonObject();row.add("clientObservation", clientObservation);
+        clientObservation.add("held", stack(MC.player.getMainHandItem(), MC.player.registryAccess()));
+        clientObservation.addProperty("destinationAir", MC.level.getBlockState(hitTarget().above()).isAir());
+        boolean synced = false;
+        if (MC.level.getBlockEntity(BASE) instanceof SteamerBlockEntity clientSteamer) {
+            clientObservation.add("slots", slots(clientSteamer));clientObservation.addProperty("half", clientSteamer.getBlockState().getValue(SteamerBlock.HALF));
+            synced = state.get("slots").equals(clientObservation.get("slots"))
+                    && state.get("half").equals(clientObservation.get("half"))
+                    && (!scenario.cancel || clientObservation.get("destinationAir").getAsBoolean())
+                    && state.get("held").equals(clientObservation.get("held"));
+        }
+        write();
+        if (!synced) {
             pending = onServer(ClientCookerySteamerProbe::observe);return;
         }
-        row.addProperty("clientServerComponentsSynchronized", true);row.add("clientSlots", slots(clientSteamer));
+        row.addProperty("clientServerComponentsSynchronized", true);row.add("clientSlots", clientObservation.get("slots"));
         if (!captured) { waitingForCapture = true;proof.addProperty("awaitingCapture", true);write();return; }
         row.addProperty("status", "PASS");index++;used = captured = waitingForCapture = false;proof.addProperty("awaitingCapture", false);
         if (index == CASES.size()) { active = false;proof.addProperty("status", "PASS");proof.addProperty("nativeUses", CASES.size());write();return; }
