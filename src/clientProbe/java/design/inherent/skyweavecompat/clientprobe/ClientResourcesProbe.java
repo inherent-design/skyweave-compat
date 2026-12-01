@@ -32,6 +32,8 @@ final class ClientResourcesProbe {
     private String error;
     private boolean opened;
     private com.google.gson.JsonObject modelReport;
+    private java.util.concurrent.CompletableFuture<Void> resourceReload;
+    private int resourceReloadSequence = -1;
     private final ClientWorldTextProbe worldText;
     ClientResourcesProbe() {
         if (!Files.isRegularFile(root.resolve("resource-review-fixture.json"))) throw new IllegalStateException("Resource probe requires its disposable marker");
@@ -94,7 +96,8 @@ final class ClientResourcesProbe {
                             for (String id : selected) if (!actual.contains(id)) actual.add(id);
                             mc.getResourcePackRepository().setSelected(actual);
                             mc.options.resourcePacks.clear(); mc.options.resourcePacks.addAll(selected);
-                            mc.reloadResourcePacks();
+                            resourceReload = mc.reloadResourcePacks();
+                            resourceReloadSequence = sequence;
                         }
                         case "command" -> {
                             if (mc.getSingleplayerServer() == null || mc.player == null) throw new IllegalStateException("Expected isolated integrated world");
@@ -161,7 +164,9 @@ final class ClientResourcesProbe {
                             modelReport.addProperty("openSky", design.inherent.skyweavecompat.client.IslandSkyExposure.openSky());
                             modelReport.addProperty("skyLight", mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, position));
                             modelReport.addProperty("biome", mc.level.getBiome(position).getRegisteredName());
-                            modelReport.add("climate",new com.google.gson.Gson().toJsonTree(
+                            boolean climateActive = design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.CLIMATE);
+                            modelReport.addProperty("climateActive", climateActive);
+                            if (climateActive) modelReport.add("climate",new com.google.gson.Gson().toJsonTree(
                                     design.inherent.skyweavecompat.client.ClimateClient.observe(mc.level,position)));
                             modelReport.addProperty("rawAltitudePrecipitation", mc.level.getBiome(position).value().getPrecipitationAt(position).name());
                             modelReport.addProperty("nativeRainAt", mc.level.isRainingAt(position));
@@ -337,6 +342,14 @@ final class ClientResourcesProbe {
             var report = new com.google.gson.JsonObject();
             report.addProperty("pid", ProcessHandle.current().pid()); report.addProperty("sequence", sequence); report.addProperty("ticks", ticks);
             report.addProperty("screen", mc.screen == null ? "none" : mc.screen.getClass().getName());
+            report.addProperty("overlay", mc.getOverlay() == null ? "none" : mc.getOverlay().getClass().getName());
+            if (resourceReload != null) {
+                report.addProperty("resourceReloadSequence", resourceReloadSequence);
+                report.addProperty("resourceReloadDone", resourceReload.isDone());
+                report.addProperty("resourceReloadSucceeded", resourceReload.isDone() && !resourceReload.isCompletedExceptionally() && !resourceReload.isCancelled());
+                if (resourceReload.isDone()) try { resourceReload.join(); }
+                catch (RuntimeException failure) { report.addProperty("resourceReloadError", failure.toString()); }
+            }
             report.addProperty("world", mc.level != null);
             report.addProperty("shaders", net.neoforged.fml.ModList.get().isLoaded("iris") && net.irisshaders.iris.Iris.isPackInUseQuick());
             report.addProperty("width",mc.getWindow().getWidth()); report.addProperty("height",mc.getWindow().getHeight());
