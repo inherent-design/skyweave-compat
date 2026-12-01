@@ -21,6 +21,7 @@ public final class ClientRendererUniformProbe {
     private static final Map<String, JsonObject> PROGRAMS = new LinkedHashMap<>();
     private static final Map<Integer, String> CURRENT = new LinkedHashMap<>();
     private static final Map<String, JsonObject> UPLOADS = new LinkedHashMap<>();
+    private static final Map<String, JsonObject> APPLIED_ENVIRONMENT = new LinkedHashMap<>();
     private static final JsonArray ERRORS = new JsonArray();
     private static final JsonArray HANDS = new JsonArray();
     private static final JsonArray RAW_UPLOADS = new JsonArray();
@@ -92,6 +93,29 @@ public final class ClientRendererUniformProbe {
         if (key != null && PROGRAMS.containsKey(key)) PROGRAMS.get(key).addProperty("closed", true);
     }
 
+    /** Read only after the original ExtendedShader has bound its program and updated uniforms. */
+    public static void appliedEnvironment() {
+        try {
+            int program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+            String key = CURRENT.get(program);
+            if (key == null) return;
+            var source = PROGRAMS.get(key); var values = new JsonObject();
+            for (var element : source.getAsJsonArray("booleans")) {
+                var uniform = element.getAsJsonObject();
+                String name = uniform.get("name").getAsString();
+                if (!name.equals("skyweaveWorld") && !name.equals("skyweaveVoidVisuals") && !name.equals("skyweaveOpenSky")) continue;
+                int location = uniform.get("location").getAsInt();
+                if (location >= 0) values.addProperty(name, GL20C.glGetUniformi(program, location));
+            }
+            if (values.isEmpty()) return;
+            if (APPLIED_ENVIRONMENT.size() >= 512 && !APPLIED_ENVIRONMENT.containsKey(key)) throw new IllegalStateException("Applied environment observation bound reached");
+            var row = new JsonObject(); row.addProperty("program", program); row.addProperty("shader", source.get("name").getAsString());
+            row.addProperty("frame", active == null ? 0 : active.frames);
+            row.addProperty("calls", APPLIED_ENVIRONMENT.containsKey(key) ? APPLIED_ENVIRONMENT.get(key).get("calls").getAsLong() + 1 : 1);
+            row.add("values", values); APPLIED_ENVIRONMENT.put(key, row);
+        } catch (Throwable failure) { error(failure); }
+    }
+
     private void frame(RenderFrameEvent.Post event) {
         if (++frames % 20 != 0) return;
         flush();
@@ -142,6 +166,7 @@ public final class ClientRendererUniformProbe {
             }
             UPLOADS.values().forEach(uploads::add);
             report.add("programs", programs); report.add("uploads", uploads); report.add("errors", ERRORS.deepCopy()); report.add("handPhases", HANDS.deepCopy());
+            var applied = new JsonArray(); APPLIED_ENVIRONMENT.values().forEach(applied::add); report.add("appliedEnvironment", applied);
             report.add("firstRawUploads", RAW_UPLOADS.deepCopy()); report.addProperty("rawUploadCalls", rawUploadCalls);
             report.addProperty("handAttempts", active == null ? 0 : active.handAttempts);
             var client = Minecraft.getInstance(); var state = new JsonObject();
@@ -153,6 +178,17 @@ public final class ClientRendererUniformProbe {
                 state.addProperty("heldCount", client.player.getMainHandItem().getCount());
             }
             report.add("nativeClientState", state);
+            if (Boolean.getBoolean("skyweave_compat.probe.islandUniforms") && client.level != null) {
+                var environment = new JsonObject();
+                environment.addProperty("dimensionType", client.level.dimensionTypeRegistration().getRegisteredName());
+                environment.addProperty("islandWorld", design.inherent.skyweavecompat.climate.IslandClimate.applies(client.level));
+                environment.addProperty("openSky", design.inherent.skyweavecompat.client.IslandSkyExposure.openSky());
+                environment.addProperty("environmentFeature", design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ISLAND_SHADER_ENVIRONMENT));
+                environment.addProperty("voidFeature", design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ISLAND_VOID));
+                environment.addProperty("voidFogPreference", design.inherent.skyweavecompat.client.RenderingPreferences.VOID_FOG.get());
+                environment.addProperty("cameraPosition", client.gameRenderer.getMainCamera().getPosition().toString());
+                environment.addProperty("gameTick", client.level.getGameTime()); report.add("environment", environment);
+            }
             report.addProperty("frames", active == null ? 0 : active.frames); report.addProperty("worldPresent", Minecraft.getInstance().level != null);
             report.addProperty("renderer", GL11C.glGetString(GL11C.GL_RENDERER));
             report.addProperty("oitSupported", dev.djefrey.colorwheel.util.GlCompat.SUPPORTS_OIT);
