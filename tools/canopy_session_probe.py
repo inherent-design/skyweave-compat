@@ -19,6 +19,36 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+EQUIPMENT_PROFILES = {
+    'reference': {
+        'curiosVersion': '9.6.0+1.21.1', 'backpackVersion': '10.1.41',
+        'backpackSha256': 'c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1',
+    },
+    'current': {
+        'curiosVersion': '9.6.1+1.21.1', 'backpackVersion': '10.1.42',
+        'curiosSha256': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
+        'backpackSha256': '33aaf272a8227b42d32d7ff8cceaf96cef1ea74381507f3ff484a8276d66c299',
+    },
+}
+
+
+def validate_equipment_profile(mods, profile):
+    selected = EQUIPMENT_PROFILES[profile]
+    versions = {'reform': '0.4.0', 'parachutist': '1.1.0',
+                'curios': selected['curiosVersion'], 'travelersbackpack': selected['backpackVersion']}
+    for key, version in versions.items():
+        if mods[key]['version'] != version:
+            raise ValueError('Unsupported minimum artifact for ' + profile + ': ' + key)
+    archives = {'parachutist': '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
+                'travelersbackpack': selected['backpackSha256'],
+                'reform': '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e'}
+    if 'curiosSha256' in selected:
+        archives['curios'] = selected['curiosSha256']
+    for key, sha in archives.items():
+        if mods[key]['sha256'] != sha:
+            raise ValueError('Minimum original archive differs for ' + profile + ': ' + key)
+
+
 def prepare(args):
     root = args.root.expanduser().resolve()
     if root.exists():
@@ -50,14 +80,7 @@ def prepare(args):
             raise ValueError('Exact original grapple property input required')
     if set(mods) != required:
         raise ValueError('This minimum control requires exactly its selected explicit gameplay/library/probe artifacts')
-    for key, version in {'reform': '0.4.0', 'parachutist': '1.1.0', 'curios': '9.6.0+1.21.1', 'travelersbackpack': '10.1.41'}.items():
-        if mods[key]['version'] != version:
-            raise ValueError('Unsupported minimum artifact: ' + key)
-    for key, sha in {'parachutist': '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
-                     'travelersbackpack': 'c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1',
-                     'reform': '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e'}.items():
-        if mods[key]['sha256'] != sha:
-            raise ValueError('Minimum original archive differs: ' + key)
+    validate_equipment_profile(mods, args.equipment_profile)
     with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as probe:
         roster = json.loads(probe.read('skyweave_canopy_session_probe.mixins.json'))
         if roster.get('mixins') != ['CanopyToggleWitness'] or 'design/inherent/skyweavecompat/probe/mixin/canopy/CanopyToggleWitness.class' not in probe.namelist():
@@ -92,7 +115,7 @@ def prepare(args):
         shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
-    marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'nonce': str(uuid.uuid4()), 'inputs': mods,
+    marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'equipmentProfile': args.equipment_profile, 'nonce': str(uuid.uuid4()), 'inputs': mods,
               'canopyInstruments': args.instruments, 'canopyGrapple': args.grapple_canopy, 'grappleWing': bool(args.grapple_canopy), 'nativeSharedUse': args.native_shared_use, 'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
               'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'canopyTrackingTransitions': args.tracking_transitions, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
@@ -155,6 +178,7 @@ def main():
     parser.add_argument('--tracking-transitions', action='store_true', help='With paired presentation, native tracking departure/reentry and bound-source withdrawal; no ordinary owner-view replay')
     parser.add_argument('--tracking-viewer-root', type=Path, help='With managed presentation, prepare a reciprocal native spectator client; no synthetic player or remote input')
     parser.add_argument('--native-pouch-control', action='store_true', help='With presentation, explicitly disable equipment/backpack adapters and use original chest canopy as native pouch-positive control')
+    parser.add_argument('--equipment-profile', choices=EQUIPMENT_PROFILES, default='reference', help='Exact reference 9.6.0/10.1.41 pair or separately pinned current 9.6.1/10.1.42 pair; never inferred from metadata alone')
     parser.add_argument('--subject-name', default='E0CanopyProbe', help='Presentation only: native offline player name for actual default wide/slim skin selection; no skin override')
     args = parser.parse_args()
     if not re.fullmatch(r'[A-Za-z0-9_]{1,16}', args.subject_name) or args.subject_name != 'E0CanopyProbe' and not args.presentation:
