@@ -18,7 +18,6 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -160,9 +159,9 @@ final class CookerySteamerCookingProbe {
     }
 
     private boolean ready(Case value) {
-        var times = value.entity().saveWithoutMetadata(level.registryAccess()).getList("CookingTime", Tag.TAG_SHORT);
-        if (times.size() != 8) return false;
-        for (int slot = 0; slot < value.occupied(); slot++) if (times.getShort(slot) != -1 || !ItemStack.matches(value.entity().getItems().get(slot), result)) return false;
+        var times = value.entity().getCookingTime();
+        check(times.length == 8, "Native steamer timer slot cardinality differs");
+        for (int slot = 0; slot < value.occupied(); slot++) if (times[slot] != -1 || !ItemStack.matches(value.entity().getItems().get(slot), result)) return false;
         return true;
     }
 
@@ -181,10 +180,26 @@ final class CookerySteamerCookingProbe {
         }
     }
 
+    private JsonArray state() {
+        var rows = new JsonArray();
+        for (var value : cases) {
+            var row = new JsonObject(); rows.add(row); row.addProperty("name", value.name()); row.addProperty("blockState", value.entity().getBlockState().toString());
+            row.addProperty("nativeOwnerCurrent", level.getBlockEntity(value.entity().getBlockPos()) == value.entity()); row.addProperty("nativeDirectHeatSource", value.entity().hasHeatSource(level));
+            var times = new JsonArray(); for (int time : value.entity().getCookingTime()) times.add(time); row.add("nativeCookingTime", times);
+            var progress = new JsonArray(); for (int n : value.entity().getCookingProgress()) progress.add(n); row.add("nativeCookingProgress", progress);
+            var items = new JsonArray(); for (var stack : value.entity().getItems()) { var item = new JsonObject(); item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()); item.addProperty("count", stack.getCount()); items.add(item); } row.add("nativeItems", items);
+            row.addProperty("nativeSavedState", value.entity().saveWithoutMetadata(level.registryAccess()).toString());
+        }
+        return rows;
+    }
+
     private static ItemStack cargo() { var s = new ItemStack(Items.DIAMOND, 7); s.set(DataComponents.CUSTOM_NAME, Component.literal("Unrelated native steamer cargo")); return s; }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private void finish(Throwable failure) {
-        if (finished) return; finished = true; NeoForge.EVENT_BUS.unregister(ticker); NeoForge.EVENT_BUS.unregister(stopping);
+        if (finished) return; finished = true;
+        try { report.add("finalNativeState", state()); }
+        catch (Throwable diagnosticFailure) { report.addProperty("finalNativeStateError", diagnosticFailure.toString()); if (failure == null) failure = diagnosticFailure; }
+        NeoForge.EVENT_BUS.unregister(ticker); NeoForge.EVENT_BUS.unregister(stopping);
         if (player != null) level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         if (channel != null) channel.finishAndReleaseAll();
         if (ownedTicket) level.setChunkForced(24, 24, false);
