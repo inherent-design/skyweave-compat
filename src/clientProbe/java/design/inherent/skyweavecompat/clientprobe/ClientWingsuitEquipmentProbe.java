@@ -201,11 +201,24 @@ public final class ClientWingsuitEquipmentProbe {
             menuOpened = true; menuWait = 0; return;
         }
         if (!(mc.screen instanceof io.wispforest.accessories.client.gui.AccessoriesScreen screen)) return;
+        report.addProperty("nativeMenuCapturePending", menuCapturePending);
+        report.addProperty("nativeMenuWait", menuWait);
         if (menuCapturePending || ++menuWait < 8) return;
         if (!menuInitialCaptured) { menuInitialCaptured = true; captureMenu("before"); return; }
         var nativeMenu = screen.getMenu();
         int step = state.get("menuStep").getAsInt();
-        if (menuSent == step || !gear().equals(state.getAsJsonObject("gear"))) return;
+        report.addProperty("nativeMenuSentStep", menuSent);
+        report.addProperty("nativeMenuServerStep", step);
+        var actualGear = gear();
+        var expectedGear = state.getAsJsonObject("gear");
+        report.addProperty("nativeMenuGearSynchronized", actualGear.equals(expectedGear));
+        if (!report.has("firstNativeMenuGearMismatch") && !actualGear.equals(expectedGear)) {
+            var mismatch = new JsonObject();
+            mismatch.add("client", actualGear);
+            mismatch.add("server", expectedGear.deepCopy());
+            report.add("firstNativeMenuGearMismatch", mismatch);
+        }
+        if (menuSent == step || !actualGear.equals(expectedGear)) return;
         String mode = MODES.get(completed);
         var actions = switch (mode) {
             case "menu-body-equip" -> List.of("inventory9", "body");
