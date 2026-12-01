@@ -33,6 +33,8 @@ final class OptionalLootProbe {
             check(Files.isRegularFile(marker) && Files.size(marker) < 128 * 1024, "Bounded fixture marker required");
             var input = JsonParser.parseString(Files.readString(marker)).getAsJsonObject();
             check(input.get("owner").getAsString().equals("portfolio8-optional-loot"), "Wrong fixture owner");
+            String expectedSource = input.has("expectedSourcePack") ? input.get("expectedSourcePack").getAsString() : "mod/skyweave_loot_probe_data";
+            check(expectedSource.equals("mod/skyweave_loot_probe_data") || expectedSource.equals("mod/skyweave_resource_patches"), "Unknown resource owner");
             String mode = System.getProperty("neighbors.probe.optionalLoot");
             check(mode.equals("original") || mode.equals("repaired"), "Unknown control");
             boolean repaired = mode.equals("repaired"); report.addProperty("mode", mode);
@@ -52,7 +54,7 @@ final class OptionalLootProbe {
                     var condition = conditions.get(0).getAsJsonObject();
                     check(condition.get("type").getAsString().equals("neoforge:item_exists")
                             && condition.get("item").getAsString().equals(item.toString()), "Gate differs from original item");
-                    check(winning.sourcePackId().equals("mod/skyweave_loot_probe_data"), "Candidate did not win: " + winning.sourcePackId());
+                    check(winning.sourcePackId().equals(expectedSource), "Candidate did not win: " + winning.sourcePackId());
                 }
                 var drops = drops(server, id);
                 check(drops.isEmpty(), "Absent item produced loot: " + id);
@@ -65,6 +67,15 @@ final class OptionalLootProbe {
                     "Registered-item condition did not preserve native self-drop");
             check(drops(server, ResourceLocation.parse("skyweave_loot_probe_data:item_absent")).isEmpty(), "Missing-item condition did not skip decoding");
             report.addProperty("registeredItemControl", "minecraft:stone x1"); report.addProperty("missingItemControl", "empty");
+            if (input.has("recipeGraph") && input.get("recipeGraph").getAsBoolean()) {
+                check(System.getProperty("neighbors.probe.packRecipes", "").equals("curated"), "Curated recipe control required");
+                var recipes = new JsonObject(); PackRecipeGraphProbe.inspect(server, recipes); report.add("recipeGraph", recipes);
+            }
+            var versions = new JsonObject();
+            net.neoforged.fml.ModList.get().getMods().forEach(mod -> versions.addProperty(mod.getModId(), mod.getVersion().toString()));
+            report.add("loadedVersions", versions);
+            report.addProperty("recipeCount", server.getRecipeManager().getRecipes().size());
+            report.addProperty("worldGenerator", server.overworld().getChunkSource().getGenerator().getClass().getName());
             report.addProperty("scope", "Native absent-item table loads and same native condition codec with a registered stone control; no Dye Depot-present content, physical mining, or complete pack acceptance");
             report.addProperty("passed", true);
         } catch (Throwable failure) { failure.printStackTrace(); report.addProperty("passed", false); report.addProperty("error", failure.toString()); }

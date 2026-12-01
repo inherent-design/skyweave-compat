@@ -43,7 +43,7 @@ final class PackRecipeGraphProbe {
         });
     }
 
-    private static void inspect(MinecraftServer server, JsonObject report) throws Exception {
+    static void inspect(MinecraftServer server, JsonObject report) throws Exception {
         var root = FMLPaths.GAMEDIR.get();
         var marker = JsonParser.parseString(Files.readString(root.resolve("owned-startup-fixture.json"))).getAsJsonObject();
         check(marker.get("owner").getAsString().equals("startup_probe.py"), "Owned startup fixture required");
