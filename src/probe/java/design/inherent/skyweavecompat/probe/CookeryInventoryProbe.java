@@ -34,6 +34,9 @@ final class CookeryInventoryProbe {
             if (System.getProperty("neighbors.probe.cookery", "").startsWith("content")) {
                 CookeryContentProbe.start(server); return;
             }
+            if (System.getProperty("neighbors.probe.cookery", "").equals("skewer")) {
+                CookerySkewerProbe.start(server); return;
+            }
             var report = new JsonObject();
             try {
                 String mode = System.getProperty("neighbors.probe.cookery", "");
@@ -41,7 +44,6 @@ final class CookeryInventoryProbe {
                 else if (mode.startsWith("lunchbag-")) CookeryLunchBagProbe.run(server, report);
                 else if (mode.equals("steamer")) CookerySteamerProbe.run(server, report);
                 else if (mode.equals("oil")) CookeryOilProbe.run(server, report);
-                else if (mode.equals("skewer")) CookerySkewerProbe.run(server, report);
                 else run(server.overworld(), report);
                 report.addProperty("passed", true);
             }

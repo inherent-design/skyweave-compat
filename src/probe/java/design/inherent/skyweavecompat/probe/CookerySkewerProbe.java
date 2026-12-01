@@ -5,6 +5,8 @@ import com.github.ysbbbbbb.kaleidoscopecookery.block.decoration.CandiedSkewerBlo
 import com.github.ysbbbbbb.kaleidoscopecookery.item.CandiedSkewerItem;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -35,23 +37,98 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.fml.loading.FMLPaths;
 
 /** Actual native placement, stacking, retrieval, and mining; observes committed drops without cancellation. */
 final class CookerySkewerProbe {
     private final ServerLevel level;
     private final FakePlayer player;
+    private final MinecraftServer server;
+    private final JsonObject report = new JsonObject();
+    private final JsonObject readiness = new JsonObject();
     private final JsonArray rows = new JsonArray();
     private final Set<ChunkPos> tickets = new HashSet<>();
+    private final Set<ChunkPos> requiredChunks = new HashSet<>();
     private final List<ItemEntity> drops = new ArrayList<>();
+    private final Consumer<ServerTickEvent.Post> warmer = this::warmTick;
+    private final Consumer<ServerStoppingEvent> stopping = this::stopping;
     private BlockPos observedPos;
     private int uses;
+    private int warmTicks;
+    private boolean finished;
 
     private CookerySkewerProbe(MinecraftServer server) {
-        level = server.overworld(); player = FakePlayerFactory.getMinecraft(level);
+        this.server = server; level = server.overworld(); player = FakePlayerFactory.getMinecraft(level);
     }
 
-    static void run(MinecraftServer server, JsonObject report) {
+    static void start(MinecraftServer server) {
         var context = new CookerySkewerProbe(server);
+        context.report.add("skewerCases", context.rows); context.report.add("entityReadiness", context.readiness);
+        try {
+            // A FULL block chunk alone does not establish native entity visibility.
+            for (int index = 1; index <= 80; index++) {
+                var support = new BlockPos(672 + index * 4, 90, 672);
+                context.force(new ChunkPos(support));
+                for (var face : Direction.values()) context.force(new ChunkPos(support.relative(face)));
+            }
+            context.readiness.add("afterFullRequests", context.chunkStates());
+            NeoForge.EVENT_BUS.addListener(context.warmer); NeoForge.EVENT_BUS.addListener(context.stopping);
+        } catch (Throwable failure) { context.finish(failure); }
+    }
+
+    private void warmTick(ServerTickEvent.Post event) {
+        if (event.getServer() != server || finished) return;
+        warmTicks++;
+        boolean ready = requiredChunks.stream().allMatch(this::ready);
+        if (!ready) return; // The existing external helper deadline remains authoritative.
+        readiness.addProperty("waitedServerTicks", warmTicks);
+        readiness.addProperty("allEntityChunksReadyBeforeActions", true); readiness.add("beforeActions", chunkStates());
+        NeoForge.EVENT_BUS.unregister(warmer);
+        try { run(); } catch (Throwable failure) { finish(failure); return; }
+        finish(null);
+    }
+
+    private void stopping(ServerStoppingEvent event) {
+        if (event.getServer() == server && !finished) finish(new IllegalStateException("Fixture stopped before entity readiness completed"));
+    }
+
+    private void finish(Throwable failure) {
+        if (finished) return; finished = true;
+        NeoForge.EVENT_BUS.unregister(warmer); NeoForge.EVENT_BUS.unregister(stopping);
+        for (var chunk : tickets) level.setChunkForced(chunk.x, chunk.z, false);
+        report.addProperty("fixtureTicketsReleased", tickets.stream().noneMatch(chunk -> level.getForcedChunks().contains(chunk.toLong())));
+        if (failure == null && (!report.has("ownedDropEntitiesRetired") || !report.get("ownedDropEntitiesRetired").getAsBoolean()
+                || !report.get("fixtureTicketsReleased").getAsBoolean())) failure = new AssertionError("Owned skewer resources did not retire");
+        report.addProperty("passed", failure == null);
+        if (failure != null) { report.addProperty("error", failure.toString()); failure.printStackTrace(); }
+        try {
+            var output = FMLPaths.GAMEDIR.get().resolve("cookery-proof.json"); var pending = output.resolveSibling("cookery-proof.pending");
+            Files.writeString(pending, report.toString()); Files.move(pending, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception writeFailure) { throw new IllegalStateException("Could not publish native skewer result", writeFailure); }
+    }
+
+    private JsonArray chunkStates() {
+        var result = new JsonArray();
+        for (var chunk : requiredChunks) {
+            var row = new JsonObject(); row.addProperty("chunk", chunk.toString());
+            row.addProperty("entitiesLoaded", level.areEntitiesLoaded(chunk.toLong()));
+            row.addProperty("entityTicking", level.isPositionEntityTicking(new BlockPos(chunk.getMiddleBlockX(), 90, chunk.getMiddleBlockZ()))); result.add(row);
+        }
+        return result;
+    }
+    private boolean ready(ChunkPos chunk) {
+        return level.areEntitiesLoaded(chunk.toLong()) && level.isPositionEntityTicking(new BlockPos(chunk.getMiddleBlockX(), 90, chunk.getMiddleBlockZ()));
+    }
+    private void force(ChunkPos chunk) {
+        if (!requiredChunks.add(chunk)) return;
+        if (!level.getForcedChunks().contains(chunk.toLong())) { level.setChunkForced(chunk.x, chunk.z, true); tickets.add(chunk); }
+        level.getChunk(chunk.x, chunk.z);
+    }
+
+    private void run() {
+        var context = this;
         var player = context.player;
         var mode = player.gameMode.getGameModeForPlayer(); var position = player.position();
         boolean shift = player.isShiftKeyDown(); float yaw = player.getYRot(), pitch = player.getXRot();
@@ -92,8 +169,6 @@ final class CookerySkewerProbe {
             report.addProperty("ownedDropEntitiesRetired", context.drops.stream().allMatch(entity -> entity.isRemoved() && context.level.getEntity(entity.getUUID()) == null));
             player.getInventory().clearContent(); player.setGameMode(mode); player.setShiftKeyDown(shift);
             player.setPos(position); player.setYRot(yaw); player.setXRot(pitch);
-            for (var chunk : context.tickets) context.level.setChunkForced(chunk.x, chunk.z, false);
-            report.addProperty("fixtureTicketsReleased", context.tickets.stream().noneMatch(chunk -> context.level.getForcedChunks().contains(chunk.toLong())));
         }
     }
 
@@ -186,7 +261,7 @@ final class CookerySkewerProbe {
     }
     private BlockPos support(int index, Direction face) {
         var support = new BlockPos(672 + index * 4, 90, 672); var target = support.relative(face);
-        for (var pos : List.of(support, target)) { var chunk = new ChunkPos(pos); if (tickets.add(chunk)) level.setChunkForced(chunk.x, chunk.z, true); }
+        for (var pos : List.of(support, target)) { var chunk = new ChunkPos(pos); force(chunk); check(ready(chunk), "Native action chunk lost entity readiness"); }
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState()); level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState()); return support;
     }
     private ItemStack prepare(Item item, GameType mode) {
@@ -217,6 +292,14 @@ final class CookerySkewerProbe {
     private int published(int first, Item item) {
         int count = 0;
         for (var entity : drops.subList(first, drops.size())) {
+            var observation = new JsonObject(); observation.addProperty("uuid", entity.getUUID().toString());
+            observation.addProperty("entityId", entity.getId()); observation.addProperty("removed", entity.isRemoved());
+            observation.addProperty("uuidLookupSame", level.getEntity(entity.getUUID()) == entity);
+            observation.addProperty("idLookupSame", level.getEntity(entity.getId()) == entity);
+            observation.addProperty("chunkEntitiesLoaded", level.areEntitiesLoaded(ChunkPos.asLong(entity.blockPosition())));
+            observation.addProperty("positionEntityTicking", level.isPositionEntityTicking(entity.blockPosition()));
+            observation.addProperty("count", entity.getItem().getCount());
+            if (!report.has("dropObservations")) report.add("dropObservations", new JsonArray()); report.getAsJsonArray("dropObservations").add(observation);
             check(!entity.isRemoved() && level.getEntity(entity.getUUID()) == entity, "Drop event did not commit a live native entity");
             check(ItemStack.isSameItemSameComponents(entity.getItem(), new ItemStack(item)), "Drop native item/components differ"); count += entity.getItem().getCount();
         }
