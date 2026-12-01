@@ -54,6 +54,7 @@ final class CookerySteamerCookingProbe {
     private final JsonArray particles = new JsonArray();
     private final Consumer<ServerTickEvent.Post> ticker = this::tick;
     private final Consumer<ServerStoppingEvent> stopping = this::stopping;
+    private CookerySteamerLifecycleProbe lifecycle;
     private EmbeddedChannel channel;
     private ServerPlayer player;
     private ItemStack result;
@@ -132,6 +133,13 @@ final class CookerySteamerCookingProbe {
             int elapsed = server.getTickCount() - startTick;
             check(elapsed <= deadlineTicks, "Native steamer cooking exceeded recipe time plus150 ordinary ticks");
             check(level.getEntity(player.getUUID()) == player && ItemStack.matches(player.getInventory().getItem(8), cargo()), "Native actor or unrelated cargo changed");
+            if (lifecycle != null) {
+                for (var value : cases) if (!value.cooks()) {
+                    check(level.getBlockEntity(value.entity().getBlockPos()) == value.entity(), "Cold/open native owner changed during lifecycle");
+                    for (int slot = 0; slot < 8; slot++) check(ItemStack.matches(value.entity().getItems().get(slot), value.inputs().get(slot)), "Cold/open contents changed during lifecycle");
+                }
+                drain(false); if (lifecycle.tick()) finish(null); return;
+            }
             for (var value : cases) {
                 check(level.getBlockEntity(value.entity().getBlockPos()) == value.entity(), "Original placed steamer owner changed");
                 if (!value.cooks()) for (int slot = 0; slot < 8; slot++) check(ItemStack.matches(value.entity().getItems().get(slot), value.inputs().get(slot)), "Cold/open steamer changed inputs");
@@ -154,6 +162,13 @@ final class CookerySteamerCookingProbe {
             }
             report.add("ripePackets", particles); report.addProperty("ripePacketWindowTicks", 20); report.addProperty("nativeServerTicks", elapsed);
             report.addProperty("lowerRipePackets", lowerRipe); report.addProperty("upperRipePackets", upperRipe);
+            String mode = System.getProperty("neighbors.probe.cookery", "");
+            if (mode.startsWith("steamer-lifecycle-")) {
+                boolean repaired = mode.endsWith("-repaired");
+                check(design.inherent.skyweavecompat.OptionalIntegrations.selection().enabled(design.inherent.skyweavecompat.Feature.COOKERY_STEAMER_CONTENTS) == repaired, "Lifecycle mode/adapter selection mismatch");
+                report.add("cookedStateBeforeLifecycle", state()); var outcome = new JsonObject(); report.add("lifecycle", outcome);
+                lifecycle = new CookerySteamerLifecycleProbe(level, player, cases.getFirst().entity(), cases.get(1).entity(), result, repaired, outcome); lifecycle.begin(); return;
+            }
             finish(null);
         } catch (Throwable failure) { finish(failure); }
     }
@@ -200,6 +215,7 @@ final class CookerySteamerCookingProbe {
         try { report.add("finalNativeState", state()); }
         catch (Throwable diagnosticFailure) { report.addProperty("finalNativeStateError", diagnosticFailure.toString()); if (failure == null) failure = diagnosticFailure; }
         NeoForge.EVENT_BUS.unregister(ticker); NeoForge.EVENT_BUS.unregister(stopping);
+        if (lifecycle != null) lifecycle.close();
         if (player != null) level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         if (channel != null) channel.finishAndReleaseAll();
         if (ownedTicket) level.setChunkForced(24, 24, false);
