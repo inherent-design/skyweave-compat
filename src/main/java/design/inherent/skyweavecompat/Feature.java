@@ -7,6 +7,7 @@ public enum Feature {
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     COOKERY_FLEXIBLE_FLOUR("kaleidoscope_cookery.flexible_flour"),
+    COOKERY_LUNCH_BAG_COPIES("kaleidoscope_cookery.lunch_bag_copies"),
     ROPE_CONNECTOR_RANGES("throwable_rope_connector.range_limits"),
     IPN_TEXT_INPUT("inventory_profiles_next.text_input_protection"),
     INVMOVE_SNEAK_RELEASE("invmove.sneak_release"),

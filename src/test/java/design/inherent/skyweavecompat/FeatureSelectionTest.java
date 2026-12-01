@@ -251,6 +251,23 @@ class FeatureSelectionTest {
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));
         assertEquals(SettingsCatalog.Category.MACHINES, SettingsCatalog.group(feature).category);
     }
+    @Test void lunchBagCopiesAreIndependentCommonAndExactVersionGated() {
+        var feature = Feature.COOKERY_LUNCH_BAG_COPIES;
+        var versions = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
+        for (boolean client : List.of(false, true)) {
+            var selected = FeatureSelection.select(only(feature), versions, client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("inventory.CookeryLunchBagStackMixin", "inventory.CookeryLunchBagValueMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(), versions, client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            var future = Map.of("kaleidoscope_cookery", "future");
+            assertTrue(FeatureSelection.select(only(), future, client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, client));
+            assertNull(FeatureSelection.prerequisite(feature));
+        }
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(SettingsCatalog.Group.COOKERY, SettingsCatalog.group(feature));
+    }
     @Test void flexibleFlourKeepsCoupledOptionalMetadataAndIndependentOptOut() {
         var feature = Feature.COOKERY_FLEXIBLE_FLOUR;
         var exact = Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");

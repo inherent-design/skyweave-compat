@@ -1000,6 +1000,9 @@ def main():
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
             if any('COOKERY_OPTIONAL_FURNITURE_TAGS' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/tags/TagLoader.class']
+            if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
+                expected += ['class/net/minecraft/world/item/ItemStack.class',
+                             'class/com/github/ysbbbbbb/kaleidoscopecookery/item/TransmutationLunchBagItem$ItemContainer.class']
             if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/server/level/ChunkMap.class']
             if args.dh_queue == 'repaired':

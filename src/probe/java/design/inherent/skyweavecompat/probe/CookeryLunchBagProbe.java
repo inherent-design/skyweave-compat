@@ -2,6 +2,7 @@
 package design.inherent.skyweavecompat.probe;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.item.TransmutationLunchBagItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.init.ModDataComponents;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.List;
@@ -42,6 +43,8 @@ final class CookeryLunchBagProbe {
             source.getStackInSlot(0).setCount(1);
             check(count(original) == 3, "Native setItems did not snapshot the caller's handler");
             var nativeSaved = original.save(level.registryAccess());
+            copyFamilies(item, server, repaired, report);
+            callbackTiming(item, player, repaired, report);
             player.getInventory().setItem(5, original);
             var copy = original.copy(); var before = contents(original);
             check(ItemStack.matches(original, copy) && count(copy) == 3, "Native ItemStack copy changed initial bag contents");
@@ -76,8 +79,91 @@ final class CookeryLunchBagProbe {
             check(ItemStack.matches(player.getOffhandItem(), named(Items.DIAMOND, 7)), "Unrelated offhand cargo changed");
             report.addProperty("decodedActionIndependent", true); report.addProperty("nonFoodRefusedWithoutMutation", true);
             report.addProperty("nativeCapacity", TransmutationLunchBagItem.getItems(original).getSlots());
-            report.addProperty("scope", "Arranged native bag/copy and real item right-click inventory callbacks, survival FakePlayer, named food/source/cargo and native in-memory codec. Original mode records the copy-custody gap; no survival duplication, mouse/menu, TCP, disk, consumption, capacity filling, renderer or whole-Cookery acceptance.");
+            report.addProperty("scope", "Arranged native copy families, finite nested/nonstandard-slot components, value equality/hash, real item right-click callbacks including destination failure and same-bag reentrancy, survival FakePlayer and native in-memory codec. No survival duplication, mouse/menu, TCP, disk, consumption, capacity filling, renderer or whole-Cookery acceptance.");
         } finally { player.getInventory().clearContent(); player.setGameMode(previous); }
+    }
+    private static void copyFamilies(Item item, MinecraftServer server, boolean repaired, JsonObject report) {
+        var rows = new JsonArray();
+        for (String operation : List.of("copy", "copyWithCount", "transmute", "split", "copyAndClear")) {
+            var source = bag(item, 3);
+            var held = TransmutationLunchBagItem.getItems(source);
+            var before = source.save(server.registryAccess());
+            var copy = switch (operation) {
+                case "copy" -> source.copy();
+                case "copyWithCount" -> source.copyWithCount(1);
+                case "transmute" -> source.transmuteCopy(item, 1);
+                case "split" -> source.split(1);
+                case "copyAndClear" -> source.copyAndClear();
+                default -> throw new AssertionError(operation);
+            };
+            var expected = ItemStack.parse(server.registryAccess(), before).orElseThrow();
+            var copied = TransmutationLunchBagItem.getItems(copy);
+            check(copied.getSlots() == 24 && copied.getStackInSlot(0).getCount() == 3, operation + " changed contents");
+            check(copy.getCount() == 1 && copy.get(DataComponents.CUSTOM_NAME).equals(expected.get(DataComponents.CUSTOM_NAME)), operation + " changed count/name");
+            boolean equalCodec = ItemStack.matches(expected, copy);
+            check(equalCodec == repaired, operation + " codec value equality expectation");
+            if (repaired) check(ItemStack.hashItemAndComponents(expected) == ItemStack.hashItemAndComponents(copy), operation + " equal values have different hashes");
+            check((copied == held) != repaired, operation + " handler ownership");
+            check(copied == TransmutationLunchBagItem.getItems(copy), operation + " native getter no longer exposes committed handler");
+            copied.getStackInSlot(0).shrink(1);
+            check(held.getStackInSlot(0).getCount() == (repaired ? 3 : 2), operation + " mutable food ownership");
+            if (repaired) check(!ItemStack.matches(expected, copy), operation + " inequality ignored changed quantity");
+            var row = new JsonObject(); row.addProperty("operation", operation); row.addProperty("independent", copied != held);
+            row.addProperty("codecEqual", equalCodec); row.addProperty("retainedCount", held.getStackInSlot(0).getCount()); rows.add(row);
+        }
+        // Nonstandard finite component contents must survive copying, not be clipped by native of().
+        var wide = named(item, 1); var handler = new ItemStackHandler(25);
+        handler.setStackInSlot(24, named(Items.APPLE, 4));
+        wide.set(ModDataComponents.TRANSMUTATION_LUNCH_BAG_ITEMS.get(), new TransmutationLunchBagItem.ItemContainer(handler));
+        var wideCopy = wide.copy();
+        check(TransmutationLunchBagItem.getItems(wideCopy).getSlots() == 25
+                && TransmutationLunchBagItem.getItems(wideCopy).getStackInSlot(24).getCount() == 4, "Copy truncated existing slots");
+        var nested = named(item, 1); var inner = bag(item, 2); var nest = new ItemStackHandler(24); nest.setStackInSlot(0, inner);
+        nested.set(ModDataComponents.TRANSMUTATION_LUNCH_BAG_ITEMS.get(), new TransmutationLunchBagItem.ItemContainer(nest));
+        var innerCopy = TransmutationLunchBagItem.getItems(nested.copy()).getStackInSlot(0);
+        TransmutationLunchBagItem.getItems(innerCopy).getStackInSlot(0).shrink(1);
+        check(count(inner) == (repaired ? 2 : 1), "Finite nested contents ownership changed");
+        var foreign = named(Items.STONE, 2);
+        var component = new TransmutationLunchBagItem.ItemContainer(handler);
+        foreign.set(ModDataComponents.TRANSMUTATION_LUNCH_BAG_ITEMS.get(), component);
+        check(foreign.copy().get(ModDataComponents.TRANSMUTATION_LUNCH_BAG_ITEMS.get()) == component, "Foreign item was adapted");
+        var emptyBag = named(item, 1);
+        check(!TransmutationLunchBagItem.hasItems(emptyBag.copy()) && ItemStack.EMPTY.copy().isEmpty(), "Empty copy behavior changed");
+        report.add("copyFamilies", rows); report.addProperty("wideSlotsPreserved", 25);
+        report.addProperty("finiteNestedOwnership", repaired); report.addProperty("foreignAndEmptyNative", true);
+    }
+    private static void callbackTiming(Item item, net.minecraft.server.level.ServerPlayer player, boolean repaired, JsonObject report) {
+        var source = bag(item, 3); var copy = source.copy();
+        var container = new SimpleContainer(1); var slot = new Slot(container, 0, 0, 0);
+        var offers = new int[1];
+        var failure = new IllegalStateException("owned fixture destination failure");
+        try {
+            copy.overrideOtherStackedOnMe(ItemStack.EMPTY, slot, ClickAction.SECONDARY, player, new net.minecraft.world.entity.SlotAccess() {
+                public ItemStack get() { return ItemStack.EMPTY; }
+                public boolean set(ItemStack stack) {
+                    offers[0]++; check(ItemStack.matches(stack, named(Items.APPLE, 3)) && count(copy) == 0, "Native extraction commit order changed");
+                    throw failure;
+                }
+            });
+            throw new AssertionError("Destination failure was swallowed");
+        } catch (IllegalStateException actual) { check(actual == failure, "Callback failure identity changed"); }
+        check(offers[0] == 1 && count(copy) == 0 && count(source) == (repaired ? 3 : 0), "Exception rolled back or shared the native debit");
+        var nested = bag(item, 3); var received = new int[1];
+        var access = new net.minecraft.world.entity.SlotAccess() {
+            public ItemStack get() { return ItemStack.EMPTY; }
+            public boolean set(ItemStack stack) {
+                received[0] += stack.getCount();
+                nested.overrideOtherStackedOnMe(ItemStack.EMPTY, slot, ClickAction.SECONDARY, player, this);
+                return true;
+            }
+        };
+        nested.overrideOtherStackedOnMe(ItemStack.EMPTY, slot, ClickAction.SECONDARY, player, access);
+        check(received[0] == 3 && count(nested) == 0, "Same-bag reentrant callback changed native committed state");
+        report.addProperty("exceptionCommitOrderNative", true); report.addProperty("sameBagReentrantReceived", received[0]);
+    }
+    private static ItemStack bag(Item item, int count) {
+        var result = named(item, 1); var contents = new ItemStackHandler(24); contents.setStackInSlot(0, named(Items.APPLE, count));
+        TransmutationLunchBagItem.setItems(result, contents); return result;
     }
     private static int count(ItemStack bag) {
         var handler = TransmutationLunchBagItem.getItems(bag); int count = 0;
