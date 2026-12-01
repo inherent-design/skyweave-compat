@@ -160,7 +160,7 @@ public final class ClientRendererUniformProbe {
             report.addProperty("drawFramebuffer", GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING));
             report.addProperty("readStatus", GL30C.glCheckFramebufferStatus(GL30C.GL_READ_FRAMEBUFFER));
             report.addProperty("drawStatus", GL30C.glCheckFramebufferStatus(GL30C.GL_DRAW_FRAMEBUFFER));
-            report.addProperty("scope", "Passive linked GL_BOOL names, values, and original Iris IntUniform uploads; frame-boundary bindings only, no framebuffer restoration or whole renderer acceptance");
+            report.addProperty("scope", "Passive linked GL_BOOL names, values, and original Iris integer and cached-boolean uploads; frame-boundary bindings only, no framebuffer restoration or whole renderer acceptance");
             Files.writeString(FMLPaths.GAMEDIR.get().resolve("renderer-uniform-observation.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report));
         } catch (Throwable failure) { error(failure); }
     }
