@@ -180,6 +180,7 @@
 - Exercise native recipe transfer journey
 - Exercise native Radars assembly lifecycle
 - **release:** Refresh public dependency resolution
+- **release:** Write history fixtures as UTF-8
 
 ### Maintenance
 
