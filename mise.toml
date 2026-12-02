@@ -1,5 +1,6 @@
 [tools]
 dprint = "0.51.1"
+"aqua:orhun/git-cliff" = "2.14.2"
 
 [tasks."format:markdown"]
 description = "Format Markdown without fixed-width prose wrapping"
@@ -8,3 +9,13 @@ run = "dprint fmt"
 [tasks."format:markdown:check"]
 description = "Check Markdown formatting"
 run = "dprint check"
+
+[tasks."check:changelog"]
+description = "Validate Conventional Commits and git-cliff release history"
+run = [
+  "git-cliff --config cliff.toml --offline --no-exec --strip all a4274e1cc094da25f372caa3742e0a6eb3e14bf7..HEAD",
+  "python3 -m unittest discover -s tools/integration_tests -v",
+]
+
+[tasks."check:changelog".env]
+GIT_CLIFF__GIT__REQUIRE_CONVENTIONAL = "true"

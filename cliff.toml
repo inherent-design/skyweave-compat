@@ -1,42 +1,58 @@
-# Conventional commit history, following empack's release workflow.
+# git-cliff owns future changelog entries and release notes.
+# Published entries through 0.46.0 remain unchanged when using --prepend.
 [changelog]
-header = """
-# Changelog
-
-Generated from Git history. Player-facing release summaries are in [release notes](RELEASE_NOTES.md)."""
+header = "# Changelog\n\n<!-- git-cliff: end of header -->\n\n"
+header_marker = "<!-- git-cliff: end of header -->"
 body = """
-
-{% if version %}## {{ version }} · {{ timestamp | date(format="%Y-%m-%d") }}{% else %}## Unreleased{% endif %}
-{% for group, commits in commits | group_by(attribute="group") %}
-### {{ group | striptags | trim }}
-{% for commit in commits %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/mannie-exe/skyweave-compat/commit/{{ commit.id }}))
-{% endfor %}
+{% if version %}\
+    ## {{ version | trim_start_matches(pat="v") }}
+{% else %}\
+    ## Unreleased
+{% endif %}\
+{% for entry in commits | commit_groups(groups=commit_parsers_groups) %}
+    ### {{ entry.group }}
+    {% for commit in entry.commits %}
+        - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+            {% if commit.breaking %}[breaking] {% endif %}\
+            {{ commit.message | upper_first }}\
+    {% endfor %}
 {% endfor %}
 """
-trim = false
+trim = true
 render_always = false
-postprocessors = [
-  { pattern = '\n{3,}', replace = "\n\n" },
-  { pattern = '\n+\z', replace = "\n" },
-]
 
 [git]
 conventional_commits = true
 filter_unconventional = false
+# Older accepted commits keep their exact Git identities and subjects below.
+# CI enables require_conventional via its native environment override after the policy boundary.
+require_conventional = false
 split_commits = false
 protect_breaking_commits = true
 commit_parsers = [
-  { message = '^chore\(release\)', skip = true },
-  { message = '^Merge ', skip = true },
-  { message = '^feat', group = '<!-- 0 -->Features' },
-  { message = '^fix', group = '<!-- 1 -->Fixes' },
-  { message = '^perf', group = '<!-- 2 -->Performance' },
-  { message = '^refactor', group = '<!-- 3 -->Refactoring' },
-  { message = '^docs', group = '<!-- 4 -->Documentation' },
-  { message = '^(build|ci|test)', group = '<!-- 5 -->Build and verification' },
-  { message = '.*', group = '<!-- 6 -->Maintenance' },
+    { message = '^Merge ', skip = true },
+    { message = '^feat(\([^)]+\))?!?:', group = "Features" },
+    { message = '^fix(\([^)]+\))?!?:', group = "Fixes" },
+    { message = '^perf(\([^)]+\))?!?:', group = "Performance" },
+    { message = '^refactor(\([^)]+\))?!?:', group = "Refactoring" },
+    { message = '^docs(\([^)]+\))?!?:', group = "Documentation" },
+    { message = '^(build|ci)(\([^)]+\))?!?:', group = "Build and CI" },
+    { message = '^test(\([^)]+\))?!?:', group = "Tests" },
+    { message = '^style(\([^)]+\))?!?:', group = "Formatting" },
+    { message = '^chore\(release\):', group = "Maintenance", skip = true },
+    { message = '^chore(\([^)]+\))?!?:', group = "Maintenance" },
+    { message = '^revert(\([^)]+\))?!?:', group = "Reverts" },
+    # Explicit pre-guidance identities only; no catch-all for new messages.
+    { sha = "551cee7a23188e63795d617187a899a41ab07206", group = "Maintenance" },
+    { sha = "049f4a24d392d5aae5bdcd06381f498061775039", group = "Maintenance" },
+    { sha = "cfd424330dbfb5ee1490a4f8528751bb7763f650", group = "Maintenance" },
+    { sha = "8a173b4ef2f4d4faa03ac8fc093dd4ceeb9cad7b", group = "Maintenance" },
+    { sha = "118a3ed91133714cbe78cd00cfdfa85c3bf17e44", group = "Fixes" },
 ]
 filter_commits = false
+fail_on_unmatched_commit = true
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
-sort_commits = 'oldest'
+use_branch_tags = true
+topo_order = true
+topo_order_commits = true
+sort_commits = "oldest"

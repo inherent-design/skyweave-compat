@@ -24,7 +24,7 @@ README owns installation and behavior; docs own configuration, development and p
 
 Use conventional commit subjects with relevant `- [tag]: message` body bullets. Keep bullet messages under 40 characters, lowercase except names, without a final period. Scale detail to the change.
 
-Follow the shared [changelog and release-note policy](../../Minecraft/create-skyweave/AGENTS.md#changelogs-and-release-notes): generate history with git-cliff and this repository's configuration, and use categorized headings and bullet lists for authored summaries and change reviews.
+Use pinned git-cliff and supported Conventional Commits for changelogs and release bodies instead of ad-hoc release-note edits. Preserve published changelog sections; prepend only the new entry. Generate each tag's release body from its commits, not the full changelog or a handwritten second history. Use `chore(release): ...` for release preparation. [Contributing](CONTRIBUTING.md#commit-messages-and-release-history) owns commit conventions, and [publishing](docs/publishing.md) owns the exact commands and CI gates. Keep categorized summaries for documentation and change reviews distinct from the generated release body.
 
 For client timing-sensitive work, follow the [timing and interference protocol](docs/development/testing.md#client-timing-and-interference). Disable Dynamic FPS through its native configuration in disposable baseline fixtures and verify effective state and actual render progress. Keep explicit full-cohort/background-throttling controls separate. Replay Studio exclusions are editing policies, not evidence to remove providers from the playing pack. Preserve personal instances, existing qualification scope, and independently configurable upstream engines.
 
