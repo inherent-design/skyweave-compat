@@ -15,6 +15,7 @@ class ChangelogTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='compat-changelog-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
+        self.timestamp = 1577836800
         shutil.copy2(ROOT / 'cliff.toml', self.root / 'cliff.toml')
         self.git('init', '-q')
         self.commit('feat: published baseline')
@@ -25,8 +26,12 @@ class ChangelogTest(unittest.TestCase):
 
     def commit(self, message):
         self.git('add', '.')
-        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
-                 'commit', '--allow-empty', '-qm', message)
+        self.timestamp += 1
+        date = f'{self.timestamp} +0000'
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        'commit', '--allow-empty', '-qm', message], cwd=self.root, check=True,
+                       capture_output=True, env={**os.environ, 'GIT_AUTHOR_DATE': date,
+                                                 'GIT_COMMITTER_DATE': date})
 
     def cliff(self, *args):
         return subprocess.run(['git-cliff', '--config', 'cliff.toml', '--offline', '--no-exec', *args],
@@ -90,6 +95,22 @@ class ChangelogTest(unittest.TestCase):
         self.assertIn('Current tag change', result.stdout)
         self.assertNotIn('Published baseline', result.stdout)
         self.assertNotIn('Later unreleased change', result.stdout)
+
+    def test_current_tag_after_annotated_published_release(self):
+        self.commit('fix(audio): old single digit release')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 'tag', '-a', 'v0.9.0', '-m', 'Older published release')
+        self.commit('fix(audio): already published repair')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 'tag', '-a', 'v0.46.0', '-m', 'Published release')
+        self.commit('fix(config): current candidate repair')
+        self.git('tag', 'v0.46.2')
+        result = self.cliff('--current', '--strip', 'all')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('Current candidate repair', result.stdout)
+        self.assertNotIn('Already published repair', result.stdout)
+        self.assertEqual(['## 0.46.2'], [line for line in result.stdout.splitlines()
+                                      if line.startswith('## ')])
 
     def test_normal_merge_is_allowed_and_keeps_branch_changes(self):
         branch = subprocess.check_output(['git', 'branch', '--show-current'], cwd=self.root, text=True).strip()
