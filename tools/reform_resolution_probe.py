@@ -136,12 +136,16 @@ def main():
                 env['REFORM_MIRROR_URL'] = f'http://127.0.0.1:{server.server_port}/releases/download'
             init = root / 'resolver.gradle'
             init.write_text(INIT)
-            command = ['./gradlew', '--no-daemon', '--init-script', str(init), 'verifyCandidateDependency']
+            command = ['./gradlew', '--no-daemon', '--max-workers=2']
+            if args.public:
+                command.append('--refresh-dependencies')
+            command.extend(['--init-script', str(init), 'verifyCandidateDependency'])
             try:
                 result = subprocess.run(command, cwd=checkout, env=env, text=True,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
                 evidence.update(exitCode=result.returncode, requests=requests,
-                                command=['./gradlew', '--no-daemon', '--init-script', '<public-verification>' if args.public else '<local-mirror-only>', 'verifyCandidateDependency'])
+                                command=[('<public-verification>' if args.public else '<local-mirror-only>') if value == str(init) else value
+                                         for value in command])
                 result.check_returncode()
                 resolved = json.loads((checkout / 'build/reform-resolution.json').read_text())
                 assert resolved['coordinate'] == f'design.inherent:{MODULE}:{version}' and resolved['sha256'] == digest, resolved
