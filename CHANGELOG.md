@@ -35,6 +35,7 @@
 - **audio:** Target the security-fixed Analog release
 - **tools:** Measure snapshot space on Windows
 - **release:** Bound generated notes to unpublished history
+- **release:** Select tag windows by release chronology
 
 ### Refactoring
 
