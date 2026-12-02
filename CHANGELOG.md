@@ -2,7 +2,7 @@
 
 Generated from Git history. Player-facing release summaries are in [release notes](RELEASE_NOTES.md).
 
-## v0.46.1 · 2026-12-02
+## v0.46.2 · 2026-12-02
 
 ### Fixes
 
@@ -57,6 +57,8 @@ Generated from Git history. Player-facing release summaries are in [release note
 - **cape:** Preserve one native torso basis ([d7e0af5](https://github.com/mannie-exe/skyweave-compat/commit/d7e0af5a88c3be8a6744071c636fd58c64bf93af))
 
 - **config:** Require qualified 0.4.1 history ([af9f4eb](https://github.com/mannie-exe/skyweave-compat/commit/af9f4eb658d2609f52395ea64583d116f607f2f6))
+
+- **audio:** Target the security-fixed Analog release ([3de427c](https://github.com/mannie-exe/skyweave-compat/commit/3de427c7c486e2c2d7c93f3b8d756b85fc7a265e))
 
 ### Refactoring
 
