@@ -1198,6 +1198,14 @@ The second pair used the actual local COMMON Sky Villages registration and spec,
 
 No shared provider defect remained from these controls. The authored Village distances section still incorrectly describes server-start application; its field-level saved-identity notice correctly requires a fresh Skyweave world. Correct that owned copy in the final release cut without relabelling this frozen candidate. The COMMON pair overlapped a separate host regression after crossed scheduling messages, so it supports functional correctness only. Both pairs used an owned `earlyWindowControl=false` fixture; default early-window startup, broad optional cohorts, world generation, and performance are outside this acceptance. Public dependency resolution, final distribution, and publication remain separate gates.
 
+### Stable release candidate
+
+The reserved `0.46.1` cut binds the frozen re:form `0.4.1` NeoForge artifact, SHA-256 `286f926c942d90695f495544c1147f22f8b893630e07b10d0603968626012c26`. Its stable runtime floor is now 0.4.1, so installations cannot silently retain the older discrete numeric history behavior. Both the metadata-range and base-admission tests explicitly reject 0.4.0. The Village distances section now states its existing fresh-world requirement; no generation policy or save identity changed.
+
+The required offline build passed in 23 seconds with 719 Java tests and no failures, errors, or skips. All 1,270 production classes remain byte-identical to the accepted playtest candidate and the earlier native adoption. The runtime SHA-256 is `32f95f15cd6f44d73a92e571ac99e4f177f8b3010f19b8d436e3f57f1b4c50c2`; sources are `1d75c4f1134f2a46cda9f5a18224c07a165c115aafb7e101f9828f252fea73c2`. The nested bootstrap remains unchanged.
+
+The dedicated minimum installation starts normally with exact 0.4.1. A separate copied-library metadata control advertising 0.4.0 is refused before startup and adapter selection. That negative JVM exits 0, so its acceptance requires the actual mandatory-dependency refusal, absent startup, and absent active-adapter assertions rather than the exit code. Both native processes retired. This control establishes the version boundary, not the behavior of a different library binary. Final public resolution, hosted reproduction, affected native copy/coinstallation checks, and publication remain pending until their own receipts exist.
+
 ## Powered canopy mixing
 
 The verification-only source at `cceeecfc` passes required `check build probeJar`, with its new probe written to a separate artifact so the frozen dev.42 runtime and earlier probes remain unchanged. The dedicated fixture uses Create 6.0.10, Parachutist 1.1.0, Curios 9.6.1, Backpack 10.1.42, and public re:form 0.4.0. The equipment, backpack-canopy, and Create-basin adaptations are explicitly enabled. Its native transformed-target inventory includes `BasinRecipe`.

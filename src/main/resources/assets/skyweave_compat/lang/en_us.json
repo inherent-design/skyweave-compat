@@ -318,7 +318,7 @@
   "skyweave_compat.settings.generation_message": "Generation changes can require a new world. Compatible Create: Skyweave DEV singleplayer saves can reopen and generate new chunks with the current settings.",
   "skyweave_compat.settings.file.startup": "Startup switches. Restart Minecraft or the server after editing.",
   "skyweave_compat.settings.file.journal": "Local journal preferences. Changes apply immediately.",
-  "skyweave_compat.settings.file.villages": "Village distances apply when the local server starts. Existing structures stay unchanged.",
+  "skyweave_compat.settings.file.villages": "Changed village distances require a fresh Skyweave world. Restarting alone does not migrate an existing world.",
   "skyweave_compat.settings.file.generation": "Island geometry and placement.",
   "skyweave_compat.settings.file.interiors": "Island interiors and caves.",
   "skyweave_compat.settings.file.oceans": "Optional edge treatments for native floating water islands.",

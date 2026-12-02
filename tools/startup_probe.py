@@ -1307,7 +1307,7 @@ def main():
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
                  and any('PATROL_CHANCE' in line and 'WAYFINDER' in line for line in report['active_lines'])))
-            if args.reform_metadata_version in ('0.2.0', '0.3.0', '0.3.99', '0.4.0-rc.1'):
+            if args.reform_metadata_version in ('0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.0-rc.1'):
                 report['passed'] = (not done and not report['active_lines']
                                     and "Mod ID: 'reform', Requested by: 'skyweave_compat'" in text
                                     and 'Missing or unsupported mandatory dependencies' in text)
