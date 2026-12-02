@@ -790,14 +790,22 @@ class FeatureSelectionTest {
     }
     @Test void radioTimelineNeedsOnlyTheAudioPairOnPhysicalClients() {
         var settings = only(Feature.AUDIO_TIMELINE);
-        var versions = Map.of("analogaudio", "0.1.5-hotfix.1", "analoglib", "0.1.0");
+        var versions = Map.of("analogaudio", "0.1.6", "analoglib", "0.1.1");
         assertTrue(FeatureSelection.select(settings, versions, true).enabled(Feature.AUDIO_TIMELINE));
         assertTrue(FeatureSelection.select(settings, versions, false).active().isEmpty());
-        assertTrue(FeatureSelection.select(settings, Map.of("analogaudio", "0.1.5-hotfix.1"), true).active().isEmpty());
-        assertTrue(FeatureSelection.select(settings, Map.of("analoglib", "0.1.0"), true).active().isEmpty());
+        assertTrue(FeatureSelection.select(settings, Map.of("analogaudio", "0.1.6"), true).active().isEmpty());
+        assertTrue(FeatureSelection.select(settings, Map.of("analoglib", "0.1.1"), true).active().isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("analoglib", "future", "analogaudio", "future"), true).active().isEmpty());
         assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings,
-                Map.of("analoglib", "future", "analogaudio", "0.1.5-hotfix.1"), true));
+                Map.of("analoglib", "future", "analogaudio", "0.1.6"), true));
+    }
+    @Test void audioAdaptersRefuseWithdrawnVersionsUnlessDisabled() {
+        var withdrawn = Map.of("analogaudio", "0.1.5-hotfix.1", "analoglib", "0.1.0", "create", "6.0.10");
+        for (var feature : List.of(Feature.AUDIO_TIMELINE, Feature.ANALOG_AUDIO)) {
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), withdrawn, true));
+            assertTrue(FeatureSelection.select(only(), withdrawn, true).active().isEmpty());
+        }
+        assertTrue(FeatureSelection.select(only(Feature.AUDIO_TIMELINE), withdrawn, false).active().isEmpty());
     }
     @Test void hydraulicBodyBindingIsIndependentOfInteractionPolicyAndForeignClasses() {
         var feature = Feature.LINKAGE_JOINT_BODIES;
@@ -926,7 +934,7 @@ class FeatureSelectionTest {
             Map.entry("sky_archipelago", "1.4"), Map.entry("skyvillages", "1.0.6"),
             Map.entry("architectury", "13.0.12"), Map.entry("sable", "2.0.6"),
             Map.entry("aeronautics_delivery_quests", "1.1.1"), Map.entry("distanthorizons", "3.3.3"),
-            Map.entry("bluemap", "5.7"), Map.entry("surveyor", "1.2.4_1.21"), Map.entry("analogaudio", "0.1.5-hotfix.1"),
+            Map.entry("bluemap", "5.7"), Map.entry("surveyor", "1.2.4_1.21"), Map.entry("analogaudio", "0.1.6"),
             Map.entry("create", "6.0.10"), Map.entry("veil", "4.3.2"),
             Map.entry("create_confectionery", "1.1.3."), Map.entry("dndecor", "2.2b"), Map.entry("bits_n_bobs", "2.3.5"),
             Map.entry("mcwwindows", "2.4.2"), Map.entry("ssrd", "1.8.8"), Map.entry("iris", "1.8.14-beta.1+mc1.21.1"), Map.entry("sodium", "0.8.13+mc1.21.1"),
@@ -1103,7 +1111,7 @@ class FeatureSelectionTest {
 
     @Test void independentFixesDoNotNeedTerrainOrItsClasses() {
         var selection = FeatureSelection.select(only(Feature.ANALOG_AUDIO, Feature.DH_HANDOFF, Feature.FRAMEBUFFER),
-                Map.of("analogaudio", "0.1.5-hotfix.1", "create", "6.0.10", "distanthorizons", "3.3.3",
+                Map.of("analogaudio", "0.1.6", "create", "6.0.10", "distanthorizons", "3.3.3",
                         "veil", "4.3.2", "iris", "1.8.14-beta.1+mc1.21.1"), true);
         assertEquals(3, selection.active().size());
         assertEquals(3, selection.mixins(true).size());

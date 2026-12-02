@@ -1,6 +1,6 @@
 # Radio playback synchronization
 
-`analog_audio.playback_timeline` is a physical-client adaptation for Analog Audio 0.1.5-hotfix.1 and its bundled AnalogLib 0.1.0. It does not require Create or the separate radio movement-registration repair. Other AnalogLib consumers retain their native playback behavior.
+`analog_audio.playback_timeline` is a physical-client adaptation for Analog Audio 0.1.6 and its bundled AnalogLib 0.1.1. It does not require Create or the separate radio movement-registration repair. Other AnalogLib consumers retain their native playback behavior.
 
 ## Timeline and ownership
 
@@ -18,6 +18,8 @@ This adaptation does not change volume, attenuation, filtering, stereo mode, emi
 
 ## Updating dependencies
 
+The publisher withdrew the old pinned release and [released 0.1.6 to fix a critical client audio vulnerability](https://modrinth.com/mod/analog-audio/version/DSp3lee6). The adaptations now require that exact release and its AnalogLib 0.1.1. Explicitly disabling an adaptation retains its optional version boundary; it does not make an older audio engine safe. The audio engine keeps ownership of URL validation and process creation.
+
 Inspect the exact bundled AnalogLib JAR, not an older public playback backend. Update the outer and nested artifact hashes together. Review radio/client-hook signatures, stream clustering and standby ownership, token and completion callbacks, native queue accounting, sample rate/chunk size, pipeline generation checks and OpenAL context ownership before changing the version gate.
 
 Run the delayed-load comparison, two clients with insertion roles swapped, range exit/re-entry, pause/resume, loops, replacement, reconnect and one supported online cassette. Measure audible queue positions; decoder progress and a `playing` flag alone are insufficient. Retire the corresponding hooks when a released upstream implementation preserves the same timeline and lifecycle.
@@ -26,7 +28,7 @@ See [verification](verification.md) for tested artifacts and limits.
 
 ## Create registration
 
-`AnalogAudioCreateMixin` corrects one reflective lookup in Analog Audio 0.1.5-hotfix.1 with Create 6.0.10. Upstream asks the package-private registry implementation for `register(Block, MovementBehaviour)`. Java erases those generic parameters to `Object`; obtaining the method from Create's public `SimpleRegistry` interface also avoids illegal access to its implementation. The adapter preserves upstream setup timing, handler construction, registration and error handling.
+`AnalogAudioCreateMixin` corrects one reflective lookup in Analog Audio 0.1.6 with Create 6.0.10. Upstream asks the package-private registry implementation for `register(Block, MovementBehaviour)`. Java erases those generic parameters to `Object`; obtaining the method from Create's public `SimpleRegistry` interface also avoids illegal access to its implementation. The adapter preserves upstream setup timing, handler construction, registration and error handling.
 
 Loader metadata selects the hook only for that exact pair. Neither mod becomes a required or compile-time dependency, and no client classes enter the dedicated server path. Disable this feature to retain upstream behavior with other versions; an enabled complete but unsupported pair is rejected with a configuration remedy. This adapter changes no recipes, resources, weights, radio controls or Sable coordinate handling.
 

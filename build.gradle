@@ -117,8 +117,8 @@ dependencies {
     compileOnly('maven.modrinth:dynamic-waters-realistic-flowing-rivers:At4uOo4s') { transitive = false }
     testRuntimeOnly('maven.modrinth:dynamic-waters-realistic-flowing-rivers:At4uOo4s') { transitive = false }
     compileOnly('maven.modrinth:macaws-bridges:aQ7rY7ng') { transitive = false }
-    analogSource('maven.modrinth:analog-audio:BshMjyFt') { transitive = false }
-    compileOnly('maven.modrinth:analog-audio:BshMjyFt') { transitive = false }
+    analogSource('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
+    compileOnly('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
     compileOnly('maven.modrinth:cloth-config:izKINKFg') { transitive = false }
     compileOnly('maven.modrinth:fusion-connected-textures:AYDaLPK8') { transitive = false }
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
@@ -341,7 +341,7 @@ tasks.register('verifyUpstream') {
          'fusion-connected-textures': '29920a6838f4f942947d208349480d7f5737f9fac6411c6eac5f3e824a438048',
          'rechiseled': 'cd638bb122d7e1afce4f38b1c7da3af99be7b9f523869cfbc15e5347db5f8d9a',
          'yigd': 'dd2142a3c6a9d5b990ab36220be482f7aa9f528755f93b8fef8996f509ddcda2',
-         'analog-audio': 'effc623ad0b3e332bb29252f5c41f767cb194a47ce5ae195d186f442124807a3',
+         'iMAVG2nH': '5972ec6c2aa8bafc2119dc19adaab5a36c52aa8fbeb73674a4a2584985cf0020',
          'variants-and-ventures': '76a0b3a4577b7423ab7ca0fecde7488bd7c7ed4b0a4d4defadba81102e9cbc37',
          'lithostitched': 'e0da669fa5facc61a09b9b7bae21b322993de1fcd1eb05787adffb7309598cca'].each { name, expected ->
             def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
@@ -532,9 +532,9 @@ def c2meStorageJar = pinnedNestedJar('extractC2meStorage', configurations.c2meSo
         'a04533b015e8e4d411d571c081c3ff7b28fb42ab6dea0046a3cde3e54166befd',
         'b71f7b0c05acdbc376028729eadca7d022e054cb3dedc99695c10691ad7182c1')
 def analogJar = pinnedNestedJar('extractAnalogLib', configurations.analogSource,
-        'META-INF/jarjar/analoglib-neoforge-0.1.0.jar',
-        'effc623ad0b3e332bb29252f5c41f767cb194a47ce5ae195d186f442124807a3',
-        '308ddfef67dd15020c165932e6f6917354c41a19925cdfd4ace41441284ab1cd')
+        'META-INF/jarjar/analoglib-neoforge-0.1.1.jar',
+        '5972ec6c2aa8bafc2119dc19adaab5a36c52aa8fbeb73674a4a2584985cf0020',
+        'ba2deac7ee2c4fb76a82ef02eb040ef0dbb61caced7fab80ca4991e5e3aff6b4')
 def flywheelTestJar = pinnedNestedJar('extractFlywheel', configurations.flywheelSource,
         'META-INF/jarjar/flywheel-neoforge-1.21.1-1.0.6.jar',
         'ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a',
