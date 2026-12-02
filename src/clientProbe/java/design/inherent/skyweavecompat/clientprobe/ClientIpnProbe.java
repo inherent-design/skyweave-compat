@@ -144,9 +144,6 @@ public final class ClientIpnProbe {
         textEditors = result;
         textKeys = java.util.List.copyOf(Hotkeys.INSTANCE.getRELOAD_CUSTOM_CONFIGS().getMainKeybind().getKeyCodes());
         mc.setScreen(ClientConfigurationProbe.openScreen(null));
-        var local = textButtons(mc.screen).stream().filter(button -> button.getMessage().getString().equals("Local files"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Actual Configure context choice is missing"));
-        mc.screen.mouseClicked(local.getX() + 4, local.getY() + 4, 0);
         textWorkflow = ClientConfigurationProbe.reformWorkflow(mc);
         textNavigation = textWorkflow.navigation().open(new design.inherent.reform.minecraft.client.ClientDestination.Placement(
                 new design.inherent.reform.presentation.DestinationId(design.inherent.reform.definition.DocumentId.parse(

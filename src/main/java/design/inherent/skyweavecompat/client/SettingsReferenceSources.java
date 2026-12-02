@@ -31,12 +31,14 @@ import net.neoforged.neoforge.common.NeoForge;
 final class SettingsReferenceSources<T> {
     private static final NativeReferences.Limits LIMITS = NativeReferences.Limits.STANDARD;
     private final ClientFileSettings<T> owner;
+    private final JsonSettings.Definition definition;
     private final Set<Source> kinds;
     private final Map<Source, ReferenceActions<String, List<String>>> actions = new EnumMap<>(Source.class);
     private long revision;
 
     SettingsReferenceSources(ClientFileSettings<T> owner, JsonSettings.Definition definition) {
         this.owner = owner;
+        this.definition = definition;
         kinds = definition.fields().stream().map(field -> SettingsReferences.source(definition.filename(), field.key()))
                 .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toUnmodifiableSet());
         if (kinds.isEmpty()) return;
@@ -48,7 +50,7 @@ final class SettingsReferenceSources<T> {
     ClientForm form(Component title, FormPresentation presentation) {
         var base = owner.form(title, presentation);
         return ClientForm.of(base.document(), title, base::availability,
-                parent -> owner.screen(parent, title, new ClientFormOptions<T>(presentation, references())), Optional.of(base::retry));
+                parent -> owner.screen(parent, title, new ClientFormOptions<T>(presentation, references())), Optional.of(base::retry)).withEntryMetadata(SettingsEntryMetadata.json(definition, false));
     }
 
     private Map<DocumentId, ReferenceActions<String, List<String>>> references() {

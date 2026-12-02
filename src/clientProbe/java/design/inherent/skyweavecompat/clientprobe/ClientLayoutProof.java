@@ -93,6 +93,15 @@ final class ClientLayoutProof {
             evidence.addProperty("height", (int) observed(layout, "height"));
             evidence.addProperty("textWidth", width); evidence.addProperty("stacked", isStacked);
             evidence.addProperty("field", field);
+            var metadata = (Component) observed(layout, "metadata");
+            int metadataTop = y + (int) observed(layout, "metadataY");
+            int metadataBottom = metadataTop + (metadata.getString().isEmpty() ? 0
+                    : font.split(metadata, (int) observed(layout, "width")).size() * font.lineHeight);
+            evidence.addProperty("metadata", metadata.getString());
+            evidence.addProperty("metadataTop", metadataTop);
+            evidence.addProperty("metadataBottom", metadataBottom);
+            if (!metadata.getString().isEmpty() && metadataTop < bottom)
+                intersections.add("Metadata/text: " + label.getString());
             contentRows.add(evidence);
             if (field) rows.add(evidence);
             var relationship = (String) observed(row, "relationship");
@@ -103,6 +112,9 @@ final class ClientLayoutProof {
                 var widget = (AbstractWidget) observed(at, "widget");
                 if (!controls.contains(widget)) continue;
                 int ax = (int) observed(at, "x"), ay = (int) observed(at, "y");
+                if (!metadata.getString().isEmpty() && intersects(x, metadataTop, (int) observed(layout, "width"),
+                        metadataBottom - metadataTop, ax, ay, widget.getWidth(), widget.getHeight()))
+                    intersections.add("Metadata/control: " + label.getString());
                 if (bottom > top && intersects(x, top, width, bottom - top, ax, ay, widget.getWidth(), widget.getHeight()))
                     intersections.add("Field text/control: " + label.getString());
             }

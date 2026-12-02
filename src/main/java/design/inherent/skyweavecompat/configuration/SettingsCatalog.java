@@ -2,6 +2,7 @@ package design.inherent.skyweavecompat.configuration;
 
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.FeatureSettings;
+import design.inherent.skyweavecompat.FeatureSelection;
 import java.util.Arrays;
 import java.util.List;
 
@@ -87,6 +88,12 @@ public final class SettingsCatalog {
     public static List<Page> pages() { return Arrays.stream(Category.values()).flatMap(category -> pages(category).stream()).toList(); }
     public static Page page(Group group) { return pages(group.category).stream().filter(page -> page.groups.contains(group)).findFirst().orElseThrow(); }
     public enum Timing { IMMEDIATE, SERVER_START, GAME_RESTART, NEW_WORLD, RELOAD, SCREEN_OPEN, NEW_VIEW, PLAYER_JOIN, CONFIG_LOAD, MIXED, UNVERIFIED }
+    /** Physical installation applicability, independent of editing context and live authority. */
+    public enum Scope { CLIENT, SERVER, CLIENT_AND_SERVER, DEDICATED_SERVER }
+    public static Scope scope(Feature feature) {
+        return feature == Feature.BLUEMAP ? Scope.DEDICATED_SERVER
+                : FeatureSelection.clientOnly(feature) ? Scope.CLIENT : Scope.CLIENT_AND_SERVER;
+    }
     public record FeatureEntry(Feature feature, Group group, String labelKey, String summaryKey, String filename, Timing timing) {}
     public static FeatureEntry entry(Feature feature) {
         return new FeatureEntry(feature, group(feature), "skyweave_compat.configuration.feature." + feature.key,
@@ -133,6 +140,18 @@ public final class SettingsCatalog {
         public SettingId field(String key) { return new SettingId(id, key); }
         public String labelKey() { return "skyweave_compat.settings.file." + help + ".title"; }
         public String summaryKey() { return "skyweave_compat.settings.file." + help; }
+        public Scope scope() {
+            switch (help) {
+                case "rendering_client", "journal", "wayfinder_client", "hoofprint_zoom", "link_gui_client" -> { return Scope.CLIENT; }
+                case "generation", "shapes", "interiors", "climate", "rivers", "oceans", "ancient_cities", "structures", "villages",
+                        "wayfinder", "structure_search", "encounters" -> { return Scope.SERVER; }
+                default -> {}
+            }
+            if (!owners.isEmpty() && owners.stream().allMatch(feature -> SettingsCatalog.scope(feature) == Scope.DEDICATED_SERVER))
+                return Scope.DEDICATED_SERVER;
+            return !owners.isEmpty() && owners.stream().allMatch(FeatureSelection::clientOnly)
+                    ? Scope.CLIENT : Scope.CLIENT_AND_SERVER;
+        }
         public Timing timing() {
             return switch (help) {
                 case "rendering_client", "journal", "wayfinder_client", "link_gui_client", "link_gui_common" -> Timing.IMMEDIATE;

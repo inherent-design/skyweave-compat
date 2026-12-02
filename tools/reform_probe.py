@@ -58,9 +58,9 @@ class Client:
 
     def ready_context(self):
         return self.until(lambda: state if (state := self.state()).get('screen') ==
-                          'design.inherent.reform.minecraft.client.ClientChoiceScreen'
+                          'design.inherent.reform.minecraft.client.ClientEditingWorkflow$Overview'
                           and state.get('screenTitle') == self.context_title else None,
-                          'The actual Compat configuration context chooser did not arrive')
+                          'The actual Compat workspace Home did not arrive')
 
     def request(self, operation, probe='config', **arguments):
         self.sequence += 1
@@ -124,10 +124,14 @@ class Client:
         self.act('hoofprint-proof')
         return json.loads((self.root / 'hoofprint-observation.json').read_text())
 
-    def open_form(self, query, context='Local files'):
+    def open_form(self, query, context='This installation'):
         self.act('open')
-        self.wait_active(context)
-        self.click(context)
+        self.ready_context()
+        if context in ('This world', 'Running singleplayer server'):
+            self.act('reform-category', id='skyweave_compat:context/running_world')
+            self.wait_active('Edit world policies')
+            self.click('Edit world policies')
+            self.ready_context()
         self.act('reform-catalog-proof')
         self.act('reform-show-placement', id=query)
         self.ready_editor()
@@ -486,7 +490,7 @@ def verify_integrated_policy(client, config):
 
     original = effective()
     assert before == original['wayfinder'], original
-    client.open_form('skyweave_compat:server/wayfinder', 'Running singleplayer server')
+    client.open_form('skyweave_compat:server/wayfinder', 'This world')
     client.until(lambda: any(w.get('value') == str(before['stepsPerTick']) for w in client.state().get('widgets', [])),
                  'integrated re:form did not load the saved Wayfinder policy')
     client.edit_field('stepsPerTick', str(before['stepsPerTick']), '128')
@@ -533,7 +537,7 @@ def verify_integrated_permission(client, config):
     observations['deniedUi'] = client.state()
     restored = permission('restore', True)
     assert restored['server'] == denied['server'] and restored['actor'] == denied['actor']
-    client.open_form('skyweave_compat:server/wayfinder', 'Running singleplayer server')
+    client.open_form('skyweave_compat:server/wayfinder', 'This world')
     client.until(lambda: any(widget.get('value') == '128' for widget in client.state()['widgets']),
                  'Explicit reopening did not retain the saved policy after permission restoration')
     assert digest(path) == saved_hash

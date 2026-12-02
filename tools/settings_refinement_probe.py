@@ -43,8 +43,7 @@ def route(client, suffix):
 
 def verify(client, output):
     result = {}
-    client.wait_active('Local files')
-    client.click('Local files')
+    client.ready_context()
     initial = route(client, 'shapes')
     assert initial['draft']['strengthVariation'] == .15, initial
     result['shapeInput'] = edit(client, 'strengthVariation', '0.15', '.16')
@@ -107,8 +106,7 @@ def verify_numeric(client, output):
         assert not any(widget['active'] and widget['label'] == 'Save and apply'
                        for widget in client.state()['widgets'])
         client.click(label)
-    client.wait_active('Local files')
-    client.click('Local files')
+    client.ready_context()
     for document, name in (('generation', 'activation'), ('climate', 'bottomDepth')):
         initial = route(client, document)
         before = field(client, name)['text']
@@ -177,8 +175,11 @@ def verify_numeric(client, output):
     # running policy must not inherit the local file's next-start help caption.
     original_source = saved.read_bytes()
     client.act('open')
-    client.wait_active('Running singleplayer server')
-    client.click('Running singleplayer server')
+    client.ready_context()
+    client.act('reform-category', id='skyweave_compat:context/running_world')
+    client.wait_active('Edit world policies')
+    client.click('Edit world policies')
+    client.ready_context()
     client.navigate('skyweave_compat:server/wayfinder')
     running = client.until(lambda: value if (value := client.ready_editor())['document'] == 'skyweave_compat:wayfinder'
                            else None, 'The actual running policy did not open')
@@ -189,7 +190,7 @@ def verify_numeric(client, output):
     fields = [row for panel in layout['panels'] for row in panel['rows']]
     assert fields and not any('next local server start' in row['help'] for row in fields), fields
     assert saved.read_bytes() == original_source
-    client.act('open'); client.wait_active('Local files'); client.click('Local files'); route(client, 'wayfinder')
+    client.act('open'); client.ready_context(); route(client, 'wayfinder')
     before = field(client, 'cooldownTicks')['text']
     result['stagedZero'] = edit(client, 'cooldownTicks', before, '0')
     save_staged()
@@ -212,8 +213,7 @@ def verify_numeric(client, output):
 def verify_references(client, output):
     result = {}
     client.partial = result
-    client.wait_active('Local files')
-    client.click('Local files')
+    client.ready_context()
 
     def browser():
         route(client, 'wayfinder')
@@ -238,8 +238,7 @@ def verify_references(client, output):
         return value if value['exists'] and value['matches'] == matches else None
     result['emptyTagNative'] = client.until(lambda: tag_ready(0), 'Native reload did not publish the empty tag')
     client.act('open')
-    client.wait_active('Local files')
-    client.click('Local files')
+    client.ready_context()
     result['world'] = browser()
     assert result['world']['page']['availability'] == 'READY', result
     def inspect(index, expected):
@@ -270,8 +269,7 @@ def verify_references(client, output):
     client.act('disconnect')
     client.until(lambda: not client.state().get('integrated') and not client.state().get('playerReady'), 'Reference world did not disconnect')
     client.act('open')
-    client.wait_active('Local files')
-    client.click('Local files')
+    client.ready_context()
     result['disconnected'] = browser()
     assert result['disconnected']['page']['availability'] == 'UNAVAILABLE_CONTEXT', result
     return result

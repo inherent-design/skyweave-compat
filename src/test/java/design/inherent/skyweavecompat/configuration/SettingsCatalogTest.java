@@ -60,6 +60,22 @@ class SettingsCatalogTest {
             translatedFields(text, JsonParser.parseString(shapes.defaults()).getAsJsonObject(), "skyweave_compat.settings.field.shapes");
         }
     }
+    @Test void metadataHasCompleteTimingCaptionsAndKeepsLocalClientFilesDistinctFromWorldPolicy() throws Exception {
+        try (var reader = new InputStreamReader(getClass().getResourceAsStream("/assets/skyweave_compat/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            var text = JsonParser.parseReader(reader).getAsJsonObject();
+            for (var timing : SettingsCatalog.Timing.values()) assertTrue(text.has(
+                    "skyweave_compat.settings.metadata.requirement." + timing.name().toLowerCase(java.util.Locale.ROOT)), timing.name());
+            for (var scope : SettingsCatalog.Scope.values()) assertTrue(text.has(
+                    "skyweave_compat.settings.metadata.scope." + scope.name().toLowerCase(java.util.Locale.ROOT)), scope.name());
+        }
+        for (var file : SettingsCatalog.FILES) {
+            if (java.util.Set.of("rendering_client", "journal", "wayfinder_client", "hoofprint_zoom", "link_gui_client").contains(file.help()))
+                assertEquals(SettingsCatalog.Scope.CLIENT, file.scope(), file.filename());
+            if (java.util.Set.of("wayfinder", "structure_search", "generation").contains(file.help()))
+                assertEquals(SettingsCatalog.Scope.SERVER, file.scope(), file.filename());
+        }
+    }
+
     private static void translatedFields(com.google.gson.JsonObject text, com.google.gson.JsonObject fields, String prefix) {
         for (var entry : fields.entrySet()) {
             String key = prefix + "." + entry.getKey();

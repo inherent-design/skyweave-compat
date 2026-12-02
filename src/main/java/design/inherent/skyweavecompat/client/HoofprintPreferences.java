@@ -37,7 +37,8 @@ public final class HoofprintPreferences {
 
     static ClientForm form() {
         return owner.form(Component.translatable("skyweave_compat.settings.file.hoofprint_zoom.title"),
-                SettingsPresentation.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(MapZoomSettings.FILE)));
+                SettingsPresentation.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(MapZoomSettings.FILE)))
+                .withEntryMetadata(SettingsEntryMetadata.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(MapZoomSettings.FILE), false));
     }
 
     /** Render-thread projection. Unchanged owner observations require neither a copy nor a disk read. */

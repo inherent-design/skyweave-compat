@@ -2,7 +2,8 @@ package design.inherent.skyweavecompat.client;
 
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.definition.FieldPath;
-import design.inherent.reform.minecraft.client.ClientChoiceScreen;
+import design.inherent.reform.minecraft.client.ClientCustomView;
+import design.inherent.reform.minecraft.client.ClientViewContent;
 import design.inherent.reform.minecraft.client.ClientEditingWorkflow;
 import design.inherent.reform.minecraft.client.ClientForm;
 import design.inherent.reform.minecraft.client.ClientFormOptions;
@@ -14,6 +15,10 @@ import design.inherent.reform.minecraft.client.IntegratedSettings;
 import design.inherent.reform.minecraft.client.WorkspaceIdentity;
 import design.inherent.reform.owner.ApplicationEffects;
 import design.inherent.reform.presentation.DestinationId;
+import design.inherent.reform.presentation.ViewKey;
+import design.inherent.reform.presentation.ViewStateKey;
+import design.inherent.reform.value.ValueTypes;
+import design.inherent.reform.owner.PolicyRefusal;
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.FeatureSettings;
 import design.inherent.skyweavecompat.OptionalIntegrations;
@@ -36,7 +41,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
-/** The native entry chooses a real context; re:form owns each complete editing workflow. */
+/** Config opens the local workspace; guarded child workflows retain their own context and owner. */
 final class ClientSettingsMenus {
     private final TerrainProfileForms terrain;
     private final StartupFeatureForm startup;
@@ -60,14 +65,7 @@ final class ClientSettingsMenus {
     }
 
     Screen screen(Screen parent) {
-        var client = Minecraft.getInstance();
-        return new ClientChoiceScreen(parent, Component.translatable("skyweave_compat.configuration.title"),
-                text("context_choice_help"), List.of(
-                        new ClientChoiceScreen.Choice("local_files", text("local_files"), text("page_scope"),
-                                Optional::empty, () -> client.setScreen(local(client.screen))),
-                        new ClientChoiceScreen.Choice("running_server", text("running_server"), text("server_policy_scope"),
-                                this::serverBlocked, () -> client.setScreen(server(client.screen)))),
-                Component.translatable("gui.done"));
+        return local(parent);
     }
 
     private Optional<Component> serverBlocked() {
@@ -99,16 +97,34 @@ final class ClientSettingsMenus {
         var controlForm = keys.form(text("controls"));
         forms.put("controls", controlForm);
         groups.add(new ClientWorkflowLayout.Group(List.of(
-                category("catalog/interface", "category.interface", "page_scope"),
-                category("catalog/interface/skyweave_compat", "mod.skyweave_compat", "page_scope"),
+                category("catalog/interface", "category.interface", "category_help.interface"),
+                category("catalog/interface/skyweave_compat", "mod.skyweave_compat", ""),
                 category("catalog/interface/skyweave_compat/controls", "controls", "controls_help")),
                 List.of(placement(id("controls/keys"), controlForm, controlForm.title(), Component.empty(), Optional.empty(), Set.of())
                         .inSection(new ClientWorkflowLayout.Section(id("section/controls"), text("controls"), Component.empty())
                                 .withEyebrow(text("mod.skyweave_compat")))), List.of()));
         var reviews = terrain == null ? List.<ClientWorkflowLayout.ReviewScope>of() : List.of(terrain.review());
+        var world = category("context/running_world", "running_server", "world_entry_help");
+        groups.add(new ClientWorkflowLayout.Group(List.of(world), List.of(), List.of()));
         var layout = new ClientWorkflowLayout(groups, reviews);
-        return ClientEditingWorkflow.open(parent, List.copyOf(forms.values()), layout,
-                workspace("local_files", "local_home_help", layout)).screen();
+        // Custom bodies open lazily, after the workflow reference has been assigned.
+        var retained = new ClientEditingWorkflow[1];
+        var worldView = new ClientCustomView<>(
+                new ViewKey<>(new DestinationId(world.id()), new ViewStateKey<>(id("workspace/world_entry"), ValueTypes.bool())),
+                false, (context, state) -> {
+                    var open = new ClientViewContent.Action("world/open", text("world_open"), text("world_open_help"), () -> {
+                        context.requireCurrent();
+                        serverBlocked().ifPresent(reason -> { throw new PolicyRefusal("compat.world_unavailable", reason.getString()); });
+                        retained[0].openChild(this::server);
+                    });
+                    return () -> new ClientViewContent(List.of(
+                            new ClientViewContent.Text("world/scope", text("running_server"), text("world_entry_help")),
+                            serverBlocked().<ClientViewContent.Entry>map(reason ->
+                                    new ClientViewContent.Text("world/unavailable", text("world_unavailable"), reason)).orElse(open)));
+                });
+        retained[0] = ClientEditingWorkflow.open(parent, List.copyOf(forms.values()), layout,
+                workspace("local_files", "local_home_help", layout).withView(worldView));
+        return retained[0].screen();
     }
 
     private ArrayList<ClientWorkflowLayout.Group> catalog(Map<String, ClientForm> forms) {
@@ -162,13 +178,13 @@ final class ClientSettingsMenus {
                 }
             }
             var frame = new ClientWorkflowLayout.Section(id(section.id()), text(section.kind().label),
-                    section.kind() == SettingsCatalog.SectionKind.FIXES ? text("after_save.game_restart") : Component.empty())
+                    Component.empty())
                     .withEyebrow(text("mod." + page.label()));
             if (!placements.isEmpty() || !actions.isEmpty()) groups.add(new ClientWorkflowLayout.Group(List.of(
                     category("catalog/" + page.category().name().toLowerCase(Locale.ROOT),
-                            "category." + page.category().name().toLowerCase(Locale.ROOT), "page_scope"),
-                    category(prefix, "mod." + page.label(), "page_scope"),
-                    category(prefix + "/" + section.kind().name().toLowerCase(Locale.ROOT), section.kind().label, "page_scope")),
+                            "category." + page.category().name().toLowerCase(Locale.ROOT), "category_help." + page.category().name().toLowerCase(Locale.ROOT)),
+                    category(prefix, "mod." + page.label(), ""),
+                    category(prefix + "/" + section.kind().name().toLowerCase(Locale.ROOT), section.kind().label, "")),
                     placements.stream().map(placement -> placement.section().isPresent() ? placement : placement.inSection(frame)).toList(), actions));
         }
         return groups;
@@ -183,11 +199,11 @@ final class ClientSettingsMenus {
             var entry = SettingsCatalog.document(form.route().toString());
             var page = SettingsCatalog.page(entry.group());
             groups.add(new ClientWorkflowLayout.Group(List.of(
-                    category("server/" + page.id(), "mod." + page.label(), "server_policy_scope")),
-                    List.of(placement(id("server/" + entry.help()), form, form.title(), text("server_file_policy"),
+                    category("server/" + page.id(), "mod." + page.label(), "")),
+                    List.of(placement(id("server/" + entry.help()), form, form.title(), Component.empty(),
                             Optional.empty(), Set.of(ApplicationEffects.Timing.OWNER_PUBLICATION))
                             .inSection(new ClientWorkflowLayout.Section(id("section/server/" + entry.help()),
-                                    form.title(), text("server_policy_scope"))
+                                    form.title(), Component.empty())
                                     .withEyebrow(Component.translatable("skyweave_compat.settings.document_context",
                                             text("mod." + page.label()), text("server_policy"))))), List.of()));
         }
@@ -202,14 +218,16 @@ final class ClientSettingsMenus {
                 .map(group -> new DestinationId(group.path().getFirst().id())).distinct().toList();
         var home = new HomePage(new DestinationId(id("workspace/" + context + "/home")),
                 text("home"), text(help), featured);
+        var subtitle = context.equals("local_files") ? Component.empty() : text(context);
         return ClientWorkspacePresentation.standard(new WorkspaceIdentity(id("workspace/" + context),
-                Component.translatable("skyweave_compat.configuration.title"), text(context))).withHome(home);
+                Component.translatable("skyweave_compat.configuration.title"), subtitle)).withHome(home);
     }
 
     private static <T> ClientForm policy(String filename, design.inherent.reform.definition.DocumentDefinition<T> definition) {
         var entry = SettingsCatalog.file(filename);
         return IntegratedSettings.form(Component.translatable(entry.labelKey()), DocumentId.parse(entry.id()), 2, definition,
-                new ClientFormOptions<>(SettingsPresentation.policy(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename)), Map.of()));
+                new ClientFormOptions<>(SettingsPresentation.policy(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename)), Map.of()))
+                .withEntryMetadata(SettingsEntryMetadata.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename), true));
     }
 
     private static ClientWorkflowLayout.Placement placement(DocumentId id, ClientForm form, Component title, Component help,
@@ -218,7 +236,7 @@ final class ClientSettingsMenus {
     }
 
     private static ClientWorkflowLayout.Category category(String id, String label, String help) {
-        return new ClientWorkflowLayout.Category(id(id), text(label), text(help));
+        return new ClientWorkflowLayout.Category(id(id), text(label), help.isEmpty() ? Component.empty() : text(help));
     }
     private static DocumentId id(String path) {
         try { return new DocumentId(SkyweaveCompat.ID, path); }

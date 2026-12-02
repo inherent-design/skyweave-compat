@@ -36,7 +36,7 @@ final class StartupFeatureForm {
                 .withInformation(definition -> Optional.of(AdaptationInformation.describe(definition, relatedForms)))
                 .withDefaults(Component.translatable("skyweave_compat.settings.startup.restore_loaded"),
                         Component.translatable("skyweave_compat.settings.startup.restore_loaded.help"));
-        return binding.form(title, options);
+        return binding.form(title, options).withEntryMetadata(SettingsEntryMetadata.startup());
     }
 
 }

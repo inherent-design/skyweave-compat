@@ -20,22 +20,20 @@ final class SettingsPresentation {
     private SettingsPresentation() {}
 
     static FormPresentation json(JsonSettings.Definition source) {
-        return json(source, true);
+        return fields(source);
     }
 
     static FormPresentation policy(JsonSettings.Definition source) {
-        return json(source, false);
+        return fields(source);
     }
 
-    private static FormPresentation json(JsonSettings.Definition source, boolean local) {
+    private static FormPresentation fields(JsonSettings.Definition source) {
         var entry = SettingsCatalog.file(source.filename());
-        boolean fieldTiming = local && uniformTiming(source).isEmpty();
         var sections = source.fields().stream().map(field -> {
             String key = "skyweave_compat.settings.field." + entry.help() + "." + field.key();
             return new FormCatalog.Section(ReformDocuments.path(field.key()), key,
                     Component.translatableWithFallback(key, readable(field.key())).getString(),
-                    Component.translatableWithFallback(key + ".help", "").getString())
-                    .withSupplementalHelp(fieldTiming ? afterSave(entry.timing(field.key())) : "");
+                    Component.translatableWithFallback(key + ".help", "").getString());
         }).toList();
         var ranges = SettingsCatalog.ranges(source.filename()).stream().map(range -> new FormPresentation.Range(
                 range.id(), range.labelKey(), Component.translatable(range.labelKey()).getString(), "",
@@ -49,21 +47,9 @@ final class SettingsPresentation {
         var help = Component.translatable(entry.summaryKey()).copy();
         var source = JsonSettings.find(entry.filename());
         if (source == null) return help;
-        uniformTiming(source).ifPresent(timing -> help.append("\n").append(afterSave(timing)));
         if (!NativePreferences.admitted(entry))
             help.append("\n").append(Component.translatable("skyweave_compat.settings.staged_inactive"));
         return help;
-    }
-
-    private static java.util.Optional<SettingsCatalog.Timing> uniformTiming(JsonSettings.Definition source) {
-        var entry = SettingsCatalog.file(source.filename());
-        var timings = source.fields().stream().map(field -> entry.timing(field.key())).distinct().toList();
-        return timings.size() == 1 ? java.util.Optional.of(timings.getFirst()) : java.util.Optional.empty();
-    }
-
-    private static String afterSave(SettingsCatalog.Timing timing) {
-        return Component.translatable("skyweave_compat.settings.after_save."
-                + timing.name().toLowerCase(java.util.Locale.ROOT)).getString();
     }
 
     static FormPresentation nativeFields(SettingsCatalog.FileEntry entry, List<NativeFields.Field> fields) {
@@ -72,8 +58,8 @@ final class SettingsPresentation {
             if (translation == null || translation.isBlank()) translation = "skyweave_compat.settings.native." + entry.help() + "." + field.key();
             String help = Component.translatableWithFallback(translation + ".help",
                     field.spec().getComment() == null ? "" : field.spec().getComment()).getString();
-            String facts = afterSave(field.timing(entry.filename()));
-            for (String notice : entry.notices(field.key())) facts += "\n" + Component.translatable("skyweave_compat.settings." + notice).getString();
+            String facts = "";
+            for (String notice : entry.notices(field.key())) facts += (facts.isEmpty() ? "" : "\n") + Component.translatable("skyweave_compat.settings." + notice).getString();
             return new FormCatalog.Section(NativeSettingsPolicy.path(field), translation,
                     Component.translatableWithFallback(translation, readable(field.key())).getString(), help)
                     .withSupplementalHelp(facts);

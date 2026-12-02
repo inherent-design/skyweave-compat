@@ -95,7 +95,7 @@ def capture(client, output, name):
 
 
 def context_scenes(client, output):
-    """Inspect the real shared chooser without entering either owner."""
+    """Inspect direct Home and its guarded world destination without opening a settings owner."""
     original = client.act('snapshot')
     result = []
     for size, width, height, scale in (('wide', 1100, 760, 2), ('narrow', 427, 320, 2),
@@ -104,14 +104,18 @@ def context_scenes(client, output):
         client.act('scale', value=scale)
         client.ready_context()
         state = client.act('snapshot')
-        choices = {widget['label']: widget['active'] for widget in state['widgets']
-                   if widget['label'] in ('Local files', 'Running singleplayer server')}
-        assert choices == {'Local files': True, 'Running singleplayer server': False}, choices
+        assert state['screen'].endswith('ClientEditingWorkflow$Overview'), state['screen']
+        catalog = client.proof('reform-catalog-proof', 'reform-catalog-proof.json')
+        assert catalog['homeSelected'] and catalog['workspaceContext'] == ''
+        assert not any(owner['opened'] for owner in catalog['owners'])
+        client.act('reform-category', id='skyweave_compat:context/running_world')
         result.append(capture(client, output, 'reform-context-' + size + '.png'))
         proof = client.proof('reform-layout-proof', 'reform-layout-proof.json')
         rows = [row for panel in proof['panels'] for row in panel['contentRows']]
-        reasons = [row['help'] for row in rows if row['key'] == 'choice:running_server']
-        assert len(reasons) == 1 and 'Open a singleplayer world' in reasons[0], reasons
+        reasons = [row['help'] for row in rows if 'Open a singleplayer world' in row['help']]
+        assert len(reasons) == 1, reasons
+        assert not any(widget['label'] == 'Edit world policies' for widget in client.state()['widgets'])
+        client.act('reform-home')
     client.act('resize', width=original['windowWidth'], height=original['windowHeight'])
     client.act('scale', value=original['scale'])
     client.ready_context()
@@ -326,13 +330,12 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     boot['loadedArchives'] = archives
                     if layouts and not reopen:
                         boot['contextScenes'] = context_scenes(client, output)
-                    client.wait_active('Local files')
-                    client.click('Local files')
+                    client.ready_context()
                     catalog = client.proof('reform-catalog-proof', 'reform-catalog-proof.json')
                     boot['catalog'] = catalog
                     assert catalog['workspace'] == 'skyweave_compat:workspace/local_files'
                     assert catalog['workspaceTitle'] == client.context_title
-                    assert catalog['workspaceContext'] == 'Local files' and catalog['homeSelected']
+                    assert catalog['workspaceContext'] == '' and catalog['homeSelected']
                     assert not any(owner['opened'] for owner in catalog['owners']), 'Home eagerly opened an owner'
                     assert catalog['homeLinks'] and len(set(catalog['homeLinks'])) == len(catalog['homeLinks'])
                     assert catalog['documents'] == len(catalog['expectedRoutes'])
@@ -341,7 +344,7 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                                for row in catalog['composition']), catalog['composition']
                     generation_help = [row['placementHelp'] for row in catalog['composition']
                                        if row['placement'].endswith('/generation')]
-                    assert len(generation_help) == 1 and 'Restart after saving.' in generation_help[0]
+                    assert len(generation_help) == 1 and 'Restart after saving.' not in generation_help[0], 'Timing belongs in entry metadata'
                     assert 'inactive in this session' in generation_help[0]
                     if layouts and not reopen:
                         boot['layoutScenes'] = []

@@ -26,6 +26,7 @@ final class ClientConfigurationProbe {
     private boolean opened;
     private int ticks, sequence = -1;
     private String lastError;
+    private design.inherent.reform.minecraft.client.NavigationAttempt lastNavigation;
     private Boolean keyAccepted;
     private long fieldEditNanos;
     private JsonObject nativeKey;
@@ -275,8 +276,14 @@ final class ClientConfigurationProbe {
                             ProbeStateFiles.write(root.resolve("client-window-policy-proof.json"), proof.toString());
                         }
                         case "reform-home" -> reformWorkflow(mc).showHome();
-                        case "reform-show-placement" -> reformWorkflow(mc).showPlacement(
-                                design.inherent.reform.definition.DocumentId.parse(command.get("id").getAsString()));
+                        case "reform-category" -> reformWorkflow(mc).navigation().open(
+                                new design.inherent.reform.minecraft.client.ClientDestination.Category(
+                                        new design.inherent.reform.presentation.DestinationId(
+                                                design.inherent.reform.definition.DocumentId.parse(command.get("id").getAsString()))));
+                        case "reform-show-placement" -> lastNavigation = reformWorkflow(mc).navigation().open(
+                                new design.inherent.reform.minecraft.client.ClientDestination.Placement(
+                                        new design.inherent.reform.presentation.DestinationId(
+                                                design.inherent.reform.definition.DocumentId.parse(command.get("id").getAsString()))));
                         case "reform-reveal-operation" -> revealOperation(mc, command);
                         case "reform-focus-field" -> {
                             var target = command.has("document") ? reformWorkflow(mc).editor(
@@ -964,6 +971,15 @@ final class ClientConfigurationProbe {
             var mc = Minecraft.getInstance(); var report = new JsonObject();
             report.addProperty("pid", ProcessHandle.current().pid()); report.addProperty("sequence", sequence); report.addProperty("screen", mc.screen == null ? "none" : mc.screen.getClass().getName());
             if (mc.screen != null) report.addProperty("screenTitle", mc.screen.getTitle().getString());
+            if (lastNavigation != null) {
+                var attempt = new JsonObject(); attempt.addProperty("target", lastNavigation.target().toString());
+                lastNavigation.result().ifPresent(result -> {
+                    attempt.addProperty("outcome", result.outcome().name());
+                    attempt.addProperty("report", result.report().toString());
+                    result.cause().ifPresent(cause -> attempt.addProperty("cause", cause.toString()));
+                });
+                report.add("navigationAttempt", attempt);
+            }
             if(wayfinderObserver && mc.player!=null)report.add("wayfinder",WayfinderFixture.state(mc));
             report.addProperty("width", mc.getWindow().getGuiScaledWidth()); report.addProperty("height", mc.getWindow().getGuiScaledHeight()); report.addProperty("scale", mc.options.guiScale().get());
             int[] windowWidth = new int[1], windowHeight = new int[1];
