@@ -1186,6 +1186,18 @@ The selected Controlling 19.0.7 screen accepts left and right Shift, Control, an
 
 The integrated client uses the 206-JAR playing cohort, 312 loaded mod identities, the 30 selected file packs, and unchanged dev.42 production artifacts. It exits normally after 85.07 seconds. The required build passes with separately named probe output. This checks native editor callbacks, not physical keyboard events, every modifier chord, saved-options reopening, or all upstream gameplay.
 
+## re:form 0.4.1 consumer adoption
+
+The accepted playtest-repair main is the release base for `0.46.1-main-dev.6`, compiled against exact re:form `0.4.1-dev.109` and coinstalled with Lootr-Styled `0.2.1-semantic-dev.20`. All 1,270 production classes, the sources JAR, and the nested bootstrap library remain byte-identical to the qualified playtest candidate 42. This intake does not include the separate unfinished world-runtime branch.
+
+The required offline `check build probeJar clientProbeJar` command passed in 23 seconds with 719 Java tests and no failures, errors, or skips. The existing read-only COMMON-registration, class-origin, and cooperative-lease observer then compiled against the same provider in five seconds. Its probes are isolated outputs and are excluded from shipping artifacts.
+
+Four actual NeoForge client processes exited normally. The minimum installation qualified all 143 startup captions/help descriptors in one root section, selected native ON-to-OFF editing, retained Home navigation, `SAVED`/`STAGED`, and the saved explicit OFF choice in a fresh JVM. It did not click every field or install the optional Flashback provider.
+
+The second pair used the actual local COMMON Sky Villages registration and spec, with re:form and Styled class origins and loaded artifact hashes checked. Two distinct native increment gestures changed 64 to 65 to 66; one native Undo restored 65 in the same retained context. Home retained the draft, the native serializer saved it, and a fresh JVM loaded a clean 65 while the other values remained 128 and 96. Active generation policy remained 64 in both processes, and no world was opened. Styled was coinstalled; this pair did not independently exercise its editor.
+
+No shared provider defect remained from these controls. The authored Village distances section still incorrectly describes server-start application; its field-level saved-identity notice correctly requires a fresh Skyweave world. Correct that owned copy in the final release cut without relabelling this frozen candidate. The COMMON pair overlapped a separate host regression after crossed scheduling messages, so it supports functional correctness only. Both pairs used an owned `earlyWindowControl=false` fixture; default early-window startup, broad optional cohorts, world generation, and performance are outside this acceptance. Public dependency resolution, final distribution, and publication remain separate gates.
+
 ## Powered canopy mixing
 
 The verification-only source at `cceeecfc` passes required `check build probeJar`, with its new probe written to a separate artifact so the frozen dev.42 runtime and earlier probes remain unchanged. The dedicated fixture uses Create 6.0.10, Parachutist 1.1.0, Curios 9.6.1, Backpack 10.1.42, and public re:form 0.4.0. The equipment, backpack-canopy, and Create-basin adaptations are explicitly enabled. Its native transformed-target inventory includes `BasinRecipe`.

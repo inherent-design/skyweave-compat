@@ -10,11 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -168,6 +168,13 @@ final class ClientConfigurationProbe {
         var mc = Minecraft.getInstance();
         if (++ticks % 10 != 0 || mc.getOverlay() != null) return;
         try {
+            if (Boolean.getBoolean("skyweave_compat.probe.configuration.lease")) {
+                Path lease = root.resolve("config-review-lease.json");
+                if (!Files.isRegularFile(lease) || Files.size(lease) > 4096) return;
+                var admission = JsonParser.parseString(Files.readString(lease)).getAsJsonObject();
+                if (admission.get("paused").getAsBoolean()
+                        || System.currentTimeMillis() >= admission.get("validUntilEpochMillis").getAsLong()) return;
+            }
             if (!opened && !Boolean.getBoolean("skyweave_compat.probe.branding") && !Boolean.getBoolean("skyweave_compat.probe.misc") && !Boolean.getBoolean("skyweave_compat.probe.resources") && !Boolean.getBoolean("skyweave_compat.probe.redstone") && !Boolean.getBoolean("skyweave_compat.probe.configuration.journal") && mc.screen instanceof TitleScreen) { opened = true; open(); }
             Path control = root.resolve("config-review-control.json");
             if (Files.isRegularFile(control) && Files.size(control) < 16384) {
@@ -233,7 +240,8 @@ final class ClientConfigurationProbe {
                         }
                         case "reform-artifact-proof" -> {
                             var proof = new JsonObject();
-                            for (String id : java.util.List.of("skyweave_compat", "reform")) {
+                            for (String id : java.util.List.of("skyweave_compat", "reform", "lootr_styled")) {
+                                if (!ModList.get().isLoaded(id)) continue;
                                 var file = ModList.get().getModFileById(id).getFile().getFilePath();
                                 long bytes = Files.size(file);
                                 if (!Files.isRegularFile(file) || bytes > 32L * 1024 * 1024)
@@ -241,8 +249,12 @@ final class ClientConfigurationProbe {
                                 var row = new JsonObject(); row.addProperty("path", file.toString()); row.addProperty("bytes", bytes);
                                 row.addProperty("sha256", java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                                         .digest(Files.readAllBytes(file))));
-                                Class<?> type = id.equals("reform") ? design.inherent.reform.minecraft.client.ClientEditingWorkflow.class
-                                        : design.inherent.skyweavecompat.SkyweaveCompat.class;
+                                Class<?> type = switch (id) {
+                                    case "reform" -> design.inherent.reform.minecraft.client.ClientEditingWorkflow.class;
+                                    case "lootr_styled" -> Class.forName("design.inherent.lootr_styled.client.StyleProfileViews", false,
+                                            Thread.currentThread().getContextClassLoader());
+                                    default -> design.inherent.skyweavecompat.SkyweaveCompat.class;
+                                };
                                 row.addProperty("classOrigin", type.getProtectionDomain().getCodeSource().getLocation().toExternalForm());
                                 proof.add(id, row);
                             }
@@ -292,7 +304,7 @@ final class ClientConfigurationProbe {
                         }
                         case "native-preferences-proof" -> nativePreferencesProof();
                         case "native-owner-readers" -> nativeOwnerReaders();
-                        case "reform-feature-text-proof", "reform-startup-proof" -> reformStartupProof(mc);
+                        case "native-common-owner-proof" -> nativeCommonOwnerProof();
                         case "sodium-migration-proof" -> {
                             var proof = ClientSodiumMigrationProbe.observe();
                             ProbeStateFiles.write(root.resolve("sodium-migration-proof.json"), proof.toString());
@@ -306,6 +318,7 @@ final class ClientConfigurationProbe {
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),
                                 ClientLayoutProof.inspect(mc.screen).toString());
                         case "reform-field-proof" -> reformFieldProof(mc, command);
+                        case "reform-feature-text-proof", "reform-startup-proof" -> reformStartupProof(mc);
                         case "reform-reference-proof" -> reformReferenceProof(mc);
                         case "modifier-proof" -> ClientModifierProbe.observe(root, mc);
                         case "selected-bindings-proof" -> ClientSelectedBindingsProbe.observe(root, mc);
@@ -736,6 +749,31 @@ final class ClientConfigurationProbe {
         evidence.addProperty("clientClickMode", String.valueOf(click.get()));
         evidence.addProperty("commonMoveRange", ((Number) range.get()).intValue());
         ProbeStateFiles.write(root.resolve("native-preferences-proof.json"), evidence.toString());
+    }
+
+    /** Actual registered local COMMON owner; reads neither create a world nor apply server policy. */
+    private void nativeCommonOwnerProof() throws java.io.IOException {
+        var mc=Minecraft.getInstance();
+        if(mc.getSingleplayerServer()!=null || mc.level!=null)throw new IllegalStateException("Expected local COMMON proof without a world");
+        var name=design.inherent.skyweavecompat.configuration.ConfigLocations.registeredName("skyweave_compat-common.toml");
+        var matches=net.neoforged.fml.config.ModConfigs.getConfigSet(net.neoforged.fml.config.ModConfig.Type.COMMON).stream()
+                .filter(config->config.getModId().equals("skyweave_compat") && config.getFileName().equals(name)).toList();
+        if(matches.size()!=1 || matches.getFirst().getSpec()!=design.inherent.skyweavecompat.NeighborConfig.SPEC)
+            throw new IllegalStateException("Expected one actual owned COMMON registration");
+        var path=net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(matches.getFirst().getFileName());
+        var result=new JsonObject();result.addProperty("document","skyweave_compat:sky_villages");result.addProperty("type",matches.getFirst().getType().name());
+        result.addProperty("nativeRegisteredName",name);result.addProperty("resolvedPath",path.toAbsolutePath().normalize().toString());
+        result.addProperty("actualSpecIdentity",true);result.addProperty("worldAbsent",true);
+        result.add("activePolicy",new GsonBuilder().create().toJsonTree(design.inherent.skyweavecompat.NeighborConfig.settings()));
+        var fields=new JsonObject();design.inherent.skyweavecompat.configuration.NativeFields.collect(design.inherent.skyweavecompat.NeighborConfig.SPEC)
+                .forEach(field->fields.add(field.key(),new GsonBuilder().create().toJsonTree(field.binding().get())));result.add("nativeValues",fields);
+        if(Files.isRegularFile(path)) {
+            try{result.addProperty("sourceSha256",java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))));}
+            catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
+            var attributes=Files.readAttributes(path,java.nio.file.attribute.BasicFileAttributes.class);
+            result.addProperty("sourceModifiedMillis",attributes.lastModifiedTime().toMillis());result.addProperty("sourceFileKey",String.valueOf(attributes.fileKey()));
+        }
+        ProbeStateFiles.write(root.resolve("native-common-owner-proof.json"),result.toString());
     }
 
     private void nativeOwnerReaders() throws java.io.IOException {
