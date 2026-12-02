@@ -33,6 +33,7 @@
 - **cape:** Preserve one native torso basis
 - **config:** Require qualified 0.4.1 history
 - **audio:** Target the security-fixed Analog release
+- **tools:** Measure snapshot space on Windows
 
 ### Refactoring
 
