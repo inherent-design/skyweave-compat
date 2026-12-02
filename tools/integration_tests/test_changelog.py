@@ -71,12 +71,13 @@ class ChangelogTest(unittest.TestCase):
         path.write_text('# Changelog\n\n<!-- git-cliff: end of header -->\n\n' + historical,
                         encoding='utf-8', newline='\n')
         self.commit('fix(config): retain an existing draft')
-        result = self.cliff('--unreleased', '--tag', 'v0.2.0', '--prepend', 'CHANGELOG.md')
+        result = self.cliff('--tag', 'v0.2.0', 'v0.1.0..HEAD', '--prepend', 'CHANGELOG.md')
         self.assertEqual(0, result.returncode, result.stderr)
         actual_bytes = path.read_bytes()
         self.assertTrue(actual_bytes.endswith(historical.encode('utf-8')), actual_bytes)
         actual = actual_bytes.decode('utf-8')
         self.assertEqual(1, actual.count('## 0.2.0'))
+        self.assertNotIn('## 0.1.0\n', actual)
         self.assertIn('Retain an existing draft', actual)
 
     def test_current_tag_body_excludes_other_releases(self):
