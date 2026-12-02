@@ -2,6 +2,340 @@
 
 Generated from Git history. Player-facing release summaries are in [release notes](RELEASE_NOTES.md).
 
+## v0.46.1 · 2026-12-02
+
+### Fixes
+
+- Prepare playtest repair components ([2121bb9](https://github.com/mannie-exe/skyweave-compat/commit/2121bb9a34b2913e5fe08775bf8d9184ee1823e1))
+
+- Observe native cape transforms ([9782507](https://github.com/mannie-exe/skyweave-compat/commit/9782507089e5ecf76c5b25a28bbdb1de0903fe3a))
+
+- **config:** Separate startup labels from section limits ([c5fcb93](https://github.com/mannie-exe/skyweave-compat/commit/c5fcb93dc4fbef3862eb541a382b6c7a6f863f60))
+
+- **config:** Reconcile shared startup catalog ([e31584b](https://github.com/mannie-exe/skyweave-compat/commit/e31584b0457fa1cb4eff87e58894268f1bee3dcf))
+
+- **config:** Show feature purpose once ([f3b3b96](https://github.com/mannie-exe/skyweave-compat/commit/f3b3b96e0b8f2e929cc79764dd7fe4127e767442))
+
+- **flashback:** Preserve synthetic recording sounds ([c465b93](https://github.com/mannie-exe/skyweave-compat/commit/c465b939ef3f14197918c4f462bc25b38d518ada))
+
+- **cookery:** Retain tags without optional furniture ([25d405d](https://github.com/mannie-exe/skyweave-compat/commit/25d405d28a3ff7172cd3f621436cdf7acb513b77))
+
+- **rendering:** Adapt Veil fluid normals to Sodium beta ([2c4a242](https://github.com/mannie-exe/skyweave-compat/commit/2c4a24251e8dfb3cc15236f8b8f5f7a5b6942429))
+
+- **runtime:** Gate obsolete native unload work ([edfef99](https://github.com/mannie-exe/skyweave-compat/commit/edfef99cf8614aad03b57779c157cbb506c679fc))
+
+- **rendering:** Admit selected unchanged renderer APIs ([d9f2b54](https://github.com/mannie-exe/skyweave-compat/commit/d9f2b54d510d45cb0b0f568371aa1c0f9d4abeb9))
+
+- **rendering:** Restore Grassrise beta Sodium backend ([f62b64e](https://github.com/mannie-exe/skyweave-compat/commit/f62b64eab54e33b6f38e71186b430c4c3d73f534))
+
+- Preserve Flashback entity and timelapse history ([1db3b07](https://github.com/mannie-exe/skyweave-compat/commit/1db3b0729245fa36bc62303d0eea6d67371320d7))
+
+- Admit Flashback bridge sound successor selectively ([3a33a79](https://github.com/mannie-exe/skyweave-compat/commit/3a33a79bf4b9c661b16047094d248bbe189d8242))
+
+- **flashback:** Contain recorder action failures ([547c262](https://github.com/mannie-exe/skyweave-compat/commit/547c262e3d1911a232d13df389c7fcd464e7d8dd))
+
+- **flashback:** Admit qualified recorder successor ([7ab3ce9](https://github.com/mannie-exe/skyweave-compat/commit/7ab3ce996930380da579f24f23d0d3bdef1986aa))
+
+- **flashback:** Admit qualified recording bridge ([69cc13c](https://github.com/mannie-exe/skyweave-compat/commit/69cc13ca6795a76873ae1d5282cd3b411cf423a5))
+
+- **parachutist:** Preserve canopy basin components ([19088f4](https://github.com/mannie-exe/skyweave-compat/commit/19088f48d1608d2dfcd77cd632ba111b8e4db719))
+
+- **flashback:** Preserve native keyframe history ([f713627](https://github.com/mannie-exe/skyweave-compat/commit/f7136276e34573046ce85ff35cdb281b85ca4229))
+
+- **parachutist:** Retain mechanical crafting remainder ([8242e91](https://github.com/mannie-exe/skyweave-compat/commit/8242e917981111bd9c88b50fc287b78fd98f8146))
+
+- **emi:** Remove duplicate canopy bridge pages ([1b16be3](https://github.com/mannie-exe/skyweave-compat/commit/1b16be374da57fe5074e033a83d82c180a2b39bd))
+
+- **cookery:** Accept mixed wheat flour in flexible soup ([8ebe55f](https://github.com/mannie-exe/skyweave-compat/commit/8ebe55fdf731a5861684736529dccae01b2c3d38))
+
+- **inventory:** Isolate copied cookery bags ([bf6c79d](https://github.com/mannie-exe/skyweave-compat/commit/bf6c79dadce08c9101d0960509e253bfb584621c))
+
+- Preserve stacked steamer contents ([7d56ede](https://github.com/mannie-exe/skyweave-compat/commit/7d56ede4a90cb50e8093e29803e6f873e7d2cdf5))
+
+- Synchronize refused filled steamer placement ([441f348](https://github.com/mannie-exe/skyweave-compat/commit/441f348f345c649b8d3fb165400bd08787146bc1))
+
+- **cape:** Preserve one native torso basis ([d7e0af5](https://github.com/mannie-exe/skyweave-compat/commit/d7e0af5a88c3be8a6744071c636fd58c64bf93af))
+
+- **config:** Require qualified 0.4.1 history ([af9f4eb](https://github.com/mannie-exe/skyweave-compat/commit/af9f4eb658d2609f52395ea64583d116f607f2f6))
+
+### Refactoring
+
+- **config:** Share bounded startup input rules ([8a54132](https://github.com/mannie-exe/skyweave-compat/commit/8a541328738b5075165655eeba37e6ac8633dfc7))
+
+### Documentation
+
+- **input:** Record full-profile sneak controls ([e5af615](https://github.com/mannie-exe/skyweave-compat/commit/e5af6159094731c80e9691de318aacd0980623e5))
+
+- Clarify native equipment fixture admission ([7f4624d](https://github.com/mannie-exe/skyweave-compat/commit/7f4624df6f3dfaa2055f10a780ebc76b082a1ec9))
+
+- **verification:** Record current Curios break proof ([5331095](https://github.com/mannie-exe/skyweave-compat/commit/5331095aa95af32b04195b616e8d9e01db075174))
+
+- Qualify native steamer custody repair ([88efb77](https://github.com/mannie-exe/skyweave-compat/commit/88efb77ab23cc9ea43a95eca76feb6872ce95329))
+
+- Record steamer admission and settings checks ([b1c2f4b](https://github.com/mannie-exe/skyweave-compat/commit/b1c2f4b058fc470e4c5e3b875e986e7a42212a71))
+
+- Record steamer client and cancellation qualification ([92e3608](https://github.com/mannie-exe/skyweave-compat/commit/92e3608bbeb64765dcf1e20a34a723fa3c9a2a1c))
+
+- Record matched steamer cohort controls ([f9745b3](https://github.com/mannie-exe/skyweave-compat/commit/f9745b3502142f57eba39f7d08d18dccdf83ef64))
+
+- Record native Cookery oil controls ([ef82803](https://github.com/mannie-exe/skyweave-compat/commit/ef82803bb3886451d0a1df9ffbcb7a73626557c4))
+
+- Record native skewer action qualification ([0737009](https://github.com/mannie-exe/skyweave-compat/commit/07370096c8a69eaad28025045404b455e95ea28a))
+
+- Record native skewer combat checks ([f3cc7ae](https://github.com/mannie-exe/skyweave-compat/commit/f3cc7ae65c42c78f918ae80ebfe61830c1155958))
+
+- Record native skewer attraction checks ([2d7385c](https://github.com/mannie-exe/skyweave-compat/commit/2d7385ce974723e17110bfeef1588f4904a07c9a))
+
+- Record native skewer visual checks ([18c676e](https://github.com/mannie-exe/skyweave-compat/commit/18c676e95669aea7be8b0375567991ee2251634f))
+
+- Record playing-cohort skewer visuals ([b2a5e3d](https://github.com/mannie-exe/skyweave-compat/commit/b2a5e3dbcd7dd10a5022d75aaeb96e4137e540a6))
+
+- Record native steamer observations ([3dad22a](https://github.com/mannie-exe/skyweave-compat/commit/3dad22af89424cc2d8588e5785205350ec8aba39))
+
+- Correct steamer image interpretation ([d58d777](https://github.com/mannie-exe/skyweave-compat/commit/d58d7771b097f2582b9ac564c26d99a3c602c105))
+
+- Qualify playing steamer presentation ([4e88423](https://github.com/mannie-exe/skyweave-compat/commit/4e884230a6bef85214d0d5048231b7ec21360059))
+
+- Qualify native steamer cooking ([a0bc7f7](https://github.com/mannie-exe/skyweave-compat/commit/a0bc7f779e05eda91dbcd7bdd4e123a97e06a2f3))
+
+- Qualify native steamer lifecycle ([5380ec6](https://github.com/mannie-exe/skyweave-compat/commit/5380ec69579ea845ec345b0e08f4745a6ef5fc62))
+
+- Qualify native steamer world reopen ([c945919](https://github.com/mannie-exe/skyweave-compat/commit/c945919402bf7291efc0ded3f971590db49329a1))
+
+- **testing:** Record renderer parser qualification ([4aac681](https://github.com/mannie-exe/skyweave-compat/commit/4aac681a727635c85c86e1ada90f96331efc6c93))
+
+- **testing:** Map renderer boolean diagnostics ([b3b265d](https://github.com/mannie-exe/skyweave-compat/commit/b3b265de69109e0125f2f482d8d94812cecf034f))
+
+- Distinguish native uniform writer paths ([8c523e5](https://github.com/mannie-exe/skyweave-compat/commit/8c523e56719992f0290e639664c36719af118ec8))
+
+- Record native boolean upload proof ([4d022d0](https://github.com/mannie-exe/skyweave-compat/commit/4d022d0d0ba139484fd1f94ca47dbfd9cb95b726))
+
+- Record native Veil target custody checks ([8c0edac](https://github.com/mannie-exe/skyweave-compat/commit/8c0edac0e8048fb33aed7595b819b6eeb85acebb))
+
+- Record native shadow framebuffer controls ([6d965fb](https://github.com/mannie-exe/skyweave-compat/commit/6d965fb0a988470bd62fff3c2368376b3af8f5af))
+
+- Record native island uniform ownership ([6c6d090](https://github.com/mannie-exe/skyweave-compat/commit/6c6d090506c75359240836cd30b0ac7d4cdc86f6))
+
+- **verification:** Record BSL cape comparison ([3a144a5](https://github.com/mannie-exe/skyweave-compat/commit/3a144a596f415627e2f6ab598afd87afa8561486))
+
+- **verification:** Correct cape frame attribution ([2f82f7f](https://github.com/mannie-exe/skyweave-compat/commit/2f82f7f31e5c5048d3251298b2599358f338d669))
+
+- **verification:** Qualify native cape frame expiry ([d792b16](https://github.com/mannie-exe/skyweave-compat/commit/d792b168116f2217adf1cb05dded7ecda7384994))
+
+- **verification:** Qualify cape carry after reconnect ([de7ac0a](https://github.com/mannie-exe/skyweave-compat/commit/de7ac0a50809ae53c3b07dbeff5b45351f3aac3c))
+
+- **verification:** Qualify cape model reload ([aab547f](https://github.com/mannie-exe/skyweave-compat/commit/aab547f960a5526db2bf926e741b0202f36e24b5))
+
+- **verification:** Retain cape pose failure ([5ee4744](https://github.com/mannie-exe/skyweave-compat/commit/5ee47446dd51c3131d88f4d412e160b3648abe14))
+
+- **verification:** Qualify cape pose controls ([6515bb2](https://github.com/mannie-exe/skyweave-compat/commit/6515bb29941ce5035a414e0b259c64ae9dba71a3))
+
+- Record dev42 reproduction and security audit ([07d6e67](https://github.com/mannie-exe/skyweave-compat/commit/07d6e67cf8ba5817232df66b83b00f37562a5305))
+
+- Bind security findings to native launch inputs ([2c1c967](https://github.com/mannie-exe/skyweave-compat/commit/2c1c9672210535a329a8e6b32051277c935ed4c6))
+
+- Qualify active cape composition across reload ([b1465f9](https://github.com/mannie-exe/skyweave-compat/commit/b1465f98d2ab944a7d8e1dac014a3a8167b8d264))
+
+- Qualify cape shadows on retained shader tuples ([6edb921](https://github.com/mannie-exe/skyweave-compat/commit/6edb921a47fd8d533b83e6b1dbd3a1b8d17d5247))
+
+- Reconcile playtest migration targets ([595c3fb](https://github.com/mannie-exe/skyweave-compat/commit/595c3fbe6812f13dff92e4f3601beccb247de77b))
+
+- Record Veil text editor runtime ([a54061f](https://github.com/mannie-exe/skyweave-compat/commit/a54061f2e5c1ca36a390f04e36fb3f241c0b9650))
+
+- Record independent cape actor ownership ([05df657](https://github.com/mannie-exe/skyweave-compat/commit/05df65783aced5d2446667fd505e13ac8efc8b7a))
+
+- Record powered canopy mixer verification ([be8849f](https://github.com/mannie-exe/skyweave-compat/commit/be8849f02b88c84f48c53950b36e945945f15503))
+
+- Record Controlling migration check ([4405ee9](https://github.com/mannie-exe/skyweave-compat/commit/4405ee9f7c0802068949205bbe1d28792c8e3430))
+
+- Record Connected migration coverage ([7001b52](https://github.com/mannie-exe/skyweave-compat/commit/7001b521a5ba8982ba0b3dfa0beb386876fde984))
+
+- Record native viewer migration journey ([4e8d7d0](https://github.com/mannie-exe/skyweave-compat/commit/4e8d7d0bf2b6ed26987dbdff5f700f6ad0892453))
+
+- Record native Radars migration coverage ([47840bf](https://github.com/mannie-exe/skyweave-compat/commit/47840bf5977f9f173b2df1fb6ce586cd8f38c686))
+
+### Build and verification
+
+- **recipes:** Observe native processing policies ([8c97b6c](https://github.com/mannie-exe/skyweave-compat/commit/8c97b6cb8ffecf15fd51125fef762ab70dd63333))
+
+- **recipes:** Qualify resolved processing inputs ([635f801](https://github.com/mannie-exe/skyweave-compat/commit/635f8018b3463038ef247cf5426b8b328d2eeed8))
+
+- **recipes:** Admit explicit full-server graph ([a5870d0](https://github.com/mannie-exe/skyweave-compat/commit/a5870d0d8f88255a91c6c50c34267297d29c7a48))
+
+- **settings:** Verify inherited startup opt-outs ([15e9e4a](https://github.com/mannie-exe/skyweave-compat/commit/15e9e4a6e7470c45520e851a350e74216fcae68a))
+
+- **rendering:** Observe native Sodium fluid meshes ([11404d1](https://github.com/mannie-exe/skyweave-compat/commit/11404d1662f74ebaef42fccc7c965f67d4cbdc79))
+
+- **rendering:** Verify native fluid shader reloads ([aa19bc7](https://github.com/mannie-exe/skyweave-compat/commit/aa19bc721562e617cf4183a0361849dd3e2da26e))
+
+- **lighting:** Verify native Sodium cache migration ([df48580](https://github.com/mannie-exe/skyweave-compat/commit/df48580f5858140a5845a59669599dbf617bbf3a))
+
+- **rendering:** Trace native Grassrise backend selection ([cd0d035](https://github.com/mannie-exe/skyweave-compat/commit/cd0d035e5260b4f8921cd506f144a83c9d83f6cc))
+
+- Observe native Grassrise terrain vertices ([c9da471](https://github.com/mannie-exe/skyweave-compat/commit/c9da471cbbe56594981bf2b1952282a0031e9f9c))
+
+- Exercise native Grassrise reload lifecycle ([3ac1c2f](https://github.com/mannie-exe/skyweave-compat/commit/3ac1c2f6db439aae165f7304ec42b1659b4b767b))
+
+- Verify native rendering cohort identities ([46783de](https://github.com/mannie-exe/skyweave-compat/commit/46783de40aa78676976d6bf9e9f75df7a19f1928))
+
+- Prepare native Flashback history codec probe ([5431bfd](https://github.com/mannie-exe/skyweave-compat/commit/5431bfd840cb24b07dbdaa6af872934538279fca))
+
+- Match native Flashback keyframe parameters ([1284ec5](https://github.com/mannie-exe/skyweave-compat/commit/1284ec5d8d0b903cbc1082936f9a721c8748f0aa))
+
+- Qualify native replay state persistence ([98f1d2e](https://github.com/mannie-exe/skyweave-compat/commit/98f1d2e346b1f22b07ba275d07710e97fdc54ab8))
+
+- Capture native replay fixture cohort ([9329abf](https://github.com/mannie-exe/skyweave-compat/commit/9329abf934482120f4072bf8dad13b8f60c9f3b5))
+
+- Compose passive native cohort observation ([94cd3ec](https://github.com/mannie-exe/skyweave-compat/commit/94cd3ec0ecdd7ac38150e0a49ef7ec19ae2eda3d))
+
+- **parachutist:** Exercise native canopy crafting UI ([eb77840](https://github.com/mannie-exe/skyweave-compat/commit/eb77840e0d7fcff7515141ace3103455d89ea80c))
+
+- **cookery:** Qualify native skewer container returns ([66011c4](https://github.com/mannie-exe/skyweave-compat/commit/66011c439a7936cd276b248e8b0007ce67b9a48d))
+
+- **canopy:** Verify saved crafting custody after reconnect ([4af26b7](https://github.com/mannie-exe/skyweave-compat/commit/4af26b75e9e4197f77260184ac7f0e521f827c68))
+
+- **propulsion:** Verify native drop ownership ([8f58e8d](https://github.com/mannie-exe/skyweave-compat/commit/8f58e8d87ef4668432ab29f9da080d795f3eb728))
+
+- **cookery:** Exercise native stockpot servings ([e3161fe](https://github.com/mannie-exe/skyweave-compat/commit/e3161fee90f092f5b96b69b330fbf6374fdf9034))
+
+- **cookery:** Reproduce mixed-flour admission gap ([4354fcc](https://github.com/mannie-exe/skyweave-compat/commit/4354fcc77bf324f6ac839c99dd1aa6150809173c))
+
+- **cookery:** Verify synchronized flexible soup recipes ([5d3f221](https://github.com/mannie-exe/skyweave-compat/commit/5d3f221efaa031c10965cbb53953fbbbff833d71))
+
+- **cookery:** Reproduce shared lunch-bag contents ([cb5de7f](https://github.com/mannie-exe/skyweave-compat/commit/cb5de7f3d75051712785a2cb74a3632dd6a4c95b))
+
+- **inventory:** Qualify native lunch bag actions ([f93cb08](https://github.com/mannie-exe/skyweave-compat/commit/f93cb080aa9f98aa2bda6f1f928a2764a90f4eee))
+
+- **inventory:** Exercise native bag menu custody ([1e79843](https://github.com/mannie-exe/skyweave-compat/commit/1e79843d980a3ea2609e0e0796405d7a3503e769))
+
+- **cookery:** Verify lunch bags over TCP ([9c07bd3](https://github.com/mannie-exe/skyweave-compat/commit/9c07bd35fd8c36cc7bdc730d0e46b1d31b706e40))
+
+- **cookery:** Reopen native player stores ([40e28c6](https://github.com/mannie-exe/skyweave-compat/commit/40e28c6859ae0e979ddd7e8926345da032ae1c2d))
+
+- **cookery:** Verify native player sickle use ([b8f825e](https://github.com/mannie-exe/skyweave-compat/commit/b8f825e331120eb8a1474689376ca6578922728a))
+
+- Exercise portable backpack workstations ([beb23b6](https://github.com/mannie-exe/skyweave-compat/commit/beb23b69bdf09905e41069acf02ace4c6098f81a))
+
+- Refresh connected equipment policy checks ([c0f9e9c](https://github.com/mannie-exe/skyweave-compat/commit/c0f9e9c7d7aebfddd9521c8acd5ddfc3e463de79))
+
+- Observe connected equipment menu owners ([40d6acc](https://github.com/mannie-exe/skyweave-compat/commit/40d6acc860d0a66a4ea9145dcd24286014e96731))
+
+- Retain native equipment menu gate state ([2731484](https://github.com/mannie-exe/skyweave-compat/commit/27314845d155a1daccc91b473aaf5ff19a49be79))
+
+- Initialize native backpack menu fixture ([ecf9359](https://github.com/mannie-exe/skyweave-compat/commit/ecf93596a74bce0e49ec284489a1c2e16c3467fa))
+
+- Pin current canopy equipment profile ([0e0dc8d](https://github.com/mannie-exe/skyweave-compat/commit/0e0dc8d5003c5c7779260018861c050cc597c9b4))
+
+- Retain selected upgrade journey scope ([6b4a107](https://github.com/mannie-exe/skyweave-compat/commit/6b4a107b8012c5a175f457c4e770baa39dba9b1b))
+
+- **backpack:** Verify cold placed inventory custody ([8361346](https://github.com/mannie-exe/skyweave-compat/commit/8361346593bf918a1adb29d8e77bc6dd544cc048))
+
+- **backpack:** Initialize seeded native upgrades ([53110f5](https://github.com/mannie-exe/skyweave-compat/commit/53110f5d97abdeca2e013c0a885754b5f8ce9723))
+
+- **curios:** Add native break delivery controls ([9a9826e](https://github.com/mannie-exe/skyweave-compat/commit/9a9826e566937296099f1e9bddb2c3812d0ca504))
+
+- **curios:** Use a native durable break target ([3ece4cf](https://github.com/mannie-exe/skyweave-compat/commit/3ece4cf29db659bce6830d92991964c4eb78793c))
+
+- Observe native filled-steamer custody ([3272de0](https://github.com/mannie-exe/skyweave-compat/commit/3272de0f512f0ee82134630d262ab886179f0a6b))
+
+- Guard bounded steamer fixture capacity ([49a44b4](https://github.com/mannie-exe/skyweave-compat/commit/49a44b40d9e0a775c8e9c7af9bc581c08c419fde))
+
+- Block steamer placement above full tiers ([c510d2e](https://github.com/mannie-exe/skyweave-compat/commit/c510d2e478d017b9721537fd573c3070311929cb))
+
+- Guard bounded startup admission fixtures ([58b8d63](https://github.com/mannie-exe/skyweave-compat/commit/58b8d63b5d39605a069f9169d84f80b3c02630bc))
+
+- Exercise steamer placement through client use ([c49154a](https://github.com/mannie-exe/skyweave-compat/commit/c49154a50a9e443a12454fc9fbdef2e4ca8fc8a5))
+
+- Cancel steamer placement at native event boundary ([88e56be](https://github.com/mannie-exe/skyweave-compat/commit/88e56bed3bde8e578bfc742e9adee0cd219cc832))
+
+- Record steamer client synchronization state ([7f43bfd](https://github.com/mannie-exe/skyweave-compat/commit/7f43bfd0f95505eb4ff7109ab4ff5902c66be26b))
+
+- Exercise native Cookery oil interactions ([7580952](https://github.com/mannie-exe/skyweave-compat/commit/758095298d67c7278281b8c4b4ace8a45a622dad))
+
+- Open basin before native oil controls ([0c874c1](https://github.com/mannie-exe/skyweave-compat/commit/0c874c1cced8433cf4562e6ea9fab498ca3fe6b1))
+
+- Exercise native candied-skewer actions ([25dd6ae](https://github.com/mannie-exe/skyweave-compat/commit/25dd6ae7140145226aee63c9a553d8a50b41ad7b))
+
+- Wait for native skewer entity sections ([b60feba](https://github.com/mannie-exe/skyweave-compat/commit/b60feba768ca89732955b0453c065244b8a5c973))
+
+- Exercise native skewer combat owners ([6400011](https://github.com/mannie-exe/skyweave-compat/commit/64000115e82ae170170f57a212e8f0b1d1a793ff))
+
+- Exercise native skewer attraction ([679a599](https://github.com/mannie-exe/skyweave-compat/commit/679a599a648338437e5ce3d30e284caefb4e8398))
+
+- Observe native skewer model rendering ([080cf14](https://github.com/mannie-exe/skyweave-compat/commit/080cf141e1e6c72293bf910889143e0b06981eac))
+
+- Observe native steamer presentation ([4133178](https://github.com/mannie-exe/skyweave-compat/commit/41331787430b106ff78f89a0b63f87ab46595674))
+
+- Capture steamer overlay frame boundary ([b9eee91](https://github.com/mannie-exe/skyweave-compat/commit/b9eee91039057a7c03a81a4b24e8cd920cc5b2f0))
+
+- Observe native steamer cooking packets ([c9895b4](https://github.com/mannie-exe/skyweave-compat/commit/c9895b41c4e4f6b24ebd7f34ecc7c7b81bd286da))
+
+- Read native steamer timer arrays ([d6ae061](https://github.com/mannie-exe/skyweave-compat/commit/d6ae061cc57a352b1175ec1059690e20378fa5ac))
+
+- Follow native steamer drop custody ([6d88e3b](https://github.com/mannie-exe/skyweave-compat/commit/6d88e3bde196de75e1c6c38497f89628e953a841))
+
+- Distinguish native placement paths ([b1e9c4e](https://github.com/mannie-exe/skyweave-compat/commit/b1e9c4e85cc5e27cbe6ba17825ecea9644b270f6))
+
+- Account for steamer sync target ([7a9840a](https://github.com/mannie-exe/skyweave-compat/commit/7a9840a304f0c359b0cf491d03ffb9a22138118f))
+
+- Preserve native steamer world state ([9c60487](https://github.com/mannie-exe/skyweave-compat/commit/9c6048778eadf4504309bd11dc3bd7f80051313d))
+
+- **rendering:** Observe native Colorwheel formats ([79882e7](https://github.com/mannie-exe/skyweave-compat/commit/79882e7412d6dca5a044049a8682fec5d1e28f7f))
+
+- **rendering:** Trace native boolean uniforms ([3ed8159](https://github.com/mannie-exe/skyweave-compat/commit/3ed8159c72be74fe16fd80505204d02cc88da5dd))
+
+- **rendering:** Exercise native handedness uploads ([9c8c7f2](https://github.com/mannie-exe/skyweave-compat/commit/9c8c7f240315a0ffe31207a9a1b7f2ec9f100ce6))
+
+- **resources:** Verify conditional native block loot ([bc2adf2](https://github.com/mannie-exe/skyweave-compat/commit/bc2adf23cfdcb03e75a5c3918598a5d3101563be))
+
+- Verify complete loot archive ([f26fd92](https://github.com/mannie-exe/skyweave-compat/commit/f26fd92473456b639c627bd3f43b3a842d11e7df))
+
+- Defer combined loot observation ([291b433](https://github.com/mannie-exe/skyweave-compat/commit/291b43334aeb609c0ec5075637b774471eddeac7))
+
+- Expose native uniform observation state ([8c6c838](https://github.com/mannie-exe/skyweave-compat/commit/8c6c8381a7ee3804d1bc521e6989522b0232b5cb))
+
+- Keep native hands visible in fixture ([37644b6](https://github.com/mannie-exe/skyweave-compat/commit/37644b654470cfa46d8128e804b12290f7b5845d))
+
+- Prime actual native hand transitions ([77c6196](https://github.com/mannie-exe/skyweave-compat/commit/77c6196b4abd9f20953077b50c4c465985ca2a3f))
+
+- Observe native cached boolean uploads ([a878da7](https://github.com/mannie-exe/skyweave-compat/commit/a878da7cc73d0a53b29180603f0204773b6c7209))
+
+- Inspect native Veil framebuffer ownership ([cfb5ffd](https://github.com/mannie-exe/skyweave-compat/commit/cfb5ffdf1b2abfc9e469c613696e6b0ba8ead632))
+
+- Observe original Iris shadow context ([8f99cd3](https://github.com/mannie-exe/skyweave-compat/commit/8f99cd32cf2a5799e9b59d6442bb2c268edef148))
+
+- Query sampler state on the active texture unit ([4936057](https://github.com/mannie-exe/skyweave-compat/commit/4936057e67ed4100594a81c898ad57c39100223b))
+
+- Observe applied island environment uniforms ([392a5fc](https://github.com/mannie-exe/skyweave-compat/commit/392a5fceaa6e8ec52d21560fbf8eb5628ecb9933))
+
+- Observe actual resource reload completion ([ed2785e](https://github.com/mannie-exe/skyweave-compat/commit/ed2785e23196d97c855ba3516f810f4be35e8657))
+
+- Observe original cached integer uniform uploads ([77142b2](https://github.com/mannie-exe/skyweave-compat/commit/77142b2f4f774fd8de9e4fe3fa71ca981f526578))
+
+- Exercise powered canopy basin crafting ([cceeecf](https://github.com/mannie-exe/skyweave-compat/commit/cceeecfc93a1fe2906589e6cdee4fac0bfa589b6))
+
+- Exercise native Controlling rebinding ([05c5bb0](https://github.com/mannie-exe/skyweave-compat/commit/05c5bb099147d5f46926fae459779ea6e26d621a))
+
+- Exercise native Connected inventories ([9518cfc](https://github.com/mannie-exe/skyweave-compat/commit/9518cfcce017c3aee3986cb432f2b1c650a6556c))
+
+- Exercise native recipe transfer journey ([c17835f](https://github.com/mannie-exe/skyweave-compat/commit/c17835f0d52aa4b31bfd8c344dfc2aefb0e5743b))
+
+- Exercise native Radars assembly lifecycle ([3a5ade7](https://github.com/mannie-exe/skyweave-compat/commit/3a5ade7885321f58a375cb07486dce59e33c7418))
+
+### Maintenance
+
+- **integration:** Reconcile main sound capture ([e3e9a29](https://github.com/mannie-exe/skyweave-compat/commit/e3e9a29eb46ea2a08b1b5cdf081c5cfabef3dd53))
+
+- Reconcile accepted native unload guard ([551cee7](https://github.com/mannie-exe/skyweave-compat/commit/551cee7a23188e63795d617187a899a41ab07206))
+
+- Reconcile accepted recorder recovery ([049f4a2](https://github.com/mannie-exe/skyweave-compat/commit/049f4a24d392d5aae5bdcd06381f498061775039))
+
+- Reconcile accepted recording admission ([cfd4243](https://github.com/mannie-exe/skyweave-compat/commit/cfd424330dbfb5ee1490a4f8528751bb7763f650))
+
+- Reconcile accepted stock keyframe history ([8a173b4](https://github.com/mannie-exe/skyweave-compat/commit/8a173b4ef2f4d4faa03ac8fc093dd4ceeb9cad7b))
+
+- **config:** Qualify re:form 0.4.1 adoption ([e39b3ff](https://github.com/mannie-exe/skyweave-compat/commit/e39b3fff8b99d0371f194563d0cac0a93598ddb4))
+
 ## v0.46.0 · 2026-11-29
 
 ### Features
@@ -95,6 +429,8 @@ Generated from Git history. Player-facing release summaries are in [release note
 - **release:** Generate 0.46.0 changelog ([98cd672](https://github.com/mannie-exe/skyweave-compat/commit/98cd6724fe36452f2eb6306a201d62c4affca8ab))
 
 - **release:** Record hosted bridge carry ([1ec5431](https://github.com/mannie-exe/skyweave-compat/commit/1ec5431c0903552bba9427fcb74a674db3bc57c2))
+
+- **release:** Refresh 0.46.0 history ([33b5218](https://github.com/mannie-exe/skyweave-compat/commit/33b5218f9e00e96072551cd6d0d5fff93c118370))
 
 ### Build and verification
 
