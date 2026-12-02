@@ -51,7 +51,11 @@ repositories {
     }
 }
 neoForge {
-    version = neo_version
+    enable {
+        version = neo_version
+        // CI and local qualification must compile against the same game ABI.
+        disableRecompilation = false
+    }
     runs {
         client { client(); gameDirectory = file('runs/client') }
         server { server(); gameDirectory = file('runs/server'); programArgument '--nogui' }

@@ -4,6 +4,8 @@ The GitHub workflow checks/builds on Linux, Windows and Intel macOS. Native Appl
 
 Main branch pushes run validation without publishing a release. Documentation changes need no version bump or tag.
 
+The build explicitly enables Minecraft recompilation for both local and hosted checks. ModDevGradle otherwise switches to a different game ABI when `CI=true`, which can change generated bridge methods in mod classes. Keep this pipeline choice explicit; matching mod source alone does not establish matching compiler inputs. Preserve both variants while investigating a reproducibility discrepancy.
+
 Update `mod_version`, release notes and verification evidence before tagging. After the content commit, use the pinned tool to prepend only the new entry: `mise exec -- git-cliff --config cliff.toml --offline --no-exec --unreleased --tag v<version> --prepend CHANGELOG.md`. Review and commit it as `chore(release): prepare <version>`. Preserve published sections; do not regenerate the historical file wholesale. CI checks the supported Conventional Commit types and real-history generation. The release script generates only the current tag's body with git-cliff `--current`; it does not publish the full changelog or a handwritten release body. Never overwrite published release files. The release script accepts `--stage-only` to validate and stage downloaded CI artifacts without calling GitHub releases. Download CI artifacts into `build/ci/build-<runner>/` before staging; `build/release` must not already exist. The tag must resolve to the checked-out commit. No automatic Modrinth upload is configured.
 
 Pending native client checks must remain explicit in release notes and verification. Background checks do not establish GPU or gameplay rendering behavior.
