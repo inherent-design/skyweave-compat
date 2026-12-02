@@ -1,4 +1,4 @@
-# Skyweave: Compatibility Patches 0.46.1
+# Skyweave: Compatibility Patches 0.46.2
 
 Requires Minecraft 1.21.1, Java 21, stable NeoForge 21.1.265 or later in the 21.1 series, and re:form 0.4.1. Install the same Compat version and one compatible re:form library on participating clients and servers. Use the compatible public Lootr-Styled release when installed.
 
@@ -9,6 +9,8 @@ Requires Minecraft 1.21.1, Java 21, stable NeoForge 21.1.265 or later in the 21.
 - Fix Chalk and InvMove Sneak lifetime and cape composition with the supported Moves, Touch’n Motion, and backpack providers. Keep independent switches and native gameplay authority.
 
 ## Provider updates
+
+- Update the optional audio adapters to Analog Audio 0.1.6 and its bundled AnalogLib 0.1.1. The publisher withdrew the previous pinned release and fixed a critical client audio vulnerability. Update Analog Audio alongside Compat if installed; disabling an adapter does not repair an old audio engine. Upstream retains URL validation and native decoder ownership.
 
 - Support the selected Curios 9.6.1, Traveler’s Backpack 10.1.42, Questlog 3.5.5, and Snow! Real Magic! 12.2.8 cohort with the recorded optional and physical-side controls.
 - Admit the coupled Sodium 0.8.14-beta.3/Sodium Extra 0.9.6-beta.2 route with published Veil 4.4.0 and its required ImGuiMC provider. Narrow fluid-normal and Grassrise adaptations preserve the stable renderer fallback; do not override loader dependencies or install the beta pair with Veil 4.3.2.

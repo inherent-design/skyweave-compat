@@ -906,6 +906,14 @@ The following records are pinned to the published 0.29.1 tree. They preserve art
 
 - [Audio and construct recovery, 0.12.0](https://github.com/mannie-exe/skyweave-compat/blob/v0.29.1/docs/development/verification.md#audio-and-construct-recovery-0120)
 
+## Analog Audio 0.1.6 update
+
+The withdrawn build coordinate is replaced by the publisher's security-fixed Analog Audio 0.1.6, including AnalogLib 0.1.1. The required build and 720 Java tests pass. Fresh public-only resolution checks the complete compile dependency graph and the published re:form 0.4.1 digest without a local override. All outer Analog classes and the audio adapter's library targets are byte-identical to the previous cohort; the changed upstream URL-validation and process pipeline remain native.
+
+Four disposable dedicated checks cover neither optional mod, Create alone, Analog Audio alone, and the complete pair. Only the complete pair selects the registration repair, obtains the original radio movement handler, and completes its server tick/stop callbacks without client linkage. A matched single-client delayed-WAV control measures median audible master-queue lag of 128.5 ms with timeline correction and 5147.5 ms without it. Both clients exit normally. The client fixture explicitly disables the early loading window; it does not qualify default startup.
+
+This update carries unchanged implementation evidence only at its recorded scope. It does not establish new two-client, moving-radio, range, loop, online-media, or full-pack acceptance. The prior controls below retain their original artifacts and limits.
+
 <a id="playback"></a>
 
 - [Playback](https://github.com/mannie-exe/skyweave-compat/blob/v0.29.1/docs/development/verification.md#playback)
