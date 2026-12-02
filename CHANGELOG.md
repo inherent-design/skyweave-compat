@@ -34,6 +34,7 @@
 - **config:** Require qualified 0.4.1 history
 - **audio:** Target the security-fixed Analog release
 - **tools:** Measure snapshot space on Windows
+- **release:** Bound generated notes to unpublished history
 
 ### Refactoring
 
