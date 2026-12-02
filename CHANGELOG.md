@@ -322,6 +322,8 @@ Generated from Git history. Player-facing release summaries are in [release note
 
 - Exercise native Radars assembly lifecycle ([3a5ade7](https://github.com/mannie-exe/skyweave-compat/commit/3a5ade7885321f58a375cb07486dce59e33c7418))
 
+- **release:** Refresh public dependency resolution ([1808aa4](https://github.com/mannie-exe/skyweave-compat/commit/1808aa4ad0b363243a75df187ecf5e3af064c43f))
+
 ### Maintenance
 
 - **integration:** Reconcile main sound capture ([e3e9a29](https://github.com/mannie-exe/skyweave-compat/commit/e3e9a29eb46ea2a08b1b5cdf081c5cfabef3dd53))
