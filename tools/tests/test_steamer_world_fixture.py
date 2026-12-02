@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from steamer_world_fixture import (EXPECTED, FILES, MARKER, capture_steamer_world, digest,
                                    stage_steamer_world, steamer_world_snapshot)
 
@@ -65,6 +67,10 @@ class SteamerWorldFixtureTest(unittest.TestCase):
         with self.assertRaises(ValueError): capture_steamer_world(run, output, self.cohort, proof, stop, 123, 1)
         bad = dict(proof, writerFinalCargoVerified=False)
         with self.assertRaises(ValueError): capture_steamer_world(run, output, self.cohort, bad, stop, 123, 0)
+        with patch('steamer_world_fixture.shutil.disk_usage', return_value=SimpleNamespace(free=0)):
+            with self.assertRaisesRegex(ValueError, 'free-space reserve'):
+                capture_steamer_world(run, output, self.cohort, proof, stop, 123, 0)
+        self.assertEqual(list(output.iterdir()), [])
         snapshot, metadata = capture_steamer_world(run, output, self.cohort, proof, stop, 123, 0)
         self.assertEqual(steamer_world_snapshot(snapshot)[1], metadata)
 

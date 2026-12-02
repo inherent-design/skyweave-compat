@@ -1,7 +1,7 @@
 """Bounded closed flat-world snapshots for the native steamer lifecycle control."""
 import hashlib
 import json
-import os
+import shutil
 from pathlib import Path
 import re
 from fixture_files import copy_owned
@@ -78,8 +78,7 @@ def capture_steamer_world(run, output, cohort, proof, stop, native_pid, native_e
             raise ValueError('Native steamer saved member exceeds bounded regular-file scope')
     if digest(sources[EXPECTED]) != stop.get('expectedSha256'):
         raise ValueError('Native normal-stop expected state changed')
-    capacity = os.statvfs(output)
-    if capacity.f_bavail * capacity.f_frsize < minimum_free_bytes + sum(p.stat().st_size for p in sources.values()):
+    if shutil.disk_usage(output).free < minimum_free_bytes + sum(p.stat().st_size for p in sources.values()):
         raise ValueError('Native steamer snapshot would consume the existing free-space reserve')
     target = output / 'steamer-world-snapshot'
     if target.exists():
