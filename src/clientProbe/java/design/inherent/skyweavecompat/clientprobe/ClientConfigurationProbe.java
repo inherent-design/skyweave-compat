@@ -310,6 +310,7 @@ final class ClientConfigurationProbe {
                         case "modifier-proof" -> ClientModifierProbe.observe(root, mc);
                         case "selected-bindings-proof" -> ClientSelectedBindingsProbe.observe(root, mc);
                         case "selected-viewer-start" -> ClientSelectedViewerProbe.start(root, mc);
+                        case "radars-assembly-start" -> ClientRadarsAssemblyProbe.start(root, mc);
                         case "modifier-effortless" -> ClientModifierProbe.effortless(root, mc);
                         case "effortless-build" -> ClientEffortlessBuildProbe.act(root, mc, command.get("action").getAsString(),
                                 command.has("configured") && command.get("configured").getAsBoolean());
