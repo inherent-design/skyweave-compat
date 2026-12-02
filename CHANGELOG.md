@@ -156,6 +156,10 @@ Generated from Git history. Player-facing release summaries are in [release note
 
 - Record native Radars migration coverage ([47840bf](https://github.com/mannie-exe/skyweave-compat/commit/47840bf5977f9f173b2df1fb6ce586cd8f38c686))
 
+- **changelog:** Record 0.46.2 history ([6be9539](https://github.com/mannie-exe/skyweave-compat/commit/6be95392ef1395992c8335d68511e762ca87e49d))
+
+- **config:** Repair canopy basin switch guidance ([d4b111c](https://github.com/mannie-exe/skyweave-compat/commit/d4b111c0d115b139048652c54a1929df897b0e9b))
+
 ### Build and verification
 
 - **recipes:** Observe native processing policies ([8c97b6c](https://github.com/mannie-exe/skyweave-compat/commit/8c97b6cb8ffecf15fd51125fef762ab70dd63333))
