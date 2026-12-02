@@ -68,12 +68,14 @@ class ChangelogTest(unittest.TestCase):
     def test_prepend_preserves_published_section_exactly(self):
         historical = '## v0.1.0 · 2020-01-01\n\nPublished bytes, punctuation, and old links stay exact.\n'
         path = self.root / 'CHANGELOG.md'
-        path.write_text('# Changelog\n\n<!-- git-cliff: end of header -->\n\n' + historical)
+        path.write_text('# Changelog\n\n<!-- git-cliff: end of header -->\n\n' + historical,
+                        encoding='utf-8', newline='\n')
         self.commit('fix(config): retain an existing draft')
         result = self.cliff('--unreleased', '--tag', 'v0.2.0', '--prepend', 'CHANGELOG.md')
         self.assertEqual(0, result.returncode, result.stderr)
-        actual = path.read_text()
-        self.assertTrue(actual.endswith(historical), actual)
+        actual_bytes = path.read_bytes()
+        self.assertTrue(actual_bytes.endswith(historical.encode('utf-8')), actual_bytes)
+        actual = actual_bytes.decode('utf-8')
         self.assertEqual(1, actual.count('## 0.2.0'))
         self.assertIn('Retain an existing draft', actual)
 
