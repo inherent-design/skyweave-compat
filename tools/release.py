@@ -6,6 +6,8 @@ import pathlib
 import shutil
 import subprocess
 
+RUNNERS = ('ubuntu-24.04', 'windows-2025', 'macos-15-intel')
+
 def release_notes(root):
     notes = subprocess.check_output([
         "git-cliff", "--config", str(root / "cliff.toml"),
@@ -49,7 +51,7 @@ def main():
     ]:
         builds = [
             root / "build/ci" / f"build-{runner}" / "libs" / filename
-            for runner in ["ubuntu-24.04", "windows-2025", "macos-15-intel"]
+            for runner in RUNNERS
         ]
         hashes = {hashlib.sha256(path.read_bytes()).hexdigest() for path in builds}
         if len(hashes) != 1:

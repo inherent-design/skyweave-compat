@@ -1,5 +1,6 @@
 [tools]
 dprint = "0.51.1"
+actionlint = "1.7.12"
 "aqua:orhun/git-cliff" = "2.14.2"
 
 [tasks."format:markdown"]
@@ -19,3 +20,7 @@ run = [
 
 [tasks."check:changelog".env]
 GIT_CLIFF__GIT__REQUIRE_CONVENTIONAL = "true"
+
+[tasks."check:ci"]
+description = "Validate GitHub workflow syntax and expressions"
+run = "actionlint"

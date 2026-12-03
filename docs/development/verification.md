@@ -1,5 +1,11 @@
 # Verification
 
+## Published 0.47.0
+
+[Public Compat 0.47.0](https://github.com/mannie-exe/skyweave-compat/releases/tag/v0.47.0) publishes source `0d29307de8512a34a69ee14a6990f69c776d3356` as an initial public prerelease. Main and tag checks pass on Linux, Windows, and Intel macOS; each reports 729 Java tests with no failures or errors, retaining the existing Windows permission-test skip. All nine Main JAR outputs match the frozen local inputs. All five public assets are anonymously downloaded and checked against both checksum manifests; the source archive matches all 1,710 exported files of the tag. The binary and sources retain the exact hashes below.
+
+Public-only resolution verifies re:form 0.5.0 without a development override, and public Lootr: Styled 0.3.0 is independently checked against both manifests with its exact re:form 0.5.0 requirement. The package retains the scoped native and renderer carry below. The user reports that the development candidate looks fine in-game; this is useful manual feedback, not a full world-runtime or performance qualification. The pack owner receives the verified public tuple separately. Future artifact-promotion changes do not rewrite this release or its original two-workflow-run evidence.
+
 ## Main 0.5 adoption and scoped construct backport
 
 Local `0.47.0-dev.1` adopts the final re:form `0.5.0` NF121 artifact, SHA-256 `156678e22ceaa525457a3e3881831d2396b2a09cd169e6ccc347914f7e864293`, with stable runtime admission `[0.5.0,0.6)`. JSON and registered native settings use dedicated `FieldText` captions and help instead of per-field structural sections. Paths, translation keys, supplemental saved-world explanations, applicability/application metadata, measured layout, and document owners remain intact. The existing startup root catalog and native field translations remain independent.
