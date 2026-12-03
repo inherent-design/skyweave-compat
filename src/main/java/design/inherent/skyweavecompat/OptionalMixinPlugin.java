@@ -59,6 +59,8 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
             design.inherent.skyweavecompat.linear.LinearBootstrapPatch.apply(targetClass);
     }
     @Override public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (mixinClassName.equals("design.inherent.skyweavecompat.mixin.client.BetterCombatUseGateMixin"))
+            design.inherent.skyweavecompat.interaction.BetterCombatUseGatePatch.apply(targetClass);
         if (mixinClassName.equals("design.inherent.skyweavecompat.mixin.client.SkyboundGlobalUseMixin"))
             design.inherent.skyweavecompat.interaction.SkyboundGlobalPollPatch.apply(targetClass);
     }

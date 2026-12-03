@@ -15,6 +15,7 @@ public enum Feature {
     IPN_TEXT_INPUT("inventory_profiles_next.text_input_protection"),
     INVMOVE_SNEAK_RELEASE("invmove.sneak_release"),
     MOVES_OVERLAY_BONES("punchy_moves.overlay_bones"),
+    BETTER_COMBAT_MINING_USE("bettercombat.mining_item_use"),
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
     MOVES_KEY_MODIFIERS("punchy_moves.keybinding_modifiers"),
     EFFORTLESS_KEY_MODIFIERS("effortlessbuilding.keybinding_modifiers"),
