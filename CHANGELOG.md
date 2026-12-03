@@ -12,6 +12,7 @@
 ### Fixes
 
 - **rendering:** Preserve native construct ownership
+- **testing:** Align re:form admission controls
 
 ### Documentation
 
