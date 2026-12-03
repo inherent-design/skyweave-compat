@@ -40,6 +40,10 @@ Matched stationary controls now verify the actual native image as well as submis
 
 A same-content native resource-reload control also observes the actual visibility query rebuilding its cached envelope against the newly published model and resource revision. The same tile, animation, start time, disc, and native sound object survive, and the remaining input actions pass. This does not qualify changed resource geometry, custom model replacements, or timing cost.
 
+Finite mode at the original default speed also retains the native ten-tick retirement. The actual static lift resolver returns zero after retirement, the resting disc remains in the original renderer, and the renderer extension API returns its original unit bounds. Nonspinning controls separately preserve the native translation and quad orientation, with actual opaque disc pixels retained where the original culling drops them.
+
+An explicit startup opt-out selects no jukebox hooks and passes the original close-only sound/state control. The enabled same-process save/reopen journey creates a new level, connection, tile, and controller and draws the saved named disc. During ten closed native ticks, the old controller and pending owner retire. Explicit API queries on retained old objects fall back to native unit bounds or preserve the caller's original bounds object; after reopen, the old tile cannot borrow the new tile's envelope. These queries qualify stale-context API behavior, not a renderer call in a closed world or garbage collection. Runtime option withdrawal, cost, changed-resource geometry, and the broader playing/render/replay gates remain open.
+
 ## Deferred neighboring work
 
 The audit also identifies native-use arm, Exposure selfie, Tavern shaker, and Cookery carry conflicts. Their different session, model, and custom first-person owners do not establish a safe common arm-reset repair. Exposure's modifier collision is a separate input boundary. None is implemented or implicitly covered by the overlay, attack-pitch, or lantern adapters. Keep their original failures and owner-specific acceptance with the ongoing audit.
