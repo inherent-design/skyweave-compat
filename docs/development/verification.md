@@ -12,6 +12,14 @@ The renderer backport contains only the eight construct ownership/Colorwheel sou
 
 These checks used the final local provider artifact. Public-only dependency resolution, clean reproducibility, security, hosted release checks, and publication remain separate pending gates. Public Compat 0.46.2 and the older public library/Styled tuple retain their existing contracts. No pack pin or personal-instance update is established here.
 
+## Public 0.5 provider resolution and local release preparation
+
+The final local `0.47.0` runtime has SHA-256 `38712f5b144e78e38dedac509925988bbf17373af5ddbc4a7d25effe25ba91c0`; its source JAR is `cc6ebc61567e9087e18db572679883f7780b7988e0740a0e8b336b13201fd684`. All 1,277 runtime classes match the native-tested development candidate above. Required check/build passes 729 Java and 47 tool tests, and a fresh Git archive reproduces all three runtime/source/bootstrap JARs and ordered ZIP entries exactly. Source secret scans with Trivy 0.76.2 and Gitleaks 8.30.1 find no leaks; this does not clear inherited game or optional-provider vulnerability findings.
+
+Minimum dedicated startup with the final library exits normally. A separate copy of that same library advertising 0.4.2 is refused before adapters activate. This is a loader-metadata control, not qualification of old 0.4.2 bytecode. Both native processes and temporary runtimes are independently absent after the wrappers finish. These checks do not qualify the full optional renderer or gameplay cohort.
+
+[Public re:form 0.5.0](https://github.com/mannie-exe/reform/releases/tag/v0.5.0) is anonymously downloaded and checked against both published checksum manifests. Its NF121 JAR matches the exact final library used above. A fresh committed consumer checkout resolves `design.inherent:reform-neoforge-1.21.1:0.5.0` through the default public GitHub Ivy repository with refreshed dependencies and no development override or loopback fallback. Compat's hosted/tag/public-asset gates and the matching public Styled release remain pending at this preparation boundary. The qualified development candidate is separately handed to the pack owner; no live-instance sync is established by that handoff.
+
 ## Public 0.4 startup catalog integration
 
 The startup document uses one root section and native field translations on public re:form 0.4.0. The actual 128-switch main baseline retains its feature keys, defaults, selection gates, binding, and information owner. Each field keeps its caption and purpose without consuming a structural section; an independent 129-section negative control still refuses. No library limit or dependency admission was widened.
