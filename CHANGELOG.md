@@ -2,6 +2,21 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.47.0
+
+### Features
+
+- **settings:** Open workspace Home directly
+- **settings:** [breaking] Adopt re:form 0.5
+
+### Fixes
+
+- **rendering:** Preserve native construct ownership
+
+### Documentation
+
+- **work:** Prefer Moment continuity
+
 ## 0.46.2
 
 ### Fixes
