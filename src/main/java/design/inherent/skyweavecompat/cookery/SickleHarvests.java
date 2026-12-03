@@ -3,12 +3,16 @@ package design.inherent.skyweavecompat.cookery;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.api.event.SickleHarvestEvent;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.BaseCropBlock;
+import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.LettuceCropBlock;
+import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.RiceCropBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.TeaTreeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -33,9 +37,14 @@ public final class SickleHarvests {
         var level = player.level();
         var state = event.getHarvestState();
         var pos = event.getHarvestPos();
+        // These annual subclasses need the original harvest/replant path. Lettuce has no
+        // hand harvest; rice also redirects upper segments and preserves root waterlogging.
+        if (state.getBlock() instanceof LettuceCropBlock || state.getBlock() instanceof RiceCropBlock) return;
         boolean mature;
         if (state.getBlock() instanceof SweetBerryBushBlock)
             mature = state.getValue(SweetBerryBushBlock.AGE) > 1;
+        else if (state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT))
+            mature = CaveVines.hasGlowBerries(state);
         else if (state.getBlock() instanceof BaseCropBlock crop) mature = crop.isMaxAge(state);
         else if (state.getBlock() instanceof TeaTreeBlock tea) mature = tea.isMaxAge(state);
         else return;
@@ -47,6 +56,7 @@ public final class SickleHarvests {
         try {
             var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
             boolean harvested = state.getBlock() instanceof SweetBerryBushBlock
+                    || state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)
                     ? state.useWithoutItem(level, player, hit).consumesAction()
                     : state.useItemOn(event.getSickle(), level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
             event.setCostDurability(harvested);

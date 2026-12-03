@@ -16,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
@@ -84,6 +86,8 @@ final class SickleHarvestProbe {
                 var row = new JsonObject(); row.addProperty("block", id); row.addProperty("mature", mature); row.addProperty("state", actual.toString()); row.addProperty("drops", loot.toString()); rows.add(row);
             }
         }
+        annualSubclasses(level, player, sickleItem, spawns, rows);
+        if (repaired) vanillaBerries(level, player, sickleItem, spawns, rows);
         var target = pos.offset(index * 10, 0, 0);
         var state = Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 3);
         level.setBlockAndUpdate(target.below(), Blocks.DIRT.defaultBlockState()); level.setBlockAndUpdate(target, state);
@@ -148,6 +152,117 @@ final class SickleHarvestProbe {
         report.addProperty("nativePermissionRefusalPreservedBeforeEvent", true);
         if (repaired) scopeLifetime(level, player, sickleItem, pos, spawns, report);
         report.addProperty("scope", "Original native area-use/event dispatch and real item-spawn requests intercepted before entity publication; arranged plants/FakePlayer on owned server. No player input, full pack or permission-plugin claim.");
+    }
+    /** Pick fruit through the actual vanilla callback, retaining every other block property. */
+    private static void vanillaBerries(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.Item sickle,
+            java.util.List<ItemStack> spawns, JsonArray rows) {
+        var origin = new BlockPos(100, 80, 230);
+        for (int age = 0; age <= 3; age++) {
+            var target = origin.offset(age * 10, 0, 0);
+            level.setBlockAndUpdate(target.below(), Blocks.DIRT.defaultBlockState());
+            var state = Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, age);
+            berryCase(level, player, sickle, target, state, age > 1, spawns, rows);
+        }
+        int index = 0;
+        for (var block : java.util.List.of(Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT)) {
+            for (boolean fruit : new boolean[]{true, false}) {
+                var target = origin.offset(index++ * 10, 0, 10);
+                level.setBlockAndUpdate(target.above(), Blocks.STONE.defaultBlockState());
+                var state = block.defaultBlockState().setValue(CaveVines.BERRIES, fruit);
+                if (block == Blocks.CAVE_VINES) state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_25, 17);
+                berryCase(level, player, sickle, target, state, fruit, spawns, rows);
+            }
+        }
+        var target = origin.offset(0, 0, 20);
+        level.setBlockAndUpdate(target.above(2), Blocks.STONE.defaultBlockState());
+        var tip = Blocks.CAVE_VINES.defaultBlockState().setValue(CaveVines.BERRIES, true);
+        var body = Blocks.CAVE_VINES_PLANT.defaultBlockState().setValue(CaveVines.BERRIES, true);
+        level.setBlock(target.above(), body, 2); level.setBlock(target, tip, 2);
+        spawns.clear(); var tool = new ItemStack(sickle); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        sickle.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false)));
+        check(level.getBlockState(target).equals(tip.setValue(CaveVines.BERRIES, false))
+                && level.getBlockState(target.above()).equals(body.setValue(CaveVines.BERRIES, false)), "Mixed vine sweep damaged the vine or left fruit");
+        check(drops(spawns).equals(new TreeMap<>(java.util.Map.of("minecraft:glow_berries", 2))), "Mixed vine sweep did not pick exactly two berries");
+        check(tool.getDamageValue() == 1 && player.getCooldowns().isOnCooldown(sickle), "Mixed vine sweep changed cost/cooldown");
+        var row = new JsonObject(); row.addProperty("block", "mixed_cave_vines"); row.addProperty("picked", 2); rows.add(row);
+        var denied = origin.offset(20, 0, 20);
+        level.setBlockAndUpdate(denied.above(), Blocks.STONE.defaultBlockState());
+        level.setBlock(denied, tip, 2); spawns.clear();
+        java.util.function.Consumer<SickleHarvestEvent> cancel = event -> {
+            if (event.getHarvestPos().equals(denied)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, cancel);
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(sickle));
+            sickle.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(denied), Direction.UP, denied, false)));
+            check(level.getBlockState(denied).equals(tip) && drops(spawns).isEmpty(), "Canceled glow berry harvest was overridden");
+        } finally { NeoForge.EVENT_BUS.unregister(cancel); }
+    }
+    private static void berryCase(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.Item sickle,
+            BlockPos target, BlockState state, boolean fruit, java.util.List<ItemStack> spawns, JsonArray rows) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false);
+        spawns.clear(); level.setBlock(target, state, 2); level.random.setSeed(1234);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        state.useWithoutItem(level, player, hit);
+        var referenceState = level.getBlockState(target); var referenceLoot = drops(spawns);
+        level.setBlock(target, state, 2); level.random.setSeed(1234);
+        var tool = new ItemStack(sickle); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        sickle.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        var actual = level.getBlockState(target); var loot = drops(spawns);
+        check(actual.equals(referenceState) && loot.equals(referenceLoot), "Vanilla berry picking differs from hand harvest: " + state + " -> " + actual + " " + loot);
+        check(fruit != loot.isEmpty(), "Wrong fruit presence: " + state + " " + loot);
+        check(tool.getDamageValue() == 1 && player.getCooldowns().isOnCooldown(sickle), "Vanilla berry cost/cooldown changed");
+        var row = new JsonObject(); row.addProperty("block", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        row.addProperty("before", state.toString()); row.addProperty("after", actual.toString()); row.addProperty("drops", loot.toString()); rows.add(row);
+    }
+    /** BaseCropBlock also has annual subclasses; inheritance is not a regrowth contract. */
+    private static void annualSubclasses(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.Item sickle,
+            java.util.List<ItemStack> spawns, JsonArray rows) {
+        var failures = new java.util.ArrayList<String>();
+        int index = 0;
+        for (String id : java.util.List.of("lettuce", "rice")) {
+            var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("kaleidoscope_cookery:" + id + "_crop"));
+            check(block != Blocks.AIR, "Missing annual crop " + id);
+            var age = (IntegerProperty) block.getStateDefinition().getProperty("age");
+            var location = (IntegerProperty) block.getStateDefinition().getProperty("location");
+            int height = id.equals("rice") ? 3 : 1;
+            for (boolean mature : new boolean[]{true, false}) {
+                for (int clicked = 0; clicked < height; clicked++) {
+                    var root = new BlockPos(100, 80, 130 + index++ * 10);
+                    int initialAge = mature ? 7 : 1;
+                    level.setBlockAndUpdate(root.below(), Blocks.FARMLAND.defaultBlockState());
+                    for (int part = 0; part < height; part++) {
+                        var state = block.defaultBlockState().setValue(age, initialAge);
+                        if (height == 3) state = state.setValue(location, part)
+                                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, part == 0);
+                        level.setBlock(root.above(part), state, 2);
+                    }
+                    spawns.clear(); level.random.setSeed(1234);
+                    var tool = new ItemStack(sickle); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(root.above(clicked)), Direction.UP, root.above(clicked), false);
+                    sickle.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+                    var loot = drops(spawns);
+                    var states = new JsonArray();
+                    for (int part = 0; part < height; part++) {
+                        var actual = level.getBlockState(root.above(part)); states.add(actual.toString());
+                        boolean valid = actual.is(block) && actual.getValue(age) == (mature ? 0 : initialAge);
+                        if (valid && height == 3) valid = actual.getValue(location) == part
+                                && actual.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) == (part == 0);
+                        if (!valid) failures.add(id + " mature=" + mature + " clicked=" + clicked + " part=" + part + ": " + actual);
+                    }
+                    if (mature == loot.isEmpty()) failures.add(id + " mature=" + mature + " wrong loot: " + loot);
+                    check(tool.getDamageValue() == 1 && player.getCooldowns().isOnCooldown(sickle), "Annual crop cost/cooldown changed");
+                    var row = new JsonObject(); row.addProperty("block", id); row.addProperty("mature", mature);
+                    row.addProperty("clickedPart", clicked); row.add("states", states); row.addProperty("drops", loot.toString()); rows.add(row);
+                }
+            }
+        }
+        check(failures.isEmpty(), "Annual subclass harvest failed: " + failures);
     }
     /** Deliberate first-party callback faults, separate from the native Use/event controls above. */
     private static void scopeLifetime(net.minecraft.server.level.ServerLevel level,
