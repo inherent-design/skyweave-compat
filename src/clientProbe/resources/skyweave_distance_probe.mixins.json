@@ -17,6 +17,10 @@
 
     "HeldReviewSodiumEncoderWitnessMixin",
 
+    "HeldReviewPlayerRenderWitnessMixin",
+    "HeldReviewCubeWitnessMixin",
+    "HeldReviewSodiumCuboidWitnessMixin",
+
     "RendererUniformLocationsMixin",
     "RendererEnvironmentApplyMixin",
     "RendererCachedIntegerUploadMixin",

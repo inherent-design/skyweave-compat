@@ -26,6 +26,7 @@ public final class HeldAttachmentTrace {
             row.addProperty("modelIdentity", System.identityHashCode(model));
             row.addProperty("nativeModelClass", model.getClass().getName());
             row.addProperty("deliveredStack", stack.toString());
+            row.add("actualArmMesh", HeldMeshTrace.snapshot(actor, model, row.get("frameOrdinal").getAsInt()));
             row.addProperty("basisScope", "Native post-translateToHand and original quad-emitter input; arm cube bounds are definitions, not independently observed visible hand mesh");
             if (model instanceof HumanoidModel<?> humanoid) {
                 var part = arm == HumanoidArm.RIGHT ? humanoid.rightArm : humanoid.leftArm;

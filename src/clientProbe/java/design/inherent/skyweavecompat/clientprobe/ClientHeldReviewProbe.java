@@ -11,6 +11,8 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.*;
@@ -18,7 +20,9 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -34,13 +38,18 @@ public final class ClientHeldReviewProbe {
     private final JsonObject marker, report = new JsonObject();
     private final JsonArray cases = new JsonArray(), images = new JsonArray(), samples = new JsonArray();
     private final JsonArray lifecycle = new JsonArray(), attachmentDraws = new JsonArray();
+    private final JsonArray placements = new JsonArray(), placementImages = new JsonArray();
     private final List<Case> plan = new ArrayList<>();
-    private final boolean qualification;
+    private final List<Case> placementPlan = new ArrayList<>();
+    private final boolean qualification, placement;
     private final HumanoidArm mainArm;
     private final Map<String, Integer> counts = new TreeMap<>(), sampled = new HashMap<>();
     private CompletableFuture<Void> pending;
     private boolean opened, setup, positioned, done, reloaded, crouchRequested;
     private int ticks, ready, index, age, frame, floor;
+    private int placementIndex, placementAge;
+    private boolean placementPositioned;
+    private JsonObject placementRow;
     private double mouseX, mouseY;
 
     ClientHeldReviewProbe() {
@@ -53,6 +62,8 @@ public final class ClientHeldReviewProbe {
                     || !"held-items".equals(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Wrong held-item review owner/scene");
             qualification = marker.has("lifecycle") && marker.get("lifecycle").getAsBoolean();
+            placement = marker.has("placement") && marker.get("placement").getAsBoolean();
+            if (placement && !qualification) throw new IllegalStateException("Placement requires the selected B component");
             mainArm = marker.has("physicalMainArm") ? HumanoidArm.valueOf(marker.get("physicalMainArm").getAsString()) : HumanoidArm.RIGHT;
             if (qualification && (!marker.get("expectedHolding").getAsBoolean() || !marker.get("expectedGrip").getAsBoolean()))
                 throw new IllegalStateException("Selected B qualification requires native holding and managed grip");
@@ -64,11 +75,15 @@ public final class ClientHeldReviewProbe {
                 for (var hand : InteractionHand.values())
                     for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_FRONT))
                         plan.add(new Case(id, hand, view, true));
+            if (placement) for (String id : List.of("minecraft:lantern", "minecraft:soul_lantern", "minecraft:torch"))
+                for (var hand : InteractionHand.values()) placementPlan.add(new Case(id, hand, CameraType.FIRST_PERSON));
             report.add("marker", marker.deepCopy()); report.add("cases", cases);
             report.add("images", images); report.add("callbackSamples", samples);
             report.add("lifecycle", lifecycle); report.add("attachmentDraws", attachmentDraws);
+            report.add("placements", placements); report.add("placementImages", placementImages);
+            if (placement) report.addProperty("placementScope", "Six original Survival placements and Adventure refusals using native startUseItem and unmodified actual hitResult; owned integrated server, floor support only. Native gamemode/item/station setup and removal of each fixture block between positive and refusal are explicit controls, not mining, wall/hanging placement, OS input, TCP or complete gameplay acceptance.");
             report.addProperty("scope", "Creative stationary holding preference preview. Server supplies items/position; no use/placement, OS-input, paid custody, exact handle fit, continuous motion, lifecycle, shaders, remote, replay or cost acceptance. Callback counts name their actual Java boundaries, not GPU draws or pixels. Physical main arm RIGHT only; logical main/offhand both sampled. Native chat hidden/toasts cleared for framing only.");
-            if (qualification) report.addProperty("scope", "Selected B native component collection: configured physical main arm " + mainArm + ", logical both hands/views, creative withdrawal/re-equip, native key-mapping crouch and resource reload. Attachment records observe actual hand-translation and quad-emitter inputs, not a reconstructed ModelPart rotation or proof of exact visible palm contact/GPU pixels. No use/placement/paid custody, full equip timeline, disconnect/rejoin, shaderON, remote, replay or cost acceptance. Native chat hidden/toasts cleared only for framing.");
+            if (qualification) report.addProperty("scope", "Selected B native component collection: configured physical main arm " + mainArm + ", logical both hands/views, creative withdrawal/re-equip, native key-mapping crouch and resource reload. Attachment records observe actual hand-translation and quad-emitter inputs, not a reconstructed ModelPart rotation or proof of exact visible palm contact/GPU pixels. " + (placement ? "Optional original floor-placement/refusal component; no arbitrary component custody, " : "No use/placement/paid custody, ") + "full equip timeline, disconnect/rejoin, shaderON, remote, replay or cost acceptance. Native chat hidden/toasts cleared only for framing.");
             instance = this;
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::beforeFrame);
@@ -90,7 +105,7 @@ public final class ClientHeldReviewProbe {
         if (done) return;
         try {
             authorized();
-            if (++ticks > 4000) throw new IllegalStateException("Held-item review tick bound exceeded");
+            if (++ticks > (placement ? 5000 : 4000)) throw new IllegalStateException("Held-item review tick bound exceeded");
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;
                 mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel("animation-held-flat",
@@ -144,7 +159,10 @@ public final class ClientHeldReviewProbe {
                 return;
             }
             mc.getToasts().clear();
-            if (index == plan.size()) { finish(null); return; }
+            if (index == plan.size()) {
+                if (placement && placementIndex < placementPlan.size()) { placementTick(); return; }
+                finish(null); return;
+            }
             var current = plan.get(index);
             if (qualification && current.afterReload && !reloaded) {
                 reloaded = true; pending = mc.reloadResourcePacks();
@@ -215,6 +233,122 @@ public final class ClientHeldReviewProbe {
         if (actor == null) throw new IllegalStateException("Owned held-item actor absent");
         return actor;
     }
+    private BlockPos placementGround() { return new BlockPos(0, floor, 2); }
+    private void placementTick() throws Exception {
+        var current = placementPlan.get(placementIndex); var ground = placementGround();
+        if (!placementPositioned) {
+            placementPositioned = true; placementAge = 0;
+            mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.keyShift.setDown(false); crouchRequested = false;
+            mc.player.setYRot(0); mc.player.setXRot((float) Math.toDegrees(Math.atan2(1.62, 2.0)));
+            mouseX = mc.mouseHandler.xpos(); mouseY = mc.mouseHandler.ypos();
+            placementRow = new JsonObject(); placementRow.addProperty("item", current.item);
+            placementRow.addProperty("hand", current.hand.name()); placementRow.addProperty("physicalMainArm", mainArm.name());
+            placementRow.addProperty("ground", ground.toShortString());
+            pending = server(() -> {
+                var actor = actor(); var world = actor.serverLevel();
+                world.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+                world.setBlockAndUpdate(ground.above(), Blocks.AIR.defaultBlockState());
+                world.setBlockAndUpdate(ground.above(2), Blocks.AIR.defaultBlockState());
+                actor.setGameMode(GameType.SURVIVAL); actor.teleportTo(0.5, floor + 1, 0.5);
+                actor.getInventory().clearContent(); actor.setYRot(0); actor.setXRot((float) Math.toDegrees(Math.atan2(1.62, 2.0)));
+                actor.setItemInHand(current.hand, new ItemStack(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(current.item)).orElseThrow(), 2));
+                actor.inventoryMenu.broadcastChanges();
+            });
+            return;
+        }
+        placementAge++;
+        if (placementAge == 20 || placementAge == 60) {
+            requirePlacementInput(current, placementAge == 20 ? GameType.SURVIVAL : GameType.ADVENTURE,
+                    placementAge == 20 ? 2 : 1);
+            if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+                    || !hit.getBlockPos().equals(ground) || hit.getDirection() != Direction.UP)
+                throw new IllegalStateException("Original placement ray missed floor support: " + mc.hitResult);
+            var row = new JsonObject(); row.addProperty("nativeHitBlock", hit.getBlockPos().toShortString());
+            row.addProperty("nativeHitFace", hit.getDirection().name()); row.addProperty("nativeHitPoint", hit.getLocation().toString());
+            row.addProperty("clientGameTime", mc.level.getGameTime()); row.addProperty("route", "native startUseItem; actual hitResult unchanged");
+            row.addProperty("clientGameMode", mc.gameMode.getPlayerMode().name());
+            var method = Minecraft.class.getDeclaredMethod("startUseItem"); method.setAccessible(true); method.invoke(mc);
+            placementRow.add(placementAge == 20 ? "survivalUse" : "adventureUse", row);
+        }
+        if (placementAge == 40 || placementAge == 80) {
+            boolean accepted = placementAge == 40; var row = placementRow;
+            pending = server(() -> {
+                var actor = actor(); var world = actor.serverLevel(); var actual = world.getBlockState(ground.above());
+                var observation = new JsonObject();
+                observation.addProperty("serverGameTime", world.getGameTime());
+                observation.addProperty("serverGameMode", actor.gameMode.getGameModeForPlayer().name());
+                observation.addProperty("serverMayBuild", actor.getAbilities().mayBuild);
+                observation.addProperty("hasCanPlaceOnComponent", actor.getItemInHand(current.hand)
+                        .has(net.minecraft.core.component.DataComponents.CAN_PLACE_ON));
+                observation.addProperty("placedBlock", BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString());
+                observation.addProperty("heldStack", actor.getItemInHand(current.hand).toString());
+                observation.addProperty("heldCount", actor.getItemInHand(current.hand).getCount());
+                observation.addProperty("otherHandEmpty", actor.getItemInHand(current.hand == InteractionHand.MAIN_HAND
+                        ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND).isEmpty());
+                row.add(accepted ? "survivalServer" : "adventureServer", observation);
+                boolean correctBlock = accepted ? BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString().equals(current.item) : actual.isAir();
+                if (!correctBlock || actor.getItemInHand(current.hand).getCount() != 1
+                        || !BuiltInRegistries.ITEM.getKey(actor.getItemInHand(current.hand).getItem()).toString().equals(current.item)
+                        || !observation.get("otherHandEmpty").getAsBoolean()
+                        || actor.gameMode.getGameModeForPlayer() != (accepted ? GameType.SURVIVAL : GameType.ADVENTURE)
+                        || !accepted && (actor.getAbilities().mayBuild || observation.get("hasCanPlaceOnComponent").getAsBoolean()))
+                    throw new IllegalStateException("Native placement/custody outcome differs: " + observation);
+                if (accepted) {
+                    row.addProperty("fixtureResetBeforeRefusal", "Remove only this fixture's placed block; original mining not tested");
+                    world.setBlockAndUpdate(ground.above(), Blocks.AIR.defaultBlockState());
+                    actor.setGameMode(GameType.ADVENTURE); actor.inventoryMenu.broadcastChanges();
+                } else placements.add(row);
+            });
+            if (!accepted) { placementIndex++; placementPositioned = false; }
+        }
+    }
+    private void requirePlacementInput(Case current, GameType mode, int count) {
+        requireCase(current);
+        if (mc.gameMode.getPlayerMode() != mode || mc.player.getItemInHand(current.hand).getCount() != count)
+            throw new IllegalStateException("Native placement gamemode/stack not synchronized");
+        requirePhysicalInputs(false, "placement " + current.key(), placementAge);
+    }
+    private void requirePhysicalInputs(boolean expectedShift, String boundary, int actualAge) {
+        var row = new JsonObject();
+        row.addProperty("boundary", boundary); row.addProperty("age", actualAge); row.addProperty("frameOrdinal", frame);
+        row.addProperty("expectedMouseX", mouseX); row.addProperty("expectedMouseY", mouseY);
+        row.addProperty("actualMouseX", mc.mouseHandler.xpos()); row.addProperty("actualMouseY", mc.mouseHandler.ypos());
+        row.addProperty("expectedShift", expectedShift);
+        row.addProperty("up", mc.options.keyUp.isDown()); row.addProperty("down", mc.options.keyDown.isDown());
+        row.addProperty("left", mc.options.keyLeft.isDown()); row.addProperty("right", mc.options.keyRight.isDown());
+        row.addProperty("jump", mc.options.keyJump.isDown()); row.addProperty("shift", mc.options.keyShift.isDown());
+        row.addProperty("attack", mc.options.keyAttack.isDown()); row.addProperty("use", mc.options.keyUse.isDown());
+        row.addProperty("actorYaw", mc.player.getYRot()); row.addProperty("actorPitch", mc.player.getXRot());
+        var changed = new JsonArray();
+        if (Math.abs(row.get("actualMouseX").getAsDouble() - mouseX) > 0.1) changed.add("mouseX");
+        if (Math.abs(row.get("actualMouseY").getAsDouble() - mouseY) > 0.1) changed.add("mouseY");
+        for (String key : List.of("up", "down", "left", "right", "jump", "attack", "use"))
+            if (row.get(key).getAsBoolean()) changed.add(key);
+        if (row.get("shift").getAsBoolean() != expectedShift) changed.add("shift");
+        if (!changed.isEmpty()) {
+            row.add("changedFields", changed);
+            row.addProperty("nativeWindowFocused", org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),
+                    org.lwjgl.glfw.GLFW.GLFW_FOCUSED) == org.lwjgl.glfw.GLFW.GLFW_TRUE);
+            row.addProperty("framebufferWidth", mc.getWindow().getWidth());
+            row.addProperty("framebufferHeight", mc.getWindow().getHeight());
+            report.add("inputGuardFailure", row);
+            throw new IllegalStateException("Held-item review physical input observations changed: " + row);
+        }
+    }
+    private void placementFrame() throws Exception {
+        if (!placementPositioned || pending != null || placementIndex >= placementPlan.size()
+                || placementAge < 35 || placementAge > 38) return;
+        var current = placementPlan.get(placementIndex);
+        var directory = root.resolve("animation-review-images"); Files.createDirectories(directory);
+        var file = directory.resolve("placement-" + current.item.substring(current.item.indexOf(':') + 1) + "-" + current.hand.name() + ".png");
+        if (Files.exists(file)) return;
+        authorized(); requirePlacementInput(current, GameType.SURVIVAL, 1);
+        var row = new JsonObject(); row.addProperty("file", file.getFileName().toString()); row.addProperty("item", current.item);
+        row.addProperty("hand", current.hand.name()); row.addProperty("actualAge", placementAge);
+        row.addProperty("frameOrdinal", frame); row.addProperty("clientGameTime", mc.level.getGameTime());
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
+        placementImages.add(row);
+    }
     private CompletableFuture<Void> server(Checked action) {
         return CompletableFuture.runAsync(() -> { try { authorized(); action.run(); } catch (Exception e) { throw new IllegalStateException(e); } }, mc.getSingleplayerServer());
     }
@@ -227,6 +361,11 @@ public final class ClientHeldReviewProbe {
     }
     private void beforeFrame(RenderFrameEvent.Pre event) { frame++; }
     private void afterFrame(RenderFrameEvent.Post event) {
+        if (!done && placement && index == plan.size() && mc.level != null && mc.player != null
+                && mc.screen == null && mc.getOverlay() == null) {
+            try { placementFrame(); } catch (Throwable error) { finish(error); }
+            return;
+        }
         if (done || !positioned || pending != null || index >= plan.size() || mc.level == null || mc.player == null
                 || mc.screen != null || mc.getOverlay() != null) return;
         try {
@@ -242,10 +381,7 @@ public final class ClientHeldReviewProbe {
             }
             if (captureAge < 0) return;
             if (!qualification || captureAge != 80) requireCase(current);
-            if (Math.abs(mc.mouseHandler.xpos() - mouseX) > 0.1 || Math.abs(mc.mouseHandler.ypos() - mouseY) > 0.1
-                    || mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
-                    || mc.options.keyJump.isDown() || mc.options.keyShift.isDown() != crouchRequested || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())
-                throw new IllegalStateException("Held-item review physical input observations changed");
+            requirePhysicalInputs(crouchRequested, current.key(), age);
             Files.createDirectories(directory);
             var file = directory.resolve(current.key() + "-" + captureAge + ".png");
             var row = new JsonObject(); row.addProperty("file", file.getFileName().toString()); row.addProperty("case", current.key());
@@ -323,6 +459,15 @@ public final class ClientHeldReviewProbe {
         var expected = s.plan.get(s.index).hand == InteractionHand.MAIN_HAND ? s.mainArm : s.mainArm.getOpposite();
         row.addProperty("nativeArmMatchesDeliveredHand", arm == expected); return row;
     }
+    static int meshFrame(LivingEntity actor) {
+        var s = instance;
+        if (s == null || !s.qualification || s.done || !s.positioned || s.pending != null || s.index >= s.plan.size()
+                || s.mc.player != actor || s.plan.get(s.index).view != CameraType.THIRD_PERSON_FRONT) return -1;
+        if (!(s.plan.get(s.index).afterReload ? s.age >= 38 && s.age <= 44
+                : s.age >= 40 && s.age <= 46 || s.age >= 120 && s.age <= 126 || s.age >= 162 && s.age <= 168)) return -1;
+        if (s.sampled.getOrDefault("attachment:" + s.phase(), 0) >= 2) return -1;
+        return s.frame;
+    }
     static void attachmentCompleted(JsonObject row) {
         if (instance != null && !instance.done && instance.attachmentDraws.size() < 1000) instance.attachmentDraws.add(row);
     }
@@ -331,6 +476,10 @@ public final class ClientHeldReviewProbe {
         if (qualification) {
             report.addProperty("expectedImageCount", 72);
             report.addProperty("allScheduledImagesCaptured", images.size() == 72);
+        }
+        if (placement) {
+            report.addProperty("placementExpectedCount", placementPlan.size());
+            report.addProperty("allPlacementImagesCaptured", placementImages.size() == placementPlan.size());
         }
         if (error != null) { report.addProperty("failure", error.toString()); if (error.getCause() != null) report.addProperty("cause", error.getCause().toString()); }
         try { Files.writeString(root.resolve("animation-review-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
