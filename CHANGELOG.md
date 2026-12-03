@@ -17,6 +17,7 @@
 ### Documentation
 
 - **work:** Prefer Moment continuity
+- **release:** Record public re:form 0.5 adoption
 
 ## 0.46.2
 
