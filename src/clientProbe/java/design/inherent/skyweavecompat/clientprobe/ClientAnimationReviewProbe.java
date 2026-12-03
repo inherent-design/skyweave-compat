@@ -45,7 +45,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Marked disposable comparison scene, not an animation repair or gameplay qualification. */
 final class ClientAnimationReviewProbe {
-    private record Subject(String name, String block, int x, int z, String action) { }
+    private record Subject(String name, String block, int x, int z, String action, CameraType view) {
+        Subject(String name, String block, int x, int z, String action) {
+            this(name, block, x, z, action, CameraType.FIRST_PERSON);
+        }
+    }
     private static final List<Subject> SUBJECTS = List.of(
             new Subject("eye-insertion", "minecraft:end_portal_frame", 0, 0, "eye"),
             new Subject("oak-door", "minecraft:oak_door", 5, 0, "use"),
@@ -62,17 +66,33 @@ final class ClientAnimationReviewProbe {
             new Subject("jukebox", "minecraft:jukebox", 25, 9, "disc"),
             new Subject("potion-cauldron", "minecraft:cauldron", 30, 9, "potion"),
             new Subject("portal-activation", "minecraft:end_portal_frame", 0, 18, "eye"));
+    private static final List<Subject> CONTACT_SUBJECTS = List.of(
+            new Subject("water-first", "minecraft:cauldron", 0, 0, "water"),
+            new Subject("potion-first", "minecraft:cauldron", 5, 0, "potion"),
+            new Subject("jukebox-first", "minecraft:jukebox", 10, 0, "disc"),
+            new Subject("water-third", "minecraft:cauldron", 0, 9, "water", CameraType.THIRD_PERSON_BACK),
+            new Subject("potion-third", "minecraft:cauldron", 5, 9, "potion", CameraType.THIRD_PERSON_BACK),
+            new Subject("jukebox-third", "minecraft:jukebox", 10, 9, "disc", CameraType.THIRD_PERSON_BACK));
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker;
+    private final boolean contactReview;
+    private final List<Subject> scene;
     private final JsonObject report = new JsonObject();
     private final JsonArray images = new JsonArray();
     private final JsonArray actions = new JsonArray();
     private final JsonArray subjects = new JsonArray();
+    private final JsonArray outcomes = new JsonArray();
+    private final JsonArray aimSteps = new JsonArray();
+    private final JsonArray angleChanges = new JsonArray();
     private CompletableFuture<Void> pending;
-    private boolean opened, setup, done, positioned, acted;
-    private int ticks, readyTicks, floor, index, age;
+    private boolean opened, setup, done, positioned, acted, aimed;
+    private boolean freeAim;
+    private Class<?> movesCamera;
+    private int ticks, readyTicks, floor, index, age, aimTicks;
     private float yaw, pitch;
+    private double heldMouseX, heldMouseY;
+    private Vec3 heldPosition;
 
     ClientAnimationReviewProbe() {
         try {
@@ -83,8 +103,19 @@ final class ClientAnimationReviewProbe {
             if (!"skyweave-animation-review".equals(marker.get("owner").getAsString())
                     || !List.of("A", "B", "C").contains(marker.get("epoch").getAsString()))
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
+            if (marker.has("scene") && !List.of("inventory", "contacts").contains(marker.get("scene").getAsString()))
+                throw new IllegalStateException("Unknown review scene");
+            contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
+            scene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
+            report.addProperty("scene", contactReview ? "contacts" : "inventory");
+            if (contactReview) report.addProperty("captureBoundary", "Potion subjects use native potions at ages 10, 20 and 30; capture 26 is before the final use, after two setup uses. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
+            if (contactReview) report.addProperty("displayControls", "Owned comparison only: native chat display is hidden and native toast queue is cleared each tick. Quest/events remain native; these images do not qualify notifications or UI behavior.");
+            if (contactReview) report.addProperty("aimControl", "Before action ages, bounded aim steps use the actual rendered camera and the original Moves turnFreeCamera input API, or native player.turn when it delegates. Never replace hitResult or modify provider transforms/clocks. Input angles, actual camera and target hits are retained separately; this is not OS mouse delivery.");
             report.add("marker", marker.deepCopy());
             report.add("images", images); report.add("actions", actions); report.add("subjects", subjects);
+            report.add("outcomes", outcomes);
+            report.add("aimSteps", aimSteps);
+            report.add("angleChanges", angleChanges);
             report.addProperty("scope", "Native rendered preference previews. Furniture rows without actions are static baselines, not interaction or animation acceptance. Native startUseItem with the actual camera ray is not OS mouse delivery; creative setup does not qualify item consumption. No full lifecycle, fitting, cost, shader, remote or replay claim.");
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::frame);
@@ -124,17 +155,20 @@ final class ClientAnimationReviewProbe {
                 setup = true; floor = mc.player.blockPosition().getY() - 1;
                 report.add("profile", ClientFixtureProfile.capture());
                 inspectSettings();
-                mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = !contactReview; mc.options.setCameraType(CameraType.FIRST_PERSON);
+                if (contactReview) mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                 mc.options.bobView().set(false); mc.options.fov().set(70);
                 pending = onServer(this::place);
                 return;
             }
+            if (contactReview) mc.getToasts().clear();
             if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; age = 0; }
-            if (index >= SUBJECTS.size()) { finish(null); return; }
-            var subject = SUBJECTS.get(index);
+            if (index >= scene.size()) { finish(null); return; }
+            var subject = scene.get(index);
             if (!positioned) {
-                positioned = true; acted = false; var pos = target(subject);
-                double z = pos.getZ() - 3.5;
+                positioned = true; acted = false; aimed = false; aimTicks = 0; var pos = target(subject);
+                mc.options.setCameraType(subject.view);
+                double z = pos.getZ() - (contactReview ? 1.0 : 3.5);
                 Vec3 eye = new Vec3(pos.getX() + 0.5, floor + 2.62, z);
                 Vec3 target = Vec3.atCenterOf(pos); Vec3 delta = target.subtract(eye);
                 yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -149,20 +183,82 @@ final class ClientAnimationReviewProbe {
                 mc.player.setYRot(yaw); mc.player.setXRot(pitch); mc.getToasts().clear();
                 return;
             }
+            if (contactReview && !aimed) {
+                aimTicks++;
+                if (aimTicks <= 24 && aimTicks % 3 == 0) {
+                    var camera = mc.gameRenderer.getMainCamera().getPosition();
+                    var delta = Vec3.atCenterOf(target(subject)).subtract(camera);
+                    float desiredYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
+                    float desiredPitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)));
+                    if (!Float.isFinite(desiredYaw) || !Float.isFinite(desiredPitch)) throw new IllegalStateException("Nonfinite native-camera aim");
+                    double dx = net.minecraft.util.Mth.wrapDegrees(desiredYaw - mc.gameRenderer.getMainCamera().getYRot()) / 0.15;
+                    double dy = (desiredPitch - mc.gameRenderer.getMainCamera().getXRot()) / 0.15;
+                    var row = new JsonObject(); row.addProperty("subject", subject.name); row.addProperty("step", aimTicks);
+                    row.addProperty("nativeCamera", camera.toString()); row.addProperty("target", target(subject).toShortString());
+                    row.addProperty("desiredYaw", desiredYaw); row.addProperty("desiredPitch", desiredPitch); row.add("previousHit", hitDetails());
+                    freeAim = turnNativeCamera(dx, dy);
+                    if (!freeAim) mc.player.turn(dx, dy);
+                    yaw = inputYaw(); pitch = inputPitch();
+                    row.addProperty("route", freeAim ? "native Moves turnFreeCamera" : "native player.turn");
+                    row.addProperty("inputYaw", yaw); row.addProperty("inputPitch", pitch); aimSteps.add(row);
+                }
+                if (aimTicks >= 30) {
+                    requireHit(subject); aimed = true;
+                    heldMouseX = mc.mouseHandler.xpos(); heldMouseY = mc.mouseHandler.ypos(); heldPosition = mc.player.position();
+                }
+                return;
+            }
             age++;
-            if (age == 30 && !subject.action.equals("none")) {
+            if ((age == 30 || contactReview && subject.action.equals("potion") && (age == 10 || age == 20))
+                    && !subject.action.equals("none")) {
                 acted = true;
-                var pos = target(subject);
-                if (!(mc.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(pos))
-                    throw new IllegalStateException("Native camera ray missed review subject: " + subject.name + " / " + mc.hitResult);
+                var hit = requireHit(subject);
                 var method = Minecraft.class.getDeclaredMethod("startUseItem"); method.setAccessible(true); method.invoke(mc);
                 var row = new JsonObject(); row.addProperty("subject", subject.name);
+                row.addProperty("age", age); row.addProperty("view", subject.view.name());
                 row.addProperty("route", "native startUseItem with actual camera hitResult");
                 row.addProperty("face", hit.getDirection().toString()); row.addProperty("hit", hit.getLocation().toString());
+                row.addProperty("hitType", hit.getType().name());
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
             if (age >= 52) { validateAction(subject); index++; positioned = false; age = 0; }
         } catch (Throwable error) { finish(error); }
+    }
+
+    private BlockHitResult requireHit(Subject subject) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK
+                || !hit.getBlockPos().equals(target(subject)))
+            throw new IllegalStateException("Native camera ray missed review subject: " + subject.name + " / " + hitDetails());
+        return hit;
+    }
+
+    private JsonObject hitDetails() {
+        var row = new JsonObject();
+        if (mc.hitResult == null) { row.addProperty("type", "null"); return row; }
+        row.addProperty("type", mc.hitResult.getType().name()); row.addProperty("point", mc.hitResult.getLocation().toString());
+        if (mc.hitResult instanceof BlockHitResult hit) { row.addProperty("block", hit.getBlockPos().toShortString()); row.addProperty("face", hit.getDirection().name()); }
+        return row;
+    }
+
+    private Class<?> movesCamera() throws ReflectiveOperationException {
+        if (movesCamera == null) {
+            var mod = net.neoforged.fml.ModList.get().getModContainerById("punchy_moves").orElseThrow();
+            if (!"1.0.9b".equals(mod.getModInfo().getVersion().toString())) throw new IllegalStateException("Unsupported review camera provider");
+            movesCamera = Class.forName("punchymoves.client.camera.ShoulderCameraController");
+        }
+        return movesCamera;
+    }
+
+    private boolean turnNativeCamera(double dx, double dy) throws ReflectiveOperationException {
+        return (boolean) movesCamera().getMethod("turnFreeCamera", double.class, double.class).invoke(null, dx, dy);
+    }
+
+    private float inputYaw() throws ReflectiveOperationException {
+        return freeAim ? (float) movesCamera().getMethod("freeCameraYaw").invoke(null) : mc.player.getYRot();
+    }
+
+    private float inputPitch() throws ReflectiveOperationException {
+        return freeAim ? (float) movesCamera().getMethod("freeCameraPitch").invoke(null) : mc.player.getXRot();
     }
 
     private CompletableFuture<Void> onServer(ThrowingRunnable action) {
@@ -178,7 +274,7 @@ final class ClientAnimationReviewProbe {
         world.setDayTime(6000); world.setWeatherParameters(6000, 0, false, false);
         for (int x = -5; x <= 35; x++) for (int z = -8; z <= 25; z++)
             world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
-        for (var subject : SUBJECTS) {
+        for (var subject : scene) {
             if (subject.name.equals("portal-activation")) continue;
             var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(subject.block)).orElseThrow();
             var state = block.defaultBlockState(); var pos = position(subject);
@@ -187,7 +283,9 @@ final class ClientAnimationReviewProbe {
             if (block instanceof DoorBlock) world.setBlock(pos.above(), state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), 3);
             recordSubject(world, subject, pos);
         }
-        var center = position(SUBJECTS.get(SUBJECTS.size() - 1));
+        var portal = scene.stream().filter(subject -> subject.name.equals("portal-activation")).findFirst();
+        if (portal.isEmpty()) return;
+        var center = position(portal.orElseThrow());
         for (int i = -1; i <= 1; i++) {
             portalFrame(world, center.offset(i, 0, -2), Direction.SOUTH, i != 0);
             portalFrame(world, center.offset(i, 0, 2), Direction.NORTH, true);
@@ -196,7 +294,7 @@ final class ClientAnimationReviewProbe {
         }
         // The final action targets the north-middle ring frame, not a decorative center frame.
         world.setBlock(center, Blocks.AIR.defaultBlockState(), 3);
-        recordSubject(world, SUBJECTS.get(SUBJECTS.size() - 1), center.offset(0, 0, -2));
+        recordSubject(world, portal.orElseThrow(), center.offset(0, 0, -2));
     }
 
     private void recordSubject(net.minecraft.server.level.ServerLevel world, Subject subject, BlockPos pos) {
@@ -205,6 +303,7 @@ final class ClientAnimationReviewProbe {
         row.addProperty("blockClass", state.getBlock().getClass().getName()); row.addProperty("initialState", state.toString());
         var tile = world.getBlockEntity(pos); row.addProperty("blockEntityClass", tile == null ? "none" : tile.getClass().getName());
         row.addProperty("action", subject.action); subjects.add(row);
+        row.addProperty("view", subject.view.name());
     }
 
     private static void portalFrame(net.minecraft.server.level.ServerLevel world, BlockPos pos, Direction facing, boolean eye) {
@@ -216,6 +315,7 @@ final class ClientAnimationReviewProbe {
         return switch (subject.action) {
             case "eye" -> new ItemStack(Items.ENDER_EYE);
             case "disc" -> new ItemStack(Items.MUSIC_DISC_11);
+            case "water" -> new ItemStack(Items.WATER_BUCKET);
             case "potion" -> {
                 var stack = new ItemStack(Items.POTION); stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.HEALING)); yield stack;
             }
@@ -223,17 +323,29 @@ final class ClientAnimationReviewProbe {
         };
     }
 
-    private void validateAction(Subject subject) {
+    private void validateAction(Subject subject) throws ReflectiveOperationException {
         var state = mc.level.getBlockState(target(subject));
         boolean accepted = switch (subject.action) {
             case "eye" -> state.hasProperty(BlockStateProperties.EYE) && state.getValue(BlockStateProperties.EYE);
             case "use" -> state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
             case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD) && state.getValue(BlockStateProperties.HAS_RECORD);
-            case "potion" -> !state.is(Blocks.CAULDRON);
+            case "potion" -> !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == 3);
+            case "water" -> state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON) == 3;
             default -> true;
         };
         if (subject.name.equals("portal-activation")) accepted &= mc.level.getBlockState(position(subject)).is(Blocks.END_PORTAL);
+        var row = new JsonObject(); row.addProperty("subject", subject.name); row.addProperty("finalState", state.toString());
+        row.addProperty("accepted", accepted); outcomes.add(row);
         if (!accepted) throw new IllegalStateException("Native action did not reach its expected state: " + subject.name);
+    }
+
+    private static int nativePotionLevel(net.minecraft.world.level.block.state.BlockState state) throws ReflectiveOperationException {
+        if (!BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:liquid_cauldron"))) return -1;
+        var property = (net.minecraft.world.level.block.state.properties.IntegerProperty) Class.forName(
+                "net.mehvahdjukaar.amendments.common.block.LiquidCauldronBlock").getField("LEVEL").get(null);
+        if (!java.util.Set.copyOf(property.getPossibleValues()).equals(java.util.Set.of(1, 2, 3, 4)) || !state.hasProperty(property))
+            throw new IllegalStateException("Unexpected native enhanced-cauldron level contract");
+        return state.getValue(property);
     }
 
     private void inspectSettings() throws Exception {
@@ -269,17 +381,36 @@ final class ClientAnimationReviewProbe {
     }
 
     private void frame(RenderFrameEvent.Post event) {
-        if (done || !positioned || pending != null || index >= SUBJECTS.size() || mc.level == null || mc.player == null
+        if (done || !positioned || contactReview && !aimed || pending != null || index >= scene.size() || mc.level == null || mc.player == null
                 || mc.screen != null || mc.getOverlay() != null || !List.of(26, 32, 36, 42).contains(age)) return;
         try {
             authorized();
-            if (!Float.isFinite(mc.player.getYRot()) || !Float.isFinite(mc.player.getXRot())
-                    || Math.abs(mc.player.getYRot() - yaw) > 0.2 || Math.abs(mc.player.getXRot() - pitch) > 0.2)
-                throw new IllegalStateException("Review camera was moved; preserve this run without matched-view acceptance");
+            float actualYaw = contactReview ? inputYaw() : mc.player.getYRot();
+            float actualPitch = contactReview ? inputPitch() : mc.player.getXRot();
+            if (!Float.isFinite(actualYaw) || !Float.isFinite(actualPitch)) throw new IllegalStateException("Nonfinite native input angles");
+            boolean angleChanged = Math.abs(actualYaw - yaw) > 0.2 || Math.abs(actualPitch - pitch) > 0.2;
+            if (!contactReview && angleChanged) throw new IllegalStateException("Review angles changed; preserve this run without matched-view acceptance");
+            if (contactReview) {
+                if (Math.abs(mc.mouseHandler.xpos() - heldMouseX) > 0.1 || Math.abs(mc.mouseHandler.ypos() - heldMouseY) > 0.1
+                        || mc.player.position().distanceTo(heldPosition) > 0.02
+                        || mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown()
+                        || mc.options.keyRight.isDown() || mc.options.keyJump.isDown() || mc.options.keyShift.isDown()
+                        || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())
+                    throw new IllegalStateException("Review mouse, movement, or action input changed after aim; preserve unmatched run");
+                if (angleChanged) {
+                    var change = new JsonObject(); change.addProperty("subject", scene.get(index).name); change.addProperty("age", age);
+                    change.addProperty("expectedYaw", yaw); change.addProperty("expectedPitch", pitch);
+                    change.addProperty("actualYaw", actualYaw); change.addProperty("actualPitch", actualPitch);
+                    change.addProperty("freeAim", freeAim); change.addProperty("mouseX", heldMouseX); change.addProperty("mouseY", heldMouseY);
+                    angleChanges.add(change);
+                }
+            }
+            if (mc.options.getCameraType() != scene.get(index).view)
+                throw new IllegalStateException("Native camera mode changed during review");
             var camera = mc.gameRenderer.getMainCamera().getPosition();
             if (!Double.isFinite(camera.x) || !Double.isFinite(camera.y) || !Double.isFinite(camera.z))
                 throw new IllegalStateException("Nonfinite native review camera");
-            var subject = SUBJECTS.get(index);
+            var subject = scene.get(index);
             var pos = target(subject);
             Path directory = root.resolve("animation-review-images"); Files.createDirectories(directory);
             Path file = directory.resolve(subject.name + "-" + age + ".png"); if (Files.exists(file)) return;
@@ -287,6 +418,11 @@ final class ClientAnimationReviewProbe {
             row.addProperty("age", age); row.addProperty("actionIssued", acted); row.addProperty("clientGameTime", mc.level.getGameTime());
             row.addProperty("state", mc.level.getBlockState(pos).toString()); row.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
             row.addProperty("yaw", mc.player.getYRot()); row.addProperty("pitch", mc.player.getXRot());
+            row.addProperty("view", mc.options.getCameraType().name()); row.addProperty("hideGui", mc.options.hideGui);
+            row.addProperty("cameraRotation", mc.gameRenderer.getMainCamera().rotation().toString());
+            row.addProperty("physicalMainArm", mc.player.getMainArm().name());
+            row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
+            row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
             images.add(row);
