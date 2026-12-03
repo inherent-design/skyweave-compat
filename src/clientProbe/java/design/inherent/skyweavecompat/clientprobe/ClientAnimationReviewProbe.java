@@ -44,7 +44,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Marked disposable comparison scene, not an animation repair or gameplay qualification. */
-final class ClientAnimationReviewProbe {
+public final class ClientAnimationReviewProbe {
     private record Subject(String name, String block, int x, int z, String action, CameraType view) {
         Subject(String name, String block, int x, int z, String action) {
             this(name, block, x, z, action, CameraType.FIRST_PERSON);
@@ -73,6 +73,10 @@ final class ClientAnimationReviewProbe {
             new Subject("water-third", "minecraft:cauldron", 0, 9, "water", CameraType.THIRD_PERSON_BACK),
             new Subject("potion-third", "minecraft:cauldron", 5, 9, "potion", CameraType.THIRD_PERSON_BACK),
             new Subject("jukebox-third", "minecraft:jukebox", 10, 9, "disc", CameraType.THIRD_PERSON_BACK));
+    private static ClientAnimationReviewProbe active;
+    private long frameOrdinal, fwaPreparedFrame = -1;
+    private final JsonArray rippleVertices = new JsonArray();
+    private String renderObservationFailure;
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker;
@@ -111,6 +115,12 @@ final class ClientAnimationReviewProbe {
                 if (!contactReview) throw new IllegalStateException("Tint observation requires the native contact scene");
                 selectedScene = selectedScene.stream().filter(subject -> subject.action.equals("water") && subject.view == CameraType.FIRST_PERSON).toList();
             }
+            if (marker.has("tableOcclusionEvidence") && marker.get("tableOcclusionEvidence").getAsBoolean()) {
+                if (!contactReview || !marker.has("cauldronTintEvidence") || !marker.get("cauldronTintEvidence").getAsBoolean())
+                    throw new IllegalStateException("Combined culling observation requires the focused tint scene");
+                selectedScene = List.of(CONTACT_SUBJECTS.getFirst(),
+                        new Subject("table-occlusion", "kaleidoscope_cookery:table_oak", 5, 0, "none"));
+            }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
             if (contactReview) report.addProperty("captureBoundary", "Potion subjects use native potions at ages 10, 20 and 30; capture 26 is before the final use, after two setup uses. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
@@ -122,9 +132,41 @@ final class ClientAnimationReviewProbe {
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.addProperty("scope", "Native rendered preference previews. Furniture rows without actions are static baselines, not interaction or animation acceptance. Native startUseItem with the actual camera ray is not OS mouse delivery; creative setup does not qualify item consumption. No full lifecycle, fitting, cost, shader, remote or replay claim.");
+            active = this;
+            NeoForge.EVENT_BUS.addListener(this::beginFrame);
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::frame);
         } catch (Exception error) { throw new IllegalStateException(error); }
+    }
+
+    private void beginFrame(RenderFrameEvent.Pre event) {
+        frameOrdinal++; rippleVertices.asList().clear();
+    }
+
+    public static void nativeFwaPrepared() {
+        if (active != null && !active.done) active.fwaPreparedFrame = active.frameOrdinal;
+    }
+
+    /** Original FlatPlaneParticle vertex chain has returned; never render a second particle. */
+    public static void nativeRippleVertex(Object particle, org.joml.Vector3f emitted, float u, float v) {
+        var self = active;
+        if (self == null || self.done || !self.marker.has("cauldronRenderEvidence")
+                || !self.marker.get("cauldronRenderEvidence").getAsBoolean()
+                || self.index >= self.scene.size() || !self.scene.get(self.index).action.equals("water")
+                || !particle.getClass().getName().equals("einstein.subtle_effects.particle.RippleParticle")) return;
+        try {
+            if (self.rippleVertices.size() >= 4096) throw new IllegalStateException("Ripple vertex observation bound exceeded");
+            var row = new JsonObject(); row.addProperty("frameOrdinal", self.frameOrdinal);
+            row.addProperty("particleIdentity", System.identityHashCode(particle));
+            row.addProperty("cameraRelativeVertex", new Vec3(emitted.x(), emitted.y(), emitted.z()).toString());
+            row.addProperty("u", u); row.addProperty("v", v);
+            var type = net.minecraft.client.particle.Particle.class;
+            for (var key : List.of("rCol", "gCol", "bCol", "alpha", "age")) row.addProperty(key, (Number) readField(type, particle, key));
+            var sprite = (net.minecraft.client.renderer.texture.TextureAtlasSprite) readField(
+                    net.minecraft.client.particle.TextureSheetParticle.class, particle, "sprite");
+            row.addProperty("sprite", sprite.contents().name().toString());
+            self.rippleVertices.add(row);
+        } catch (Exception error) { if (self.renderObservationFailure == null) self.renderObservationFailure = error.toString(); }
     }
 
     private void authorized() throws Exception {
@@ -429,8 +471,10 @@ final class ClientAnimationReviewProbe {
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
-            if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean())
-                row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
+            if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
+                if (subject.action.equals("water")) row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
+                else if (subject.name.equals("table-occlusion")) row.add("tableOcclusionEvidence", tableOcclusionEvidence(pos));
+            }
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
             images.add(row);
         } catch (Throwable error) { finish(error); }
@@ -488,8 +532,127 @@ final class ClientAnimationReviewProbe {
             resources.add(r);
         }
         row.add("winningResources", resources);
+        if (marker.has("cauldronRenderEvidence") && marker.get("cauldronRenderEvidence").getAsBoolean()) {
+            if (renderObservationFailure != null) throw new IllegalStateException(renderObservationFailure);
+            row.add("nearbyLiveParticles", nearbyParticles(pos));
+            row.addProperty("frameOrdinal", frameOrdinal); row.addProperty("fwaPreparedFrameOrdinal", fwaPreparedFrame);
+            row.addProperty("fwaPreparedThisFrame", fwaPreparedFrame == frameOrdinal);
+            // An empty animation collection can leave an earlier native batch retained. Never call it this frame's draw.
+            row.add("submittedFwaQuads", fwaPreparedFrame == frameOrdinal ? submittedFwaQuads(pos) : new JsonArray());
+            row.add("originalRippleVertexReturns", rippleVertices.deepCopy());
+        }
         row.addProperty("boundary", "Original CPU model/color query at the actual image sample; no claim of GPU vertex color or final pixel attribution alone");
         return row;
+    }
+
+    private JsonObject tableOcclusionEvidence(BlockPos pos) throws Exception {
+        var row = new JsonObject(); var state = mc.level.getBlockState(pos); var supportPos = pos.below();
+        var support = mc.level.getBlockState(supportPos); var model = mc.getBlockRenderer().getBlockModel(state);
+        row.addProperty("state", state.toString()); row.addProperty("supportState", support.toString());
+        row.addProperty("blockClass", state.getBlock().getClass().getName()); row.addProperty("modelClass", model.getClass().getName());
+        row.addProperty("canOcclude", state.canOcclude());
+        row.addProperty("selectionShape", state.getShape(mc.level, pos).toString());
+        row.addProperty("collisionShape", state.getCollisionShape(mc.level, pos).toString());
+        row.addProperty("nativeOcclusionFullCube", net.minecraft.world.level.block.Block.isShapeFullBlock(state.getOcclusionShape(mc.level, pos)));
+        var api = Class.forName("ca.fxco.moreculling.api.blockstate.StateCullingShapeCache");
+        var cached = (net.minecraft.world.phys.shapes.VoxelShape) api.getMethod("moreculling$getFaceCullingShape", Direction.class)
+                .invoke(state, Direction.DOWN);
+        row.addProperty("moreCullingDownShape", cached.toString());
+        row.addProperty("moreCullingDownFullCube", net.minecraft.world.level.block.Block.isShapeFullBlock(cached));
+        var tag = net.minecraft.tags.TagKey.create(Registries.BLOCK, ResourceLocation.parse("moreculling:dont_cull"));
+        row.addProperty("nativeDontCullTag", state.is(tag));
+        var family = new JsonArray();
+        for (var wood : List.of("oak", "spruce", "acacia", "bamboo", "birch", "cherry", "crimson", "dark_oak", "jungle", "mangrove", "warped")) {
+            var id = ResourceLocation.parse("kaleidoscope_cookery:table_" + wood);
+            var block = BuiltInRegistries.BLOCK.getOptional(id).orElseThrow();
+            var f = new JsonObject(); f.addProperty("id", id.toString()); f.addProperty("class", block.getClass().getName());
+            int tagged = 0; for (var variant : block.getStateDefinition().getPossibleStates()) if (variant.is(tag)) tagged++;
+            f.addProperty("states", block.getStateDefinition().getPossibleStates().size()); f.addProperty("taggedStates", tagged);
+            family.add(f);
+        }
+        row.add("regularTableFamily", family);
+        row.addProperty("separateEightImmortalsTagged", BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(
+                "kaleidoscope_cookery:eight_immortals_table")).orElseThrow().defaultBlockState().is(tag));
+        row.addProperty("ordinaryStoneTagged", Blocks.STONE.defaultBlockState().is(tag));
+
+        row.addProperty("nativeShouldRenderStoneUp", net.minecraft.world.level.block.Block.shouldRenderFace(support, mc.level, supportPos, Direction.UP, pos));
+        var config = Class.forName("ca.fxco.moreculling.MoreCulling").getField("CONFIG").get(null);
+        row.addProperty("useBlockStateCulling", config.getClass().getField("useBlockStateCulling").getBoolean(config));
+        row.addProperty("useOnModdedBlocksByDefault", config.getClass().getField("useOnModdedBlocksByDefault").getBoolean(config));
+        var winners = new JsonArray();
+        for (var id : List.of("kaleidoscope_cookery:blockstates/table_oak.json", "kaleidoscope_cookery:models/block/table/oak_single.json",
+                "kaleidoscope_cookery:models/block/table/single.json")) {
+            var resource = mc.getResourceManager().getResource(ResourceLocation.parse(id)).orElseThrow();
+            var q = new JsonObject(); q.addProperty("id", id); q.addProperty("sourcePackId", resource.sourcePackId()); winners.add(q);
+        }
+        row.add("winningResources", winners);
+        row.addProperty("boundary", "Native current state, cached cull shape, supported tag and original shouldRenderFace query; no synthetic face result or collision change");
+        return row;
+    }
+
+    private static Object readField(Class<?> owner, Object object, String name) throws ReflectiveOperationException {
+        var field = owner.getDeclaredField(name); field.setAccessible(true); return field.get(object);
+    }
+
+    private JsonArray nearbyParticles(BlockPos pos) throws Exception {
+        var result = new JsonArray(); int inspected = 0;
+        var maps = (java.util.Map<?, ?>) readField(net.minecraft.client.particle.ParticleEngine.class, mc.particleEngine, "particles");
+        for (var entry : maps.entrySet()) for (var particle : (java.util.Collection<?>) entry.getValue()) {
+            if (++inspected > 5000) throw new IllegalStateException("Particle observation bound exceeded");
+            var type = net.minecraft.client.particle.Particle.class;
+            double x = ((Number) readField(type, particle, "x")).doubleValue();
+            double y = ((Number) readField(type, particle, "y")).doubleValue();
+            double z = ((Number) readField(type, particle, "z")).doubleValue();
+            if (Vec3.atCenterOf(pos).distanceToSqr(new Vec3(x, y, z)) > 9) continue;
+            if (result.size() >= 256) throw new IllegalStateException("Nearby particle observation bound exceeded");
+            var p = new JsonObject(); p.addProperty("class", particle.getClass().getName()); p.addProperty("particleIdentity", System.identityHashCode(particle));
+            p.addProperty("renderType", entry.getKey().toString()); p.addProperty("position", new Vec3(x, y, z).toString());
+            for (var key : List.of("rCol", "gCol", "bCol", "alpha", "age")) p.addProperty(key, (Number) readField(type, particle, key));
+            if (particle instanceof net.minecraft.client.particle.TextureSheetParticle) {
+                var sprite = (net.minecraft.client.renderer.texture.TextureAtlasSprite) readField(
+                        net.minecraft.client.particle.TextureSheetParticle.class, particle, "sprite");
+                p.addProperty("sprite", sprite.contents().name().toString());
+                p.addProperty("quadSize", (Number) readField(net.minecraft.client.particle.SingleQuadParticle.class, particle, "quadSize"));
+            }
+            result.add(p);
+        }
+        return result;
+    }
+
+    private JsonArray submittedFwaQuads(BlockPos pos) throws Exception {
+        var result = new JsonArray();
+        var renderer = Class.forName("fr.madu59.fwa.rendering.AnimationRenderer");
+        var buffers = (java.util.Map<?, ?>) readField(renderer, null, "buffers");
+        var batchClass = Class.forName("fr.madu59.fwa.rendering.QuadBatch");
+        var dataClass = Class.forName("fr.madu59.fwa.rendering.AnimationBlockData");
+        for (var entry : buffers.entrySet()) {
+            var batch = entry.getValue(); int size = (int) batchClass.getMethod("size").invoke(batch);
+            if (size < 0 || size > 4096) throw new IllegalStateException("Native FWA batch observation bound exceeded");
+            for (int i = 0; i < size; i++) {
+                var data = batchClass.getMethod("blockData", int.class).invoke(batch, i);
+                if ((int) dataClass.getMethod("getPosX").invoke(data) != pos.getX()
+                        || (int) dataClass.getMethod("getPosY").invoke(data) != pos.getY()
+                        || (int) dataClass.getMethod("getPosZ").invoke(data) != pos.getZ()) continue;
+                if (result.size() >= 256) throw new IllegalStateException("Target FWA quad observation bound exceeded");
+                var quad = (net.minecraft.client.renderer.block.model.BakedQuad) batchClass.getMethod("bakedQuad", int.class).invoke(batch, i);
+                var pose = (com.mojang.blaze3d.vertex.PoseStack.Pose) batchClass.getMethod("pose", int.class).invoke(batch, i);
+                var row = new JsonObject(); row.addProperty("layer", entry.getKey().toString());
+                row.addProperty("sprite", quad.getSprite().contents().name().toString()); row.addProperty("tintIndex", quad.getTintIndex());
+                row.addProperty("submittedArgb", (int) batchClass.getMethod("color", int.class).invoke(batch, i));
+                var matrix = new JsonArray(); for (float f : pose.pose().get(new float[16])) matrix.add(f); row.add("actualPose", matrix);
+                var vertices = quad.getVertices(); if (vertices.length != 32) throw new IllegalStateException("Unsupported observed FWA quad layout");
+                var points = new JsonArray();
+                for (int n = 0; n < 4; n++) {
+                    var xyz = new JsonArray(); for (int k = 0; k < 3; k++) {
+                        float value = Float.intBitsToFloat(vertices[n * 8 + k]);
+                        if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite observed FWA vertex"); xyz.add(value);
+                    }
+                    points.add(xyz);
+                }
+                row.add("localVertices", points); result.add(row);
+            }
+        }
+        return result;
     }
 
     private void finish(Throwable error) {

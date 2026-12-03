@@ -10,6 +10,9 @@
     "AccessoriesPreviewErrorWitnessMixin",
     "CanopyClientStateWitnessMixin",
     "AccessoriesPreviewVertexWitnessMixin",
+    "AnimationReviewFwaFrameWitnessMixin",
+    "AnimationReviewRippleVertexWitnessMixin",
+
     "HeldReviewExtensionWitnessMixin",
     "HeldReviewBlockWitnessMixin",
     "HeldReviewMovesWitnessMixin",
