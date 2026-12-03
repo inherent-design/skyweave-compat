@@ -10,6 +10,11 @@
     "AccessoriesPreviewErrorWitnessMixin",
     "CanopyClientStateWitnessMixin",
     "AccessoriesPreviewVertexWitnessMixin",
+    "HeldReviewExtensionWitnessMixin",
+    "HeldReviewBlockWitnessMixin",
+    "HeldReviewMovesWitnessMixin",
+    "HeldReviewItemWitnessMixin",
+
     "RendererUniformLocationsMixin",
     "RendererEnvironmentApplyMixin",
     "RendererCachedIntegerUploadMixin",

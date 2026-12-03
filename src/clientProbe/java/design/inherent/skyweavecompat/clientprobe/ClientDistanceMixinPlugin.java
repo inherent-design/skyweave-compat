@@ -27,6 +27,11 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if(mixin.endsWith(".CanopyClientStateWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.canopySession") && configProvider("parachutist","1.1.0");
         if (mixin.endsWith(".AccessoriesPreviewErrorWitnessMixin") || mixin.endsWith(".AccessoriesPreviewVertexWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
+        if (mixin.substring(mixin.lastIndexOf('.') + 1).startsWith("HeldReview"))
+            return Boolean.getBoolean("skyweave_compat.probe.heldReview")
+                    && configProvider("amendments", "1.21-2.3.1") && configProvider("moonlight", "1.21.1-3.8.3")
+                    && configProvider("punchy_moves", "1.0.9b") && configProvider("punchy", "3.2b");
+
         if (mixin.endsWith(".RendererEnvironmentApplyMixin") || mixin.endsWith(".RendererCachedIntegerUploadMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && Boolean.getBoolean("skyweave_compat.probe.islandUniforms")
                     && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2")) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");

@@ -29,6 +29,8 @@ public final class ClientFlightProbe {
         if (Boolean.getBoolean("skyweave_compat.probe.animationReview")) { new ClientAnimationReviewProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.furnitureReview")) { new ClientFurnitureReviewProbe(); return; }
 
+        if (Boolean.getBoolean("skyweave_compat.probe.heldReview")) { new ClientHeldReviewProbe(); return; }
+
         if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) new ClientRendererUniformProbe();
         if (Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer")) new ClientVeilFramebufferProbe();
         if (Boolean.getBoolean("skyweave_compat.probe.colorwheelFormat")) { new ClientColorwheelFormatProbe(); return; }
