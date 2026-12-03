@@ -30,8 +30,6 @@ public final class SkyweaveCompat {
                     selection.enabled(Feature.PARACHUTIST_RED_BULL), selection.enabled(Feature.PARACHUTIST_EQUIPMENT));
         if (selection.enabled(Feature.SKYBOUND_SHARED_USE))
             design.inherent.skyweavecompat.interaction.SkyboundUseServer.register(modBus);
-        if (selection.enabled(Feature.COOKERY_SICKLE))
-            design.inherent.skyweavecompat.cookery.SickleHarvests.register();
         if(selection.enabled(Feature.PATROL_CHANCE)||selection.enabled(Feature.VARIANT_SPAWNERS))
             design.inherent.skyweavecompat.encounters.EncounterConfiguration.load(
                     design.inherent.skyweavecompat.configuration.ConfigLocations.ownedDirectory(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get()));

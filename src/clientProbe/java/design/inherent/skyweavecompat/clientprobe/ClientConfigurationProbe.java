@@ -209,8 +209,6 @@ final class ClientConfigurationProbe {
                         case "chalk-action" -> ClientChalkInputProbe.action(command);
                         case "cookery-bag-menu-start" -> ClientCookeryBagMenuProbe.start(command.get("mode").getAsString());
                         case "cookery-bag-menu-continue" -> ClientCookeryBagMenuProbe.continueAfterCapture();
-                        case "cookery-sickle-player-start" -> ClientCookerySickleProbe.start(command.get("mode").getAsString());
-                        case "cookery-sickle-player-continue" -> ClientCookerySickleProbe.continueAfterCapture();
                         case "cookery-steamer-player-start" -> ClientCookerySteamerProbe.start(command.get("mode").getAsString());
                         case "cookery-steamer-player-continue" -> ClientCookerySteamerProbe.continueAfterCapture();
                         case "cookery-steamer-presentation-capture" -> ClientCookerySteamerPresentation.capture(command.get("name").getAsString());

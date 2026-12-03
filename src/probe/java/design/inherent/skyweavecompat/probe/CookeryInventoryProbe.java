@@ -47,7 +47,7 @@ final class CookeryInventoryProbe {
             var report = new JsonObject();
             try {
                 String mode = System.getProperty("neighbors.probe.cookery", "");
-                if (mode.startsWith("sickle-")) SickleHarvestProbe.run(server, report);
+                if (mode.startsWith("sickle-")) CookeryDisableSickleProbe.run(server, report);
                 else if (mode.startsWith("lunchbag-")) CookeryLunchBagProbe.run(server, report);
                 else if (mode.equals("steamer")) CookerySteamerProbe.run(server, report);
                 else if (mode.equals("oil")) CookeryOilProbe.run(server, report);

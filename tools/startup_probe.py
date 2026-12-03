@@ -244,7 +244,7 @@ def main():
     parser.add_argument('--canopy-custody-writer-runtime-sha256', help='Explicit exact different writer runtime for a copied closed canopy migration fixture; requires --canopy-custody-restart')
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
-    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-original', 'sickle-repaired', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'steamer-world-write', 'steamer-world-read', 'oil', 'skewer', 'skewer-combat', 'skewer-attraction'], help='Exercise native millstone, perennial harvest, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, skewer-combat, or attraction interactions in the owned server; requires explicit Cookery and probe extra JARs')
+    parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-disabled', 'sickle-enabled', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'steamer-world-write', 'steamer-world-read', 'oil', 'skewer', 'skewer-combat', 'skewer-attraction'], help='Exercise native millstone, sickle interaction disable/opt-out, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, skewer-combat, or attraction interactions in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
     parser.add_argument('--pack-recipe-graph', choices=['native', 'curated'], help='Observe the actual Create/Propulsion 2/Cookery 1.7 recipe graph in a standalone explicit cohort or full curated server cohort; curated requires --resource-patches')
     parser.add_argument('--cookery-furniture-tags', choices=['original', 'repaired'], help='With the full curated recipe cohort, observe Cookery optional-furniture tags and foreign sentinel contributions')
@@ -1212,10 +1212,8 @@ def main():
                     # The explicit CanopyToggleWitness still instruments original state when
                     # equipment adapters are false; no shipping equipment targets are selected.
                     expected += ['class/com/diggydwarff/parachutist/ParachuteState.class']
-                if (args.cookery == 'sickle-repaired' or args.pack_recipe_graph
-                        or args.cookery in {'content', 'content-reopen'}
-                        and any('COOKERY_SICKLE' in line for line in report['active_lines'])):
-                    expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/block/crop/' + name + '.class' for name in ['BaseCropBlock', 'ChiliCropBlock', 'TeaTreeBlock']]
+                if any('COOKERY_DISABLE_SICKLE' in line for line in report['active_lines']):
+                    expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/item/SickleItem.class']
                 if args.cookery == 'repaired':
                     expected += ['class/com/github/ysbbbbbb/kaleidoscopecookery/inventory/itemhandler/MillstoneInputHandler.class']
                 if args.connector == 'repaired':
