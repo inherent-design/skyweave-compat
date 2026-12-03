@@ -24,18 +24,22 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Startup-epoch holding comparison; witnesses never change a provider pose or draw. */
 public final class ClientHeldReviewProbe {
-    private record Case(String item, InteractionHand hand, CameraType view) {
-        String key() { return item.substring(item.indexOf(':') + 1) + "-" + hand.name() + "-" + view.name(); }
+    private record Case(String item, InteractionHand hand, CameraType view, boolean afterReload) {
+        Case(String item, InteractionHand hand, CameraType view) { this(item, hand, view, false); }
+        String key() { return (afterReload ? "reload-" : "") + item.substring(item.indexOf(':') + 1) + "-" + hand.name() + "-" + view.name(); }
     }
     private static ClientHeldReviewProbe instance;
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker, report = new JsonObject();
     private final JsonArray cases = new JsonArray(), images = new JsonArray(), samples = new JsonArray();
+    private final JsonArray lifecycle = new JsonArray(), attachmentDraws = new JsonArray();
     private final List<Case> plan = new ArrayList<>();
+    private final boolean qualification;
+    private final HumanoidArm mainArm;
     private final Map<String, Integer> counts = new TreeMap<>(), sampled = new HashMap<>();
     private CompletableFuture<Void> pending;
-    private boolean opened, setup, positioned, done;
+    private boolean opened, setup, positioned, done, reloaded, crouchRequested;
     private int ticks, ready, index, age, frame, floor;
     private double mouseX, mouseY;
 
@@ -48,13 +52,23 @@ public final class ClientHeldReviewProbe {
             if (!"skyweave-animation-review".equals(marker.get("owner").getAsString())
                     || !"held-items".equals(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Wrong held-item review owner/scene");
+            qualification = marker.has("lifecycle") && marker.get("lifecycle").getAsBoolean();
+            mainArm = marker.has("physicalMainArm") ? HumanoidArm.valueOf(marker.get("physicalMainArm").getAsString()) : HumanoidArm.RIGHT;
+            if (qualification && (!marker.get("expectedHolding").getAsBoolean() || !marker.get("expectedGrip").getAsBoolean()))
+                throw new IllegalStateException("Selected B qualification requires native holding and managed grip");
             for (String id : List.of("minecraft:lantern", "minecraft:soul_lantern", "minecraft:torch"))
                 for (var hand : InteractionHand.values())
                     for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_FRONT))
                         plan.add(new Case(id, hand, view));
+            if (qualification) for (String id : List.of("minecraft:lantern", "minecraft:soul_lantern", "minecraft:torch"))
+                for (var hand : InteractionHand.values())
+                    for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_FRONT))
+                        plan.add(new Case(id, hand, view, true));
             report.add("marker", marker.deepCopy()); report.add("cases", cases);
             report.add("images", images); report.add("callbackSamples", samples);
+            report.add("lifecycle", lifecycle); report.add("attachmentDraws", attachmentDraws);
             report.addProperty("scope", "Creative stationary holding preference preview. Server supplies items/position; no use/placement, OS-input, paid custody, exact handle fit, continuous motion, lifecycle, shaders, remote, replay or cost acceptance. Callback counts name their actual Java boundaries, not GPU draws or pixels. Physical main arm RIGHT only; logical main/offhand both sampled. Native chat hidden/toasts cleared for framing only.");
+            if (qualification) report.addProperty("scope", "Selected B native component collection: configured physical main arm " + mainArm + ", logical both hands/views, creative withdrawal/re-equip, native key-mapping crouch and resource reload. Attachment records observe actual hand-translation and quad-emitter inputs, not a reconstructed ModelPart rotation or proof of exact visible palm contact/GPU pixels. No use/placement/paid custody, full equip timeline, disconnect/rejoin, shaderON, remote, replay or cost acceptance. Native chat hidden/toasts cleared only for framing.");
             instance = this;
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::beforeFrame);
@@ -89,11 +103,17 @@ public final class ClientHeldReviewProbe {
             if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null
                     || mc.screen != null || mc.getOverlay() != null || ++ready < 60) return;
             if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; }
+            if (reloaded && !report.has("afterReloadProfile")) {
+                report.add("afterReloadProfile", ClientFixtureProfile.capture());
+                report.add("afterReloadResources", resourceWinners());
+                var row = new JsonObject(); row.addProperty("boundary", "native reload future completed");
+                row.addProperty("clientGameTime", mc.level.getGameTime()); lifecycle.add(row);
+            }
             if (!setup) {
                 setup = true; floor = mc.player.blockPosition().getY() - 1;
                 var profile = ClientFixtureProfile.capture(); report.add("profile", profile);
                 if (profile.get("shaderActive").getAsBoolean()) throw new IllegalStateException("Holding review requires shader OFF");
-                if (mc.player.getMainArm() != HumanoidArm.RIGHT) throw new IllegalStateException("Review expects native RIGHT main arm");
+                if (mc.player.getMainArm() != mainArm) throw new IllegalStateException("Native main arm differs from configured " + mainArm);
                 boolean grip = OptionalIntegrations.enabled(Feature.LANTERN_GRIP);
                 report.addProperty("managedGripActive", grip);
                 if (grip != marker.get("expectedGrip").getAsBoolean()) throw new IllegalStateException("Managed grip differs from epoch");
@@ -107,12 +127,11 @@ public final class ClientHeldReviewProbe {
                     if (enabled != marker.get("expectedHolding").getAsBoolean()) throw new IllegalStateException("Holding option differs: " + name);
                 }
                 report.add("nativeHoldingOptions", options);
-                var resources = new JsonObject();
-                for (String id : List.of("minecraft:items/lantern.json", "minecraft:items/soul_lantern.json",
-                        "skyweave_compat:animation/lantern_grip.json", "minecraft:punchy/compat/skyweave_lantern_grip.json"))
-                    resources.addProperty(id, mc.getResourceManager().getResource(ResourceLocation.parse(id))
-                            .map(net.minecraft.server.packs.resources.Resource::sourcePackId).orElse("absent"));
-                report.add("winningResources", resources);
+                report.add("winningResources", resourceWinners());
+                Object fwaOption = Class.forName("fr.madu59.fwa.config.SettingsManager").getField("MOD_TOGGLE").get(null);
+                boolean fwaEnabled = (boolean) fwaOption.getClass().getMethod("getValue").invoke(fwaOption);
+                report.addProperty("nativeFwaEnabled", fwaEnabled);
+                if (fwaEnabled) throw new IllegalStateException("Held-only component requires native FWA toggle OFF");
                 mc.options.hideGui = false; mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                 mc.options.bobView().set(false); mc.options.fov().set(70);
                 pending = server(() -> {
@@ -127,9 +146,15 @@ public final class ClientHeldReviewProbe {
             mc.getToasts().clear();
             if (index == plan.size()) { finish(null); return; }
             var current = plan.get(index);
+            if (qualification && current.afterReload && !reloaded) {
+                reloaded = true; pending = mc.reloadResourcePacks();
+                var row = new JsonObject(); row.addProperty("boundary", "native reload requested");
+                row.addProperty("clientGameTime", mc.level.getGameTime()); lifecycle.add(row); return;
+            }
             if (!positioned) {
                 positioned = true; age = 0; counts.clear(); sampled.clear();
                 mc.options.setCameraType(current.view); mc.player.setYRot(0); mc.player.setXRot(10);
+                crouchRequested = false; mc.options.keyShift.setDown(false);
                 mouseX = mc.mouseHandler.xpos(); mouseY = mc.mouseHandler.ypos();
                 pending = server(() -> {
                     var actor = actor(); actor.setYRot(0); actor.setXRot(10);
@@ -153,7 +178,31 @@ public final class ClientHeldReviewProbe {
                 }
                 row.add("extensions", interfaces); cases.add(row);
             }
-            if (age >= 72) {
+            if (qualification && !current.afterReload) {
+                if (age == 55 || age == 90) {
+                    boolean remove = age == 55;
+                    pending = server(() -> {
+                        actor().setItemInHand(current.hand, remove ? ItemStack.EMPTY : new ItemStack(
+                                BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(current.item)).orElseThrow()));
+                        actor().inventoryMenu.broadcastChanges();
+                    });
+                }
+                if (age == 80) {
+                    if (!mc.player.getMainHandItem().isEmpty() || !mc.player.getOffhandItem().isEmpty())
+                        throw new IllegalStateException("Native withdrawal not synchronized");
+                    var row = state("withdrawn"); lifecycle.add(row);
+                }
+                if (age == 120) { requireCase(current); lifecycle.add(state("re-equipped")); }
+                if (age == 145 || age == 178) {
+                    crouchRequested = age == 145; mc.options.keyShift.setDown(crouchRequested);
+                }
+                if (age == 165 || age == 195) {
+                    if (mc.player.isCrouching() != crouchRequested) throw new IllegalStateException("Native crouch state not reached");
+                    lifecycle.add(state(crouchRequested ? "native crouched" : "native standing"));
+                }
+            }
+            int end = qualification ? (current.afterReload ? 52 : 200) : 72;
+            if (age >= end) {
                 if (cases.size() != index + 1) throw new IllegalStateException("Case observation absent");
                 cases.get(index).getAsJsonObject().add("callbackCounts", new Gson().toJsonTree(counts));
                 index++; positioned = false;
@@ -173,27 +222,40 @@ public final class ClientHeldReviewProbe {
         var actual = mc.player.getItemInHand(current.hand);
         if (!BuiltInRegistries.ITEM.getKey(actual.getItem()).toString().equals(current.item)
                 || !mc.player.getItemInHand(current.hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND).isEmpty()
-                || mc.options.getCameraType() != current.view || mc.player.getMainArm() != HumanoidArm.RIGHT)
+                || mc.options.getCameraType() != current.view || mc.player.getMainArm() != mainArm)
             throw new IllegalStateException("Native item/hand/view differs from case " + current.key());
     }
     private void beforeFrame(RenderFrameEvent.Pre event) { frame++; }
     private void afterFrame(RenderFrameEvent.Post event) {
         if (done || !positioned || pending != null || index >= plan.size() || mc.level == null || mc.player == null
-                || mc.screen != null || mc.getOverlay() != null || !List.of(50, 64).contains(age)) return;
+                || mc.screen != null || mc.getOverlay() != null) return;
         try {
-            authorized(); var current = plan.get(index); requireCase(current);
+            authorized(); var current = plan.get(index);
+            var targets = qualification ? (current.afterReload ? List.of(40) : List.of(45, 80, 125, 165, 195)) : List.of(50, 64);
+            var directory = root.resolve("animation-review-images");
+            int captureAge = -1;
+            for (int target : targets) {
+                if (age >= target && age <= target + (qualification ? 3 : 0)
+                        && !Files.exists(directory.resolve(current.key() + "-" + target + ".png"))) {
+                    captureAge = target; break;
+                }
+            }
+            if (captureAge < 0) return;
+            if (!qualification || captureAge != 80) requireCase(current);
             if (Math.abs(mc.mouseHandler.xpos() - mouseX) > 0.1 || Math.abs(mc.mouseHandler.ypos() - mouseY) > 0.1
                     || mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
-                    || mc.options.keyJump.isDown() || mc.options.keyShift.isDown() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())
+                    || mc.options.keyJump.isDown() || mc.options.keyShift.isDown() != crouchRequested || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown())
                 throw new IllegalStateException("Held-item review physical input observations changed");
-            var directory = root.resolve("animation-review-images"); Files.createDirectories(directory);
-            var file = directory.resolve(current.key() + "-" + age + ".png"); if (Files.exists(file)) return;
+            Files.createDirectories(directory);
+            var file = directory.resolve(current.key() + "-" + captureAge + ".png");
             var row = new JsonObject(); row.addProperty("file", file.getFileName().toString()); row.addProperty("case", current.key());
+            row.addProperty("scheduledAge", captureAge);
             row.addProperty("age", age); row.addProperty("frameOrdinal", frame); row.addProperty("clientGameTime", mc.level.getGameTime());
             row.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
             row.addProperty("cameraRotation", mc.gameRenderer.getMainCamera().rotation().toString());
             row.addProperty("actorYaw", mc.player.getYRot()); row.addProperty("actorPitch", mc.player.getXRot());
             row.addProperty("physicalMainArm", mc.player.getMainArm().name());
+            row.addProperty("phase", phase()); row.addProperty("crouching", mc.player.isCrouching());
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); } images.add(row);
         } catch (Throwable e) { finish(e); }
     }
@@ -201,30 +263,79 @@ public final class ClientHeldReviewProbe {
     public static void trace(String route, LivingEntity actor, ItemStack stack, PoseStack pose, Object model) {
         var self = instance;
         if (self == null || self.done || !self.positioned || self.pending != null || self.index >= self.plan.size()
-                || self.age < 20 || self.age > 70 || (actor != null && actor != self.mc.player)) return;
+                || self.age < 20 || (!self.qualification && self.age > 70) || (actor != null && actor != self.mc.player)) return;
         var current = self.plan.get(self.index);
         if (stack != null && !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(current.item)) return;
+        if (self.qualification) route = self.phase() + " | " + route;
         self.counts.merge(route, 1, Integer::sum);
         int sample = self.sampled.merge(route, 1, Integer::sum);
-        if (sample > 2 || self.samples.size() >= 500) return;
+        if (self.samples.size() >= 500) { self.report.addProperty("callbackSamplesTruncated", true); return; }
+        if (sample > 2) return;
         var row = new JsonObject(); row.addProperty("case", current.key()); row.addProperty("route", route);
         row.addProperty("age", self.age); row.addProperty("frameOrdinal", self.frame);
         row.addProperty("clientGameTime", self.mc.level.getGameTime());
         if (stack != null) row.addProperty("deliveredStack", stack.toString());
         if (pose != null) row.add("matrix", new Gson().toJsonTree(pose.last().pose().get(new float[16])));
         if (model instanceof HumanoidModel<?> humanoid) {
-            var arm = current.hand == InteractionHand.MAIN_HAND ? humanoid.rightArm : humanoid.leftArm;
+            var physical = current.hand == InteractionHand.MAIN_HAND ? self.mainArm : self.mainArm.getOpposite();
+            var arm = physical == HumanoidArm.RIGHT ? humanoid.rightArm : humanoid.leftArm;
             row.addProperty("modelIdentity", System.identityHashCode(model));
             row.add("actualArmXYZRotation", new Gson().toJsonTree(new float[]{arm.x, arm.y, arm.z, arm.xRot, arm.yRot, arm.zRot}));
         }
         self.samples.add(row);
     }
+    private String phase() {
+        if (!qualification) return "preview";
+        if (plan.get(index).afterReload) return "post-reload";
+        if (age < 55) return "initial-held";
+        if (age < 75) return "withdrawal-blend";
+        if (age < 90) return "withdrawn";
+        if (age < 145) return "re-equipped";
+        return age < 178 ? "crouching" : "standing-again";
+    }
+    private JsonObject resourceWinners() {
+        var resources = new JsonObject();
+        for (String id : List.of("minecraft:items/lantern.json", "minecraft:items/soul_lantern.json",
+                "skyweave_compat:animation/lantern_grip.json", "minecraft:punchy/compat/skyweave_lantern_grip.json",
+                "minecraft:models/block/lantern.json", "minecraft:models/block/soul_lantern.json"))
+            resources.addProperty(id, mc.getResourceManager().getResource(ResourceLocation.parse(id))
+                    .map(net.minecraft.server.packs.resources.Resource::sourcePackId).orElse("absent"));
+        return resources;
+    }
+    private JsonObject state(String boundary) {
+        var row = new JsonObject(); row.addProperty("case", plan.get(index).key()); row.addProperty("boundary", boundary);
+        row.addProperty("age", age); row.addProperty("clientGameTime", mc.level.getGameTime());
+        row.addProperty("main", mc.player.getMainHandItem().toString()); row.addProperty("off", mc.player.getOffhandItem().toString());
+        row.addProperty("physicalMainArm", mc.player.getMainArm().name()); row.addProperty("crouching", mc.player.isCrouching());
+        return row;
+    }
+    static JsonObject attachmentHeader(LivingEntity actor, ItemStack stack, HumanoidArm arm) {
+        var s = instance;
+        if (s == null || !s.qualification || s.done || !s.positioned || s.pending != null || s.index >= s.plan.size()
+                || s.mc.player != actor || s.plan.get(s.index).view != CameraType.THIRD_PERSON_FRONT
+                || !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(s.plan.get(s.index).item)) return null;
+        if (!(s.plan.get(s.index).afterReload ? s.age >= 38 && s.age <= 44
+                : s.age >= 40 && s.age <= 46 || s.age >= 120 && s.age <= 126 || s.age >= 162 && s.age <= 168)) return null;
+        String key = "attachment:" + s.phase();
+        if (s.sampled.merge(key, 1, Integer::sum) > 2) return null;
+        var row = s.state("actual native attachment"); row.addProperty("phase", s.phase()); row.addProperty("frameOrdinal", s.frame);
+        row.addProperty("nativeArmArgument", arm.name());
+        var expected = s.plan.get(s.index).hand == InteractionHand.MAIN_HAND ? s.mainArm : s.mainArm.getOpposite();
+        row.addProperty("nativeArmMatchesDeliveredHand", arm == expected); return row;
+    }
+    static void attachmentCompleted(JsonObject row) {
+        if (instance != null && !instance.done && instance.attachmentDraws.size() < 1000) instance.attachmentDraws.add(row);
+    }
     private void finish(Throwable error) {
         if (done) return; done = true; report.addProperty("completed", error == null);
+        if (qualification) {
+            report.addProperty("expectedImageCount", 72);
+            report.addProperty("allScheduledImagesCaptured", images.size() == 72);
+        }
         if (error != null) { report.addProperty("failure", error.toString()); if (error.getCause() != null) report.addProperty("cause", error.getCause().toString()); }
         try { Files.writeString(root.resolve("animation-review-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
         catch (Exception e) { throw new IllegalStateException(e); }
-        finally { mc.stop(); }
+        finally { if (qualification) mc.options.keyShift.setDown(false); mc.stop(); }
     }
     @FunctionalInterface private interface Checked { void run() throws Exception; }
 }

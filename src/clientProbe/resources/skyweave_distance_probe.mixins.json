@@ -15,6 +15,8 @@
     "HeldReviewMovesWitnessMixin",
     "HeldReviewItemWitnessMixin",
 
+    "HeldReviewSodiumEncoderWitnessMixin",
+
     "RendererUniformLocationsMixin",
     "RendererEnvironmentApplyMixin",
     "RendererCachedIntegerUploadMixin",
