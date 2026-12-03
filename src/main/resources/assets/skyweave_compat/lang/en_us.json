@@ -1883,5 +1883,10 @@
   "skyweave_compat:settings/features/fields/fwa.amendments_jukeboxes": "Amendments jukebox animation",
   "skyweave_compat.settings.summary.fwa.amendments_jukeboxes": "Experimental: wait for the real jukebox disc data before Fancy World Animations starts its insertion motion, and preserve Amendments’ native disc renderer and spin. Off by default pending full qualification; changes apply after restarting Minecraft.",
   "skyweave_compat:settings/features/fields/fwa.amendments_jukeboxes.help": "Experimental: wait for the real jukebox disc data before Fancy World Animations starts its insertion motion, and preserve Amendments’ native disc renderer and spin. Off by default pending full qualification; changes apply after restarting Minecraft.",
-  "skyweave_compat.configuration.feature.fwa.amendments_jukeboxes": "Amendments jukebox animation"
+  "skyweave_compat.configuration.feature.fwa.amendments_jukeboxes": "Amendments jukebox animation",
+  "skyweave_compat:settings/features/fields/amendments.redstone_tweaks_cauldrons.help": "Experimental: correct water color and expose native vessel/fluid layers for the supported Redstone Tweaks 2.4.5 cauldron models with Amendments. Preserve their geometry, textures, UVs, and fill indicators. Other resources remain native. Independent of Fancy World Animations. Off by default; restart Minecraft to apply.",
+  "skyweave_compat.settings.summary.amendments.redstone_tweaks_cauldrons": "Experimental: correct water color and expose native vessel/fluid layers for the supported Redstone Tweaks 2.4.5 cauldron models with Amendments. Preserve their geometry, textures, UVs, and fill indicators. Other resources remain native. Independent of Fancy World Animations. Off by default; restart Minecraft to apply.",
+  "skyweave_compat:settings/features/fields/amendments.redstone_tweaks_cauldrons": "Redstone Tweaks cauldron water",
+  "skyweave_compat.configuration.feature.amendments.redstone_tweaks_cauldrons": "Redstone Tweaks cauldron water",
+  "skyweave_compat.settings.mod.amendments": "Amendments"
 }

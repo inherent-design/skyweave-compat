@@ -428,7 +428,8 @@ public final class ClientAnimationReviewProbe {
                 || !(fx ? "BOTH" : "VANILLA").equals(settings.get("enderEyePlacedParticlesDisplayType").getAsString()))
             throw new IllegalStateException("Native Subtle placement settings differ from epoch: " + settings);
         }
-        for (var feature : List.of(Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES, Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES))
+        for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
+                Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES))
             settings.addProperty(feature.key, OptionalIntegrations.enabled(feature));
         var expected = marker.getAsJsonObject("expectedAdapters");
         for (var entry : expected.entrySet())
@@ -511,6 +512,20 @@ public final class ClientAnimationReviewProbe {
         var colors = new JsonArray();
         for (int i = 0; i <= 2; i++) colors.add(mc.getBlockColors().getColor(state, mc.level, pos, i));
         row.add("blockColorsByTintIndex", colors);
+        if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean()) {
+            var variants = new JsonArray();
+            for (var variant : Blocks.WATER_CAULDRON.getStateDefinition().getPossibleStates()) {
+                var nativeModel = mc.getBlockRenderer().getBlockModel(variant);
+                var v = new JsonObject(); v.addProperty("state", variant.toString());
+                v.addProperty("modelClass", nativeModel.getClass().getName());
+                v.addProperty("semanticVesselBoundary", nativeModel instanceof
+                        design.inherent.skyweavecompat.mixin.client.fwa.CauldronModelAccess);
+                v.addProperty("nativeTint1", mc.getBlockColors().getColor(variant, mc.level, pos, 1));
+                variants.add(v);
+            }
+            row.add("nativeWaterStateModels", variants);
+            row.addProperty("variantQueryBoundary", "Native cached model/color queries; not six rendered states or six interaction tests");
+        }
         var tile = mc.level.getBlockEntity(pos);
         var data = model.getModelData(mc.level, pos, state, tile == null
                 ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : tile.getModelData());

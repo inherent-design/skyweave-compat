@@ -71,6 +71,7 @@ public final class SettingsCatalog {
         GRASSRISE(Category.RENDERING, "grassrise"), VEIL(Category.RENDERING, "veil"), IRIS(Category.RENDERING, "iris"),
         PUNCHY(Category.RENDERING, "punchy"),
         FWA(Category.RENDERING, "fwa"),
+        AMENDMENTS(Category.RENDERING, "amendments"),
         TOUCH(Category.RENDERING, "touch_n_motion"),
         PLAYER_ANIMATION(Category.RENDERING, "punchy_moves"), COMBAT(Category.RENDERING, "bettercombat"), MODEFITE(Category.RENDERING, "modefite"),
         SSRD(Category.MAPS, "ssrd"), COLORWHEEL(Category.RENDERING, "colorwheel"), LIGHTS(Category.RENDERING, "lighting"),
@@ -314,6 +315,7 @@ public final class SettingsCatalog {
             case BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case VEIL_KEY_MODIFIERS -> Group.VEIL_INPUT;
             case FWA_CAULDRONS, FWA_JUKEBOXES, SUBTLE_CAULDRON_PARTICLES -> Group.FWA;
+            case AMENDMENTS_CAULDRON_MODELS -> Group.AMENDMENTS;
             case TOUCH_CAULDRONS -> Group.TOUCH;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
             case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;

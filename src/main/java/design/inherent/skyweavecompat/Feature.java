@@ -18,6 +18,8 @@ public enum Feature {
     BETTER_COMBAT_MINING_USE("bettercombat.mining_item_use"),
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
     VEIL_KEY_MODIFIERS("veil.keybinding_modifiers"),
+    AMENDMENTS_CAULDRON_MODELS("amendments.redstone_tweaks_cauldrons", false),
+
     FWA_CAULDRONS("fwa.amendments_cauldrons", false),
     FWA_JUKEBOXES("fwa.amendments_jukeboxes", false),
     SUBTLE_CAULDRON_PARTICLES("subtle_effects.fwa_cauldron_particles", false),
