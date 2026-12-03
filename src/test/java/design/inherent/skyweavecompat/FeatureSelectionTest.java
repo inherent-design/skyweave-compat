@@ -1260,7 +1260,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.CHUNK_UNLOAD_OWNER, Feature.ACCESSORIES_CURIOS_BINDINGS, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_EQUIPMENT, Feature.PARACHUTIST_BACKPACK, Feature.FLASHBACK_RECORDING_ACTIONS);
+        var optIn = java.util.EnumSet.of(Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");
         assertFalse(FeatureSettings.load(directory).enabled(Feature.TERRAIN));
@@ -1275,10 +1275,10 @@ class FeatureSelectionTest {
         assertFalse(FeatureSettings.load(directory).enabled(Feature.VILLAGE_CLEARANCE));
     }
 
-    @Test void curiosBindingsAreExplicitlyEnabledForTheExactOptionalSet() {
+    @Test void curiosBindingsDefaultOnForTheExactOptionalSet() {
         var supported = Map.of("curios", "9.6.1+1.21.1", "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13");
         var feature = Feature.ACCESSORIES_CURIOS_BINDINGS;
-        assertFalse(new FeatureSettings(Map.of()).enabled(feature));
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
         for (boolean client : new boolean[]{false, true}) {
             assertEquals(java.util.Set.of(feature), FeatureSelection.select(only(feature), supported, client).active());
             assertTrue(FeatureSelection.select(only(), supported, client).mixins(client).isEmpty());

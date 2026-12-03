@@ -82,6 +82,33 @@ class ParachutistFeatureSelectionTest {
                 FeatureSelection.select(new FeatureSettings(values), versions, true).reasons().get(Feature.PARACHUTIST_RECIPES).kind());
     }
 
+    @Test void omittedEquipmentAndBindingKeysActivateTogetherButExplicitFalseStillWins() throws Exception {
+        var defaults = FeatureSettings.read(new java.io.StringReader(""));
+        var providers = Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1",
+                "accessories", "1.1.0-beta.54+1.21.1", "accessories_compat_layer", "0.1.13",
+                "travelersbackpack", "10.1.42");
+        var promoted = java.util.List.of(Feature.PARACHUTIST_RED_BULL, Feature.PARACHUTIST_EQUIPMENT,
+                Feature.PARACHUTIST_BACKPACK, Feature.ACCESSORIES_CURIOS_BINDINGS);
+        var offText = promoted.stream().map(feature -> feature.key + "=false\n")
+                .collect(java.util.stream.Collectors.joining());
+        var disabled = FeatureSettings.read(new java.io.StringReader(offText));
+        var noEquipment = FeatureSettings.read(new java.io.StringReader("parachutist.equipment=false\n"));
+        for (boolean client : new boolean[]{false, true}) {
+            var active = FeatureSelection.select(defaults, providers, client);
+            var off = FeatureSelection.select(disabled, providers, client);
+            var absent = FeatureSelection.select(defaults, Map.of(), client);
+            for (var feature : promoted) {
+                assertTrue(active.enabled(feature), feature.key);
+                assertFalse(off.enabled(feature), feature.key);
+                assertFalse(absent.enabled(feature), feature.key);
+            }
+            var gated = FeatureSelection.select(noEquipment, providers, client);
+            assertFalse(gated.enabled(Feature.PARACHUTIST_BACKPACK));
+            assertTrue(gated.enabled(Feature.PARACHUTIST_RED_BULL));
+            assertTrue(gated.enabled(Feature.ACCESSORIES_CURIOS_BINDINGS));
+        }
+    }
+
     @Test void backpackModuleRequiresEquipmentAndExactOptionalProvider() {
         var feature = Feature.PARACHUTIST_BACKPACK;
         var values = new EnumMap<Feature, Boolean>(only(feature, true).values());
@@ -139,7 +166,7 @@ class ParachutistFeatureSelectionTest {
         return new FeatureSettings(values);
     }
     @Test void contentPolicyIsOptionalAndDoesNotSelectForeignHooks() {
-        assertFalse(Feature.PARACHUTIST_RED_BULL.defaultEnabled);
+        assertTrue(Feature.PARACHUTIST_RED_BULL.defaultEnabled);
         assertNull(FeatureSelection.prerequisite(Feature.PARACHUTIST_RED_BULL));
         for (boolean client : new boolean[]{false, true}) {
             var admitted = FeatureSelection.select(only(Feature.PARACHUTIST_RED_BULL, true), Map.of("parachutist", "1.1.0"), client);
@@ -153,7 +180,7 @@ class ParachutistFeatureSelectionTest {
 
     @Test void wingsuitPolicyIsCommonAndDoesNotConstrainDisabledOrAbsentProviders() {
         var feature = Feature.PARACHUTIST_EQUIPMENT;
-        assertFalse(feature.defaultEnabled);
+        assertTrue(feature.defaultEnabled);
         assertFalse(FeatureSelection.clientOnly(feature));
         assertNull(FeatureSelection.prerequisite(feature));
         for (boolean client : new boolean[]{false, true}) {
