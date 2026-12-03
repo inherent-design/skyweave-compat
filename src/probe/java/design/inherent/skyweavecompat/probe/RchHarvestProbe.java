@@ -77,7 +77,7 @@ final class RchHarvestProbe {
             config.requireHoe = false; config.harvestInRadius = true;
             config.hungerLevel = Config.HungerLevel.NONE; config.experienceType = Config.ExperienceType.REWARD;
             boolean enabled = !System.getProperty("neighbors.probe.rch").equals("off");
-            if (enabled) { expanded(); footprints(); } else original();
+            if (enabled) { consistency(); expanded(); footprints(); } else original();
             report.addProperty("passed", true); report.addProperty("enabled", enabled);
         } catch (Throwable failure) {
             report.addProperty("passed", false); report.addProperty("error", failure.toString()); failure.printStackTrace();
@@ -87,7 +87,7 @@ final class RchHarvestProbe {
             NeoForge.EVENT_BUS.unregister(places); NeoForge.EVENT_BUS.unregister(after);
         }
         report.add("cases", cases); report.addProperty("nativeHarvestCallbacks", harvests); report.addProperty("nativeRewardXp", rewards);
-        report.addProperty("scope", "Native RCH entry/helpers/events/loot with arranged FakePlayer; no physical input, client prediction, full pack, or rice/grape extension claim");
+        report.addProperty("scope", "Native RCH entry/helpers/events/loot with arranged FakePlayer; no physical input, client prediction, full playing-pack, elapsed growth, or grape extension claim");
         try { Files.writeString(FMLPaths.GAMEDIR.get().resolve("rch-proof.json"), report.toString()); }
         catch (Exception failure) { throw new IllegalStateException(failure); }
     }
@@ -198,6 +198,136 @@ final class RchHarvestProbe {
         player.setYRot(Direction.SOUTH.toYRot()); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_HOE));
         check(use(base) == InteractionResult.SUCCESS && count(Items.PUMPKIN) == 2
                 && level.getBlockState(base.north()).is(Blocks.PUMPKIN), "Fruit and native wood footprint diverged"); mark("fruit-shares-forward-footprint");
+    }
+    private BlockState crop(String id, int age) {
+        var key = net.minecraft.resources.ResourceLocation.parse(id);
+        check(net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(key), "Missing crop " + id);
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(key);
+        var property = block.getStateDefinition().getProperty("age");
+        return block.defaultBlockState().setValue((net.minecraft.world.level.block.state.properties.IntegerProperty) property, age);
+    }
+    private int age(BlockState state) {
+        return state.getValue((net.minecraft.world.level.block.state.properties.IntegerProperty) state.getBlock().getStateDefinition().getProperty("age"));
+    }
+    private void single(BlockState state) {
+        clear(); level.setBlock(base.below(), (state.getBlock() instanceof CropBlock ? Blocks.FARMLAND : Blocks.DIRT).defaultBlockState(), 2); level.setBlock(base, state, 2);
+        if (state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)) level.setBlock(base.above(), Blocks.STONE.defaultBlockState(), 2);
+    }
+    private void consistency() {
+        check(!Blocks.SUGAR_CANE.defaultBlockState().is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST) && !Blocks.CACTUS.defaultBlockState().is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST) && !Blocks.COCOA.defaultBlockState().is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST), "Intended pack radius policy missing");
+        for (int age : new int[]{0, 1, 2, 3}) {
+            single(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, age));
+            var tool = new ItemStack(Items.IRON_HOE); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            int before = harvests, reward = rewards;
+            var result = use(base);
+            check(result == (age >= 2 ? InteractionResult.SUCCESS : InteractionResult.PASS), "Berry maturity/entry " + age);
+            check(level.getBlockState(base).getValue(SweetBerryBushBlock.AGE) == (age >= 2 ? 1 : age), "Berry plant/regrowth lost");
+            check(harvests == before + (age >= 2 ? 1 : 0) && tool.getDamageValue() == (age >= 2 ? 1 : 0), "Berry charged incorrectly");
+            if (age >= 2) check(count(Items.SWEET_BERRIES) >= (age == 3 ? 2 : 1) && count(Items.SWEET_BERRIES) <= (age == 3 ? 3 : 2) && rewards >= reward && rewards <= reward + 2, "Berry native yield/reward");
+            else check(drops.isEmpty() && rewards == reward, "Immature berry yielded");
+            mark("native-sweet-berry-age-" + age);
+        }
+        for (var block : new Block[]{Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT}) for (boolean ripe : new boolean[]{false, true}) {
+            single(block.defaultBlockState().setValue(CaveVines.BERRIES, ripe));
+            check(use(base) == (ripe ? InteractionResult.SUCCESS : InteractionResult.PASS), "Glow berry entry");
+            check(level.getBlockState(base).is(block) && !level.getBlockState(base).getValue(CaveVines.BERRIES) && count(Items.GLOW_BERRIES) == (ripe ? 1 : 0), "Vine/yield lost");
+            check(use(base) == InteractionResult.PASS, "Glow repeat duplicated"); mark("native-glow-" + block + "-" + ripe);
+        }
+        single(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
+        level.setBlock(base.south().below(), Blocks.FARMLAND.defaultBlockState(), 2); level.setBlock(base.south(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), 2);
+        player.setYRot(Direction.SOUTH.toYRot()); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_HOE));
+        int berryBefore = harvests; check(use(base) == InteractionResult.SUCCESS && harvests == berryBefore + 2, "Berry did not initiate mixed footprint");mark("berry-initiates-mixed-area");
+        single(Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.AGE, 2).setValue(CocoaBlock.FACING, Direction.NORTH));
+        level.setBlock(base.north(), Blocks.JUNGLE_LOG.defaultBlockState(), 2); level.setBlock(base.east().north(), Blocks.JUNGLE_LOG.defaultBlockState(), 2);
+        level.setBlock(base.east(), Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.AGE, 2).setValue(CocoaBlock.FACING, Direction.NORTH), 2);
+        player.setYRot(Direction.EAST.toYRot()); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_HOE));
+        int cocoaBefore = harvests; check(use(base) == InteractionResult.SUCCESS && harvests == cocoaBefore + 2 && count(Items.COCOA_BEANS) == 4 && level.getBlockState(base.east()).getValue(CocoaBlock.FACING) == Direction.NORTH, "Cocoa native seed/facing/area");mark("cocoa-area-native-replant-facing");
+        if (design.inherent.skyweavecompat.OptionalIntegrations.loaded("kaleidoscope_cookery")) cookeryConsistency();
+        column(true, 3); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.KELP));
+        var up = new BlockHitResult(Vec3.atCenterOf(base.above()), Direction.UP, base.above(), false);
+        check(RightClickHarvest.onBlockUse(player, level, InteractionHand.MAIN_HAND, up, true) == InteractionResult.PASS && drops.isEmpty(), "Kelp body placement bypass lost");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        check(RightClickHarvest.onBlockUse(player, level, InteractionHand.MAIN_HAND, up, true) == InteractionResult.SUCCESS && count(Items.KELP) == 2, "Empty hand confused with kelp body item");mark("kelp-body-up-placement-and-empty-hand");
+        for (var block : new Block[]{Blocks.BAMBOO, Blocks.KELP, Blocks.SUGAR_CANE, Blocks.CACTUS}) {
+            clear();
+            for (int x = 0; x <= 1; x++) {
+                level.setBlock(base.offset(x, -1, x), Blocks.SAND.defaultBlockState(), 2);
+                for (int y = 0; y < 3; y++) level.setBlock(base.offset(x, y, x), block == Blocks.KELP && y < 2 ? Blocks.KELP_PLANT.defaultBlockState() : block.defaultBlockState(), 2);
+            }
+            level.setBlock(base.offset(0, -1, -1), Blocks.WATER.defaultBlockState(), 2);
+            level.setBlock(base.offset(1, -1, 0), Blocks.WATER.defaultBlockState(), 2);
+            player.setYRot(Direction.EAST.toYRot()); var tool = new ItemStack(Items.IRON_HOE); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            int before = harvests;
+            var outcome = use(base.above(2)); check(outcome == InteractionResult.SUCCESS && harvests == before + 2 && tool.getDamageValue() == 2, "Column did not initiate shared area " + block + " result=" + outcome + " count=" + (harvests-before) + " wear=" + tool.getDamageValue() + " root=" + level.getBlockState(base) + " neighbor=" + level.getBlockState(base.offset(1,0,1)));
+            check(level.getBlockState(base).is(block) && level.getBlockState(base.offset(1, 0, 1)).is(block), "Column base lost " + block);
+            mark("column-area-root-anchor-" + block);
+        }
+    }
+    private void cookeryConsistency() {
+        String[] ids = {"tomato_crop", "chili_crop", "tea_tree"};
+        for (String id : ids) {
+            int max = id.equals("tea_tree") ? 5 : 7, reset = id.equals("tea_tree") ? 3 : 5;
+            for (int current = 0; current <= max; current++) {
+                single(crop("kaleidoscope_cookery:" + id, current)); int before = harvests;
+                check(use(base) == (current == max ? InteractionResult.SUCCESS : InteractionResult.PASS), "Cookery entry " + id + current);
+                check(age(level.getBlockState(base)) == (current == max ? reset : current) && harvests == before + (current == max ? 1 : 0), "Cookery regrowth/callback " + id);
+                check(drops.stream().mapToInt(ItemStack::getCount).sum() == (current == max ? 1 : 0), "Cookery native pick duplicated or seed deducted " + id);
+            }
+            single(crop("kaleidoscope_cookery:" + id, max)); level.setBlock(base.south().below(), Blocks.FARMLAND.defaultBlockState(), 2); level.setBlock(base.south(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), 2);
+            player.setYRot(Direction.SOUTH.toYRot()); var tool = new ItemStack(Items.WOODEN_HOE); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            int before = harvests; var outcome = use(base); check(outcome == InteractionResult.SUCCESS && harvests == before + 2 && tool.getDamageValue() == 2 && level.getBlockState(base.south()).is(Blocks.WHEAT) && age(level.getBlockState(base.south())) == 0, "Perennial did not initiate footprint " + id + " result=" + outcome + " harvested=" + (harvests-before) + " wear=" + tool.getDamageValue() + " facing=" + player.getDirection() + " neighbor=" + level.getBlockState(base.south()));
+            mark("cookery-maturity-yield-regrowth-area-" + id);
+        }
+        for (int clicked = 0; clicked < 3; clicked++) {
+            clear(); var state = crop("kaleidoscope_cookery:rice_crop", 7);
+            var location = (net.minecraft.world.level.block.state.properties.IntegerProperty) state.getBlock().getStateDefinition().getProperty("location");
+            level.setBlock(base.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+            for (int y = 0; y < 3; y++) level.setBlock(base.above(y), state.setValue(location, y).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, y == 0), 2);
+            int before = harvests; check(use(base.above(clicked)) == InteractionResult.SUCCESS && harvests == before + 1, "Rice root harvest " + clicked);
+            for (int y = 0; y < 3; y++) {
+                var after = level.getBlockState(base.above(y)); check(after.is(state.getBlock()) && age(after) == 0 && after.getValue(location) == y, "Rice segment/state lost " + y);
+            }
+            check(level.getFluidState(base).is(Fluids.WATER) && !drops.isEmpty() && use(base.above(clicked)) == InteractionResult.PASS, "Rice water/yield/repeat");mark("rice-root-route-" + clicked);
+        }
+        for (boolean place : new boolean[]{false, true}) {
+            clear(); var state = crop("kaleidoscope_cookery:rice_crop", 7);
+            var location = (net.minecraft.world.level.block.state.properties.IntegerProperty) state.getBlock().getStateDefinition().getProperty("location");
+            level.setBlock(base.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+            for (int y = 0; y < 3; y++) level.setBlock(base.above(y), state.setValue(location, y).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, y == 0), 2);
+            if (place) denyPlace = base.above(2)::equals; else denyBreak = base.above(2)::equals;
+            int before = harvests, reward = rewards;
+            check(use(base.above()) == InteractionResult.FAIL && harvests == before && rewards == reward && drops.isEmpty(), "Rice upper denial partially harvested");
+            for (int y = 0; y < 3; y++) check(age(level.getBlockState(base.above(y))) == 7, "Denied rice state changed");
+            denyBreak = pos -> false; denyPlace = pos -> false;mark("rice-upper-" + (place ? "place" : "break") + "-refusal");
+        }
+        single(crop("kaleidoscope_cookery:tea_tree", 5));
+        var sickle = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("kaleidoscope_cookery:sickle"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(sickle));
+        check(use(base) == InteractionResult.PASS && age(level.getBlockState(base)) == 5 && drops.isEmpty(), "Disabled sickle picking route escaped");mark("sickle-native-picking-refusal");
+        clear(); var ripe = Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlock(base.offset(x, -1, z), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(base.offset(-1, -1, -1), Blocks.DIRT.defaultBlockState(), 2);
+        level.setBlock(base, ripe, 2);
+        level.setBlock(base.north(), Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3), 2);
+        level.setBlock(base.offset(1, 0, -1), Blocks.CAVE_VINES.defaultBlockState().setValue(CaveVines.BERRIES, true), 2);
+        level.setBlock(base.east().below(), Blocks.DIRT.defaultBlockState(), 2);
+        level.setBlock(base.east(), crop("kaleidoscope_cookery:tea_tree", 5), 2);
+        level.setBlock(base.offset(1, 1, -1), Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(base.offset(1, 0, 1), crop("kaleidoscope_cookery:tomato_crop", 7), 2);
+        level.setBlock(base.south(), crop("kaleidoscope_cookery:chili_crop", 7), 2);
+        level.setBlock(base.offset(-1, 0, 1), crop("kaleidoscope_cookery:lettuce_crop", 7), 2);
+        pair(base.west(), false, Direction.EAST);
+        for (int y = 0; y < 3; y++) level.setBlock(base.offset(-1, y, -1), Blocks.BAMBOO.defaultBlockState(), 2);
+        var tool = new ItemStack(Items.IRON_HOE); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        int before = harvests, reward = rewards;
+        check(use(base) == InteractionResult.SUCCESS && harvests == before + 9 && tool.getDamageValue() == 9 && rewards >= reward && rewards <= reward + 18, "Mixed footprint skipped/duplicated target");
+        check(age(level.getBlockState(base.east())) == 3 && age(level.getBlockState(base.south())) == 5 && count(Items.PUMPKIN) == 1 && count(Items.BAMBOO) == 2, "Mixed native yield/regrowth");mark("mixed-nine-family-bed");
+        for (boolean place : new boolean[]{false, true}) {
+            single(crop("kaleidoscope_cookery:chili_crop", 7)); var original = level.getBlockState(base); before = harvests; reward = rewards;
+            if (place) denyPlace = base::equals; else denyBreak = base::equals;
+            check(use(base) == InteractionResult.FAIL && level.getBlockState(base).equals(original) && drops.isEmpty() && harvests == before && rewards == reward, "Denied native picking acted");
+            denyBreak = pos -> false; denyPlace = pos -> false; mark("perennial-" + (place ? "place" : "break") + "-refusal");
+        }
     }
     private void original() {
         column(false, 3); check(use(base) == InteractionResult.PASS && level.getBlockState(base.above()).is(Blocks.BAMBOO), "OFF altered bamboo");mark("off-bamboo");

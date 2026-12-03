@@ -39,6 +39,8 @@ abstract class RchHoeFootprintsMixin {
             var result = original.call(player, level, hand, hit, initial);
             boolean nativeCrop = block instanceof CropBlock || block instanceof CocoaBlock || block instanceof NetherWartBlock;
             if (initial && nativeCrop && result == InteractionResult.SUCCESS && RightClickHarvest.CONFIG.get().harvestInRadius
+                    && !(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.RCH_EXPANDED_CROPS)
+                        && ExpandedHarvests.handles(state))
                     && !state.is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST)
                     && player.getItemInHand(hand) == tool && !tool.isEmpty())
                 HarvestFootprints.neighbors(player, level, hand, hit, facing, true);

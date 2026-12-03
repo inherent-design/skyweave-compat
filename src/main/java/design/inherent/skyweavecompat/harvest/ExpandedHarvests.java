@@ -20,6 +20,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -31,7 +33,8 @@ public final class ExpandedHarvests {
         final Set<BlockPos> visited = new HashSet<>();
         Pending pending;
     }
-    private record Plan(BlockPos primary, List<BlockPos> cuts, Map<BlockPos, BlockState> states, boolean fruit) {}
+    private enum Kind { CUT, PICK, RICE }
+    private record Plan(BlockPos primary, List<BlockPos> cuts, Map<BlockPos, BlockState> states, boolean fruit, Kind kind) {}
     private record Pending(Level level, Player player, Plan plan) {}
     private ExpandedHarvests() {}
     public static boolean enter() {
@@ -44,14 +47,18 @@ public final class ExpandedHarvests {
     public static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit, boolean initial) {
         BlockPos clicked = hit.getBlockPos();
         BlockState state = level.getBlockState(clicked);
-        boolean bamboo = state.is(Blocks.BAMBOO);
-        boolean kelp = kelp(state);
+        boolean column = column(state);
         boolean fruit = fruit(state) || stem(state);
-        if (!bamboo && !kelp && !fruit) return null;
-        if (!fruit && hit.getDirection() == Direction.UP
-                && player.getItemInHand(hand).is(bamboo ? Items.BAMBOO : Items.KELP)) return InteractionResult.PASS;
-        Plan plan = fruit ? fruit(level, clicked, state) : column(level, clicked, bamboo);
-        if (plan == null || !initial && !fruit) return InteractionResult.PASS;
+        boolean rice = NativeHarvests.rice(state);
+        boolean pick = NativeHarvests.picking(state);
+        if (!column && !fruit && !rice && !pick) return null;
+        if (pick && !NativeHarvests.allowedTool(state, player.getItemInHand(hand))) return InteractionResult.PASS;
+        if (column && hit.getDirection() == Direction.UP
+                && player.getItemInHand(hand).is(kelp(state) ? Items.KELP : state.getBlock().asItem())) return InteractionResult.PASS;
+        Plan plan = fruit ? fruit(level, clicked, state) : column ? column(level, clicked, state)
+                : rice ? rice(level, clicked, state) : NativeHarvests.ripe(state)
+                    ? new Plan(clicked, List.of(), Map.of(clicked.immutable(), state), false, Kind.PICK) : null;
+        if (plan == null) return InteractionResult.PASS;
         if (plan.cuts.stream().anyMatch(pos -> plan.states.get(pos).is(RightClickHarvest.BLACKLIST))) return InteractionResult.PASS;
         // A stem is only an alternate click target; fruit exclusions and radius policy still apply.
         var primaryState = plan.states.get(plan.primary);
@@ -68,15 +75,16 @@ public final class ExpandedHarvests {
         InteractionResult result;
         try {
             result = RchHarvestAccess.skyweave$complete(level, primaryState, plan.primary, player, hand,
-                    player.getItemInHand(hand), RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand)), false,
-                    () -> cut((ServerLevel) level, player, hand, plan));
+                    player.getItemInHand(hand), RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand)), plan.kind == Kind.RICE,
+                    () -> change((ServerLevel) level, player, hand, hit, plan));
         } finally { batch.pending = previous; }
-        if (result == InteractionResult.SUCCESS && initial && plan.fruit
+        if (result == InteractionResult.SUCCESS && initial
                 && player.getItemInHand(hand) == originalTool
                 && RightClickHarvest.CONFIG.get().harvestInRadius
                 && !state.is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST)
                 && !primaryState.is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST)
-                && RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand))) radius(player, level, hand, hit, facing);
+                && RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand))) radius(player, level, hand, hit.withPosition(plan.kind == Kind.CUT && !plan.fruit
+                        ? plan.states.keySet().iterator().next() : plan.primary), facing);
         return result;
     }
 
@@ -89,7 +97,7 @@ public final class ExpandedHarvests {
             BlockPos pos = entry.getKey();
             if (!level.hasChunkAt(pos) || !level.mayInteract(player, pos)) return true;
             if (!pos.equals(primary)) {
-                if (plan.cuts.contains(pos) && RightClickHarvestPlatform.postBreakEvent(level, pos, entry.getValue(), player)) return true;
+                if ((plan.cuts.contains(pos) || plan.kind == Kind.RICE) && RightClickHarvestPlatform.postBreakEvent(level, pos, entry.getValue(), player)) return true;
                 if (RightClickHarvestPlatform.postPlaceEvent(level, pos, player)) return true;
             }
         }
@@ -97,7 +105,25 @@ public final class ExpandedHarvests {
         return plan.states.entrySet().stream().anyMatch(entry -> !level.getBlockState(entry.getKey()).equals(entry.getValue()));
     }
 
-    private static void cut(ServerLevel level, Player player, InteractionHand hand, Plan plan) {
+    public static boolean handles(BlockState state) {
+        return column(state) || fruit(state) || stem(state) || NativeHarvests.picking(state) || NativeHarvests.rice(state);
+    }
+    public static boolean ownsPickingDrops(Level level, BlockPos pos, Player player) {
+        var batch = BATCH.get(); var pending = batch == null ? null : batch.pending;
+        return pending != null && pending.level == level && pending.player == player
+                && pending.plan.primary.equals(pos) && pending.plan.kind == Kind.PICK;
+    }
+    private static void change(ServerLevel level, Player player, InteractionHand hand, BlockHitResult hit, Plan plan) {
+        if (plan.kind == Kind.PICK) {
+            if (!NativeHarvests.pick(plan.states.get(plan.primary), level, player, hand, hit.withPosition(plan.primary)))
+                throw new IllegalStateException("Admitted native picking action refused after preflight");
+            return;
+        }
+        if (plan.kind == Kind.RICE) {
+            var state = plan.states.get(plan.primary);
+            level.setBlock(plan.primary, state.setValue(BlockStateProperties.AGE_7, 0), Block.UPDATE_ALL);
+            return;
+        }
         // The native helper already emitted the primary loot. Emit each other cut exactly once.
         for (var pos : plan.cuts) if (!pos.equals(plan.primary))
             RchHarvestAccess.skyweave$drops(plan.states.get(pos), level, pos, player, player.getItemInHand(hand), false);
@@ -105,29 +131,44 @@ public final class ExpandedHarvests {
         // Normal neighbor updates restore the mature stem or the remaining kelp head; no seed is consumed.
     }
 
-    private static Plan column(Level level, BlockPos clicked, boolean bamboo) {
+    private static Plan column(Level level, BlockPos clicked, BlockState clickedState) {
         var bottom = clicked;
         int count = 0;
-        while (columnCell(level, bottom.below(), bamboo)) {
+        while (columnCell(level, bottom.below(), clickedState)) {
             if (++count >= MAX_COLUMN) return null;
             bottom = bottom.below();
         }
         var states = new LinkedHashMap<BlockPos, BlockState>();
         states.put(bottom, level.getBlockState(bottom));
         var cuts = new ArrayList<BlockPos>();
-        for (var pos = bottom.above(); columnCell(level, pos, bamboo); pos = pos.above()) {
+        for (var pos = bottom.above(); columnCell(level, pos, clickedState); pos = pos.above()) {
             if (cuts.size() >= MAX_COLUMN) return null;
             cuts.add(pos.immutable()); states.put(pos.immutable(), level.getBlockState(pos));
         }
         if (cuts.isEmpty()) return null;
         BlockPos primary = cuts.getFirst();
         java.util.Collections.reverse(cuts);
-        return new Plan(primary, List.copyOf(cuts), java.util.Collections.unmodifiableMap(states), false);
+        return new Plan(primary, List.copyOf(cuts), java.util.Collections.unmodifiableMap(states), false, Kind.CUT);
     }
-    private static boolean columnCell(Level level, BlockPos pos, boolean bamboo) {
+    private static boolean columnCell(Level level, BlockPos pos, BlockState clickedState) {
         if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) return false;
         var state = level.getBlockState(pos);
-        return bamboo ? state.is(Blocks.BAMBOO) : kelp(state);
+        return kelp(clickedState) ? kelp(state) : state.is(clickedState.getBlock());
+    }
+    private static boolean column(BlockState state) {
+        return kelp(state) || state.is(Blocks.BAMBOO) || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.CACTUS);
+    }
+    private static Plan rice(Level level, BlockPos clicked, BlockState state) {
+        BlockPos root = clicked.below(NativeHarvests.riceLocation(state));
+        var states = new LinkedHashMap<BlockPos, BlockState>();
+        for (int y = 0; y < 3; y++) {
+            var pos = root.above(y);
+            if (!level.hasChunkAt(pos)) return null;
+            var segment = level.getBlockState(pos);
+            if (!NativeHarvests.rice(segment) || NativeHarvests.riceLocation(segment) != y || !NativeHarvests.ripe(segment)) return null;
+            states.put(pos.immutable(), segment);
+        }
+        return new Plan(root.immutable(), List.of(), java.util.Collections.unmodifiableMap(states), false, Kind.RICE);
     }
     private static boolean kelp(BlockState state) { return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT); }
     private static boolean fruit(BlockState state) { return state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN); }
@@ -146,7 +187,7 @@ public final class ExpandedHarvests {
             if (neighbor.is(state.is(Blocks.MELON) ? Blocks.ATTACHED_MELON_STEM : Blocks.ATTACHED_PUMPKIN_STEM)
                     && neighbor.getValue(AttachedStemBlock.FACING) == direction.getOpposite()) states.put(pos, neighbor);
         }
-        return states.size() == 1 ? null : new Plan(target, List.of(target), java.util.Collections.unmodifiableMap(states), true);
+        return states.size() == 1 ? null : new Plan(target, List.of(target), java.util.Collections.unmodifiableMap(states), true, Kind.CUT);
     }
     private static void radius(Player player, Level level, InteractionHand hand, BlockHitResult hit, Direction facing) {
         HarvestFootprints.neighbors(player, level, hand, hit, facing,
