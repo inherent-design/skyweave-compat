@@ -3,6 +3,7 @@ package design.inherent.skyweavecompat;
 /** Independently selectable adaptations. Selection happens before target classes load. */
 public enum Feature {
     MAIN_MENU_IDENTITY("interface.main_menu_identity"),
+    RCH_HOE_FOOTPRINTS("rightclickharvest.hoe_footprints"),
     RCH_EXPANDED_CROPS("rightclickharvest.expanded_crops"),
     COOKERY_DISABLE_SICKLE("kaleidoscope_cookery.disable_sickle"),
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
@@ -60,6 +61,7 @@ public enum Feature {
     SKYBOUND_SHARED_USE("grapplemod.shared_use", false),
     PARACHUTIST_RED_BULL("parachutist.red_bull_removal"),
     PARACHUTIST_EQUIPMENT("parachutist.equipment"),
+    PARACHUTIST_RESPONSIVE_DEPLOYMENT("parachutist.responsive_deployment"),
     PARACHUTIST_BACKPACK("parachutist.backpack_canopy"),
     PARACHUTIST_CREATE_BASIN("parachutist.create_basin_crafting"),
     PARACHUTIST_RECIPES("parachutist.recipe_viewer"),

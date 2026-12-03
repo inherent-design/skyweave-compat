@@ -26,4 +26,17 @@ class RchFeatureSelectionTest {
             }
         }
     }
+    @Test void eitherRchAdapterCanBeDisabledWithoutDuplicateSharedAccessors() {
+        var providers = Map.of("rightclickharvest", "4.7.2+1.21.1", "jamlib", "1.3.6+1.21.1", "architectury", "13.0.12");
+        for (boolean expanded : new boolean[]{false, true}) for (boolean footprints : new boolean[]{false, true}) {
+            var values = new EnumMap<Feature, Boolean>(Feature.class);
+            for (var feature : Feature.values()) values.put(feature, false);
+            values.put(Feature.RCH_EXPANDED_CROPS, expanded); values.put(Feature.RCH_HOE_FOOTPRINTS, footprints);
+            for (boolean client : new boolean[]{false, true}) {
+                var hooks = FeatureSelection.select(new FeatureSettings(values), providers, client).mixins(client);
+                assertEquals(hooks.size(), new java.util.HashSet<>(hooks).size());
+                assertEquals(expanded && footprints ? 3 : expanded || footprints ? 2 : 0, hooks.size());
+            }
+        }
+    }
 }

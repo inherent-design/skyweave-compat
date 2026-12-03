@@ -20,6 +20,8 @@ public final class SkyweaveCompat {
         if (selection.enabled(Feature.PARACHUTIST_EQUIPMENT)) {
             design.inherent.skyweavecompat.parachutist.CanopySources.register(modBus);
             design.inherent.skyweavecompat.parachutist.WingsuitActions.register();
+            if (selection.enabled(Feature.PARACHUTIST_RESPONSIVE_DEPLOYMENT))
+                design.inherent.skyweavecompat.parachutist.ResponsiveDeployment.register();
             // Physical clients install a dual client/integrated-server dispatcher.
             // Do not overwrite it if mod constructors run in a different order.
             if (selection.enabled(Feature.SKYBOUND_SHARED_USE) && net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer())

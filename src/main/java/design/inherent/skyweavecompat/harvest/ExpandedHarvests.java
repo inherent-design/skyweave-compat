@@ -61,6 +61,8 @@ public final class ExpandedHarvests {
         Batch batch = BATCH.get();
         if (batch == null) throw new IllegalStateException("Missing RCH batch owner");
         if (!batch.visited.add(plan.primary)) return InteractionResult.PASS;
+        var originalTool = player.getItemInHand(hand);
+        var facing = player.getDirection();
         Pending previous = batch.pending;
         batch.pending = new Pending(level, player, plan);
         InteractionResult result;
@@ -70,10 +72,11 @@ public final class ExpandedHarvests {
                     () -> cut((ServerLevel) level, player, hand, plan));
         } finally { batch.pending = previous; }
         if (result == InteractionResult.SUCCESS && initial && plan.fruit
+                && player.getItemInHand(hand) == originalTool
                 && RightClickHarvest.CONFIG.get().harvestInRadius
                 && !state.is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST)
                 && !primaryState.is(RightClickHarvest.RADIUS_HARVEST_BLACKLIST)
-                && RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand))) radius(player, level, hand, hit);
+                && RchHarvestAccess.skyweave$isHoe(player.getItemInHand(hand))) radius(player, level, hand, hit, facing);
         return result;
     }
 
@@ -145,15 +148,8 @@ public final class ExpandedHarvests {
         }
         return states.size() == 1 ? null : new Plan(target, List.of(target), java.util.Collections.unmodifiableMap(states), true);
     }
-    private static void radius(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-        var tool = player.getItemInHand(hand);
-        int radius = tool.is(RightClickHarvest.HIGH_TIER_HOES) ? 2
-                : tool.is(RightClickHarvest.MID_TIER_HOES) || tool.is(RightClickHarvest.LOW_TIER_HOES) ? 1 : 0;
-        boolean circle = tool.is(RightClickHarvest.HIGH_TIER_HOES) || !tool.is(RightClickHarvest.MID_TIER_HOES);
-        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
-            if (x == 0 && z == 0 || circle && Math.abs(x) + Math.abs(z) > radius) continue;
-            var pos = hit.getBlockPos().offset(x, 0, z);
-            if (level.hasChunkAt(pos)) RightClickHarvest.onBlockUse(player, level, hand, hit.withPosition(pos), false);
-        }
+    private static void radius(Player player, Level level, InteractionHand hand, BlockHitResult hit, Direction facing) {
+        HarvestFootprints.neighbors(player, level, hand, hit, facing,
+                design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.RCH_HOE_FOOTPRINTS));
     }
 }

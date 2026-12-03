@@ -21,6 +21,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class CanopySources {
     public record Binding(boolean backpack, ItemStack host, int slot, ItemStack module, ItemStack canopy) {}
     public interface Owner {
+        ResponsiveDeployment.Request skyweave$deploymentRequest();
+        void skyweave$deploymentRequest(ResponsiveDeployment.Request value);
         Binding skyweave$canopyBinding();
         void skyweave$canopyBinding(Binding value);
         ItemStack skyweave$trackedCanopy();

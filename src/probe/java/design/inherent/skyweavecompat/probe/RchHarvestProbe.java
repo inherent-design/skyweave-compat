@@ -77,7 +77,7 @@ final class RchHarvestProbe {
             config.requireHoe = false; config.harvestInRadius = true;
             config.hungerLevel = Config.HungerLevel.NONE; config.experienceType = Config.ExperienceType.REWARD;
             boolean enabled = !System.getProperty("neighbors.probe.rch").equals("off");
-            if (enabled) expanded(); else original();
+            if (enabled) { expanded(); footprints(); } else original();
             report.addProperty("passed", true); report.addProperty("enabled", enabled);
         } catch (Throwable failure) {
             report.addProperty("passed", false); report.addProperty("error", failure.toString()); failure.printStackTrace();
@@ -142,10 +142,74 @@ final class RchHarvestProbe {
         check(use(base) == InteractionResult.SUCCESS && level.getBlockState(base).getValue(CropBlock.AGE) == 0, "Native wheat regressed");mark("native-wheat-control");
         check(rewards > 0, "Configured native REWARD produced no observed XP");
     }
+    private void wheatGrid() {
+        clear();
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            var pos = base.offset(x, 0, z);
+            level.setBlock(pos.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+            level.setBlock(pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), 2);
+        }
+    }
+    private int picked() {
+        int count = 0;
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            var state = level.getBlockState(base.offset(x, 0, z));
+            if (state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 0) count++;
+        }
+        return count;
+    }
+    private void footprints() {
+        net.minecraft.world.item.Item[] tools = {Items.WOODEN_HOE, Items.STONE_HOE, Items.IRON_HOE, Items.GOLDEN_HOE, Items.DIAMOND_HOE, Items.NETHERITE_HOE};
+        int[] counts = {2, 5, 9, 13, 13, 25};
+        for (int i = 0; i < tools.length; i++) for (var facing : Direction.Plane.HORIZONTAL) {
+            wheatGrid(); player.setYRot(facing.toYRot()); check(player.getDirection() == facing, "Fixture facing mismatch");
+            var tool = new ItemStack(tools[i]); player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            check(use(base) == InteractionResult.SUCCESS && picked() == counts[i], "Native crop footprint mismatch: " + tools[i] + "/" + facing);
+            check(tool.getDamageValue() == counts[i], "Per-crop native wear changed");
+            if (i == 0) check(level.getBlockState(base.relative(facing)).getValue(CropBlock.AGE) == 0
+                    && level.getBlockState(base.relative(facing.getOpposite())).getValue(CropBlock.AGE) == 7, "Wood forward rectangle misplaced");
+            if (i == 1) check(level.getBlockState(base.offset(1, 0, 1)).getValue(CropBlock.AGE) == 7, "Stone cross includes corners");
+            if (i == 2) check(level.getBlockState(base.offset(1, 0, 1)).getValue(CropBlock.AGE) == 0, "Iron square excludes corners");
+            if (i == 3 || i == 4) check(level.getBlockState(base.offset(2, 0, 0)).getValue(CropBlock.AGE) == 0
+                    && level.getBlockState(base.offset(2, 0, 2)).getValue(CropBlock.AGE) == 7, "Gold/diamond Manhattan footprint wrong");
+            if (i == 5) check(level.getBlockState(base.offset(3, 0, 0)).getValue(CropBlock.AGE) == 0
+                    && level.getBlockState(base.offset(2, 0, 2)).getValue(CropBlock.AGE) == 7, "Netherite Manhattan footprint wrong");
+            mark("native-footprint-" + i + "-" + facing);
+        }
+        wheatGrid(); check(use(base) == InteractionResult.SUCCESS && picked() == 1, "Bare-hand harvesting spread"); mark("no-hoe-single");
+        wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_HOE));
+        var config = RightClickHarvest.CONFIG.get(); config.harvestInRadius = false;
+        check(use(base) == InteractionResult.SUCCESS && picked() == 1, "RCH area toggle ignored"); config.harvestInRadius = true; mark("native-area-toggle-single");
+        wheatGrid(); var fragile = new ItemStack(Items.GOLDEN_HOE); int durability = fragile.getMaxDamage();
+        check(durability == 32, "Golden hoe maximum durability changed"); fragile.setDamageValue(durability - 1); player.setItemInHand(InteractionHand.MAIN_HAND, fragile);
+        check(use(base) == InteractionResult.SUCCESS && picked() == 1 && player.getMainHandItem().isEmpty(), "Harvest continued after hoe broke"); mark("native-wear-toolbreak-stops-batch");
+        wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+        level.setBlock(base.north(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 2), 2);
+        check(use(base) == InteractionResult.SUCCESS && picked() == 8 && level.getBlockState(base.north()).getValue(CropBlock.AGE) == 2, "Unripe neighbor harvested"); mark("mixed-maturity-native-gate");
+        wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE)); denyBreak = base::equals;
+        check(use(base) == InteractionResult.FAIL && picked() == 0 && drops.isEmpty(), "Denied native primary expanded radius"); denyBreak = pos -> false; mark("native-denied-primary-no-radius");
+        wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE)); denyPlace = base.east()::equals;
+        check(use(base) == InteractionResult.SUCCESS && picked() == 8 && level.getBlockState(base.east()).getValue(CropBlock.AGE) == 7, "Denied neighbor changed"); denyPlace = pos -> false; mark("native-neighbor-protection-retained");
+        wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+        level.setBlock(base.east(), Blocks.BEETROOTS.defaultBlockState().setValue(BeetrootBlock.AGE, 3), 2);
+        check(level.getBlockState(base.east()).is(RightClickHarvest.BLACKLIST), "Fixture blacklist input missing");
+        check(use(base) == InteractionResult.SUCCESS && picked() == 8 && level.getBlockState(base.east()).getValue(BeetrootBlock.AGE) == 3, "Blacklisted neighbor harvested"); mark("mixed-blacklist-native-gate");
+        clear(); for (int z = -1; z <= 1; z++) pair(base.offset(0, 0, z), false, Direction.EAST);
+        player.setYRot(Direction.SOUTH.toYRot()); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_HOE));
+        check(use(base) == InteractionResult.SUCCESS && count(Items.PUMPKIN) == 2
+                && level.getBlockState(base.north()).is(Blocks.PUMPKIN), "Fruit and native wood footprint diverged"); mark("fruit-shares-forward-footprint");
+    }
     private void original() {
         column(false, 3); check(use(base) == InteractionResult.PASS && level.getBlockState(base.above()).is(Blocks.BAMBOO), "OFF altered bamboo");mark("off-bamboo");
         column(true, 3); check(use(base) == InteractionResult.PASS && level.getBlockState(base.above()).is(Blocks.KELP_PLANT), "OFF altered kelp");mark("off-kelp");
         clear(); var stem = pair(base, false, Direction.EAST); check(use(stem) == InteractionResult.PASS && use(base) == InteractionResult.PASS && drops.isEmpty(), "OFF altered fruit");mark("off-fruit-both-targets");
+        net.minecraft.world.item.Item[] legacyTools = {Items.WOODEN_HOE, Items.STONE_HOE, Items.IRON_HOE, Items.GOLDEN_HOE, Items.DIAMOND_HOE, Items.NETHERITE_HOE};
+        int[] legacyCounts = {1, 1, 5, 9, 9, 13};
+        for (int i = 0; i < legacyTools.length; i++) {
+            wheatGrid(); player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(legacyTools[i]));
+            check(use(base) == InteractionResult.SUCCESS && picked() == legacyCounts[i], "OFF changed native RCH tier geometry");
+            mark("off-native-footprint-" + i);
+        }
     }
     private void clear() {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = 0; y <= 5; y++) level.setBlock(base.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);

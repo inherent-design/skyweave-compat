@@ -137,7 +137,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Feature prerequisite(Feature feature) {
         return switch (feature) {
-            case PARACHUTIST_BACKPACK -> Feature.PARACHUTIST_EQUIPMENT;
+            case PARACHUTIST_BACKPACK, PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Feature.PARACHUTIST_EQUIPMENT;
             case PARACHUTIST_RECIPES, PARACHUTIST_CREATE_BASIN -> Feature.PARACHUTIST_BACKPACK;
             case MOVES_CAPE_ATTACHMENTS -> Feature.MOVES_TOUCH_MOTION;
             case DELIVERY_STRUCTURE_SEARCH -> Feature.DELIVERY_CHUNKS;
@@ -214,7 +214,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case SNOW_UNDER_TREES_CLIMATE -> Map.of("snowundertrees", "1.7");
             case BOW_MODEL_HANDOFF -> Map.of("punchy", "3.2b", "modefite", "1.0.1+1.21.1");
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Map.of("modefite", "1.0.1+1.21.1");
-            case RCH_EXPANDED_CROPS -> Map.of("rightclickharvest", "4.7.2+1.21.1", "jamlib", "1.3.6+1.21.1", "architectury", "13.0.12");
+            case RCH_EXPANDED_CROPS, RCH_HOE_FOOTPRINTS -> Map.of("rightclickharvest", "4.7.2+1.21.1", "jamlib", "1.3.6+1.21.1", "architectury", "13.0.12");
             case PATROL_CHANCE -> Map.of();
             case CHUNK_UNLOAD_OWNER -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
             case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.30");
@@ -263,6 +263,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
+            case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Map.of("parachutist", "1.1.0");
             case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1");
             case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
             case PARACHUTIST_CREATE_BASIN -> Map.of("create", "6.0.10");
@@ -309,6 +310,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (!enabled(feature)) continue;
             result.addAll(switch (feature) {
                 case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");
+                case RCH_HOE_FOOTPRINTS -> enabled(Feature.RCH_EXPANDED_CROPS)
+                        ? List.of("inventory.RchHoeFootprintsMixin")
+                        : List.of("inventory.RchHoeFootprintsMixin", "inventory.RchHarvestAccess");
                 case RCH_EXPANDED_CROPS -> List.of("inventory.RchExpandedCropsMixin", "inventory.RchHarvestAccess");
                 case MAIN_MENU_IDENTITY -> List.of("client.MainMenuBrandingMixin", "client.MainMenuLayoutMixin");
                 case MODEL_ROTATIONS -> List.of("client.MultiAxisModelMixin");
@@ -406,6 +410,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK, PARACHUTIST_RECIPES -> List.of();
                 case PARACHUTIST_CREATE_BASIN -> List.of("parachutist.CanopyBasinRecipeMixin");
+                case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> List.of("parachutist.ResponsiveDeploymentMixin");
                 case PARACHUTIST_EQUIPMENT -> {
                     var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin",

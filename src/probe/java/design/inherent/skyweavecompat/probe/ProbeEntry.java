@@ -36,7 +36,13 @@ public final class ProbeEntry {
         if (Boolean.getBoolean("neighbors.probe.adqSearch")) { new AdqSearchProbe(); return; }
         if (!System.getProperty("neighbors.probe.connector", "").isEmpty()) { new RopeConnectorRangeProbe(); return; }
         if (!System.getProperty("neighbors.probe.cookeryBagRoot", "").isEmpty()) { new CookeryBagSessionProbe(); return; }
-        if (!System.getProperty("neighbors.probe.rch", "").isEmpty()) { new RchHarvestProbe(); return; }
+        boolean rch = !System.getProperty("neighbors.probe.rch", "").isEmpty();
+        boolean deployment = !System.getProperty("neighbors.probe.deployment", "").isEmpty();
+        if (rch || deployment) {
+            if (rch) new RchHarvestProbe();
+            if (deployment) new DeploymentProbe();
+            return;
+        }
         if (!System.getProperty("neighbors.probe.cookery", "").isEmpty()) { new CookeryInventoryProbe(); return; }
         if (!System.getProperty("neighbors.probe.questlogClaims", "").isEmpty()) { new QuestlogClaimsProbe(); return; }
         if (!System.getProperty("neighbors.probe.worldScope", "").isEmpty()) { new WorldScopeProbe(); return; }

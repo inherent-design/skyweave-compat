@@ -244,6 +244,7 @@ def main():
     parser.add_argument('--canopy-custody-writer-runtime-sha256', help='Explicit exact different writer runtime for a copied closed canopy migration fixture; requires --canopy-custody-restart')
     parser.add_argument('--canopy-custody-inactive', action='store_true', help='With canopy restart, load/save with backpack adapter explicitly inactive and export a closed resave; preserve the module as inert data')
     parser.add_argument('--questlog-claims', choices=['original', 'repaired'], help='Native definition/component reward, packet codec/claim and refusal controls on an owned constructed server actor')
+    parser.add_argument('--deployment', choices=['responsive', 'original'], help='Native arranged canopy deployment/debounce/buffer control; requires explicit Parachutist, Curios and probe inputs')
     parser.add_argument('--rch', choices=['expanded', 'off'], help='Native bounded RCH crop/protection batch or original explicit-OFF control')
     parser.add_argument('--cookery', choices=['original', 'repaired', 'sickle-disabled', 'sickle-enabled', 'content', 'content-reopen', 'lunchbag-original', 'lunchbag-repaired', 'steamer', 'steamer-cooking', 'steamer-lifecycle-original', 'steamer-lifecycle-repaired', 'steamer-world-write', 'steamer-world-read', 'oil', 'skewer', 'skewer-combat', 'skewer-attraction'], help='Exercise native millstone, sickle interaction disable/opt-out, KitchenShelf/food content, lunch-bag, filled-steamer custody, shovel/oil, placed-skewer, skewer-combat, or attraction interactions in the owned server; requires explicit Cookery and probe extra JARs')
     parser.add_argument('--propulsion-drops', action='store_true', help='With the separate native/curated recipe graph, exercise original wing/casing getDrops and game-mode removal; arranged copycat material, no moving or connected-player claim')
@@ -845,6 +846,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.parachutistEquipmentFilled=true')
         if args.questlog_claims:
             command.insert(1, '-Dneighbors.probe.questlogClaims=' + args.questlog_claims)
+        if args.deployment:
+            command.insert(1, '-Dneighbors.probe.deployment=' + args.deployment)
         if args.rch:
             command.insert(1, '-Dneighbors.probe.rch=' + args.rch)
         if args.cookery:
@@ -907,6 +910,7 @@ def main():
                             and (not args.connected_inventory or (run / 'connected-inventory-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
+                            and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
@@ -964,6 +968,7 @@ def main():
                             and (not args.connected_inventory or (run / 'connected-inventory-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
+                            and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
                             and (not args.questlog_claims or (run / 'questlog-claims-proof.json').is_file())
@@ -1112,6 +1117,9 @@ def main():
                             'scope':'Native saved data-pack selection metadata only; no chunks, players, inventory, or full-world restart claim'}
                 (snapshot / 'metadata-snapshot.json').write_text(json.dumps(metadata,indent=2)+'\n')
                 report['parachutistCapturedMetadata'] = metadata
+        if args.deployment:
+            proof = run / 'deployment-proof.json'
+            report['deployment'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native deployment report'}
         if args.rch:
             proof = run / 'rch-proof.json'
             report['rch'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native RCH report'}
@@ -1186,9 +1194,14 @@ def main():
             if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/world/item/ItemStack.class',
                              'class/com/github/ysbbbbbb/kaleidoscopecookery/item/TransmutationLunchBagItem$ItemContainer.class']
-            if any('RCH_EXPANDED_CROPS' in line for line in report['active_lines']):
+            if any('RCH_EXPANDED_CROPS' in line or 'RCH_HOE_FOOTPRINTS' in line for line in report['active_lines']):
                 expected += ['class/io/github/jamalam360/rightclickharvest/RightClickHarvest.class',
                              'class/design/inherent/skyweavecompat/mixin/inventory/RchHarvestAccess.class']
+            if args.deployment:
+                expected += ['class/net/minecraft/world/entity/player/Player.class',
+                             'class/net/neoforged/neoforge/common/CommonHooks.class']
+                expected += ['class/com/diggydwarff/parachutist/' + name + '.class' for name in
+                             ['ParachuteItem', 'ParachuteState', 'WingsuitRig', 'WingsuitState', 'WingsuitItem', 'CuriosCompat$1', 'CuriosCompat$2']]
             expected += steamer_transformed_targets(args.mod, report['active_lines'])
             if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/server/level/ChunkMap.class']
@@ -1198,7 +1211,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.pack_recipe_graph or args.cookery or args.rch or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
+            if args.pack_recipe_graph or args.cookery or args.rch or args.deployment or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -1346,6 +1359,8 @@ def main():
                         or backpack_cold_snapshot(source)[1] != metadata):
                     raise ValueError('Backpack cold reader identity or source snapshot changed')
                 report['backpackColdSourceUnchanged'] = True
+        if args.deployment:
+            report['passed'] = report['passed'] and report.get('deployment', {}).get('passed', False)
         if args.rch:
             report['passed'] = report['passed'] and report.get('rch', {}).get('passed', False)
         if args.capture_config:

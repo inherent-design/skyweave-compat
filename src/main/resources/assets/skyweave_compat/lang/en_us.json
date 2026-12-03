@@ -1,4 +1,12 @@
 {
+  "skyweave_compat.configuration.feature.parachutist.responsive_deployment": "Responsive canopy deployment",
+  "skyweave_compat.settings.summary.parachutist.responsive_deployment": "Deploy while rising or falling, and briefly remember the deployment key across takeoff. Failed attempts do not delay the next press. Keeps native canopy movement and environmental restrictions.",
+  "skyweave_compat:settings/features/fields/parachutist.responsive_deployment": "Responsive canopy deployment",
+  "skyweave_compat:settings/features/fields/parachutist.responsive_deployment.help": "Deploy while rising or falling, and briefly remember the deployment key across takeoff. Failed attempts do not delay the next press. Keeps native canopy movement and environmental restrictions.",
+  "skyweave_compat.configuration.feature.rightclickharvest.hoe_footprints": "Hoe harvest patterns",
+  "skyweave_compat.settings.summary.rightclickharvest.hoe_footprints": "Harvest with a tool-sized pattern: two crops forward with wood, a cross with stone, a square with iron, and wider diamonds with gold, diamond, or netherite. Stop when the hoe breaks. RCH's area-harvest setting still applies.",
+  "skyweave_compat:settings/features/fields/rightclickharvest.hoe_footprints": "Hoe harvest patterns",
+  "skyweave_compat:settings/features/fields/rightclickharvest.hoe_footprints.help": "Harvest with a tool-sized pattern: two crops forward with wood, a cross with stone, a square with iron, and wider diamonds with gold, diamond, or netherite. Stop when the hoe breaks. RCH's area-harvest setting still applies.",
   "skyweave_compat.settings.mod.rightclickharvest": "Right Click Harvest",
   "skyweave_compat.configuration.feature.rightclickharvest.expanded_crops": "Additional harvestable crops",
   "skyweave_compat.settings.summary.rightclickharvest.expanded_crops": "Harvest bamboo and kelp while leaving their base, and pick melons or pumpkins attached to a matching stem. Keep RCH tool, hunger, XP, and protection rules.",
