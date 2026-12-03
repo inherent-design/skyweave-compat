@@ -32,6 +32,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public boolean enabled(Feature feature) { return active.contains(feature); }
 
+    private static Map<String, String> constructInstanceDependencies() {
+        return Map.of("colorwheel", "1.3.2+mc1.21.1", "flywheel", "1.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
+    }
+
     /** Metadata only; this must remain usable while reporting a foreign class-loading failure. */
     public String describe(Feature feature) {
         var contracts = new java.util.TreeMap<>(dependencies(feature));
@@ -39,6 +43,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             contracts.put("flashback_neoforge_fixed", "1.0.19");
         if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && nativeKeyframeHistory(installed))
             contracts.put("flashback_neoforge_fixed", "1.0.19");
+        if ((feature == Feature.CONSTRUCT_DISTANCE || feature == Feature.CONSTRUCT_COVERAGE)
+                && installed.containsKey("colorwheel")) contracts.putAll(constructInstanceDependencies());
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.MOVES_CAPE_ATTACHMENTS && installed.containsKey("playeranimator"))
@@ -90,6 +96,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 required.put("flashback_neoforge_fixed", "1.0.19");
             if (feature == Feature.PARACHUTIST_EQUIPMENT
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
+            if ((feature == Feature.CONSTRUCT_DISTANCE || feature == Feature.CONSTRUCT_COVERAGE)
+                    && mods.containsKey("colorwheel")) required.putAll(constructInstanceDependencies());
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
             if (feature == Feature.CHUNK_UNLOAD_OWNER && mods.containsKey("c2me"))
@@ -495,6 +503,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (enabled(Feature.STRUCTURE_LOCATION) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");
         if (client && (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_OCCLUSION)))
             result.addAll(List.of("client.ConstructDrawMixin", "client.ConstructBufferMixin", "client.ConstructProgramMixin"));
+        if (client && installed.containsKey("colorwheel")) {
+            if (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_COVERAGE))
+                result.addAll(List.of("client.ConstructColorwheelDrawMixin", "client.ConstructEmbeddingMixin",
+                        "client.ConstructEmbeddingOwnerMixin"));
+            if (enabled(Feature.CONSTRUCT_DISTANCE)) result.add("client.ConstructColorwheelProgramMixin");
+        }
         if (client && enabled(Feature.CLIMATE)) result.addAll(List.of("client.WeatherClimateMixin", "client.ChunkClimateMixin"));
         if (enabled(Feature.CLIMATE) && enabled(Feature.DYNAMIC_WATERS))
             result.addAll(List.of("water.FloeClimateMixin", "water.FloeLifetimeClimateMixin", "water.RiverLogClimateMixin",

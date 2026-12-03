@@ -62,7 +62,7 @@ public final class ConstructCoverage {
 
     public static boolean allows(ClientSubLevel construct) {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || construct.isRemoved()) return false;
+        if (mc.level == null || construct == null || construct.getLevel() != mc.level || construct.isRemoved()) return false;
         var camera = mc.gameRenderer.getMainCamera().getPosition(); var box = construct.boundingBox();
         if (!Double.isFinite(camera.x) || !Double.isFinite(camera.y) || !Double.isFinite(camera.z)) return false;
         if (!coordinate(box.minX()) || !coordinate(box.minY()) || !coordinate(box.minZ())

@@ -921,6 +921,58 @@ class FeatureSelectionTest {
                 .enabled(Feature.CONSTRUCT_OCCLUSION));
     }
 
+    @Test void constructDistanceAdmitsItsOptionalColorwheelDrawPathIndependently() {
+        var settings = only(Feature.CONSTRUCT_DISTANCE);
+        var selected = FeatureSelection.select(settings, SUPPORTED, true);
+        assertTrue(selected.mixins(true).contains("client.ConstructColorwheelDrawMixin"));
+        assertTrue(selected.mixins(true).contains("client.ConstructColorwheelProgramMixin"));
+        assertTrue(selected.mixins(true).contains("client.ConstructEmbeddingOwnerMixin"));
+        assertFalse(selected.enabled(Feature.COLORWHEEL_MATERIALS));
+        assertTrue(selected.describe(Feature.CONSTRUCT_DISTANCE).contains("colorwheel"));
+        var versions = new HashMap<>(SUPPORTED);
+        versions.remove("distanthorizons");
+        var withoutDh = FeatureSelection.select(settings, versions, true);
+        assertTrue(withoutDh.enabled(Feature.CONSTRUCT_DISTANCE));
+        assertTrue(withoutDh.mixins(true).contains("client.ConstructEmbeddingOwnerMixin"));
+        assertFalse(withoutDh.enabled(Feature.CONSTRUCT_COVERAGE));
+        versions.remove("colorwheel"); versions.remove("flywheel");
+        var ordinary = FeatureSelection.select(settings, versions, true);
+        assertTrue(ordinary.enabled(Feature.CONSTRUCT_DISTANCE));
+        assertFalse(ordinary.mixins(true).contains("client.ConstructColorwheelDrawMixin"));
+        assertFalse(ordinary.mixins(true).contains("client.ConstructEmbeddingOwnerMixin"));
+        assertFalse(ordinary.describe(Feature.CONSTRUCT_DISTANCE).contains("colorwheel"));
+        versions.put("colorwheel", "future"); versions.put("flywheel", "future");
+        assertTrue(FeatureSelection.select(only(), versions, true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(settings, versions, false).mixins(false).isEmpty());
+        assertFalse(FeatureSelection.select(only(Feature.CONSTRUCT_OCCLUSION), versions, true)
+                .mixins(true).contains("client.ConstructColorwheelDrawMixin"));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+        versions.put("colorwheel", SUPPORTED.get("colorwheel"));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+        versions.remove("flywheel");
+        assertFalse(FeatureSelection.select(settings, versions, true).enabled(Feature.CONSTRUCT_DISTANCE));
+    }
+
+    @Test void auxiliaryCoverageOwnsItsHooksWithoutDistanceOrMaterialAdapters() {
+        var settings = only(Feature.CONSTRUCT_COVERAGE);
+        var selected = FeatureSelection.select(settings, SUPPORTED, true);
+        assertTrue(selected.enabled(Feature.CONSTRUCT_COVERAGE));
+        assertTrue(selected.mixins(true).contains("client.ConstructColorwheelDrawMixin"));
+        assertTrue(selected.mixins(true).contains("client.ConstructEmbeddingOwnerMixin"));
+        assertFalse(selected.mixins(true).contains("client.ConstructColorwheelProgramMixin"));
+        assertFalse(selected.enabled(Feature.CONSTRUCT_DISTANCE));
+        var versions = new HashMap<>(SUPPORTED); versions.remove("iris");
+        assertFalse(FeatureSelection.select(settings, versions, true).enabled(Feature.CONSTRUCT_COVERAGE));
+        versions.remove("colorwheel"); versions.remove("flywheel");
+        var vanilla = FeatureSelection.select(settings, versions, true);
+        assertTrue(vanilla.enabled(Feature.CONSTRUCT_COVERAGE));
+        assertFalse(vanilla.mixins(true).contains("client.ConstructEmbeddingOwnerMixin"));
+        versions.put("colorwheel", "future"); versions.put("flywheel", "future"); versions.put("iris", "future");
+        assertTrue(FeatureSelection.select(only(), versions, true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(settings, versions, false).mixins(false).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+    }
+
     @Test void mosaicGlassNeedsOnlyItsOptionalClientTarget() {
         var selected = only(Feature.MACAW_GLASS);
         assertTrue(FeatureSelection.select(selected, Map.of("mcwwindows", "2.4.2"), true).enabled(Feature.MACAW_GLASS));

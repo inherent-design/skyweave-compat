@@ -42,14 +42,20 @@ public final class ConstructUniforms {
     }
 
     public static void draw(ShaderInstance shader, Runnable draw) {
-        var pipeline = Iris.getPipelineManager().getPipeline().orElse(null);
-        if (!(shader instanceof ConstructProgram holder) || shader.PROJECTION_MATRIX == null
-                || !(pipeline instanceof IrisRenderingPipeline iris) || !iris.shouldOverrideShaders()
-                || IrisApi.getInstance().isRenderingShadowPass()
-                || GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != shader.getId()) {
+        if (!(shader instanceof ConstructProgram holder) || shader.PROJECTION_MATRIX == null) {
             draw.run(); return;
         }
-        Matrix4f projection = new Matrix4f(shader.PROJECTION_MATRIX.getFloatBuffer());
+        draw(holder, shader.getId(), new Matrix4f(shader.PROJECTION_MATRIX.getFloatBuffer()), draw);
+    }
+
+    /** The program object owns its locations; the lease ends before the next native submission. */
+    public static void draw(ConstructProgram holder, int program, Matrix4f projection, Runnable draw) {
+        var pipeline = Iris.getPipelineManager().getPipeline().orElse(null);
+        if (!(pipeline instanceof IrisRenderingPipeline iris) || !iris.shouldOverrideShaders()
+                || IrisApi.getInstance().isRenderingShadowPass()
+                || GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != program) {
+            draw.run(); return;
+        }
         if (Math.abs(projection.m33()) >= 0.5f) { draw.run(); return; }
         holder.skyweave$constructUniforms().render(projection, draw);
     }
