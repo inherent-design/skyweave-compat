@@ -429,6 +429,11 @@ class FeatureSelectionTest {
         var active = FeatureSelection.select(both, mods, true);
         assertTrue(active.enabled(feature));
         assertTrue(active.mixins(true).contains("client.fwa.SubtleCauldronParticleMixin"));
+        for (var hook : List.of("client.fwa.SubtleCauldronDripMixin", "client.fwa.SubtleCauldronRippleProviderMixin",
+                "client.fwa.SubtleCauldronRippleMixin", "client.fwa.CauldronFrameAccess")) {
+            assertTrue(active.mixins(true).contains(hook));
+            assertFalse(FeatureSelection.select(only(Feature.FWA_CAULDRONS), mods, true).mixins(true).contains(hook));
+        }
         assertFalse(FeatureSelection.select(only(Feature.FWA_CAULDRONS), mods, true).mixins(true)
                 .contains("client.fwa.SubtleCauldronParticleMixin"));
         assertTrue(FeatureSelection.select(both, mods, false).mixins(false).isEmpty());

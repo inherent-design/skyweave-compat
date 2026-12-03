@@ -374,7 +374,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case RCH_EXPANDED_CROPS -> List.of("inventory.RchExpandedCropsMixin", "inventory.RchHarvestAccess");
                 case TOUCH_CAULDRONS -> List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronStateAccess",
                         "client.touch.TouchCauldronMixin", "client.touch.TouchCauldronHandMixin");
-                case SUBTLE_CAULDRON_PARTICLES -> List.of("client.fwa.SubtleCauldronParticleMixin");
+                case SUBTLE_CAULDRON_PARTICLES -> List.of("client.fwa.SubtleCauldronParticleMixin",
+                        "client.fwa.SubtleCauldronDripMixin", "client.fwa.SubtleCauldronRippleProviderMixin",
+                        "client.fwa.SubtleCauldronRippleMixin", "client.fwa.CauldronFrameAccess");
                 case FWA_JUKEBOXES -> List.of("client.fwa.JukeboxDataMixin", "client.fwa.JukeboxBlockChangeMixin",
                         "client.fwa.JukeboxUpdateMixin", "client.fwa.JukeboxConstructorMixin", "client.fwa.JukeboxAnimationAccess",
                         "client.fwa.JukeboxRendererMixin", "client.fwa.JukeboxChunkMixin");

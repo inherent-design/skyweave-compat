@@ -20,6 +20,8 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
     private final CauldronSnapshot frame;
     private final double fromHeight;
     private final double toHeight;
+    private CauldronSurface presentedRippleSurface;
+    private long presentedRippleFrame = Long.MIN_VALUE;
 
     public CauldronAnimation(BlockPos pos, double start, boolean wasOpen, boolean isOpen,
             BlockState before, BlockState after, CauldronTransitions.Change change, CauldronSnapshot current) {
@@ -46,7 +48,7 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
     public static double particleHeight(net.minecraft.world.level.Level level, BlockPos pos, double nativeHeight) {
         var mc = Minecraft.getInstance();
         if (!mc.isSameThread() || mc.level != level || nativeHeight <= 0
-                || !SettingsManager.MOD_TOGGLE.getValue()) return nativeHeight;
+                || !SettingsManager.MOD_TOGGLE.getValue() || !SettingsManager.CAULDRON_STATE.getValue()) return nativeHeight;
         var animation = FancyWorldAnimationsClient.animations.getAt(pos);
         if (!(animation instanceof CauldronAnimation owned) || !owned.valid() || owned.isForRemoval()) return nativeHeight;
         double height = owned.visibleHeight(FancyWorldAnimationsClient.getPartialTick());
@@ -67,6 +69,12 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
     @Override public boolean hideOriginalBlockEntity() { return valid(); }
     public boolean matches(CauldronSnapshot current) { return valid() && frame.samePresentation(current); }
 
+    CauldronSnapshot rippleSnapshot() { return frame; }
+    CauldronSurface presentedRippleSurface() {
+        return presentedRippleFrame == design.inherent.skyweavecompat.mixin.client.fwa.CauldronFrameAccess.skyweave$frameCount()
+                ? presentedRippleSurface : null;
+    }
+
     @Override public void render(AnimationRenderingContext context) {
         if (!valid()) return;
         double offset = visibleHeight(context.getNowTick()) - frame.contentHeight();
@@ -81,6 +89,13 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
                 poses.translate(0, offset, 0);
                 emit(poses, layer.surface(), light, data);
             } finally { poses.popPose(); }
+        }
+        if (!context.isShadow() && design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                design.inherent.skyweavecompat.Feature.SUBTLE_CAULDRON_PARTICLES)) {
+            var camera = context.getCameraPos();
+            presentedRippleSurface = CauldronSurface.from(frame).flatMap(surface -> surface.presented(poses.last().pose(),
+                    camera.x, camera.y, camera.z, offset)).orElse(null);
+            presentedRippleFrame = context.getFrameCount();
         }
     }
 

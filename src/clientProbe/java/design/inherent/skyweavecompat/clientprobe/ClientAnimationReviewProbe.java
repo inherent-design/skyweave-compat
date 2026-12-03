@@ -158,6 +158,16 @@ public final class ClientAnimationReviewProbe {
             if (self.rippleVertices.size() >= 4096) throw new IllegalStateException("Ripple vertex observation bound exceeded");
             var row = new JsonObject(); row.addProperty("frameOrdinal", self.frameOrdinal);
             row.addProperty("particleIdentity", System.identityHashCode(particle));
+            var source = particle instanceof design.inherent.skyweavecompat.client.fwa.CauldronRipples.Access access
+                    ? access.skyweave$rippleSource() : null;
+            row.addProperty("cauldronBound", source != null);
+            if (source != null) {
+                row.addProperty("sourcePos", source.pos().toShortString());
+                row.addProperty("sourceLevelIdentity", System.identityHashCode(source.level()));
+                row.addProperty("sourceResourceRevision", source.frame().resourceRevision());
+                row.addProperty("sourceState", source.frame().state().toString());
+                row.addProperty("sourceRetiredReason", source.retiredReason());
+            }
             row.addProperty("cameraRelativeVertex", new Vec3(emitted.x(), emitted.y(), emitted.z()).toString());
             row.addProperty("u", u); row.addProperty("v", v);
             var type = net.minecraft.client.particle.Particle.class;
