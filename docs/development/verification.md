@@ -1,5 +1,17 @@
 # Verification
 
+## Main 0.5 adoption and scoped construct backport
+
+Local `0.47.0-dev.1` adopts the final re:form `0.5.0` NF121 artifact, SHA-256 `156678e22ceaa525457a3e3881831d2396b2a09cd169e6ccc347914f7e864293`, with stable runtime admission `[0.5.0,0.6)`. JSON and registered native settings use dedicated `FieldText` captions and help instead of per-field structural sections. Paths, translation keys, supplemental saved-world explanations, applicability/application metadata, measured layout, and document owners remain intact. The existing startup root catalog and native field translations remain independent.
+
+Required check/build and both separately routed probe packages pass 729 Java tests and 47 tool tests with no failures or skips. Admission tests cover the new stable family, old-family and prerelease refusals, and independent Colorwheel absence, disabled features, and dedicated-side selection. Every JSON scalar and collection field binds its actual declared path without opening or materializing a settings file. All 105 guarded previous JARs remain byte-identical.
+
+Two original packaged client JVMs use those final library bytes and the compatible private Lootr: Styled `0.3.0-semantic-dev.8` candidate. Both exit normally. The native journey checks direct Home with no admitted settings owners, the absent-world guard, readable JSON/list and native field text, wide/narrow/high-GUI-scale geometry, and a startup draft retained through another document and reflow. Native Undo/Redo and Save report `SAVED / STAGED`; a fresh JVM reads the saved false choice. The registered COMMON owner advances minimum gap 64 → 65 → 66, Undo returns to 65 in the same context, Home retains it, and Save stages it without changing the running policy. The fresh JVM reads 65/128/96 from the same saved source. No world is created. Selected original JSON and COMMON frames were inspected. This is actual consumer adoption, not a new world-policy, shader, or full-pack qualification.
+
+The renderer backport contains only the eight construct ownership/Colorwheel source files byte-identical to the native-qualified 173 lineage. Historical original 127/repaired 128 and moving-child/ordinary-root 174 controls retain their original dependency and shader cohorts; they are not relabelled as new 0.5 GPU runs. The hooks preserve ordinary native continuation, carry assigned Sable ownership through child embeddings, reject expired or foreign owners, and keep uniforms with the actual program object. The [rendering contract](rendering.md#distant-constructs-with-shaders) owns the optional dependencies. This does not complete C5 or import unfinished C9, Dynamic Waters 14.1, Longshot, or the remaining world-runtime program.
+
+These checks used the final local provider artifact. Public-only dependency resolution, clean reproducibility, security, hosted release checks, and publication remain separate pending gates. Public Compat 0.46.2 and the older public library/Styled tuple retain their existing contracts. No pack pin or personal-instance update is established here.
+
 ## Public 0.4 startup catalog integration
 
 The startup document uses one root section and native field translations on public re:form 0.4.0. The actual 128-switch main baseline retains its feature keys, defaults, selection gates, binding, and information owner. Each field keeps its caption and purpose without consuming a structural section; an independent 129-section negative control still refuses. No library limit or dependency admission was widened.
