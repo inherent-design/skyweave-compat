@@ -106,7 +106,12 @@ final class ClientAnimationReviewProbe {
             if (marker.has("scene") && !List.of("inventory", "contacts").contains(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Unknown review scene");
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
-            scene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
+            var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
+            if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
+                if (!contactReview) throw new IllegalStateException("Tint observation requires the native contact scene");
+                selectedScene = selectedScene.stream().filter(subject -> subject.action.equals("water") && subject.view == CameraType.FIRST_PERSON).toList();
+            }
+            scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
             if (contactReview) report.addProperty("captureBoundary", "Potion subjects use native potions at ages 10, 20 and 30; capture 26 is before the final use, after two setup uses. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
             if (contactReview) report.addProperty("displayControls", "Owned comparison only: native chat display is hidden and native toast queue is cleared each tick. Quest/events remain native; these images do not qualify notifications or UI behavior.");
@@ -424,9 +429,67 @@ final class ClientAnimationReviewProbe {
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
+            if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean())
+                row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
             images.add(row);
         } catch (Throwable error) { finish(error); }
+    }
+
+    /** Read original model/color APIs; this does not change quads, tint slots, resources, or state. */
+    private JsonObject cauldronTintEvidence(BlockPos pos) throws Exception {
+        var row = new JsonObject();
+        var state = mc.level.getBlockState(pos);
+        var model = mc.getBlockRenderer().getBlockModel(state);
+        row.addProperty("modelClass", model.getClass().getName());
+        if (OptionalIntegrations.enabled(Feature.FWA_CAULDRONS)) {
+            var snapshotClass = Class.forName("design.inherent.skyweavecompat.client.fwa.CauldronSnapshot");
+            var capture = snapshotClass.getMethod("capture", net.minecraft.client.multiplayer.ClientLevel.class,
+                    BlockPos.class, net.minecraft.world.level.block.state.BlockState.class).invoke(null, mc.level, pos, state);
+            row.addProperty("snapshotStatus", capture.getClass().getMethod("status").invoke(capture).toString());
+            var collection = Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient").getField("animations").get(null);
+            var animation = collection.getClass().getMethod("getAt", BlockPos.class).invoke(collection, pos);
+            row.addProperty("activeAnimationClass", animation == null ? "none" : animation.getClass().getName());
+        }
+
+        row.addProperty("blockClass", state.getBlock().getClass().getName());
+        row.addProperty("nativeWaterColor", net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(mc.level, pos));
+        var colors = new JsonArray();
+        for (int i = 0; i <= 2; i++) colors.add(mc.getBlockColors().getColor(state, mc.level, pos, i));
+        row.add("blockColorsByTintIndex", colors);
+        var tile = mc.level.getBlockEntity(pos);
+        var data = model.getModelData(mc.level, pos, state, tile == null
+                ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : tile.getModelData());
+        var quads = new JsonArray();
+        for (var layer : model.getRenderTypes(state, net.minecraft.util.RandomSource.create(state.getSeed(pos)), data)) {
+            for (int face = -1; face < Direction.values().length; face++) {
+                var side = face < 0 ? null : Direction.values()[face];
+                for (var quad : model.getQuads(state, side, net.minecraft.util.RandomSource.create(state.getSeed(pos)), data, layer)) {
+                    var q = new JsonObject();
+                    q.addProperty("layer", layer.toString()); q.addProperty("querySide", side == null ? "unculled" : side.name());
+                    q.addProperty("face", quad.getDirection().name()); q.addProperty("sprite", quad.getSprite().contents().name().toString());
+                    q.addProperty("tinted", quad.isTinted()); q.addProperty("tintIndex", quad.getTintIndex());
+                    q.addProperty("resolvedColor", quad.isTinted()
+                            ? mc.getBlockColors().getColor(state, mc.level, pos, quad.getTintIndex()) : -1);
+                    quads.add(q);
+                }
+            }
+        }
+        row.add("originalModelQuads", quads);
+        var resources = new JsonArray();
+        for (String name : List.of("blockstates/water_cauldron.json", "models/block/cauldron/water_1.json",
+                "models/block/cauldron/water_2.json", "models/block/cauldron/water_3.json", "textures/block/water_still.png")) {
+            var id = ResourceLocation.withDefaultNamespace(name);
+            var resource = mc.getResourceManager().getResource(id).orElseThrow();
+            var r = new JsonObject(); r.addProperty("id", id.toString()); r.addProperty("sourcePackId", resource.sourcePackId());
+            try (var in = resource.open()) {
+                r.addProperty("sha256", java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(in.readAllBytes())));
+            }
+            resources.add(r);
+        }
+        row.add("winningResources", resources);
+        row.addProperty("boundary", "Original CPU model/color query at the actual image sample; no claim of GPU vertex color or final pixel attribution alone");
+        return row;
     }
 
     private void finish(Throwable error) {
