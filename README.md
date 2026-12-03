@@ -43,6 +43,7 @@ Edit `config/skyweave/skyweave_compat-features.properties` before startup to dis
 | Flashback entity and timelapse history          | 0.39.10 + NeoForge bridge 1.0.21; native history on bridge 1.0.19                              | Preserve existing concrete keyframe codecs through the native editor history                                                 |
 | Flashback + Distant Horizons                    | 0.39.10 + 3.3.3                                                                                | Experimental replacement replay-level lifecycle bridge; off by default                                                       |
 | Grappling Hook Mod: Skybound                    | 1.1+1.21.1.neoforge                                                                            | Experimental native shared Use input; default off                                                                            |
+| Right Click Harvest                             | 4.7.2+1.21.1, JamLib 1.3.6+1.21.1, Architectury 13.0.12                                        | Root-preserving bamboo/kelp and stem-attached melons/pumpkins; default on                                                    |
 | Parachutist                                     | 1.1.0                                                                                          | Body wingsuits, Canopy Assemblies, and optional backpack upgrades; default on with supported providers                       |
 | Macaw’s Windows                                 | 2.4.2                                                                                          | Client mosaic block/pane backfaces; retains native vertical patterns                                                         |
 | Decorative block backfaces                      | Create Confectionery 1.1.3b, Linear Bearing 1.3.5, Design n’ Decor 2.2b or Bits ’n’ Bobs 2.3.5 | Independent client switches for caramel bricks, bubble gum, ornate grate and industrial grating                              |
@@ -257,6 +258,8 @@ The independently implemented replay-level adaptation interoperates with Moulber
 Minecraft is by Mojang Studios. [NeoForge](https://github.com/neoforged/NeoForge), [Mixin](https://github.com/SpongePowered/Mixin), and [MixinExtras](https://github.com/LlamaLad7/MixinExtras) provide the loader and injection infrastructure, with contributions from their respective teams.
 
 Implementation credits include CuddlesPrime's [Veil framebuffer fix](https://github.com/FoundryMC/Veil/pull/213), MoePus's [balloon analysis](https://github.com/Creators-of-Aeronautics/Simulated-Project/pull/1298), and BlackCube4's [Sable render analysis](https://github.com/ryanhcode/sable/pull/1417). [Veil Iris Fix](https://github.com/mannie-exe/veil-iris-fix) and [DH Polygon Fix](https://github.com/mannie-exe/dh-polygon-fix) supplied incorporated/adapted rendering and test infrastructure. [NOTICE](NOTICE) identifies the incorporated portions and their licenses; [publication guidance](docs/publishing.md#authorship-and-publication-eligibility) records contribution disclosures.
+
+The optional Right Click Harvest adapter interoperates with Jamalam/JamCoreModding’s RightClickHarvest and JamLib. Their binaries and source are not bundled; native harvesting policy, loot, and reward helpers retain their upstream owner.
 
 ## License
 

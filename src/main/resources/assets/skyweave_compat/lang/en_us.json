@@ -1,4 +1,9 @@
 {
+  "skyweave_compat.settings.mod.rightclickharvest": "Right Click Harvest",
+  "skyweave_compat.configuration.feature.rightclickharvest.expanded_crops": "Additional harvestable crops",
+  "skyweave_compat.settings.summary.rightclickharvest.expanded_crops": "Harvest bamboo and kelp while leaving their base, and pick melons or pumpkins attached to a matching stem. Keep RCH tool, hunger, XP, and protection rules.",
+  "skyweave_compat:settings/features/fields/rightclickharvest.expanded_crops": "Additional harvestable crops",
+  "skyweave_compat:settings/features/fields/rightclickharvest.expanded_crops.help": "Harvest bamboo and kelp while leaving their base, and pick melons or pumpkins attached to a matching stem. Keep RCH tool, hunger, XP, and protection rules.",
   "skyweave_compat.settings.mod.minecraft": "Minecraft",
   "skyweave_compat.configuration.feature.minecraft.chunk_unload_ownership": "Retire obsolete chunk unload work",
   "skyweave_compat.settings.summary.minecraft.chunk_unload_ownership": "Avoid running old chunk-unload work against a chunk that has become active again. Experimental; off by default and unavailable with C2ME.",

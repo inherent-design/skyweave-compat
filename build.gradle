@@ -105,6 +105,8 @@ dependencies {
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     compileOnly('maven.modrinth:variants-and-ventures:Efvt97uC') { transitive = false }
+    compileOnly('maven.modrinth:rightclickharvest:HyE2GtVg') { transitive = false }
+    compileOnly('maven.modrinth:jamlib:n6UM6TcS') { transitive = false }
     compileOnly('maven.modrinth:kaleidoscope-cookery:COtTVhOl') { transitive = false }
     compileOnly('maven.modrinth:emi:5sIPA1To') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-throwable-rope-connector:EDzeTV17') { transitive = false }
@@ -329,6 +331,8 @@ tasks.register('verifyUpstream') {
          'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',
          'create-aeronautics-throwable-rope-connector': '2c926061b2ace48446ea65193f44a56a5326f48da218c0e1fc5bc2d8182528c8',
+         'rightclickharvest': '73b7b6417458f486fb0930388fa1df2073f13d24fc4ce3b32a6398184142b026',
+         'jamlib': '911afdfe717a2375a651253e282ac9e769f8bead381d33c2167955c25eefe514',
          'kaleidoscope-cookery': '49f61b54e38298d90bccd22d23af4ae2a43a5c260c97f2c90941845f11bd0aff',
          'emi': 'b68691f94f0727fc517cac2ab55bd6658d1179cc8cc715fe610b60c37469bc4c',
          'modefite-item-definition-backport': '959272d5a7acc809881da7bcadda84ec8b1bf75ffcd8f84e989758a262bc6696',

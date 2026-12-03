@@ -3,6 +3,7 @@ package design.inherent.skyweavecompat;
 /** Independently selectable adaptations. Selection happens before target classes load. */
 public enum Feature {
     MAIN_MENU_IDENTITY("interface.main_menu_identity"),
+    RCH_EXPANDED_CROPS("rightclickharvest.expanded_crops"),
     COOKERY_DISABLE_SICKLE("kaleidoscope_cookery.disable_sickle"),
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),

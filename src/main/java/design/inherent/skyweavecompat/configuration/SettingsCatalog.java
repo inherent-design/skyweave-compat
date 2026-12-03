@@ -10,6 +10,7 @@ import java.util.List;
 public final class SettingsCatalog {
     public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD, MOVEMENT }
     public enum Group {
+        HARVEST(Category.INVENTORY, "rightclickharvest"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
@@ -252,6 +253,7 @@ public final class SettingsCatalog {
     public static Group group(Feature feature) {
         return switch (feature) {
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
+            case RCH_EXPANDED_CROPS -> Group.HARVEST;
             case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;
             case FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS -> Group.FLASHBACK;
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_FLEXIBLE_FLOUR, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Group.COOKERY;
