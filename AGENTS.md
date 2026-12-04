@@ -30,7 +30,7 @@ For client timing-sensitive work, follow the [timing and interference protocol](
 
 ## Configuration and interface design
 
-Follow the [configuration binding contract](docs/development/configuration.md). Organize settings by concern → mod → purpose, using recognizable mod names and stable routes. re:form owns shared controls, navigation, focus, draft review, and conflict handling; Compat owns adaptation semantics, validation, permissions, and application timing. Reuse one binding, retained draft, and save path per document across aliases and auxiliary views. Keep standalone defaults useful; author modpack-specific tuning with the pack's configuration owner.
+Follow the [configuration binding contract](docs/development/configuration.md) and [interface writing and composition guide](docs/development/interface.md). Organize settings by concern → mod → purpose, using recognizable mod names and stable routes. re:form owns shared controls, navigation, focus, draft review, and conflict handling; Compat owns adaptation semantics, validation, permissions, and application timing. Reuse one binding, retained draft, and save path per document across aliases and auxiliary views. Keep standalone defaults useful; author modpack-specific tuning with the pack's configuration owner.
 
 Distinguish local preferences, next-server defaults, running server policy, and observed runtime state. Show loaded, edited, saved, and effective values with their actual timing, including restart or fresh-world requirements. Omission, explicit false, unavailable dependencies, and inactive settings have different meanings. Explain why a setting is inactive and retain its value. Editing an owned document for a future launch must not activate an adapter; foreign editors require the actual admitted native owner. Never infer runtime application from a successful save.
 
@@ -41,6 +41,10 @@ Use familiar words, sentence case, and consistent action names across controls, 
 Keep actionable feedback near its control and retain errors after transient notifications disappear. Preserve drafts and keyboard focus; support keyboard operation, narration, text scaling, and narrow layouts. Communicate state in text alongside color or icons. Keep translation keys stable when their meaning is unchanged, and preserve fallback meaning and arguments. Derive human and machine reports from the same structured facts; keep diagnostic codes stable and progress separate from JSON output. Retain terminal results independently of progress notifications. A cancellation request does not establish rollback or completed shutdown.
 
 Treat the cost of a valid setting as an implementation concern. Measure the actual native path at representative defaults, accepted extremes, and relevant combinations before restricting the domain. Optimize queries while preserving placement decisions, generation identity, bounded retention, and chunk-loading rules. Explain measured tradeoffs and explicit budget refusals; do not silently clamp valid input or present a cheaper approximation as equivalent. Verify changed controls through their real owner and consumer, including inactive, unavailable, conflict, and failed-application cases as relevant. Source inventories and unit tests do not establish native layout, accessibility, or runtime effects.
+
+## Documentation lifecycle
+
+Keep maintained procedures about the checked-in workflow and current contracts. Use explicit versions for actual dependency pins, floors/ranges, migration boundaries, and historical observations; keep exact executed identities and limits in verification. Give each fact one owning guide and link from indexes. Label proposals and private experiments; a policy or source inventory does not establish implemented behavior. Preserve published history, stable machine identities, and unrelated work. A consistency pass does not select a new feature, cleanup, release, or instance operation.
 
 ## Markdown formatting
 

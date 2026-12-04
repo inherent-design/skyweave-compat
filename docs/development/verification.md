@@ -1,5 +1,13 @@
 # Verification
 
+## Published 0.48.0
+
+[Public Compat 0.48.0](https://github.com/mannie-exe/skyweave-compat/releases/tag/v0.48.0) publishes source `457b168718626130e84a8aa9a58de1bdb26f540e` as an initial public prerelease. Its runtime has SHA-256 `9b0215ce349ca52eec8dfe09df461ecd78061f32c3b1101df8852bc636cabb20`; its sources have SHA-256 `83bfa7b6cb5b61b153bfbeaf8fb6041d246d09ee6e338d7c4bd0470ae6fdcbc2`. The exact build provider is public re:form 0.6.0, with stable runtime admission `[0.6.0,0.7)` and no private exception.
+
+[Main checks](https://github.com/mannie-exe/skyweave-compat/actions/runs/47349701264) pass on Linux, Windows, and Intel macOS: 743 Java cases per runner, no failures or errors, and the existing single Windows permission skip. All nine hosted JARs match the frozen local runtime/source/bootstrap inputs; downloaded artifact ZIPs match their immutable API digests. The successful [tag workflow](https://github.com/mannie-exe/skyweave-compat/actions/runs/47350728706) promotes those Main artifacts without rebuilding. All five release assets are downloaded anonymously and match API digests and both published checksum manifests. The full source ZIP matches all 1,737 exported tagged files and its commit comment. Local tooling reports 56 passing cases; a clean committed archive reproduces all three release JARs without output-cache reuse. Source-only Trivy and Gitleaks secret scans find no leaks; this does not clear inherited dependency vulnerability findings.
+
+The actual Configure/save/fresh-JVM, minimum dedicated startup, previous-public/private-provider refusals, and 1,297-class development-candidate carry retain the scopes below. This release does not complete the paused world-runtime program or establish fresh whole-pack gameplay, universal crop, shader, physical-input, or performance acceptance. Pack source intake and instance operations remain separately owned.
+
 ## 0.48.0 release preparation
 
 The stable package adopts anonymously downloaded public re:form 0.6.0, SHA-256 `72476b5f7c8fd68315c3b7c2acf5b5a0142f832efd37da96f026ed231fa203ad`. Both published checksum manifests cover the selected runtime and sources. A fresh committed-source resolver uses the public repository without a local or development override. Runtime admission is stable `[0.6.0,0.7)`; private candidates are not admitted. This is distinct from the exact build pin.

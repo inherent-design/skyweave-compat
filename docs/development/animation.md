@@ -1,6 +1,6 @@
 # Animation adapters
 
-The modpack's [animation compatibility contract](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/animation-compatibility.md) owns resource fitting, original action/render providers, and the remaining audit. Compat owns the independently selectable runtime repairs below. These adapters retain public re:form 0.4.0 and the native gameplay, animation clocks, and resource-reload owners.
+The modpack's [animation compatibility contract](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/animation-compatibility.md) owns resource fitting, original action/render providers, and the remaining audit. Compat owns the independently selectable runtime repairs below. These adapters preserve native gameplay, animation clocks, and resource-reload ownership. The settings library follows the shared [dependency contract](dependencies.md).
 
 ## Moves overlay bone filters
 

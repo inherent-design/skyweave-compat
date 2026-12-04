@@ -575,6 +575,8 @@ Purpose boxes and mod captions identify the current fields. Labels and explanati
 
 Select a destination to inspect or stage its fields. Browsing, search, filters and Back/Forward retain that document's draft. Multiple views of rendering preferences share one draft and native file. Controls use native text selection, clipboard and keyboard behavior. Numeric fields keep exact input alongside applicable bounded adjustments; choices, lists, sets and keybindings retain their owning schema's limits. Inactive adaptations and cloud-mode dependencies explain why a field is unavailable without erasing its value.
 
+Quiet icon-and-text facts below each entry show where a setting applies and when saved values take effect. Hover for the explanation, or use **Document actions…** to choose labeled facts. Client, server, and both-installation applicability are separate from local-file or running-world editing context; common files are not automatically synchronized. Pending application and failure messages remain separate from these routine facts.
+
 The bold **i** beside a field opens its information. Startup switches distinguish the running adaptation, loaded choice, draft, last observed next-launch choice, omitted-key fallback, dependencies and related settings. **Show technical details** reveals identifiers and raw observations. This inspection preserves the draft and does not save, apply or reload a source.
 
 File actions inspect declared local paths. **Open config folder** targets Compat's `config/skyweave` directory; delegated settings retain their native locations. A missing file refuses without creating it. An OS-open result confirms the request, not that an external program displayed the file.
@@ -583,7 +585,7 @@ Use the document's **Inspect…**, **Reload saved**, **Revert**, **Defaults** an
 
 Native CLIENT/COMMON forms offer **Save native settings** and retain their own serializer and callbacks. Startup switches offer **Save for restart**, keeping the active process selection distinct from saved next-start values. Generation and shape saves require a scoped review of the complete pair, including a check of an unchanged partner. Journal-local shortcuts save through the same native preference owner. Saved, staged and applied outcomes are separate; a successful file write does not promise that every downstream consumer has applied it.
 
-For startup switches, **More… → Restore loaded choices** stages the choices loaded when this game started. It preserves loaded disabled choices, including those needed for an unsupported optional mod. This restores values rather than original file text; an explicit choice equal to the mod default can become omitted. A switch's individual **Default** choice instead removes its override and uses the mod default. Both actions still require a valid complete candidate and an explicit save.
+For startup switches, **Document actions… → Restore loaded choices** stages the choices loaded when this game started. It preserves loaded disabled choices, including those needed for an unsupported optional mod. This restores values rather than original file text; an explicit choice equal to the mod default can become omitted. A switch's individual **Default** choice instead removes its override and uses the mod default. Both actions still require a valid complete candidate and an explicit save.
 
 | Destination                                           | Editor                        | Application                                          |
 | ----------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
@@ -600,7 +602,7 @@ Use **Status & files** to inspect each owner’s result. A failed Save distingui
 
 Owned profile and startup-switch files must be regular UTF-8 files of at most 128 KiB. Startup and editor reads enforce the same limits; duplicate JSON keys are rejected rather than choosing one value.
 
-External edits refuse a stale save and retain the draft. Reload requires explicit discard of pending edits. All staged files are validated before saving begins; independent files are not one transaction. If a later write fails, feedback lists committed files and the failed file, keeping unapplied drafts. A failed read keeps any previously captured snapshot available with a warning.
+External edits refuse a stale save and retain the draft. **Reload saved** retains dirty edits for conflict review; resolving the draft and saving remain separate actions. All staged files are validated before saving begins; independent files are not one transaction. If a later write fails, feedback lists committed files and the failed file, keeping unapplied drafts. A failed read keeps any previously captured snapshot available with a warning.
 
 This interface edits local installation files. A local common config does not administer a connected server. Terrain changes retain saved-world identity checks: saving never converts or regenerates a world. Shader assembly keeps its existing rebuild control under Rendering → Iris.
 
@@ -636,7 +638,7 @@ This source change does not convert saved equipment. Moving a `reliable_gliders:
 
 `kaleidoscope_cookery.disable_sickle` defaults to `true` for Cookery 1.7.0. Restart after changing it. It disables the sickle's native right-click use action on both sides, before its harvest sweep, item drops, durability charge, and cooldown. It does not remove or alter existing item stacks, disable left-click breaking, remove recipes, or change other blocks' or items' interactions. Recipe changes and RightClickHarvest installation/configuration belong to the modpack.
 
-Explicit `false` restores the original upstream sickle behavior. Compat no longer supplies perennial, berry, regrowth, or annual-crop sickle repairs. The retired `kaleidoscope_cookery.perennial_harvest` key is not an alias; remove it from authored configuration before using the new version. Compat 0.48.0 supports this key; public 0.47.0 does not. Adopt the supporting artifact and configuration together. See the [harvesting profile](development/harvesting.md) for the crop inventory and separate RightClickHarvest review.
+Explicit `false` restores the original upstream sickle behavior. Compat no longer supplies perennial, berry, regrowth, or annual-crop sickle repairs. The retired `kaleidoscope_cookery.perennial_harvest` key is not an alias; remove it from authored configuration before using the new version. When upgrading an older installation, adopt the artifact declaring this key and its configuration together. [Release history](../RELEASE_NOTES.md) records the migration boundary. See the [harvesting profile](development/harvesting.md) for the crop inventory and separate RightClickHarvest review.
 
 The Cookery page retains separately named startup controls for millstone insertion and sickle interaction disable. Every startup switch has a readable caption and help in the local-file catalog and shares the same startup draft and save operation. Its information view distinguishes loaded, saved, and effective choices.
 

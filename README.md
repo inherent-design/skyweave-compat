@@ -1,14 +1,14 @@
 # Skyweave: Compatibility Patches
 
-Optional terrain, gameplay, and rendering adaptations for Minecraft 1.21.1. Every adaptation has a startup switch. The Skyweave modpack is not required.
+Optional terrain, gameplay, and rendering adaptations for Minecraft 1.21.1. Every adaptation has a startup switch. The Create: Skyweave modpack is not required.
 
 ## Installation
 
-Requires **Java 21 and stable NeoForge 21.1.265 or later in the 21.1 series**. Compat 0.48.0 requires the separate [re:form 0.6.0 library](https://github.com/mannie-exe/reform/releases/tag/v0.6.0). Install one compatible library on both applicable sides. The exact build uses public 0.6.0; runtime admission attempts stable `[0.6.0,0.7)` and accepts no development or prerelease qualifiers.
+Requires **Java 21 and stable NeoForge 21.1.265 or later in the 21.1 series**, plus the separate [re:form library](https://github.com/mannie-exe/reform/releases). Runtime admission attempts stable re:form `[0.6.0,0.7)` and accepts no development or prerelease qualifiers. Install one compatible library on both applicable sides. [Dependency admission](docs/development/dependencies.md) explains the distinction between exact build pins and runtime ranges.
 
 Settings retain persistent Home navigation, the Information sidebar, original owners, and guarded world-policy workspaces. Quiet applicability/application labels and cached startup status distinguish unsaved choices, saved choices awaiting restart, unavailable dependencies, and deliberate Off. re:form owns the optional labeled-facts preference and shared geometry; saving remains separate from runtime application.
 
-Use a Lootr: Styled version whose loader contract admits re:form 0.6.0 when installing it alongside Compat. Styled 0.3.0 requires exactly re:form 0.5.0 and belongs with the older Compat 0.47.0 cohort. Compat 0.46.2 and Styled 0.2.1 retain re:form 0.4.1; older Compat 0.46.0 and 0.43.3 retain their matching 0.4.0 and 0.3 cohorts. Published cohorts remain unchanged. [Publishing](docs/publishing.md#shared-settings-dependency) owns public-resolution and release checks.
+When installing Lootr: Styled or another re:form consumer alongside Compat, choose one library admitted by every installed consumer. Check each release’s actual dependency metadata; a newer library does not widen an older consumer’s contract. [Release history](RELEASE_NOTES.md) and [verification](docs/development/verification.md) retain earlier dependency cohorts. [Publishing](docs/publishing.md#shared-settings-dependency) owns public-resolution and release checks.
 
 No content mod or modpack is required. Native-terrain Wayfinder is available without optional mods; dependency-specific adaptations activate only when their targets qualify. Use Compat on the client for rendering fixes, and on both sides with matching configuration when using the expanded island preset. [Release notes](RELEASE_NOTES.md) describe the changes and update limits; [configuration](docs/configuration.md#adaptation-switches) owns exact optional versions and switches.
 
@@ -181,7 +181,7 @@ Open **Mods → Skyweave: Compatibility Patches → Config** for searchable game
 
 Feature switches remain in `config/skyweave/skyweave_compat-features.properties`. Village tuning uses `config/skyweave/skyweave_compat-common.toml`. Island geometry lives in `config/skyweave/skyweave_compat-generation.json`; cavity and native-carver controls live in `config/skyweave/skyweave_compat-interiors.json`. Native hydrology uses `config/skyweave/skyweave_compat-rivers.json`; adapted watersheds use upstream `config/dynamicwaters-common.toml`. Optional ocean edges use `config/skyweave/skyweave_compat-oceans.json`, and city burial uses `config/skyweave/skyweave_compat-ancient-cities.json`. Restart the game/server after changes; changed generation settings require a fresh world. The server's configuration controls multiplayer generation.
 
-See [configuration](docs/configuration.md) for controls and limitations, [development](docs/development/README.md) for builds and verification, and [publishing](docs/publishing.md) for release instructions.
+See [configuration](docs/configuration.md) for controls and limitations, [development](docs/development/README.md) for builds and verification, [interface writing](docs/development/interface.md) for presentation conventions, and [publishing](docs/publishing.md) for release instructions.
 
 ## Credits
 

@@ -1,6 +1,6 @@
 # Development
 
-Use Java 21 and the checked-in Gradle wrapper for Minecraft 1.21.1 / NeoForge 21.1.265:
+Use Java 21 and the checked-in Gradle wrapper. `build.gradle` and `gradle.properties` own the exact Minecraft, NeoForge, and library build inputs:
 
 ```sh
 ./gradlew --no-daemon check build
@@ -8,9 +8,7 @@ Use Java 21 and the checked-in Gradle wrapper for Minecraft 1.21.1 / NeoForge 21
 
 Build outputs are in `build/libs`. The minimum installation requires Minecraft, NeoForge, Compat, and the qualified re:form library on both physical sides. Content integrations remain optional. `build.gradle` owns exact compilation and development-runtime pins; development dependencies are not bundled or implied runtime requirements. [Publishing](../publishing.md#shared-settings-dependency) describes staged candidates and clean release resolution.
 
-Main resolves the qualified public re:form 0.4.0 release without a development repository override. Private runtime work may select a separate immutable engineering provider; that does not change main or the released dependency contract.
-
-Published 0.44.0 uses public re:form 0.4.0. Dynamic Waters remains 13.1.0 where that optional integration is enabled. [Release notes](../../RELEASE_NOTES.md) own shipped changes and update instructions. Proposed work such as [Longshot](longshot.md) does not add installed feature keys or establish runtime support; private development candidates retain their own evidence and qualification limits.
+Release builds resolve the selected public re:form artifact without a development repository override. An explicitly selected private candidate has its own immutable inputs and admission checks. [Dependency admission](dependencies.md) owns runtime ranges and exact private-hook exceptions; [release notes](../../RELEASE_NOTES.md) and [verification](verification.md) own shipped changes, earlier cohorts, and executed evidence. Proposed work such as [Longshot](longshot.md) does not add installed feature keys or establish runtime support.
 
 ## Implementation boundaries
 
@@ -33,6 +31,7 @@ Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering head
 | Concern                                                            | Guide                                             |
 | ------------------------------------------------------------------ | ------------------------------------------------- |
 | Optional admission, dependency updates, and retirement             | [Adapter maintenance](adapters.md)                |
+| Writing, fact disclosure, action names, and responsive composition | [Interface writing](interface.md)                 |
 | Settings definitions, storage, commands, and native callbacks      | [Configuration](configuration.md)                 |
 | IPN shortcut ownership, text focus, and native input boundaries    | [Input ownership](input.md)                       |
 | Overlay filters, attack posture, and managed lantern grip          | [Animation adapters](animation.md)                |
@@ -59,4 +58,4 @@ Linear Bearing scene prose and the bounded workbench are authored through `pytho
 
 ## Parachutist replacement investigation
 
-[Parachutist](parachutist.md) owns the pinned replacement audit, experimental content/control adapters, and the remaining combined-flight, equipment, instrument, and animation acceptance boundaries.
+[Parachutist](parachutist.md) owns the pinned replacement audit, content/control adapters, and the remaining combined-flight, equipment, instrument, and animation acceptance boundaries.
