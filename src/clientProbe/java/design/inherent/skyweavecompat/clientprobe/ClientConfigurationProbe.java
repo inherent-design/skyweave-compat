@@ -205,6 +205,7 @@ final class ClientConfigurationProbe {
                         case "reform-receipt" -> reformReceipt(mc);
                         case "reform-batch-proof" -> reformBatchProof(mc);
                         case "reform-catalog-proof" -> reformCatalogProof(mc);
+                        case "reform-binding-proof" -> reformBindingProof(mc);
                         case "chalk-prepare" -> ClientChalkInputProbe.prepare();
                         case "chalk-action" -> ClientChalkInputProbe.action(command);
                         case "cookery-bag-menu-start" -> ClientCookeryBagMenuProbe.start(command.get("mode").getAsString());
@@ -711,6 +712,34 @@ final class ClientConfigurationProbe {
         proof.add("owners", documents);
         ProbeStateFiles.write(root.resolve("reform-catalog-proof.json"), new GsonBuilder().setPrettyPrinting().create().toJson(proof));
     }
+    /** Cached original binding state only; never retry or initialize an owner from the observer. */
+    private void reformBindingProof(Minecraft mc) throws Exception {
+        var workflow = reformWorkflow(mc);
+        var entriesField = workflow.getClass().getDeclaredField("entries"); entriesField.setAccessible(true);
+        var entries = (java.util.Map<?, ?>) entriesField.get(workflow);
+        var failuresField = mc.screen.getClass().getDeclaredField("openingFailures"); failuresField.setAccessible(true);
+        var failures = (java.util.Map<?, ?>) failuresField.get(mc.screen);
+        var result = new JsonObject();
+        for (var item : entries.entrySet()) {
+            var entry = item.getValue(); var type = entry.getClass();
+            var formField = type.getDeclaredField("form"); formField.setAccessible(true);
+            var form = (design.inherent.reform.minecraft.client.ClientForm) formField.get(entry);
+            var available = form.availability();
+            var row = new JsonObject(); row.addProperty("ready", available.ready());
+            row.addProperty("canRetry", form.canRetry()); row.addProperty("message", available.message().getString());
+            for (String name : java.util.List.of("editor", "opening")) {
+                var field = type.getDeclaredField(name); field.setAccessible(true);
+                row.addProperty(name, field.get(entry) != null);
+            }
+            if (failures.get(item.getKey()) instanceof Throwable failure) {
+                var trace = new java.io.StringWriter(); failure.printStackTrace(new java.io.PrintWriter(trace));
+                row.addProperty("openingFailure", trace.toString());
+            }
+            result.add(item.getKey().toString(), row);
+        }
+        ProbeStateFiles.write(root.resolve("reform-binding-proof.json"), result.toString());
+    }
+
     private void reformInformationProof(Minecraft mc) throws Exception {
         reformWorkflow(mc);
         var field = mc.screen.getClass().getDeclaredField("information"); field.setAccessible(true);
