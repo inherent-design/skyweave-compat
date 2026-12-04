@@ -4,6 +4,10 @@ Follow [development guidance](docs/development/README.md) and the repository's o
 
 Install the pinned formatting, workflow-validation, and release-history tools with `mise install`. The normal Gradle checks remain usable without git-cliff; `mise run check:changelog` additionally exercises the real Git/git-cliff integration.
 
+## Dependency maintenance
+
+Follow the [shared runtime dependency policy](docs/development/runtime-admission-policy.md) and [current Compat contracts](docs/development/dependencies.md). Keep exact build/test inputs and modpack selections distinct from bounded runtime admission. Review the actual API/private-hook, qualifier, mandatory/optional, prerequisite and fallback boundaries before widening a window. Preserve explicit opt-outs and requested values, report tested versus attempted support accurately, and qualify the changed activation/failure paths in useful batches. Do not swallow Mixin failures or disable persistent/security-critical contracts merely to allow startup. Document narrower exceptions and user-visible recovery; policy adoption alone makes no runtime change.
+
 ## Commit messages and release history
 
 Use `type(scope): summary`, for example `fix(audio): admit the patched upstream engine`. Supported types are `feat`, `fix`, `perf`, `refactor`, `docs`, `build`, `ci`, `test`, `style`, `chore`, and `revert`. Mark incompatible changes with `!` or a `BREAKING CHANGE:` footer. Keep the existing proportional commit-body convention described in [AGENTS.md](AGENTS.md).

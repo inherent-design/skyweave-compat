@@ -2,6 +2,8 @@
 
 An exact development pin identifies the artifact used for compilation and qualification. Runtime admission describes which installed versions an adapter accepts. An accepted version is not evidence that every supported feature was tested with it. Keep these facts separate in code, diagnostics, and release evidence.
 
+The [shared runtime dependency policy](runtime-admission-policy.md) governs future maintenance across re:form, Styled, Compat, and Stock-Aid. It selects bounded compatible update attempts, coherent activation/fallback, and actionable failure guidance while preserving exact build/test inputs and required contracts. The implementation described below retains its current exact/ranged checks and failure actions until an affected code/metadata change is separately made and qualified; do not claim automatic optional inactivity or aggregated preflight merely because the policy is documented.
+
 `build.gradle` and `gradle.properties` own reproducible dependency pins and artifact checks. `reform_version` and `reform_sha256` select the exact build artifact; `reform_minimum` declares the stable runtime floor. The packaged `META-INF/skyweave-compat-development.properties` records these inputs alongside Minecraft, NeoForge and FML. Build verification checks resolved FML/re:form versions, the selected re:form bytes, and the generated loader range against that metadata. The development checksum does not replace runtime API-family admission. `FeatureSelection.dependencies` records optional adapter baselines; `DependencyVersions` owns their runtime contracts and reviewed metadata aliases. Modpack pins remain exact, independently of this mod's runtime admission.
 
 ## Runtime contracts
