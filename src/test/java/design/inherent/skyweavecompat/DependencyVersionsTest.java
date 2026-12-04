@@ -67,6 +67,7 @@ class DependencyVersionsTest {
         assertTrue(DependencyVersions.base().get("reform").accepts(DependencyVersions.base().get("reform").developedAgainst()));
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.1"), "Known-negative predecessor is not the selected recovery candidate");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.3"), "The prior private tuple keeps its separate frozen consumer");
+        assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.4"), "The grouped-footer repair requires the selected private candidate");
     }
 
     @Test void baseApiFamiliesAdmitStablePatchesAndRejectOtherGamesFamiliesAndPrereleases() {
