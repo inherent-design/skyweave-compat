@@ -45,9 +45,13 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Marked disposable comparison scene, not an animation repair or gameplay qualification. */
 public final class ClientAnimationReviewProbe {
-    private record Subject(String name, String block, int x, int z, String action, CameraType view) {
+    private record Subject(String name, String block, int x, int z, String action, CameraType view,
+                           int initialWaterLevel, InteractionHand hand) {
         Subject(String name, String block, int x, int z, String action) {
-            this(name, block, x, z, action, CameraType.FIRST_PERSON);
+            this(name, block, x, z, action, CameraType.FIRST_PERSON, 0, InteractionHand.MAIN_HAND);
+        }
+        Subject(String name, String block, int x, int z, String action, CameraType view) {
+            this(name, block, x, z, action, view, 0, InteractionHand.MAIN_HAND);
         }
     }
     private static final List<Subject> SUBJECTS = List.of(
@@ -89,11 +93,14 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray outcomes = new JsonArray();
     private final JsonArray aimSteps = new JsonArray();
     private final JsonArray angleChanges = new JsonArray();
+    private final JsonArray resourceStages = new JsonArray();
+    private final java.util.Set<String> reloadedSubjects = new java.util.HashSet<>();
+    private JsonObject pendingResourceStage;
     private CompletableFuture<Void> pending;
     private boolean opened, setup, done, positioned, acted, aimed;
     private boolean freeAim;
     private Class<?> movesCamera;
-    private int ticks, readyTicks, floor, index, age, aimTicks;
+    private int ticks, readyTicks, floor, index, age, aimTicks, stableAimTicks;
     private float yaw, pitch;
     private double heldMouseX, heldMouseY;
     private Vec3 heldPosition;
@@ -121,6 +128,22 @@ public final class ClientAnimationReviewProbe {
                 selectedScene = List.of(CONTACT_SUBJECTS.getFirst(),
                         new Subject("table-occlusion", "kaleidoscope_cookery:table_oak", 5, 0, "none"));
             }
+            if (marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
+                if (!contactReview || !marker.has("cauldronTintEvidence") || !marker.get("cauldronTintEvidence").getAsBoolean())
+                    throw new IllegalStateException("Water batch requires the focused native contact scene");
+                var batch = new java.util.ArrayList<Subject>();
+                batch.add(CONTACT_SUBJECTS.getFirst());
+                for (int level = 1; level <= 3; level++) for (var hand : InteractionHand.values())
+                    for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK)) {
+                        int slot = batch.size();
+                        batch.add(new Subject("water-level-" + level + "-" + hand.name().toLowerCase(java.util.Locale.ROOT)
+                                + "-" + view.name().toLowerCase(java.util.Locale.ROOT), "minecraft:water_cauldron",
+                                slot % 3 * 5, slot / 3 * 9, "water", view, level, hand));
+                    }
+                batch.add(new Subject("model-override", "minecraft:cauldron", 5, 36, "water"));
+                batch.add(new Subject("model-restored", "minecraft:cauldron", 10, 36, "water"));
+                selectedScene = List.copyOf(batch);
+            }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
             if (contactReview) report.addProperty("captureBoundary", "Potion subjects use native potions at ages 10, 20 and 30; capture 26 is before the final use, after two setup uses. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
@@ -131,6 +154,9 @@ public final class ClientAnimationReviewProbe {
             report.add("outcomes", outcomes);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
+            report.add("resourceStages", resourceStages);
+            if (marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean())
+                report.addProperty("waterBatchBoundary", "Arranged water levels 1/2/3; original glass-bottle Use in both logical hands and native first/third-person views. Creative state changes are checked on client and integrated server, not Survival debit. Unknown-model selection and restoration use native repository/reload APIs between cases; no active-effect reload or physical pack-menu claim.");
             report.addProperty("scope", "Native rendered preference previews. Furniture rows without actions are static baselines, not interaction or animation acceptance. Native startUseItem with the actual camera ray is not OS mouse delivery; creative setup does not qualify item consumption. No full lifecycle, fitting, cost, shader, remote or replay claim.");
             active = this;
             NeoForge.EVENT_BUS.addListener(this::beginFrame);
@@ -219,11 +245,36 @@ public final class ClientAnimationReviewProbe {
                 return;
             }
             if (contactReview) mc.getToasts().clear();
-            if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; age = 0; }
+            if (pending != null) {
+                if (!pending.isDone()) return;
+                pending.join(); pending = null; age = 0;
+                if (pendingResourceStage != null) {
+                    pendingResourceStage.addProperty("afterResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+                    var selected = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(selected::add);
+                    pendingResourceStage.add("afterSelectedPacks", selected);
+                    pendingResourceStage.addProperty("completed", true); pendingResourceStage = null;
+                }
+            }
             if (index >= scene.size()) { finish(null); return; }
             var subject = scene.get(index);
+            if (!positioned && (subject.name.equals("model-override") || subject.name.equals("model-restored"))
+                    && reloadedSubjects.add(subject.name)) {
+                String guard = "file/skyweave-cauldron-guard.zip";
+                var repository = mc.getResourcePackRepository(); repository.reload();
+                if (!repository.getAvailableIds().contains(guard)) throw new IllegalStateException("Missing owned model-guard pack");
+                var selected = new java.util.ArrayList<>(repository.getSelectedIds());
+                var eventRow = new JsonObject(); eventRow.addProperty("subject", subject.name);
+                eventRow.addProperty("beforeResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+                var before = new JsonArray(); selected.forEach(before::add); eventRow.add("beforeSelectedPacks", before);
+                selected.remove(guard);
+                if (subject.name.equals("model-override")) selected.add(guard);
+                repository.setSelected(selected);
+                eventRow.addProperty("route", "native PackRepository.setSelected then Minecraft.reloadResourcePacks; fixture-only in-memory selection");
+                eventRow.addProperty("completed", false); resourceStages.add(eventRow); pendingResourceStage = eventRow;
+                pending = mc.reloadResourcePacks(); return;
+            }
             if (!positioned) {
-                positioned = true; acted = false; aimed = false; aimTicks = 0; var pos = target(subject);
+                positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double z = pos.getZ() - (contactReview ? 1.0 : 3.5);
                 Vec3 eye = new Vec3(pos.getX() + 0.5, floor + 2.62, z);
@@ -234,15 +285,18 @@ public final class ClientAnimationReviewProbe {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                     if (player == null) throw new IllegalStateException("Missing owned integrated player");
                     player.setYRot(yaw); player.setXRot(pitch); player.teleportTo(eye.x, floor + 1, z);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, held(subject));
-                    player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY); player.inventoryMenu.broadcastChanges();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, subject.hand == InteractionHand.MAIN_HAND ? held(subject) : ItemStack.EMPTY);
+                    player.setItemInHand(InteractionHand.OFF_HAND, subject.hand == InteractionHand.OFF_HAND ? held(subject) : ItemStack.EMPTY);
+                    player.inventoryMenu.broadcastChanges();
                 });
                 mc.player.setYRot(yaw); mc.player.setXRot(pitch); mc.getToasts().clear();
                 return;
             }
             if (contactReview && !aimed) {
                 aimTicks++;
-                if (aimTicks <= 24 && aimTicks % 3 == 0) {
+                boolean stableRay = marker.has("stableNativeRay") && marker.get("stableNativeRay").getAsBoolean();
+                if (stableRay && aimTicks % 3 == 0) stableAimTicks = nativeHit(subject) ? stableAimTicks + 3 : 0;
+                if (aimTicks <= (stableRay ? 60 : 24) && aimTicks % 3 == 0 && (!stableRay || stableAimTicks == 0)) {
                     var camera = mc.gameRenderer.getMainCamera().getPosition();
                     var delta = Vec3.atCenterOf(target(subject)).subtract(camera);
                     float desiredYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -259,10 +313,12 @@ public final class ClientAnimationReviewProbe {
                     row.addProperty("route", freeAim ? "native Moves turnFreeCamera" : "native player.turn");
                     row.addProperty("inputYaw", yaw); row.addProperty("inputPitch", pitch); aimSteps.add(row);
                 }
-                if (aimTicks >= 30) {
+                if (aimTicks >= 30 && (!stableRay || stableAimTicks >= 6)) {
                     requireHit(subject); aimed = true;
+                    yaw = inputYaw(); pitch = inputPitch();
                     heldMouseX = mc.mouseHandler.xpos(); heldMouseY = mc.mouseHandler.ypos(); heldPosition = mc.player.position();
                 }
+                if (stableRay && aimTicks > 60) throw new IllegalStateException("Native review ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
             age++;
@@ -278,7 +334,20 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("hitType", hit.getType().name());
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
-            if (age >= 52) { validateAction(subject); index++; positioned = false; age = 0; }
+            if (age >= 52) {
+                validateAction(subject);
+                if (marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
+                    var expectedState = mc.level.getBlockState(target(subject));
+                    var outcome = outcomes.get(outcomes.size() - 1).getAsJsonObject();
+                    pending = onServer(() -> {
+                        var actual = mc.getSingleplayerServer().overworld().getBlockState(target(subject));
+                        outcome.addProperty("serverFinalState", actual.toString());
+                        outcome.addProperty("clientServerStateMatch", actual == expectedState);
+                        if (actual != expectedState) throw new IllegalStateException("Native server/client state mismatch: " + subject.name);
+                    });
+                }
+                index++; positioned = false; age = 0;
+            }
         } catch (Throwable error) { finish(error); }
     }
 
@@ -287,6 +356,11 @@ public final class ClientAnimationReviewProbe {
                 || !hit.getBlockPos().equals(target(subject)))
             throw new IllegalStateException("Native camera ray missed review subject: " + subject.name + " / " + hitDetails());
         return hit;
+    }
+
+    private boolean nativeHit(Subject subject) {
+        return mc.hitResult instanceof BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                && hit.getBlockPos().equals(target(subject));
     }
 
     private JsonObject hitDetails() {
@@ -329,12 +403,15 @@ public final class ClientAnimationReviewProbe {
         world.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, mc.getSingleplayerServer());
         world.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, mc.getSingleplayerServer());
         world.setDayTime(6000); world.setWeatherParameters(6000, 0, false, false);
-        for (int x = -5; x <= 35; x++) for (int z = -8; z <= 25; z++)
+        int maxX = Math.max(35, scene.stream().mapToInt(Subject::x).max().orElse(0) + 5);
+        int maxZ = Math.max(25, scene.stream().mapToInt(Subject::z).max().orElse(0) + 5);
+        for (int x = -5; x <= maxX; x++) for (int z = -8; z <= maxZ; z++)
             world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
         for (var subject : scene) {
             if (subject.name.equals("portal-activation")) continue;
             var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(subject.block)).orElseThrow();
             var state = block.defaultBlockState(); var pos = position(subject);
+            if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
             if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
             world.setBlock(pos, state, 3);
             if (block instanceof DoorBlock) world.setBlock(pos.above(), state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), 3);
@@ -361,6 +438,8 @@ public final class ClientAnimationReviewProbe {
         var tile = world.getBlockEntity(pos); row.addProperty("blockEntityClass", tile == null ? "none" : tile.getClass().getName());
         row.addProperty("action", subject.action); subjects.add(row);
         row.addProperty("view", subject.view.name());
+        row.addProperty("initialWaterLevel", subject.initialWaterLevel);
+        row.addProperty("configuredActionHand", subject.hand.name());
     }
 
     private static void portalFrame(net.minecraft.server.level.ServerLevel world, BlockPos pos, Direction facing, boolean eye) {
@@ -372,7 +451,7 @@ public final class ClientAnimationReviewProbe {
         return switch (subject.action) {
             case "eye" -> new ItemStack(Items.ENDER_EYE);
             case "disc" -> new ItemStack(Items.MUSIC_DISC_11);
-            case "water" -> new ItemStack(Items.WATER_BUCKET);
+            case "water" -> new ItemStack(subject.initialWaterLevel > 0 ? Items.GLASS_BOTTLE : Items.WATER_BUCKET);
             case "potion" -> {
                 var stack = new ItemStack(Items.POTION); stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.HEALING)); yield stack;
             }
@@ -387,7 +466,9 @@ public final class ClientAnimationReviewProbe {
             case "use" -> state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
             case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD) && state.getValue(BlockStateProperties.HAS_RECORD);
             case "potion" -> !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == 3);
-            case "water" -> state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON) == 3;
+            case "water" -> subject.initialWaterLevel == 1 ? state.is(Blocks.CAULDRON)
+                    : state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON)
+                            == (subject.initialWaterLevel == 0 ? 3 : subject.initialWaterLevel - 1);
             default -> true;
         };
         if (subject.name.equals("portal-activation")) accepted &= mc.level.getBlockState(position(subject)).is(Blocks.END_PORTAL);
@@ -479,6 +560,10 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("view", mc.options.getCameraType().name()); row.addProperty("hideGui", mc.options.hideGui);
             row.addProperty("cameraRotation", mc.gameRenderer.getMainCamera().rotation().toString());
             row.addProperty("physicalMainArm", mc.player.getMainArm().name());
+            row.addProperty("configuredActionHand", subject.hand.name());
+            row.addProperty("mainHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
+            row.addProperty("offHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getOffhandItem().getItem()).toString());
+            row.addProperty("resourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
@@ -518,7 +603,7 @@ public final class ClientAnimationReviewProbe {
                 var nativeModel = mc.getBlockRenderer().getBlockModel(variant);
                 var v = new JsonObject(); v.addProperty("state", variant.toString());
                 v.addProperty("modelClass", nativeModel.getClass().getName());
-                v.addProperty("semanticVesselBoundary", nativeModel instanceof
+                v.addProperty("semanticVesselBoundary", OptionalIntegrations.enabled(Feature.FWA_CAULDRONS) && nativeModel instanceof
                         design.inherent.skyweavecompat.mixin.client.fwa.CauldronModelAccess);
                 v.addProperty("nativeTint1", mc.getBlockColors().getColor(variant, mc.level, pos, 1));
                 variants.add(v);
