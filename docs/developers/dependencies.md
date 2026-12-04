@@ -24,6 +24,8 @@ Private hooks stay conservative even when an upstream project offers a public AP
 
 Unpublished provider builds use their frozen Maven repository, supplied as `-Preform_repository=/path/to/frozen/repository` to the ordinary Gradle command. Verify the handoff’s runtime, sources, POM/module, and digests before resolution. A private coordinate is not a public download, and successful compilation does not establish settings save/reopen or failure recovery.
 
+The five experimental FWA/Amendments/Subtle/Touch units pin their contracts at the feature boundary, independently of any future shared-provider API range. [Animation admission](animation.md#experimental-runtime-admission) records the private-hook exceptions, coherent prerequisite behavior, content fallback, and exact opt-out/restart recovery. They remain default off and do not claim forward-provider qualification.
+
 ## Failure reporting
 
 Startup logs report the base development and installed versions, plus admitted optional versions that differ from their baselines. Debug logs record each admitted adapter's baseline, accepted versions, and installed metadata. Admission errors identify the exact feature and dependency, then offer disabling that feature or installing an accepted version. They do not suggest disabling unrelated adapters.

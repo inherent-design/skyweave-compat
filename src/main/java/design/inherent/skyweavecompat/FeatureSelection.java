@@ -193,6 +193,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if ((feature == Feature.LINKAGE_JADE || feature == Feature.LINEAR_JADE)
                 && id.equals("jade") && baseline.equals("15.10.6+neoforge"))
             return DependencyVersions.exact(baseline, "15.11.0+neoforge");
+        // Private model/context and merged callback contracts: a future shared API
+        // range must not silently widen these experimental units' admission.
+        if (switch (feature) {
+            case AMENDMENTS_CAULDRON_MODELS, FWA_CAULDRONS, FWA_JUKEBOXES,
+                    SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS -> true;
+            default -> false;
+        }) return DependencyVersions.exact(baseline);
+
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && id.equals("flashback_neoforge_fixed")
                 && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21", "1.0.24");
         if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && id.equals("flashback_neoforge_fixed")
