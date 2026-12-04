@@ -1,5 +1,13 @@
 # Verification
 
+## 0.48.0 release preparation
+
+The stable package adopts anonymously downloaded public re:form 0.6.0, SHA-256 `72476b5f7c8fd68315c3b7c2acf5b5a0142f832efd37da96f026ed231fa203ad`. Both published checksum manifests cover the selected runtime and sources. A fresh committed-source resolver uses the public repository without a local or development override. Runtime admission is stable `[0.6.0,0.7)`; private candidates are not admitted. This is distinct from the exact build pin.
+
+Required local check/build and client-probe preparation pass 743 Java and 56 tooling tests. All 1,297 runtime classes match the previously qualified development candidate 16 exactly. This carries the selected sickle disable, RightClickHarvest consistency and hoe footprints, responsive parachute deployment, Better Combat mining-use repair, and earlier defaults without claiming a fresh full-pack gameplay audit. The provider's public source delta refreshes Retry eligibility independently of unchanged captions; public API and the candidate-5 footer correction remain intact.
+
+Two actual minimum client JVMs load the final public provider and stable Compat package, enter the original Configure workspace, retain a draft across navigation and reflow, save for restart, and read the saved choice in the fresh JVM. Both exit normally; the fixture is removed and desktop access released. Original wide and narrow Information captures are inspected. The Information sidebar and compact shared-panel behavior remain native. These checks create no world and do not qualify every modded document, optional renderer, physical key gesture, or multiplayer interaction. Minimum dedicated startup with the public provider exits normally. The actual previous public 0.5.0 provider refuses during loader admission, and an actual 0.6.0 development candidate refuses before adapter activation. Hosted artifact comparison, tag promotion, and anonymous release downloads remain separate delivery checks.
+
 ## Published 0.47.0
 
 [Public Compat 0.47.0](https://github.com/mannie-exe/skyweave-compat/releases/tag/v0.47.0) publishes source `0d29307de8512a34a69ee14a6990f69c776d3356` as an initial public prerelease. Main and tag checks pass on Linux, Windows, and Intel macOS; each reports 729 Java tests with no failures or errors, retaining the existing Windows permission-test skip. All nine Main JAR outputs match the frozen local inputs. All five public assets are anonymously downloaded and checked against both checksum manifests; the source archive matches all 1,710 exported files of the tag. The binary and sources retain the exact hashes below.

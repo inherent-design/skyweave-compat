@@ -2,6 +2,38 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.48.0
+
+### Features
+
+- **cookery:** [breaking] Replace sickle repairs with a disable switch
+- **harvest:** Expand optional Right Click Harvest
+- **compat:** Improve deployment and hoe harvesting
+- **compat:** Unify right-click crop harvesting
+- **settings:** Adopt re:form 0.6 setting facts
+- **settings:** [breaking] Adopt public re:form 0.6
+
+### Fixes
+
+- **cookery:** Preserve annual crops and pick vanilla berries
+- **config:** Enable equipment and slot bridges by default
+- **combat:** Preserve item use after mining
+- **settings:** Adopt re:form workflow recovery
+- **settings:** Adopt aligned fact footers
+
+### Documentation
+
+- **cookery:** Map crops and review easy harvesting
+- **dependencies:** Define runtime admission policy
+
+### Build and CI
+
+- **release:** Reuse checked Main artifacts
+
+### Maintenance
+
+- **deps:** Adopt re:form dev.4 fact icons
+
 ## 0.47.0
 
 ### Features
