@@ -1,326 +1,74 @@
 # Rendering adapters
 
-These optional physical-client adapters do not require Sky Archipelago or the Skyweave modpack. [Configuration](../configuration.md#adaptation-switches) owns activation and versions. No renderer classes load on dedicated-server paths.
+Compat adapts selected client rendering boundaries: glass visibility, item models and hands, construct shaders, world text, and generated shader packs. Sky Archipelago and the Create: Skyweave modpack are not general prerequisites. Some visual adaptations require matching pack-authored resources; their owning contracts say so. Dedicated servers load no renderer classes.
 
-Iris's private hand, material, shader, framebuffer, and lifecycle hooks retain exact adapter admission. [Dependency admission](dependencies.md) owns baseline/installed-version diagnostics and Mixin failure reporting; a public Iris version update does not qualify these private contracts automatically.
+## Find the contract
 
-## Teleport presentation contract
+| Change or symptom                                                                        | Reference                                                |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Glass backfaces, CT, Copycat materials, or mixed window boundaries                       | [Glass visibility](rendering/glass.md)                   |
+| Model rotations, item definitions, bottles, hand effects, or Moves/Touch’n Motion        | [Items and animation bridges](rendering/items.md)        |
+| Distant constructs, DH coverage/depth, materials, framebuffers, or Colorwheel            | [Construct rendering](rendering/constructs.md)           |
+| Menu identity, world-text lighting/shadow participation, or balloon overlay              | [Presentation](rendering/presentation.md)                |
+| Recipe assembly, output ownership, Euphoria, or Grassrise generated identities           | [Shader assembly](rendering/shader-assembly.md)          |
+| Moving lights and authoritative server-light isolation                                   | [Lighting](lighting.md)                                  |
+| Proposed teleport presentation, weather/particle diagnosis, or unresolved shadow reports | [Investigations and proposals](../research/rendering.md) |
 
-Minecraft 1.21.1's `ClientPacketListener.handleTeleportEntity` normally calls `lerpTo` with three interpolation steps for a remotely controlled entity. The packet name does not establish a gameplay teleport: `ServerEntity.sendChanges` also sends an absolute packet for relative-coordinate overflow, periodic resynchronization, riding transitions and ground-state changes. Snapping every such packet would change ordinary movement and construct presentation.
+[Feature switches](../configuration/features.md) own activation. [Dependency admission](dependencies.md) explains exact private-hook contracts and failure diagnostics. An Iris public API update does not automatically qualify its hand, material, shader-transform, framebuffer, or lifecycle internals.
 
-A successful `LivingEntity.randomTeleport(..., true)` broadcasts entity event 46; its native client consumer emits portal particles. That is a useful semantic clue, but the event carries no destination or teleport sequence and does not cover every modded teleport. The cancellable NeoForge Ender teleport event occurs before `randomTeleport` succeeds and cannot serve as a committed-success receipt. An unexplained distance threshold is weaker than either signal.
+## Qualify the affected path
 
-A future optional presentation adapter should first qualify event-to-position ordering for a narrow Enderman allowlist. Preserve ordinary position-codec updates, rotation, sounds, portal particles and server authority. If an unambiguous client-only association cannot be demonstrated, prefer a bounded, negotiated marker emitted after actual successful server teleport, associated with the entity's identity, dimension/session and confirmed endpoint. Leave ordinary tracking corrections and unsupported teleport producers unchanged. A marker must not become another movement authority or replay a teleport.
+[Rendering fixtures](testing/rendering.md) exercise selected inputs; [verification](verification/rendering.md) records actual artifacts, output, and limits. Controlled transformations and CPU/state tests need no GL context but do not prove native shader pixels. Recheck resource reload, owner replacement, opt-out, and exceptional cleanup alongside visible output. Material classification, shadow geometry, transparency, and dynamic-light behavior establish different facts.
 
-Validate an actual remote observer, failed/cancelled teleports, short and long teleports, rapid successive teleports, periodic ordinary movement corrections, tracking loss, reconnect and dimension changes. Reset pending presentation state on removal, level replacement and disconnect. Equipment layers must follow the same render transform. Passengers, locally controlled entities and unresolved Sable frames should retain native behavior until independently qualified. No snapping, hiding or teleport payload is implemented by this design.
+These contracts do not import unfinished DH-shadow or other world-runtime experiments into main. A source diagnosis or historical shader-lab result is not an installed repair or a universal driver, shader, or model guarantee.
 
-## Sky and particle diagnosis
+## Earlier reference links
 
-Native sky weather and local precipitation are separate. `LevelRenderer.renderSky` multiplies sun/moon alpha and star brightness by `1 - level.getRainLevel(partialTick)`; local biome precipitation instead controls rain/snow rendering. A desert or savanna can therefore participate in globally rainy sky presentation while showing no local rain. Check matched time, global weather, camera altitude, actual biome and winning resources before treating this as an island climate defect.
+Existing fragments remain below. New links should target the owning reference.
 
-BSL's `gbuffers_skytextured` multiplies the sampled texture by incoming vertex color. The selected Complementary/Euphoria chain explicitly compensates for native zero sun/moon alpha during rain and has separate weather visibility controls. Its visible sun in the same weather is not proof that another renderer lost a texture. A potential dry-biome sky policy belongs to a narrowly scoped client rendering adaptation and the corresponding shader recipes; it must preserve global precipitation, thunder, temperature and gameplay. Do not remap `Level.getRainLevel` globally or add a skybox system to solve this symptom.
+<a id="glass-backfaces"></a>
+<a id="source-assembly-and-finalization"></a>
+<a id="contact-snapshots-and-geometry"></a>
+<a id="resource-profiles"></a>
+<a id="updating-providers"></a>
+<a id="window-faces"></a>
 
-The pack's running cloud producer is Subtle Effects' `DustCloudParticle` with its small/large cloud providers, separate from native block-fragment running particles. Its pinned implementation chooses sprite frames by age, scales from the dust setting, and uses the translucent particle sheet. The pack enables running clouds; this alone does not establish that the intermittent shader-only sampling report came from that producer. Inspect the actual particle class and winning JSON/PNG resources, including atlas UVs and frame dimensions, before assigning responsibility to Punchy/Moves or dropped-item effects.
+[Glass visibility and backfaces](rendering/glass.md)
 
-Compare the same visible dust producer, weather and lighting inputs with shaders off, BSL and Complementary. Confirm that the particle is actually in the camera frustum and retain action, frame/age, distance, resources, shader state and reload history for a failure. A direct factory invocation is not proof of the natural running producer, and a tick-time weather sample is not an observed sky draw input. Atlas-edge bleeding or malformed frame data belongs to the resource/atlas owner; a correct sprite rendered with the wrong pass, UVs, blending or depth belongs to the runtime/shader path. Implement neither kind of repair without a repeated discriminating capture. No sky/weather or particle behavior is changed by these investigations.
+<a id="modern-model-element-rotations"></a>
+<a id="held-bottle-materials"></a>
+<a id="modern-item-definitions"></a>
+<a id="item-effects-in-iris-hand-passes"></a>
+<a id="moves-and-touchn-motion"></a>
+<a id="held-item-selector-and-retired-glider-adapters"></a>
 
-## Main-menu branding
+[Item models, hands, and animation bridges](rendering/items.md)
 
-The optional physical-client `MainMenuBrandingMixin` wraps the single immutable-list build in NeoForge 21.1.265's `BrandingControl.computeBranding`. It retains the completed native/third-party contributions and inserts one localized line before their last line. Keeping the original bottom line in place avoids adding a new collision with the native copyright row. Original relative order, reverse/no-Minecraft views, rendering, spacing and fade alpha remain owned by NeoForge. Its ordinary resource reload listener invalidates both branding views; there is no per-frame metadata/file parsing or separate version configuration.
+<a id="distant-constructs-with-shaders"></a>
+<a id="intervening-construct-coverage"></a>
+<a id="framebuffer-state"></a>
+<a id="construct-materials-and-single-block-models"></a>
+<a id="colorwheel"></a>
+<a id="single-block-render-passes"></a>
 
-`MainMenuIdentity` reads the actual loaded Compat version and the Resource Patches `IModInfo.getModProperties()` map. `PackIdentity` accepts the versioned pack contract and falls back on absent or malformed metadata. The pack's [identity builder](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/build.md#installed-pack-identity) owns the property schema and DEV/release stamping. This adapter does not alter early loading, network brand identifiers or dedicated-server behavior.
+[Construct rendering and shader ownership](rendering/constructs.md)
 
-At title initialization and resize, `MainMenuLayoutMixin` reserves two pixels above the footer by closing excess vertical gaps between existing button rows. It preserves their X positions, sizes, actions and native copyright button, and never moves a row down or across the native logo. Spacious layouts remain exact. If third-party rows cannot fit between the logo and footer, their native layout remains intact. Native count/copyright text can already exceed the width of a very narrow window; neither line is truncated or hidden here.
+<a id="main-menu-branding"></a>
+<a id="world-text-shadows"></a>
+<a id="world-text-lighting"></a>
+<a id="balloon-overlay"></a>
 
-For NeoForge/FML updates, inspect the exact branding producer, its one build invocation, both cached views, reload invalidation and native title rendering. Check custom-property typing, ModernFix's builder contribution, title initialization/button rows and the logo/edition bounds before changing hooks. Retain minimum/disabled/server absence controls and actual menu/reload/scale captures; a parsed metadata map alone does not establish the visible result. An equivalent native branding extension may retire these hooks after the same controls pass.
+[Menu, world text, and overlay presentation](rendering/presentation.md)
 
-## Glass backfaces
+<a id="shader-assembly"></a>
+<a id="recipes-and-ownership"></a>
+<a id="updating"></a>
+<a id="grassrise-generated-shader-identities"></a>
 
-The default-on glass adaptations retain native CT, visibility and render layers while adding inward-facing artwork. Window-material and glass-axis switches still decide whether an interface is visible; backface adapters decide how an admitted surface renders from behind. `create.glass_backfaces` and `fusion.glass_backfaces` retain their existing owners. `create.copycat_backfaces` qualifies Create 6.0.10 panel/step assembly independently of Fusion and Copycats+. `copycats.glass_backfaces` qualifies Copycats+ `3.0.11+mc.1.21.1-neoforge` with Create 6.0.10. All are client-only startup switches; explicit false prevents their optional target hooks from loading.
+[Shader assembly and generated identities](rendering/shader-assembly.md)
 
-### Source, assembly and finalization
+<a id="teleport-presentation-contract"></a>
+<a id="sky-and-particle-diagnosis"></a>
+<a id="verification-boundary-and-unresolved-shadows"></a>
 
-Static models use `PlainGlassModels`; Create CT and Fusion use small final-output adapters. Create's CT tile selection and Fusion's block processors run before reversal. Fusion installs its vanilla pane-edge modifier after NeoForge's baking event, so pane wrappers are installed after `applyModelModifiers`, preserving native hidden horizontal edges. Create's Tiled Glass remains on the plain-model path. Inventory models are unchanged.
-
-Copycat material sampling enters `GeometryScope.source()`, suppressing only Compat's additions. Native CT, material mapping, crop/rotation, part occlusion and always-render handling remain active. Create receives backfaces after its final five-argument `getQuads`. Copycats+ tags the actual mapped material and part at its crop seam and finalizes its protected assembled output after native occlusion, before its public cull-group conversion. Supported Simulated models inherit that qualified provider; this does not qualify every specialized block or moving renderer.
-
-Copycats+ RenderSession normally caches by state, RandomSource identity, ModelData identity and layer. A source read calls its native renderer without reading or replacing that finalized cache. The exception-safe, nested source scope therefore separates source and final output even for identical native cache keys. There is no persistent Compat mesh/world cache. Existing two-sided artwork is preserved; deduplication compares owner/material/part/layer, sprite and packed attributes rather than positions alone or a marker surviving foreign geometry clones.
-
-### Contact snapshots and geometry
-
-`GlassSurfaceContacts` reads six immediate neighbors from the supplied mesh view, including its native block-entity ModelData. Qualified Copycat providers expose original assembled faces; explicitly admitted static wrappers and native simple/weighted/multipart models supply static contacts. Empty dynamic material data and unknown dynamic providers retain a bounded fallback. Sodium 0.8.13's NeoForge LevelSlice mixin already supplies its copied platform ModelData through this interface; no global ClientLevel lookup or additional Sodium bridge is used. Captures retain immutable geometry and material/part identities, never views, entities or levels, and never request chunks.
-
-Contacts use the origin block's local coordinates and include internal part planes. `SurfaceRegions` partitions rectangular surfaces; `PlanarSurface` clips the finite convex triangles/quads needed by supported slopes and partial forms. Bounding rectangles do not fill diagonal holes. Original faces, source cull groups, UVs, tint, shade, AO, color, packed light and normals remain intact. Only newly added reverse overlap moves 1/256 block into its final owning solid, limited to a quarter of a known thinner parallel span. Exposed reverse areas keep their position. This is render geometry, not collision or physics authority; native translucent blending/sorting remains authoritative.
-
-Budgets admit at most 1,024 source faces per assembled output/neighbor layer, 2,048 contacts and 4,096 finalized faces. Polygon partitioning admits at most 512 contacts and 256 pieces; rectangle partitioning retains its bounded grid. Nonplanar, excessively subdivided or unsupported inputs retain original or unsplit backface behavior with once-per-reason resource-generation debug diagnostics. Those fallbacks do not establish repaired contact separation. Arbitrary intersecting meshes, fluids, BER-only models, DH geometry and unqualified moving Sable/contraption paths are outside this contract.
-
-### Resource profiles
-
-`assets/<namespace>/transparency/*.json` supplies data-only schema-1 profiles. Native resource priority replaces the same ID; a second profile selecting the same state/provider creates a conflict and retains original rendering for that decision, rather than silently unioning rules. Explicit exclusions and `enabled=false` are supported. Providers are the fixed implemented IDs `plain`, `create_ct`, `fusion` and `material`; resources cannot name executable classes or add another adapter. A material rule also respects the owning family's explicit startup false selection, even when that family renderer is absent.
-
-```json
-{
-  "schema": 1,
-  "enabled": true,
-  "feature": "fusion.glass_backfaces",
-  "providers": ["material"],
-  "targets": [{ "block": "minecraft:blue_stained_glass" }],
-  "exclusions": []
-}
-```
-
-Targets select an explicit block or one implemented family, optionally restricted by exact native state properties; exclusions use the same form. Unknown properties/values, duplicate JSON keys, excessive nesting, unrecognized fields/providers and malformed types reject that profile. Absent optional block IDs select nothing. Limits are 128 profiles, 64 KiB per file, 128 selectors, 16 properties per selector, 32,768 states per profile and 131,072 compiled decisions. Meshing reads compiled immutable state decisions; it does not parse JSON or scan profiles per quad.
-
-Profiles are prepared at native model-reload entry, before wrappers bind their immutable generation. Model publication temporarily closes contact admission, then publishes that generation at native apply return. Contact data is admitted only when the model/profile/contact generations agree with the published generation. Reload recreates wrappers without nesting them or retaining old sprites. Startup adapter changes require restart; profile/resource changes use native reload.
-
-Builtin profiles cover vanilla full glass/panes/tinted glass, Create CT/windows/Tiled Glass, Rechiseled pillars, Macaw mosaic blocks/panes, caramel bricks, bubble gum, ornate grate and industrial grating. Create's general family excludes its Tiled family to retain one provider owner. Macaw's ordinary/barred/Gothic artwork is already two-sided; one-way glass and scaffolding remain excluded. The pack's Resource Patches supplies an exact registered-ID replacement for the Macaw mosaic profile. Changed topology, CT declarations, modifier order or layers require new qualification; a texture-only replacement can retain the contract. Static authoring belongs to the pack, shader edits to shader-lab, and runtime geometry to Compat.
-
-### Updating providers
-
-For Create/Catnip, recheck five-argument output/gather descriptors, crop/clone and always-render behavior, material data, CT selection, source cull groups and native panel/step/bar specializations. For Copycats+/Simulated/Connected, recheck mapped ModelEntry/property identity, completed MATERIAL-to-MATERIALS gathering, final assembly/cull/conversion order, RenderSession keys and its thread-local lifecycle; independently review acquisition/visibility and physics policy. Do not reverse specialized bar extrusion merely because a facade is present.
-
-For Fusion, preserve the later pane modifier boundary, processor dispatch and model-publication order. For Sodium, verify actual mesh-view data snapshots, BLOCK vertex format/compact position precision, batching, native visibility and worker rebuilds. For Iris/shaders, qualify native material classification, CT, pane seams and sorting separately; these adapters do not rewrite shader materials. Decorative updates need actual registry/state/model and intentional two-sided/one-way checks. Update exact pins, gates, metadata, package checks and native evidence together; retire hooks only after a released upstream implementation passes equivalent controls. [Verification](verification.md) records actual supported paths and their limits.
-
-## Window faces
-
-`create.window_culling` selects `CreateWindowCullingMixin` for Create's `ConnectedGlassBlock` and `WindowBlock`. Native `skipRendering` decisions remain unchanged for matching blocks. A different window material no longer suppresses the boundary face through these overrides. Minecraft still performs ordinary shape occlusion, including opaque neighbors; native models keep their `cullface` declarations.
-
-Create's `CTModel.createCTData` normally skips hidden directions. Exposing the boundary through the native visibility decision also lets Create calculate its existing CT context. Removing model culling declarations alone cannot ensure that context exists. The adapter does not replace CT textures, force calculations for every hidden face, change render layers or process other namespaces' models.
-
-Fusion and Rechiseled use independent rendering paths. Rechiseled's connecting models use Fusion predicates, including state/axis conditions, rather than Create's CT model. Different-material boundaries already work in the tested variants.
-
-`rechiseled.glass_culling` independently selects `RechiseledGlassCullingMixin`. The vertical `RechiseledGlassPillarBlock` path hides matching shapes even when the neighbor has another axis; the horizontal path already preserves that boundary. The adapter retains a face when the same block has a different axis, making the two directions consistent. Matching-axis decisions and native slab/stair shape handling remain unchanged. It uses Minecraft's AXIS property, which is the property used by the pinned Rechiseled implementation.
-
-This second correction requires Rechiseled, without linking Create or Fusion APIs. Rechiseled's own required dependencies still apply. No Fusion model or texture processor is replaced. Its pane-culling option addresses pane geometry, not these full-window boundaries. When updating Rechiseled, inspect both axis paths and property identity. Retire this hook when upstream respects differently oriented glass on both sides while retaining its native shape rules.
-
-When updating Create, inspect both block overrides and `CTModel` against the released artifact. Retire this adapter when upstream preserves visible mixed boundaries and their CT context. Recheck horizontal/vertical matching windows, mixed corners, opaque neighbors, native axis variants, shader rendering and resource reload. Do not replace a material-specific rule with a blanket policy for all transparent blocks.
-
-Upstream context: [Create 6.0.10 CT model](https://github.com/Creators-of-Create/Create/blob/mc1.21.1-6.0.10/src/main/java/com/simibubi/create/foundation/block/connected/CTModel.java) and [Fusion issue 148](https://github.com/SuperMartijn642/Fusion/issues/148). The latter explains the separation between texture connections and block culling; it is not an exact upstream report of this Create defect. Native results and remaining limits belong in [verification](verification.md).
-
-## Modern model-element rotations
-
-`modefite.model_rotations` is a default-on physical-client startup adaptation for Modefite `1.0.1+1.21.1`. Missing Modefite, explicit false or a dedicated server selects no loader hook; an active unsupported version is refused before target resolution. Find the switch under **Rendering → Modefite**. It does not change pack-format declarations, item-component selectors or other resource-format support.
-
-`MultiAxisModelMixin` changes the JSON argument at NeoForge's outer `ExtendedBlockModelDeserializer` entry. Converting only the vanilla superclass argument is insufficient: the outer loader reads its own original argument for custom geometry and would silently bake an empty ordinary model. `MultiAxisModels` re-expresses supported X/Y/Z element rotations as independently transformed children of `neoforge:composite`. NeoForge retains baking, textures, UVs, tints, item display contexts and render passes. Conversion happens during model loading, with no per-frame parsing or copied artwork.
-
-The transform applies X, then Y, then Z around the declared pixel-space origin; JOML's matrix construction is `T(origin/16) × Rz × Ry × Rx × T(-origin/16)`. This follows the [native modern rotation definition](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11). Original `axis`/`angle` notation wins when both notations occur. Models with their own loader, parent or root transform remain with that owner. The supported root contains at most 128 elements; values must be finite, the origin must contain three coordinates, and rotated cull faces or `rescale=true` require separate qualification. Unsupported input is not flattened into an approximate model. The original JSON remains unchanged.
-
-On updates, inspect the exact NeoForge outer deserializer, composite child/root transform order, all item render passes and modern rotation semantics before retaining this hook. Retire it only when the selected native or Modefite loader supplies equivalent behavior. Keep an actual native single-axis/converted-geometry comparison, multi-axis math controls, mixed legacy elements, malformed/refusal cases and client/server absence checks. A successful resource reload without nonempty geometry is insufficient. See [resource fixtures](testing.md#resource-and-configuration-fixtures) and [verification](verification.md#resource-model-rotations) for the measured scope.
-
-## Held bottle materials
-
-`iris.held_materials` requires the physical client, Iris `1.8.14-beta.1+mc1.21.1` and Punchy `3.2b`. Its startup switch belongs to **Rendering → Iris** and is independent of Outline Effects, Modefite and the combat adapters. Missing dependencies or explicit false select no material hooks. Shader-off rendering retains the original path.
-
-The supported potion backport uses separate `minecraft:item/liquid`, `minecraft:item/honey` and `minecraft:item/dragon_liquid` sprites within ordinary static baked models. `HandMaterials` admits those materials only for Potion, Honey Bottle and Dragon's Breath when both liquid and surrounding geometry exist. Vanilla generated items, unknown geometry, custom renderers and Punchy-blacklisted hands retain their native rendering. A shared item in a blacklisted hand is excluded from splitting in both hands. This is a resource-specific material contract, not a general transparency classifier.
-
-Iris's solid hand pass evaluates Punchy's normal pose once. The adapter records final native item draw arguments for the matching player, level and resource revision. Liquid renders in that pass; glass and the remaining bottle geometry render in the later translucent hand pass using the same matrices. An ordinary translucent item in the other Punchy hand retains its whole native late draw. Arms and native animation/physics traversal are not replayed. Native transforms, tint, overlay, foil, render types and custom-renderer delegation remain with their existing consumers; no texture alpha, model coordinates, global culling or framebuffer policy is changed.
-
-When modern item definitions are also enabled, the native-only `ItemDrawScopes` bridge retains the selected leaf's bypass and immutable tint values for the copied draw stack. The late pass restores that scope instead of selecting the root again without its original entity/use context. The receipt carries identifiers and colors, not the original stack, player or level. Modefite installs the provider only for its active adaptation; Iris/Punchy can render without Modefite, and the definition renderer can run without Iris or Punchy.
-
-The frame holds at most 16 final draws, with explicit refusal if that supported bound is exceeded. Static partitions admit at most 512 quads and retain at most 32 model identities; unsupported geometry does not acquire a partition. These limits include headroom over the reviewed two-hand static models. Each frame clears after Iris's late pass and on a failed solid pass. Reload, disconnect and client level unload clear retained models and draws; level/player/resource identity changes prevent stale replay. No vertex buffer, world traversal or distant chunk work is cached.
-
-On dependency or resource updates, recheck Iris's hand eligibility and buffering order, Punchy's complete first-person pose entry and the native item-rendering continuation. Keep matched bottle and empty-glass/Builder's Tea controls across shaders off, Complementary/Euphoria and BSL, both hands, both filled hands, mixed translucent/custom-renderer hands and use poses. Verify one pose evaluation per frame, material exclusivity, native opt-out and lifecycle clearing alongside the existing hand-effects adapter. A classifier-only or late-only hand route does not repair the observed liquid-depth defect. Retire this adapter when supported upstream rendering supplies the same material and pose guarantees.
-
-## Modern item definitions
-
-`modefite.item_definitions` is independent of the model-element rotation adapter. It is selected only for the physical client with Modefite `1.0.1+1.21.1`; explicit false and missing Modefite select no hooks. An enabled unsupported version is refused before foreign target resolution. The startup switch belongs to **Rendering → Modefite**. It changes item presentation, without creating items or changing their components or gameplay.
-
-`ResourceDefinitions` compiles model, select, condition, range, composite and empty nodes into an immutable program. Selection keys retain native value semantics: enchantment maps compare complete namespaced IDs and levels; old tooltip metadata does not participate; stew effects retain order, repetitions and durations, including the native default of 160 ticks. Custom names retain native component/style equality. Painting selection reads the native item `ENTITY_DATA.variant` and checks the current painting registry. Axolotl selection reads `BUCKET_ENTITY_DATA.Variant`. Missing or invalid data takes the authored fallback. A newer painting or display context does not become available merely because its resource case parses.
-
-Constant, declared-climate grass and potion tint sources belong to each model leaf. `DefinitionRenderingMixin` scopes colors to that leaf and the exact rendered stack while calling the native item renderer. Composite children retain separate tint lists. Uncovered modern tint indices are white; unowned legacy models retain native item colors. Native overrides, transforms, render passes/types, foil and custom-renderer delegation stay with Minecraft and NeoForge. Range thresholds and multiplication use native float precision, with pre-sorted entries and binary lookup rather than per-frame sorting.
-
-`ItemDefinitions` resolves effective resource winners before decoding. The native `items` resources are followed by `modefite_items_override`; a refused winning definition does not expose an older lower-priority success. Unregistered item roots are skipped. Each root is limited to 256 KiB, model-node depth 32, 4096 nodes, 512 cases/entries per dispatch and 32 tints per leaf. JSON construction has a separate 64-level limit and rejects duplicate keys. The whole import permits 4096 registered roots and 16 MiB of source input; exhausting the global budget fails preparation rather than publishing a partial epoch. These limits include headroom above the reviewed source corpus and must be checked against new inputs before changing them. Refusals identify the item, resource, source pack and failed capability.
-
-The preparation is attached to the exact native `ModelBakery` which collected its dependencies. Active programs, baked delegates, root flags and caches publish together at successful baking completion. Preparation does not clear the previous active epoch. Root metadata, native warnings and compiled programs are replaced together, including removal. The native root registry carries only presentation flags; the separate immutable program owns selection. Model lookup preserves its native world and seed; GUI callers see the resolved override’s lighting flags before drawing. Retained invocation views are re-resolved after an epoch or session change and use weak entity and level references. This is an item-rendering bridge, not a replacement for every external consumer of Modefite's original tree API.
-
-Immutable component projections use an identity FIFO cache of at most 1024 component objects per resource epoch. Registry-dependent enchantment predicates bind to the current synchronized registry once; supported writable-book page-count predicates use native predicate evaluation. Disconnect, client-level unload and resource replacement clear projection/predicate bindings. No rendered stack is serialized to JSON. Unknown node, tint, component-projection or predicate fields are refused instead of credited as supported. The supported predicate contract is deliberately bounded to the required enchantment and writable-book fields.
-
-On updates, inspect the exact Modefite codec/property interfaces, additional-model event, resolver and hand-swap metadata consumer, plus NeoForge's bakery completion and item-rendering paths. Keep the dependency compile-only and verify its hash; do not bundle Modefite or copy its implementation. Recheck resource priority, typed values, native float boundaries, actual baked geometry and colors, both hands, item use, custom renderers, failed/successful reload, definition removal, reconnect and optional client/server boundaries. Retire the adapter only when a supported upstream release provides equivalent behavior across that complete contract. Successful decoding alone does not qualify visible rendering or the separate Iris bottle-material issue.
-
-## Item effects in Iris hand passes
-
-`iris.hand_effects` connects Outline Effects runtime `hmioutline` 2.4.0+mc1.21.1 to Iris 1.8.14-beta.1+mc1.21.1. Punchy is optional. Metadata-first selection excludes the hooks when either dependency is absent, unsupported, disabled, or on a dedicated server. The switch applies at game restart. Native Outline Effects settings retain their own live behavior.
-
-Iris bypasses the ordinary hand entry used by Outline Effects. A pipeline/level frame owner enters only after Iris admits a real solid or translucent hand draw, retains the hand flag through buffered emission, and shares one native mask across both passes. The native glow composite runs once after the completed world frame only when an eligible mask was captured. Empty, hidden, spectator, skipped, and failed passes receive no synthetic composite. Native vanilla callbacks are suppressed only while this adapter owns that Iris path.
-
-Shader admission compares the actual registered outline, rune, downsample, blur, and composite instances. Global `allowUnknownShaders` stays false. Geometry keeps Iris's native target routing; mask/post-effect programs retain their own framebuffer destinations. `EffectGlState` restores distinct read/draw targets, viewport, native shader/cache references, program, texture units, depth/write/blend/cull state, and vertex/buffer bindings. The adapter owns no GL images or shaders and never closes the mod's resources. Pipeline destruction, reload, and world changes clear frame references.
-
-For updates, inspect both mods' exact hand guards, deferred flush and callback order, registered shader identities, repeated apply/clear behavior, output attachments, and resource destruction. Requalify actual visible effects and exceptional cleanup; shader invocation counts alone do not establish appearance. Remove this adapter when the released mods provide an equivalent Iris hand lifecycle and narrow program admission.
-
-## Moves and Touch’n Motion
-
-`punchy_moves.touch_n_motion` bridges Moves 1.0.9b to the released Touch’n Motion 1.0.5 client API. Moves resolves an absent `CapeFollow` helper; the released owner is `CapeAndElytra`. Compat redirects that exact lookup to a facade whose methods delegate through native invokers. Native matrix computation, pose retention, cape following, and cleanup remain in Touch’n Motion.
-
-Moves already calls the released `Posed.keep`. Its subsequent legacy `Drawn.keep` invoker targets another absent class; only that duplicate call is skipped. `applyAll`, native body/contact behavior, authored Moves animation, protected arm states, and equipment copies retain their owners. The pinned caller passes null for its unused fourth cape argument; a different contract is refused rather than silently returning an invented transform.
-
-This is a startup-selectable API repair, not a locomotion or cape engine. Keep one cape animation authority in the pack. 3D Skin Layers supplies overlay geometry separately. Another cape mod, remote-player transport, moving control frames, and arbitrary future versions need their own qualification. On updates, inspect constructor descriptors, reflection names, actual helper methods, native snapshot/foot-grounding order, overlay copies, and ownership cleanup before changing the exact version gates.
-
-## Held-item selector and retired glider adapters
-
-`MovesHeldItemSelector` identifies the exact merged Moves 1.0.9b held-item wrapper by owner, descriptor, method suffix, and `MixinMerged` origin. The lantern adapter retains this selector and its native draw continuation independently of any glider provider.
-
-The replacement candidate removes the Reliable Gliders synthetic-attachment adapters and their startup keys, compile pin, and provider-bound visual probes. Their original release verification remains historical evidence. Parachutist renders wingsuit cloth and membranes through its own body layer; those consumers require independent equipment, pose, reload, tracked-actor, and shader qualification. Old synthetic held-item proof does not qualify that layer.
-
-## Distant constructs with shaders
-
-`rendering.construct_distance` requires SSRD, Sable and Iris on the physical client. It scopes Iris's `far` uniform to the greater of its current value and SSRD's effective, server-capped range. It does not change view distance, tracking, simulation or the projection. `rendering.construct_occlusion` independently adds DH opaque-terrain depth testing; DH is not required by the distance correction. Both switches default on and require a game restart when changed.
-
-`ConstructDrawMixin` wraps the actual chunked draw after shader application and SSRD projection setup. For single-block meshes it carries a bounded classification through the immediate uploader; `ConstructBufferMixin` applies the uniform scope only after that uploader reapplies its shader. Nested and exceptional exits restore the classification. A scope around `RenderType.draw` alone is too early. Sable 2.0.6 selects this dispatcher through its Sodium reach-around renderer. `ConstructUniforms` admits only a bound Iris `ExtendedShader`, an active world pipeline with its main target bound and a perspective projection, outside the shadow pass. Locations belong to that shader instance, never a global GL-ID cache. It restores uniform values and the final program binding on nested and exceptional exits. Missing uniforms leave the corresponding responsibility inactive.
-
-The DH adapter injects a dormant fragment guard into Iris's legacy and core terrain transformations. Only the construct draw enables it. It leaves original outputs, alpha tests and material logic intact, skips programs writing custom fragment depth, and reserves one dynamic sampler only if Iris has a spare unit. No copied shader ZIP, upstream runtime library or additional framebuffer is shipped. Iris's own GLSL transformer is a compile/test dependency.
-
-DH's opaque-pass event authorizes depth for the current Iris frame and pipeline. Before DH's translucent pass, sampling uses its live depth texture; afterwards it uses Iris's preserved opaque snapshot. A foreign frame/pipeline, inactive DH integration, missing texture or matching draw-depth attachment disables the guard. Pipeline destruction clears ownership. The adapter owns no GL textures. Each fragment uses the actual construct projection and viewport and Iris's matching DH projection to compare view-space distances. Cleared depths do not occlude. The comparison moves each depth two floating-point steps toward visibility and adds 1/64 block of view-space allowance, avoiding an arbitrary large world-space bias. This is conservative around precision limits; it does not repair DH's terrain approximation or supply missing LODs.
-
-Opaque DH depth deliberately excludes water as an opaque blocker. Native and DH water retain their shader's absorption, sorting and composition. This adapter does not introduce order-independent transparency. Later shader fog and color processing remain authoritative: Complementary's final fog can still hide an opaque distant construct when DH rendering is disabled. BSL and Complementary must therefore be qualified separately rather than promising every shader draws beyond its native fog range.
-
-Block entities use Sable's separate buffered entity-renderer path. Colorwheel's optional embedded visual path has separate hooks under the distance and coverage switches. When Colorwheel is installed, those hooks additionally require the reviewed Colorwheel 1.3.2, Flywheel 1.0.6, and Iris 1.8.14-beta.1 interfaces. Native embeddings carry the current Sable storage transform and weak owner through nested child embeddings. Ordinary unassigned roots retain their native draw continuation; an expired assigned owner does not become an ordinary root. Shader locations belong to the actual program object, so a reused GL program number cannot authorize old uniforms. Without Colorwheel, these hooks are absent and the ordinary construct path retains its existing dependencies. Existing material, model-data, single-block, framebuffer and Colorwheel adaptations remain independent. Do not identify a construct through the mere declaration of `SableEnableNormalLighting`; Iris does not wire that uniform automatically.
-
-On updates, inspect Sable's selected dispatcher, both draw boundaries and Minecraft's immediate uploader apply/draw order, SSRD's range/cap and projection scopes, Iris's `ExtendedShader` construction, both GLSL transformers, sampler allocator, frame counter and DH texture-copy timing. Recheck actual DH draw/reconstruction matrices, viewport/render scale, depth conventions, custom fragment depth, texture-unit limits and pipeline destruction. Retire a hook only when a released upstream repair covers the same responsibility and passes the corresponding native controls.
-
-Upstream tracks [shader visibility](https://github.com/RanoldStranold/SSRD/issues/50), [DH/shader interaction](https://github.com/RanoldStranold/SSRD/issues/68), and [distance fading](https://github.com/RanoldStranold/SSRD/issues/64). See [verification](verification.md#ssrd-shader-adaptations) for tested scope.
-
-## Intervening construct coverage
-
-`rendering.construct_coverage` independently requires DH 3.3.3, Sable 2.0.6, and SSRD 1.8.8 on the physical client. Iris is optional. It filters the selected vanilla Sable dispatcher's chunked, single-block, and vanilla block-entity color submissions before batching. Nearby complete bounds and orthographic shadow/preview submissions retain native behavior. The optional Colorwheel hooks use the same coverage owner for assigned embedded visuals; ordinary unassigned roots continue through their native path.
-
-Coverage has three states: unknown, confirmed empty, and populated with a published mesh. During native full-to-render conversion, complete column generation steps qualify nonzero render spans or explicit void data. Missing and upsampled incomplete columns remain unknown. An immutable 64×64 observation follows the exact source through its native builder/upload future to the published buffer, bound to the active DH level, section, and resolution. Buffer/builder closure releases its attachment. A valid published old mesh remains usable while a replacement is pending; disk data or an allocated buffer alone grants nothing.
-
-The camera cell and the whole construct footprint define a conservative horizontal corridor. Each required cell needs existing native chunk coverage with compiled occupied sections in the relevant height band, or the active DH quadtree's uploaded, rendering-enabled source. Sodium's pinned `isSectionCompiled` override already supplies native section readiness. Confirmed void is valid. Opaque occlusion remains the separate depth guard; water does not become opaque.
-
-The render-thread queue holds at most 128 requests, 4,096 cells per request, and 8,192 cell reads per frame. Deferred requests receive first turn on later frames. Answers are fresh for the current frame and owner; incomplete, oversized, and budget-exhausted requests receive no partial or stale visible credit. World, renderer, reload, disconnect, and large camera changes clear authority. Queries perform no disk access, packet sends, chunk creation, or physics activation. Debug logging for `ConstructCoverage` reports each refusal category at most once per context; ordinary logging and chat remain quiet.
-
-Discovery remains Sable/SSRD's responsibility and respects its effective server cap. The pinned holding-map reload path activates a server sublevel; it is not a render-only archive API. Compat does not invoke it from coverage queries. Already delivered constructs can pass this gate; a dormant construct never delivered to the client cannot be revealed by it. Fixture-only native force-load tickets isolate rendering tests and are not product behavior or archive qualification.
-
-On DH updates, recheck generation-step downsampling, explicit void storage, pooled source/builder lifetime, asynchronous upload/publication, quadtree rendering ownership, and client-level replacement. On Sable/SSRD updates, recheck the actual selected dispatcher, iterable consumption, archive/tracking authority, server caps, and separate visual engines. Requalify native/LOD handoff, unknown-to-ready transitions, real voids, stale callbacks, opt-outs, reload, and actual opaque-depth rejection before retiring hooks or widening supported versions.
-
-## Framebuffer state
-
-The modpack's static [Interactive Foliage shader repair](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/patches.md#client-effect-defaults) avoids a GLSL Processor grouping defect in Veil's dynamic recompilation. That source override belongs to Visual Patches; the framebuffer adapter does not rewrite the expression. Keep their update and verification boundaries separate.
-
-`ShaderWrapperMixin` incorporates Veil Iris Fix 0.1.0. It wraps the complete Veil shader apply/clear methods, retaining the shipped Veil Iris injection inside the wrapper. It saves separate read/draw targets, uses Iris's active world target only when appropriate, and restores prior bindings for offscreen/shadow contexts and on normal or exceptional cleanup. Repeated apply calls retain the first target. The stable Veil 4.3.2 nested artifact comes from Sable 2.0.6; the unpublished Sodium beta playtest cohort uses published Veil 4.4.0 with its separate fluid adaptation. The [verification record](verification.md) covers bounded native world, active-shadow, frame, and reload checks; native exception and broader renderer qualification remain separate. Iris is pinned in `build.gradle`. The standalone patch must not activate alongside this adapter.
-
-Upstream reference: [Veil PR #213](https://github.com/FoundryMC/Veil/pull/213). Retire when the selected released Veil artifact contains complete framebuffer and Iris pass handling. Review both shipped Veil injections and Iris `bindDefault`, `shouldOverrideShaders`, and shadow-pass state before updating either dependency.
-
-## World-text shadows
-
-`rendering.text_display_shadow_pass` and `rendering.nametag_shadow_pass` are independent, default-on physical-client policies requiring only the pinned Iris API. They do not depend on terrain, Veil, Sable or Colorwheel. Metadata selection omits their mixins entirely when unavailable, disabled or on a dedicated server.
-
-`TextDisplayShadowMixin` cancels the concrete `TextDisplayRenderer.renderInner` overload during [`IrisApi.isRenderingShadowPass()`](https://github.com/IrisShaders/Iris/blob/1.21.1/common/src/api/java/net/irisshaders/iris/api/v0/IrisApi.java). It skips glyphs and background together without also injecting into its generic bridge. Item/block display renderers are untouched.
-
-`NametagShadowMixin` guards the base `EntityRenderer.renderNameTag` method. Its priority is 1100, before Iris's priority-1000 nametag material setup. Cancelling after that setup would skip Iris's RETURN restoration and leak material state. The transformed-mixin test includes the exact Iris mixin and checks this ordering. Ordinary nametag rendering retains Iris's setup/restoration, and entity-body rendering is not cancelled. Custom renderers bypassing the base method remain outside coverage.
-
-These policies affect shader shadow-map geometry, not native full-bright display lighting, glyph drop shadows, entity blob shadows or post-processing. They do not classify entities by server tags or introduce a synchronization protocol.
-
-When updating Minecraft or Iris, review concrete/bridge descriptors, base-renderer overrides, Iris material setup/reset hooks and priorities, and the public shadow API. Recheck transformed injection count/order, normal/shadow behavior and both physical sides. Retire or revise a hook only after confirming equivalent behavior in the selected upstream version. The optional native scene is owned by `tools/fixtures/rendering`; dated results belong in [verification](verification.md).
-
-## World-text lighting
-
-`rendering.text_display_lighting` and `rendering.nametag_lighting` independently route selected glyphs and backgrounds through Iris's native fallback programs. Both default on and require only the pinned Iris client. They are separate from cast-shadow exclusions. Ordinary brightness, depth, alpha, billboarding, text contents and native visibility remain with Minecraft.
-
-Full-bright display data only overrides packed light. The selected Complementary/Euphoria entity program additionally applies directional lighting and fog and caps block-light input. Nametags retain subsequent shader processing even in their special material branch. The fallback route avoids that entity program; later exposure, grading and compositing can still affect displayed color. It does not promise exact RGB output or identical results with every shader.
-
-The concrete text-display renderer and base `EntityRenderer.renderNameTag` receive a buffer-source adapter before emitting vertices. `WorldTextRenderType` keeps those batches distinct from ordinary font rendering, forwards native render states and Iris transparency metadata, and marks setup/draw rather than just the vertex-emission call. This matters because Iris defers and groups entity buffers. It deliberately does not subclass Iris's `OuterWrappedRenderType`, which `wrapExactlyOnce` would unwrap and thereby erase the classification.
-
-`WorldTextScope` restores nested state through exceptions. `WorldTextShaderMixin` selects a fallback only for the current pipeline's `TEXT`, `TEXT_INTENSITY` and `TEXT_BG` lookup during that scope. Shared shader-map slots are never replaced. Signs/block-entity font programs, hand text, shadow programs, entity bodies, item/block displays and ordinary world/HUD text retain their owners. Custom nametag renderers bypassing the base method are outside coverage.
-
-Fallbacks are created on the render thread through Iris's own factory, which registers them with `loadedShaders` and owns their destruction. Each pipeline caches at most three programs and 256 recent font-type wrappers. Destruction clears Skyweave: Compatibility Patches' references without double-closing Iris resources. Shaders off and non-Iris pipelines return the original buffer source.
-
-Before updating Minecraft or Iris, recheck concrete/bridge descriptors, font render types, base-renderer overrides, deferred batch setup/draw and merge mode, transparency/depth state, shader keys, fallback output attachments and `loadedShaders` cleanup. Test reload, shader switches and world transitions; never infer lifecycle safety from a successful first frame. Shader updates also need native glyph/background and unaffected-geometry comparisons. Dated results and remaining limits belong in [verification](verification.md).
-
-## Balloon overlay
-
-Aeronautics 1.3.3 owns hot-air effect admission through its native `enableHotAirRendering` preference. It disables that screen-space effect whenever Iris shaders are active and releases the retained overlay framebuffer on the disabled path. With shaders inactive and the preference enabled, the ordinary render path remains admitted. No Compat balloon shadow adapter or separate feature switch is needed. This policy affects the hot-air effect, not balloon physics or ship geometry.
-
-A focused fixture executes the released renderer's unchanged decision prefix with controlled native inputs, observing its cleanup and render boundary for every stage, preference, and Iris-availability combination. It establishes native admission and the cleanup call, not actual OpenGL resource release, visual quality, or GPU cost. Those remain part of the combined shader and lifecycle qualification. See the [Aeronautics 1.3.3 release](https://modrinth.com/mod/create-aeronautics/version/demX2roU) for the native rendering policy and related upstream fixes.
-
-## Construct materials and single-block models
-
-`ConstructMaterialMixin` brackets both NeoForge AO and non-AO tessellation paths only for Sable construct views and an Iris block-sensitive buffer with a material map. Ordinary world meshes and Sodium's own annotation path retain their owners. `BlockMaterialScope` balances begin/end through exceptions and restores the outer annotation during recursive rendering on the same buffer. Shader block IDs and emission describe existing blocks; this adapter changes no physics or weights.
-
-`SingleBlockModelDataMixin` independently makes render-layer selection query the same level model data used by Sable's tessellation path. It does not require Iris.
-
-`ConstructMaterialReloadMixin` separately closes a reproduced material-lifetime gap under the same `rendering.construct_material_ids` switch. Sable 2.0.6's native rebuild marks sections dirty while retaining their compiled draw admission. During an actual Euphoria-to-BSL switch, a distant glowstone mesh therefore submitted its old Euphoria ID after the active map changed, even though the nearby gold mesh had already rebuilt. While Iris's own `isReloadRequired` flag authorizes the original renderer rebuild, the adaptation invokes Minecraft's native section reset first. That cancels old tasks, marks compiled data uncompiled, and retains reusable buffers. Sable still owns asynchronous replacement and publication; ordinary rebuilds without Iris's invalidation flag retain their native behavior. There is no draw-time map scan, new mesh cache, or manual shader-reload worker.
-
-The unchanged strict observer fails on the original candidate and passes on private candidate 118 through Euphoria → BSL → Euphoria. Both body UUIDs and the admitted level remain unchanged; each shader epoch's sampled indexed material IDs match its actual map, and returning restores the original IDs. Two native pipeline replacements, coverage recovery, state restoration, and normal shutdown pass. This is the supplied two-body opaque lifecycle control, without claiming adversarial entered-worker races, every model/renderer family, or sustained cost. Missing dependencies, physical servers, and explicit opt-out select neither the reload hook nor its native section accessor. Retire this hook independently when a qualified Sable/Iris release invalidates incompatible compiled admission before asynchronous rebuilding; retain material annotation until its separate producer/consumer contract is covered upstream.
-
-Upstream reference: [Sable PR #1417](https://github.com/ryanhcode/sable/pull/1417). Review Sable's reacharound dispatcher, construct view wrappers, Iris's block-ID producer/consumer, and NeoForge tessellation overloads before updating any target. An upstream fix may add its own begin/end calls; remove this adapter before that would double-annotate geometry. Retire the model-data hook independently when Sable's released layer-selection implementation uses the matching data.
-
-The earlier Sable matrix-refresh and directional-shading corrections are already present in 2.0.6 and are not duplicated here. This material correction does not establish correct Ponder previews, Copycat normals, or shadow-map projection.
-
-## Colorwheel
-
-The 1.3.2 buffer/DSA repairs do not replace the adapters below. Its inspected `ClrwlProgram` sampler registration and `GlCompat` capability policy retain the 1.3.0 behavior; recheck those owners before retiring either adaptation.
-
-Colorwheel 1.3.2+mc1.21.1 supplies shader-aware Flywheel backends. The optional `rendering.colorwheel_materials` bridge requires the existing construct-material adaptation and is selected only on physical clients. Its compile artifact is Modrinth `lV874ox8`, SHA-256 `6f881290ff7f71e36bba189d87c31fb104c668f01aac19ac0d003fac3cc1cd5f`.
-
-Colorwheel wraps NeoForge `ModelBlockRenderer.tesselateBlock`, but Sable 2.0.6's platform calls `tesselateWithoutAO` directly. The existing Skyweave: Compatibility Patches scope reaches that path; plain Iris `beginBlock` alone does not set Colorwheel's terrain and emission fields. Colorwheel stores that emission in the fourth byte of Iris's mid-block vertex attribute. `ColorwheelMaterialMixin` selects a writer for Skyweave: Compatibility Patches' own scope, using `clrwlBeginBlock`/`clrwlEndBlock` where supported and retaining the Iris protocol on plain mesh emitters. Nested scopes restore their parent writer and material through failures. No upstream mixin is cancelled.
-
-`rendering.colorwheel_samplers` is independent of Sable and the material bridge. Colorwheel reserves slots 0–6 for base rendering, 7–8 for OIT depth/noise and 9+ for its coefficient textures. Its Apple renderer guard disables OIT drawing, but `ClrwlProgram.postLink` still reserves and registers all those OIT slots. With Complementary/Euphoria, the native embedded translucent program then exhausts Iris's sampler allocation at `shadowtex0`.
-
-`ColorwheelSamplerMixin` retains all base slots and omits OIT reservations and external registrations only when Colorwheel's own `SUPPORTS_OIT` is false. Unsupported OIT already falls back to ordinary translucent drawing upstream; the adaptation enables no hardware feature and changes no shader setting. On supported renderers the original sets and registrations pass through unchanged. Review Colorwheel's slot layout, OIT guard and binding order, and Iris's reserved/external sampler contract before updating. Retire when upstream skips unsupported OIT's reservations itself. This is not a general sampler-limit bypass.
-
-This bridge does not take ownership of ordinary world tessellation, mesh storage, Flywheel engines, Sable transforms or shader programs. It does not claim to repair all nested upstream annotation paths. The other rendering adaptations remain independent; disabling construct material IDs also disables this dependent bridge. Missing/disabled Colorwheel loads no Colorwheel API through Skyweave: Compatibility Patches.
-
-Review Colorwheel's buffer API and mid-block encoding, its tessellation wrappers, Sable's direct flat/AO calls and Flywheel mesh emitters together before upgrading. Remove this bridge if Sable or Colorwheel covers direct construct tessellation with complete material metadata; do not retain duplicate annotation owners. Recheck Sable light-storage/embedded-environment APIs and supported shader backend/GL requirements independently. Version metadata alone does not establish these.
-
-Colorwheel's [backend documentation](https://djefrey.github.io/colorwheel/whatis/colorwheel/) explains shader integration. Complementary 5.7+ and Euphoria 1.7+ include native support; Patcher is unnecessary for the tested newer selection. Apple OpenGL 4.1 uses the supported instancing path, with indirect rendering and OIT unavailable. This is not a promise of a measured performance improvement.
-
-## Single-block render passes
-
-`SingleBlockPassMixin` flushes Sable's single-block queue at the end of each `VanillaSubLevelRenderDispatcher.renderSectionLayer` call while Iris shaders are active. Sable 2.0.6 otherwise flushes before entities, after opaque terrain. A translucent layer queued later is drawn in a subsequent opaque pass, where Iris cannot composite it correctly. Ordinary glass and glass Copycat single-block constructs disappeared in the native 0.6.0 fixture while stationary controls remained visible. The material-ID switch did not resolve this discrepancy.
-
-The queue flush reuses Sable's renderer, tessellation, and queue clearing. Physics, material classification, and shader-off scheduling retain their native owners. It is independent of the model-data and material-ID switches. Review Sable's queue ownership/call sites and Iris opaque, translucent, and shadow-pass order when updating either renderer. Retire the flush when upstream draws single-block geometry within its matching pass; do not retain a second flush after that correction.
-
-The same switch also corrects the camera-view operand while Iris shaders are active. Sable's native single-block tessellator multiplies the camera view into CPU positions; the active Iris immediate program then applies the view rotation again. A settled, east-facing native glass control produces correct material IDs in the correct translucent phase but no raster samples, with its actual GPU clip coordinates outside the view. The adapter supplies a private identity matrix only to that CPU view operand. Native body orientation, camera translation, tessellation, shader view/projection, and queue ownership remain unchanged. The pinned native method reads the shared identity only as a matrix-multiply operand, checked against the released bytecode. Shader-off calls receive the original view, and the correction allocates no matrix per draw.
-
-Private candidate 119 passes the unchanged strict observer through Euphoria → BSL → Euphoria on the same native glass body. Its original translucent submissions produce 156, 99, and 156 raster samples, respectively; all 48 CPU vertices and the 16 sampled indexed GPU references match each active glass material map. The actual phase remains `TERRAIN_TRANSLUCENT`, and the semantic GPU clip coordinates lie inside the supplied view. The two opaque material controls, coverage withdrawal/restoration, and normal shutdown also pass. This qualifies the supplied single-glass transform and pass/material lifetime, without establishing final composited transparency, PBR/refraction, Copycat/model-data variants, auxiliary renderers, shadows, or sustained cost. The probes' synchronous queries and readbacks are absent from the product. Retire the transform correction independently when the released native single-block path applies its camera transform once.
-
-## Verification boundary and unresolved shadows
-
-`./gradlew check build` transforms the released Veil and Aeronautics targets, NeoForge ModelBlockRenderer, and Sable's platform class. Controlled execution checks framebuffer restoration and shadow-pass cancellation; material-scope tests exercise recursion and exceptions. These tests require no window or GL context. They do not prove native shader output. [Verification](verification.md) records the tested artifact and current startup checks.
-
-Native checks cover the released 0.6.0 and the 0.6.1 correction on macOS arm64, with the pack's Complementary Unbound/Euphoria shader selection. Ponder, shader toggling/reload, valid heated balloons, materials, and single-block glass controls are recorded in [verification](verification.md). These are bounded observations, not validation of every driver, shader pack, or special block model.
-
-Shader-lab's retired DH shadow adapter has a separately reproduced flat-terrain projection defect. Current recipes retain upstream shadow behavior without those custom DH programs; independent material, environment and runtime adapters remain. Ownership and correction boundaries belong to [shader-lab](https://github.com/mannie-exe/create-skyweave/blob/main/tools/shader-lab/README.md#dh-shadows); the [flat-plane controls](verification.md#flat-plane-dh-shadow-projection) distinguish it from dynamic-light behavior. Neither the earlier cavity fixture nor correct material classification establishes coarse-face shadow depth and coverage.
-
-Airship shadows flickering or appearing separated remain unresolved. There is no source evidence here establishing whether precision/filtering, culling, or moving construct transforms cause that symptom. A future authorized comparison should use ordinary blocks versus special models, balloon inflated/deflated, stationary versus moving ship, and camera movement. Compare shader settings only where they distinguish causes. Neither the material-ID nor balloon guard is claimed to fix geometric shadow continuity. Sable's separate default-off skylight-shadow setting is not Iris's shadow enable switch and is not changed.
-
-## Shader assembly
-
-`rendering.shader_patches` is a default-on physical-client adaptation for Iris 1.8.14-beta.1+mc1.21.1. Without recipes it performs no assembly. Recipes live in `config/skyweave/shaders/recipes/`; the file-only engine is also exposed through `ShaderCli` for authoring builds. It requires Java 21 and Gson already supplied by Minecraft. No Python, shell hook, source compiler or launcher integration runs on recipients.
-
-`ShaderAssemblyMixin` prepares outputs at the beginning of Iris `loadShaderpack`, before the selected archive opens. Native `reload` closes its ZIP filesystem and pipeline first. The configuration screen's **Rebuild shaders** action uses that reload path; it does not overwrite an archive held by the active pipeline. Unsupported recipes fail individually. If the selected recipe fails, Iris does not load its old or unpatched file; other shader selections remain usable.
-
-For an enabled Euphoria recipe and the exact supported Euphoria Patcher version, three additional hooks prepare files before its constructor starts scanning, recognize receipt-verified Unbound output in its existing detection result, and prevent `BootShaderModificator` from rewriting an owned archive. Native runtime uniforms and unrelated user shaders remain with Euphoria. Its normal watcher is not disabled. Colorwheel Patcher supplies an overlay input outside `mods/` and therefore starts no competing patcher. Colorwheel itself remains a runtime mod.
-
-### Recipes and ownership
-
-Schema 1 defines `id`, `version`, `output`, `base`, `inputs`, ordered `steps`, optional `enabled`, exact runtime `requires`, a qualified payload-tree `expected` digest, and optional `settings`. Disabled recipes do not read inputs or constrain runtime versions. Inputs specify an instance-relative path and SHA-256. They may read verified archives from `shader-inputs/` or runtime JARs from `mods/`.
-
-Recipes admit at most 64 ordered steps, 12 inputs, and 16 independently named outputs per workspace. Engine revision 4 admits the reviewed Euphoria 1.11.2 engine; the expanded step bound does not grant arbitrary execution. Supported steps are deliberately bounded:
-
-- `overlay`: read an input archive or its named `member`; require the preceding payload-tree `before` digest, then overlay only `shaders/` files.
-- `euphoria-1.11.2`: require `before`, preserve the base directory layout, normalize the style, call the digest-qualified public ShaderPatcher API and restore Unbound style. The patch library validates both TAR identities. Recipes cannot select a Java class or another executable engine.
-- `text`: require a file SHA-256, an exact `find` occurrence `count`, and `replace`. An empty find creates an absent file. Targets are shader sources or the two Skyweave provenance files. Unknown operations and fields stop the recipe.
-
-The recipe owns patch versions and ordered source corrections. SHA-256 checks on Create's input JAR qualify the material assumptions; the shader lab additionally rechecks texture bindings and alpha classification. Changing resource-pack window textures requires material review even when Create's JAR itself is unchanged.
-
-Empack owns source inputs and authored recipes. The runner owns its recorded ZIPs in `shaderpacks/`, plus intermediates and receipts in `.cache/skyweave-shaders/`. It never moves managed inputs, edits unrelated packs or overwrites user presets. Only finished shaders enter Iris's list. Original shader and patcher binaries are not bundled in Compat.
-
-An instance lock serializes assembly. Sorted stored ZIP entries and fixed timestamps make authoring and recipient bytes reproducible. The key includes canonical recipe contents, actual verified input digests and engine revision; exact requirements are part of that recipe. Cached outputs are checked against their receipt. Missing or corrupt outputs can be restored from the verified cache. A forced rebuild still uses the same verification. A failed build keeps the last verified bytes; those bytes are eligible only under the current key and qualified environment.
-
-Publication uses temporary files and atomic replacement, with a pending receipt for recovery between output and receipt publication. A name collision without an ownership record is an error. A corrupt receipt is not authority to remove files. Completed output-name changes retire only a previously recorded, unchanged ZIP. `settings.compatible` permits copying a previous preset only when the destination has none or matches an explicitly recorded `settings.seedSha256`; optional `settings.renames` maps exact option names. Iris selection normally moves only from the previous output of that recipe. For first adoption, `settings.fromInput` names a verified recipe input; migration additionally requires an exact matching playable archive still present in `shaderpacks/`. A missing or user-modified old archive does not grant migration authority. If installation already removed that archive, select the generated output once in Iris. The input is never retired by this migration. Enablement and other selections are preserved. Keep instance-local cache directories when moving the installation if its generated shaders should remain runner-managed.
-
-### Updating
-
-Recheck Iris initial load, archive closing and reload call paths. For Euphoria, inspect constructor ordering, `ShaderDetector`'s result fields, style detection, watcher behavior, `BootShaderModificator`, shaded TAR normalization and BSDIFF API. The reviewed engine JAR digest is a code allowlist, separate from recipe input hashes. Updating it requires code review and a new handler qualification.
-
-Recheck Colorwheel's embedded overlay/configuration and shader version, qualify Create texture bindings and render layers, update source/text preconditions and expected payload hashes, then compare authoring/runtime output bytes. Increment the engine revision when handler behavior changes; increment the independent Skyweave patch version when its authored behavior changes. Retire a correction only after the chosen upstream release covers it. Shader redistribution terms remain separate from technical patch generation.
-
-## Grassrise generated shader identities
-
-`grassrise.shader_recipes` is a separate optional client bridge for Grassrise 2.0.0, Iris 1.8.14-beta.1, and Sodium 0.8.13. It admits only the qualified BSL 10.1.8/Colorwheel, Complementary Unbound 5.10/Euphoria 1.11.2, and Photon 1.4 recipient-generated outputs. Shader filenames and upstream transformation guards stay unchanged. An enabled recipe, its known base and payload identities, the runner receipt, and exact generated archive bytes must agree. New recipe outputs require explicit qualification and an updated admission table.
-
-Admission is rebuilt once when Iris loads a shader pack and cleared when its pipeline is destroyed. Quad encoding reads the retained identity without filesystem work. Grassrise retains its resource/runtime guards, exact decoder and topology checks, successful-transform activation, and ownership of its blade marker and shader edits. Unsupported or modified outputs fall back to native behavior. Reload, including a same-family reload, clears prior activation before another successful transform.
-
-The exact Photon output leaves grass blocks on material zero. The bridge extends Grassrise's native default-material rule only for that verified output, after the native Photon shadow adapter activates. Grassrise's own specular normalization and marker masking remain authoritative. This does not add blade geometry to Sable's separate renderer or establish driver support and visual/performance parity on every GPU.
+[Rendering investigations and proposals](../research/rendering.md)

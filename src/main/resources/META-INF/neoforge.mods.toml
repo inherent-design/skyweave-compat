@@ -11,7 +11,7 @@ logoBlur=false
 authors="inherent.design contributors"
 credits="Upstream mod authors and contributors; see https://github.com/mannie-exe/skyweave-compat#credits"
 displayURL="https://github.com/mannie-exe/skyweave-compat"
-description='''Optional, individually configurable terrain, gameplay, and rendering adaptations. The Skyweave modpack is not required.'''
+description='''Optional terrain, gameplay, and rendering adaptations for supported Minecraft mods. Each adaptation has its own switch; the Create: Skyweave modpack is not required.'''
 [[mixins]]
 config="skyweave_compat.mixins.json"
 [[dependencies.skyweave_compat]]

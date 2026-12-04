@@ -36,5 +36,5 @@ https://github.com/Creators-of-Aeronautics/Simulated-Project/pull/1298
 https://github.com/ryanhcode/sable/pull/1417
 
 Other integrations call separately installed upstream APIs and do not relicense
-those projects. README.md credits their authors and links to their projects.
+those projects. CREDITS.md in the project repository credits their authors and links to their projects.
 The Gradle wrapper retains its distribution license in LICENSE-GRADLE.txt.

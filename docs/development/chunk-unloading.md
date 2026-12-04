@@ -2,7 +2,7 @@
 
 The experimental adaptation checks the exact pending `ChunkHolder` identity before a queued unload callback retries or saves. A chunk can become active again while an older callback is queued. A completed save future does not establish readiness while generation references remain. Retire only a callback whose holder no longer owns that pending unload; keep current-owner work unchanged.
 
-The adapter does not complete or cancel shared futures, alter tickets, reset generation references, or mark chunks ready. [Configuration](../configuration.md#adaptation-switches) owns its startup key, exact supported versions, default-off policy, and C2ME refusal. Sable is not a dependency. Do not infer support for a different chunk engine from ordinary Minecraft class names.
+The adapter does not complete or cancel shared futures, alter tickets, reset generation references, or mark chunks ready. [Configuration](../configuration/features.md#adaptation-switches) owns its startup key, exact supported versions, default-off policy, and C2ME refusal. Sable is not a dependency. Do not infer support for a different chunk engine from ordinary Minecraft class names.
 
 ## Qualification and maintenance
 

@@ -1,17 +1,20 @@
 # Documentation
 
-- [Configuration](configuration.md): placement controls and world behavior
-- [Structure search](../README.md#structure-search): bounded operator discovery, results and limits
-- [Configuration interface](development/configuration.md): editor ownership and native UI checks
-- [Interface writing](development/interface.md): action names, quiet facts, information, and responsive composition
-- [Dependency admission](development/dependencies.md): exact build pins, runtime ranges, and failure behavior
-- [Development](development/README.md): implementation, checks and evidence
-- [Island generation](development/terrain.md): preset, geology and saved-world boundaries
-- [Terrain variation](development/terrain-variation.md): horizontal sampling, ocean admission, metadata locator, and deferred special islands
-- [Questlog](development/questlog.md): journal UX, notification and reward contracts
-- [Publishing](publishing.md): GitHub and Modrinth release setup
-- [Release notes](../RELEASE_NOTES.md) and [changelog](../CHANGELOG.md): shipped behavior, update instructions, and generated commit history
+## Use and configure
 
-[Adapter maintenance](development/adapters.md) and [rendering boundaries](development/rendering.md) own optional integration updates and rendering contracts.
+- [Configuration](configuration.md): open the workspace, choose a settings owner, and understand when changes apply.
+- [Feature switches](configuration/features.md): enable or disable individual adaptations.
+- [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), and [operator tools](configuration/operator-tools.md): common gameplay and administration tasks.
+- [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structures](configuration/structures.md): configure generation without changing an existing world's identity.
+- [Other integrations](configuration/integrations.md) and [upgrading](configuration/upgrading.md): mod-specific controls and saved-data boundaries.
 
-[Testing and native probes](development/testing.md) owns disposable verification commands; [verification](development/verification.md) indexes the evidence for published artifacts.
+## Develop and maintain
+
+- [Development](development/README.md): build the project and find the owning integration guide.
+- [Integration API guide](development/integration-api.md): source owners, extension workflow, and configuration examples.
+- [Configuration bindings](development/configuration.md) and [interface writing](development/interface.md): definitions, storage, shared controls, and feedback.
+- [Dependency admission](development/dependencies.md): exact build inputs, runtime ranges, and failure behavior.
+- [Testing](development/testing.md): run an affected fixture. [Verification](development/verification.md): read executed results and their limits.
+- [Publishing](publishing.md): prepare checked artifacts, publish an authorized release, and maintain distribution listings.
+
+[Release notes](../RELEASE_NOTES.md) link shipped releases; the [changelog](../CHANGELOG.md) retains generated commit history. [Credits](../CREDITS.md), [LICENSE](../LICENSE), and [NOTICE](../NOTICE) describe attribution and distribution terms.

@@ -1,6 +1,6 @@
 # Transmission & Linkage
 
-The optional interaction adapter targets Transmission & Linkage 0.2.9 with Create 6.0.10, Sable 2.0.6 and Simulated 1.3.3. It does not require the terrain preset. [Configuration](../configuration.md#adaptation-switches) owns activation.
+The optional interaction adapter targets Transmission & Linkage 0.2.9 with Create 6.0.10, Sable 2.0.6 and Simulated 1.3.3. It does not require the terrain preset. [Configuration](../configuration/features.md#adaptation-switches) owns activation.
 
 ## Player mutations
 

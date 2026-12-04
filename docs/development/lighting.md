@@ -1,6 +1,6 @@
 # Moving lights
 
-The optional `lighting.sodium` client adaptation connects Sable Dynamic Lights (SDL) 2.0.1 to Sodium 0.8.13 on Minecraft 1.21.1. Create 6.0.10 and LambDynamicLights 4.8.11+1.21.1 are required by the selected integration. Sable, Iris, Sky Archipelago and the Skyweave modpack are not prerequisites for this hook. [Configuration](../configuration.md#adaptation-switches) owns activation.
+The optional `lighting.sodium` client adaptation connects Sable Dynamic Lights (SDL) 2.0.1 to the reviewed Sodium 0.8.13 and 0.8.14-beta.3 alternatives on Minecraft 1.21.1. Create 6.0.10 and LambDynamicLights 4.8.11+1.21.1 are required by the selected integration. Sable, Iris, Sky Archipelago and the Skyweave modpack are not prerequisites for this hook. [Configuration](../configuration/features.md#adaptation-switches) owns activation.
 
 ## Ownership and hook
 
@@ -40,7 +40,9 @@ Physical-client mixins also transform the integrated server's engine classes. SD
 
 Retire the lifecycle hook when released SDL clears its Create owners. Retire the scope, engine wrappers and query guard together when SDL's engine callbacks enforce logical-side ownership; retire the view guard when its resolver rejects server views. Recheck active/pending lists, Lamb world reset, entity leave callbacks, virtual propagation and the native/server controls before updating. These fixes are not evidence that the upstream reported hang has the same cause.
 
-## Artifacts and updates
+## Dependency inputs and updates
+
+The following digests identify the original lighting control, including its stable Sodium baseline. The beta alternative has separate [migration evidence](verification/rendering.md#sodium-and-sodium-extra-migration); it is not a general Sodium update range. `build.gradle`, `FeatureSelection`, and `DependencyVersions` own current pins and admission.
 
 | Artifact               | Modrinth version | SHA-256                                                            |
 | ---------------------- | ---------------- | ------------------------------------------------------------------ |
@@ -80,11 +82,11 @@ The full scene uses a static control, a supported rotating Create lantern, a glu
 
 Use `/compatprobe_stop` for this isolated integrated server, wait for saving, then close the test window. [Verification](verification.md) records the actual tested artifact, combinations, observed results and limitations. No personal instance or saved LOD database is part of these checks.
 
-## Pack integration
+## Installation boundaries
 
-Install SDL and Lamb on clients only; the selected Create and Sodium dependencies are already listed above. Keep `lighting.sodium` and `lighting.lifecycle` enabled. Do not add Contraption Lights or a second Sodium Dynamic Lights engine. Existing Sable, Iris/Veil, DH and resource adapters keep their current owners and settings. Use the verified Skyweave: Compatibility Patches artifact identified in the verification record when preparing a release; these instructions do not install it into an existing profile.
+SDL and Lamb belong on clients; the selected Create and Sodium prerequisites are listed above. The two lighting adaptations default on and retain independent opt-outs. A second dynamic-light engine is not part of the reviewed combination. Sable, Iris/Veil, DH, and resource adapters keep their own activation and configuration. The [evidence index](verification.md) identifies tested artifacts; installation or pack rollout requires its own selection.
 
-This adaptation is suitable for further playtesting with the stated approximation limits. It does not turn Lamb's radial lights into an occlusion-correct renderer. There is no automatic shader/held-light preference switch. A release promising sealed-cabin lighting or a fix for issue #7 needs further work and evidence.
+The adapter does not make radial lighting occlusion-correct or automatically change held-light preferences with shaders. Sealed-cabin lighting and the reported hang remain outside its demonstrated behavior.
 
 ## Upstream report candidates
 
@@ -102,8 +104,12 @@ Preserve Sodium's full-opaque, nonemissive zero-light sentinel before SDL dynami
 
 Ordinary air is not a sufficient hook-retirement test. SDL and Lamb already supply dynamic light through native `LevelRenderer.getLightColor` hooks, and SDL can also populate client chunk-light data. Sodium's emissive-rendering branch instead reads brightness directly from its chunk view. A native magma block exercises that branch while preserving its own emission of 3. Compare the actual cloned `LevelSlice` cache with SDL's resolved value, retain ordinary air controls, and verify unchanged packed flags and server lighting before treating the current cache hook as redundant.
 
-## Candidate cache migration control
+## Sodium cache migration evidence
 
-The unpublished `0.46.1-playtest-dev.22` candidate passes a matched native client control with original Sodium `0.8.14-beta.3`, Sodium Extra `0.9.6-beta.2`, Veil `4.4.0`, SDL `2.0.1`, and LambDynamicLights `4.8.11+1.21.1`. A native glowstone item moves between two stationary positions and is then removed. The observer calls native `LevelSlice.prepare`, `copyData`, and `HashLightDataCache.compute`; it replaces no lookup or chunk data.
+The retained private `0.46.1-playtest-dev.22` control passed a matched native client control with original Sodium `0.8.14-beta.3`, Sodium Extra `0.9.6-beta.2`, Veil `4.4.0`, SDL `2.0.1`, and LambDynamicLights `4.8.11+1.21.1`. A native glowstone item moves between two stationary positions and is then removed. The observer calls native `LevelSlice.prepare`, `copyData`, and `HashLightDataCache.compute`; it replaces no lookup or chunk data.
 
 With `lighting.sodium=false`, the nearby magma cache stays at 3 while SDL resolves 14. With the hook enabled, that same branch follows 14 at each source position and returns to 3 after removal. Ordinary air remains correct, all non-block-light packed fields match between controls, and authoritative server light stays unchanged. Both native processes exit normally. This supports retaining the cache adaptation; it does not qualify chunk-worker execution, GPU brightness, moving coordinate frames, shader appearance, the complete playing cohort, or the whole renderer migration. The admitted stable fallback remains separate.
+
+<a id="artifacts-and-updates"></a>
+<a id="pack-integration"></a>
+<a id="candidate-cache-migration-control"></a>

@@ -1,12 +1,12 @@
 # Questlog integration
 
-Questlog remains the authority for definitions, objectives, progress and reward collection. Skyweave: Compatibility Patches adapts its existing screen and packets; it adds no quest store, server handshake, item scanner or reward-grant implementation. This integration has no terrain dependency. [Configuration](../configuration.md#questlog) owns switches, preferences and authoring options.
+Questlog remains the authority for definitions, objectives, progress and reward collection. Skyweave: Compatibility Patches adapts its existing screen and packets; it adds no quest store, server handshake, item scanner or reward-grant implementation. This integration has no terrain dependency. [Configuration](../configuration/integrations.md#questlog) owns switches, preferences and authoring options.
 
 ## Upstream boundary
 
-Compile against Questlog 3.5.5, Modrinth version `HvbaPAjq`, SHA-256 `47482186a67d8c6d90d8bc59123cd2341835c305f92eb21005d5c21b9dd504f9`. Relative to 3.5.4, only `ItemReward` changes: its native parser now applies the editor’s top-level Components field. The other 165 classes, including every interface, notification, synchronization and claim target, remain byte-identical. The reviewed 3.5.4 alias is retained with an actual native guarded-claim control; its native Components limitation remains. Versions 3.5.0 and 3.5.3 remain supported by public Compat 0.46.0, but are not admitted by this candidate. Questlog is compile-only. Missing or disabled adaptations resolve no Questlog classes. Dedicated servers select only the reward handler.
+Compile against Questlog 3.5.5, Modrinth version `HvbaPAjq`, SHA-256 `47482186a67d8c6d90d8bc59123cd2341835c305f92eb21005d5c21b9dd504f9`. Relative to 3.5.4, only `ItemReward` changes: its native parser now applies the editor’s top-level Components field. The other 165 classes, including every interface, notification, synchronization and claim target, remain byte-identical. The reviewed 3.5.4 alias is retained with an actual native guarded-claim control; its native Components limitation remains. Versions 3.5.0 and 3.5.3 remain supported by public Compat 0.46.0, but are not admitted by the current adapters. Questlog is compile-only. Missing or disabled adaptations resolve no Questlog classes. Dedicated servers select only the reward handler.
 
-Minecraft/Questlog APIs supply text, item rendering, textures, inputs, narration and toasts. Cloth Config, YACL, Architectury and owo were considered; none removes this screen's coupled layout/input work enough to justify another UI dependency. Playground informed constrained sizing, shared hit geometry, proportional thumbs and cache invalidation, not a framework port.
+Minecraft and Questlog supply text, item rendering, textures, inputs, narration, and toasts. The adapter retains those APIs and implements only the layout and input boundaries below; it does not introduce another UI framework.
 
 ## Details and input
 
@@ -55,6 +55,6 @@ Run `./gradlew --no-daemon check build clientProbeJar`. Dedicated startup probes
 
 ### Verification scope
 
-[Verification](verification.md#release-070) records current artifacts, runtime checks and limits. The native 3.5.0 handler control accepted incomplete claims, invalid choice counts and duplicate choices, and failed invalid-index handling. Adapted dedicated/integrated checks reject these requests while retaining native grants and overflow. Keep that negative control when revisiting the validation hook.
+[Verification](verification/releases.md#release-070) retains the original journal checks; [Questlog candidate](verification/gameplay.md#questlog-355-candidate) distinguish later cohorts and their limits. The native 3.5.0 handler control accepted incomplete claims, invalid choice counts and duplicate choices, and failed invalid-index handling. Adapted dedicated/integrated checks reject these requests while retaining native grants and overflow. Keep that negative control when revisiting the validation hook.
 
 Notification checks cover first progress, quiet later progress, immediate completion, replacing a visible start, completed-cycle reset, silent full sync/ reconnect and changing modes. Hidden-details fixtures retain their authoring gate. Narration text is exposed through native interfaces; spoken output and arbitrary third-party reward implementations are not exhaustively verified.

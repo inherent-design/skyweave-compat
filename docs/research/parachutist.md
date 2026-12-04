@@ -1,0 +1,29 @@
+# Earlier Parachutist studies
+
+These studies informed the equipment adapter. Their provider sets, fixture errors, and visual limits remain historical evidence; they are not a current installation checklist. [The maintained contract](../development/parachutist.md) describes the shipped design, and [verification](../development/verification/equipment.md#parachutist-046-release-carry) records artifact and release carry.
+
+## Design changes
+
+The earlier `wingsuit_only` experiment removed canopy equipment and left only Body wing flight. It required Curios because removing Chest lookup without a Body provider left no working source. The current equipment design instead supports native combined rigs and a removable backpack canopy. The old switch and its default-off status must not describe current defaults.
+
+Added landing protection was abandoned. Historical plunger-detach controls measured a protected landing and an unprotected 54–56-damage result, but those results do not select a damage policy. The retired implementation and dedicated restoration branch are not a pending feature. Native and independently installed damage owners remain authoritative.
+
+The original reliable-glider renderer and slot are not evidence for Parachutist. Its registry and saved-item migration require separate custody, even if visible equipment has been moved into inventory.
+
+## Controls and useful findings
+
+| Study                         | Observation and scope                                                                                                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Assembly and backpack kernels | Native recipes, remainders, upgrade insertion/invalidation, and seventeen fabric variants preserved components. A storage-only fixture did not invoke menu callbacks; explicit manager and later menu controls supplied different evidence.                                                                          |
+| Crafting and player data      | Actual result-slot pickup debited inputs; native player files preserved rigs, legacy equipment, and filled backpack endpoints across fresh processes. Constructed actors and selected cargo do not cover every storage upgrade or connected login.                                                                   |
+| Wing actions                  | Matched TCP controls reproduced torch placement, apple completion, and charged-bow retention during wing flight. Repairs retained canopy Use and native permission results. A Peaceful-hunger fixture error was corrected without weakening inventory or completion assertions.                                      |
+| Climbing and ropes            | Native ladder and Better Climbing controls separated server flight retirement from client admission. Simulated static/plunger rides exposed server flight and wear despite a stowed client; validated movement ownership repaired that boundary. Jump callback ordering explained whether a second press was needed. |
+| HUD lifetime                  | Immediate respawn reused an old player's sampling deadline. Binding the HUD to the actual player reset it without changing the query or cadence. Collision, slab, water, cobweb, and void controls distinguished clearance from world Y.                                                                             |
+| Rotation                      | A value of `1.0000000000000002` reached native `acos`, then contaminated matrix, cape, and body yaw. Matched enabled/disabled controls isolated the small cosine correction. Invalid values at flight retirement required coverage beyond active-flight eligibility.                                                 |
+| Canopy geometry               | Minimum wide/slim owner views, remote slim views, tracking reentry, withdrawal, and reload controls retained fabric and native parts. A selected full-cohort shader journey added evidence for one pipeline, not all shaders or body fitting.                                                                        |
+| Entity Use and hooks          | Real tracked sheep/armor stands and server permission events distinguished callbacks from effects. Canopy interaction and deliberate single-hook overlap passed within the tested cohort; arbitrary entities, hostile packets, hardware, and general latency were outside it.                                        |
+| Acquisition                   | Native recipe and quest predicates accepted seventeen suit variants and canopy-bearing modules without mutating inputs or progress. Matching does not establish gathering, connected reward claims, or a whole-pack progression review.                                                                              |
+
+Several outer verifiers initially omitted declared lazy mixin targets or used an obsolete assertion. Corrected observers retained strict target equality and the original negative reports. Normal process exit did not turn those incomplete attempts into accepted journeys. Focus losses and a missed falling-admission barrier likewise remained fixture failures rather than new product defects.
+
+Exact commands, original hashes, and selected controls belong to the corresponding [verification sections](../development/verification.md) and retained evidence. Preserve those identities when comparing a future candidate; do not relabel an older library or provider cohort as a new execution.

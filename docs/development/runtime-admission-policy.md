@@ -1,6 +1,6 @@
 # Shared runtime dependency policy
 
-Keep exact build/test inputs while allowing compatible installed updates to run without requiring a consumer release solely for a version-number change. This policy applies to re:form, Lootr: Styled, Skyweave: Compatibility Patches, and Cookery: Stock-Aid. Future Skyweave adoption is deferred. Each repository owns its implementation, supported targets, source, release, and evidence; this is shared guidance, not a shared runtime service or a new dependency.
+Keep exact build/test inputs while allowing compatible installed updates to run without requiring a consumer release solely for a version-number change. This policy applies to re:form, Lootr: Styled, Skyweave: Compatibility Patches, and Cookery: Stock-Aid. Each repository owns its implementation, supported targets, source, release, and evidence; this is shared guidance, not a shared runtime service or a new dependency.
 
 This document selects the maintenance policy. It does not claim that existing adapters already implement automatic admission, preflight, inactivity, aggregation, or recovery. [Compat's dependency guide](dependencies.md) describes its present implementation. Owners adopt the policy through bounded changes, preserving existing opt-outs and safety boundaries.
 
@@ -17,7 +17,7 @@ A development baseline is the artifact used to build and qualify. A runtime mini
 ## Choose bounded forward admission
 
 - Prefer a forward stable patch family for a maintained integration. A stable public API can justify a broader minor family. A private hook, format, renderer, or lifecycle contract may require a narrower family or reviewed exact versions until coherent checks exist; explain that exception rather than silently applying an exact-only default everywhere.
-- For a conventional `1.7.2` baseline, `[1.7.2,1.8)` is an example patch-family attempt window; `[1.7.2,2)` requires a justified stable major-family contract. These examples do not approve any particular mod. For `0.x` projects, do not presume that every minor before `1.0` is compatible. The current re:form `0.5` family can use a checked stable floor and a `0.6` ceiling; consuming a newer `0.5` patch should not require a metadata-only consumer release.
+- For a conventional `1.7.2` baseline, `[1.7.2,1.8)` is an example patch-family attempt window; `[1.7.2,2)` requires a justified stable major-family contract. These examples do not approve any particular mod. For `0.x` projects, do not presume that every minor before `1.0` is compatible. For example, a provider’s `0.5` API family can use a checked stable floor and a `0.6` ceiling; a compatible `0.5` patch should not require a metadata-only consumer release. This illustrates a family boundary, not the current re:form requirement.
 - Keep Minecraft target, loader, and provider contract distinct. Treat the raw installed metadata as authoritative; filenames and distribution IDs are not runtime versions. Use provider-aware parsing for game/build suffixes. Never remove every suffix indiscriminately or admit a beta, RC, snapshot, or unknown scheme as a stable patch.
 - An unpublished development candidate is an explicit exact exception, not permission for all development builds. Retain known-bad exclusions with causes and qualified recovery. Avoid overlapping Maven ranges and qualifier ordering that admits the next family's prerelease below its final ceiling.
 - Structural compatibility supports an attempt, not a claim of semantic correctness. Distinguish versions actually tested from versions admitted for an attempt. Do not label a future matching version “verified,” and do not infer behavior from synthetic metadata alone.
@@ -65,7 +65,7 @@ Mixin error handlers can enrich diagnostics and alter severity; they do not esta
 5. Pass each repository's applicable checks, inspect actual packaged ranges/qualifier guards on its supported targets, and retain the source, commands, artifact identities, outcomes, and limits. Keep public provider-first delivery where a new API is required. Broad admission does not authorize consuming a missing API.
 6. Prepare the next appropriate patch maintenance release or unreleased development successor without rewriting a public artifact. API, format, or authority breakage cannot be hidden under a patch label. Preserve git-cliff/Conventional Commit release procedures and exact promotion artifacts. Publication and personal rollout keep their actual authorization boundaries.
 
-This sequence selects neither a separate goal nor a universal compatibility framework. re:form's future quiet-metadata UI is independently scoped; policy adoption does not wait for that UI, an unreleased provider, whole Compat #2, or Stock-Aid gameplay completion. Skyweave-the-mod is a future consumer only and receives no current migration task.
+Adopt this policy for the affected consumer and contract. A sibling project’s guidance change does not update runtime metadata, implement fallback, require an unrelated feature program, or authorize a release. A new API still needs its actual provider before the consumer can depend on it.
 
 ## Primary references
 

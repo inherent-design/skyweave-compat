@@ -1,6 +1,6 @@
 # Linear Bearing adaptations
 
-The adaptations target Linear Bearing 1.3.5, Create 6.0.10, Sable 2.0.6 and Simulated 1.3.3. They are independent of island generation and client renderers. The four startup switches are listed in [configuration](../configuration.md). Client and dedicated installations use the same machinery rules; physics and network mutations run on the logical server.
+The adaptations target Linear Bearing 1.3.5, Create 6.0.10, Sable 2.0.6 and Simulated 1.3.3. They are independent of island generation and client renderers. The four machinery switches, optional Ponder/Jade guidance, and separate bubble-gum backface adaptation are listed in the [feature reference](../configuration/features.md#adaptation-switches). Client and dedicated installations use the same machinery rules; physics and network mutations run on the logical server.
 
 ## Repair ownership
 
@@ -95,8 +95,10 @@ Original magnetic discovery can select wrong-facing and other-dimension receiver
 
 The stationary gyro rounding residue is independently reproducible by supplying a small positive rotation and then identical orientations repeatedly. It persists at 0.5 RPM. The physical stop/converter fixture confirms the same symptom. These are report candidates; no upstream issues have been submitted by this work.
 
-## Distribution handoff
+## Packaging and progression
 
-The supported upstream selections are Linear Bearing Modrinth version `8SJdnoXS` (project `ZTwCjE7O`) and, where required by the resolver, Linear Bearings Fix `MQ6XuOMQ` (project `xLxyRluH`). Their SHA-256 values are `29563cdb52a82ac7d8b3aca823cd47a15c443e06314df06ca1a635ae9e91a253` and `04afaaaf62951fc4cccfbb4468572fea2a876a6b5e872a6c60545d171fb21976`. Use a published, verified Skyweave: Compatibility Patches artifact before making a playable pack depend on these repairs. Keep all four switches enabled for this contract; defaults are true.
+The supported upstream selections are Linear Bearing Modrinth version `8SJdnoXS` (project `ZTwCjE7O`) and, where required by the resolver, Linear Bearings Fix `MQ6XuOMQ` (project `xLxyRluH`). Their SHA-256 values are `29563cdb52a82ac7d8b3aca823cd47a15c443e06314df06ca1a635ae9e91a253` and `04afaaaf62951fc4cccfbb4468572fea2a876a6b5e872a6c60545d171fb21976`. Use a published, verified Skyweave: Compatibility Patches artifact before making a playable pack depend on these repairs. The four machinery switches default on; optional guidance and rendering remain independent.
 
-Apply the approved journal source changes together with the dependency selections, then run the owning journal generator, shared-fixes builder and change audit. Inventory objectives introduce equipment only; retain the separate native physics checks. Refresh the Atlas's runtime content after that selection is installed in an isolated exporter fixture. A world/ore resurvey is unnecessary for unchanged recipes and terrain. Static language resources remain pack-owned; no visual patch or new resource-only machinery implementation is needed.
+Pack-owned recipes, journal objectives, and static language resources must describe the same machinery behavior. An inventory objective proves possession, not operation; retain separate physics and transmission checks. This adapter does not require a content-atlas refresh, ore survey, or instance rollout merely because documentation changed.
+
+<a id="distribution-handoff"></a>

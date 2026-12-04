@@ -1,6 +1,6 @@
 # BlueMap adaptation
 
-The optional adapter changes BlueMap 5.7's browser presentation of saved Sky Archipelago terrain. It does not generate chunks, modify gameplay or write map tiles. BlueMap itself is not a required dependency and is not needed on clients. [Configuration](../configuration.md#bluemap-viewer) owns map selection and budgets.
+The optional adapter changes BlueMap 5.7's browser presentation of saved Sky Archipelago terrain. It does not generate chunks, modify gameplay or write map tiles. BlueMap itself is not a required dependency and is not needed on clients. [Configuration](../configuration/integrations.md#bluemap-viewer) owns map selection and budgets.
 
 ## Loading and world selection
 
@@ -8,7 +8,7 @@ The entrypoint checks the physical dedicated-server side and exact BlueMap 5.7 l
 
 The adapter registers `skyweave-compat/viewer.js` through BlueMap's webapp API. Schema 2 settings include per-map exclusive height bounds. API reload and server shutdown clear selection. The original renderer returns when selection is empty, settings are invalid or the supported browser implementation is unavailable.
 
-Create: Skyweave's fresh map configuration leaves min/maxY unspecified so BlueMap uses the actual world envelope, including taller or deeper foreign worlds. Explicit operator crops remain authoritative and Seed-owned; the viewer adapter does not rewrite them. Cave visibility is separate policy.
+An uncropped map uses its actual world envelope. Explicit operator min/maxY crops remain authoritative; the viewer does not rewrite them. Cave visibility is separate configuration and determines which detailed surfaces BlueMap retained.
 
 ## Rendering and limits
 
@@ -26,7 +26,7 @@ For an update, review upstream [MapViewer](https://github.com/BlueMap-Minecraft/
 
 ## Verification tools
 
-Build with `./gradlew check build`. Verify the no-BlueMap boundary with the minimal native generation command in [development](README.md). Then run:
+Build with `./gradlew check build`. Verify the no-BlueMap boundary with the [minimum installation fixture](testing.md#run-a-minimum-installation). Then run:
 
 ```sh
 python3 tools/bluemap_probe.py --server /path/to/server/game --java /path/to/java
@@ -40,4 +40,4 @@ For browser inspection against existing saved tiles:
 python3 tools/bluemap_preview.py --web /path/to/game/bluemap/web --port 8101
 ```
 
-The loopback preview is read-only and substitutes the candidate script/settings. It assumes expanded bounds by default; set `--min-y` and `--max-y` for another world. It bypasses native selection deliberately, so it cannot verify API loading. Stop it after inspection. Current observations are recorded in [verification](verification.md#bluemap-adapter).
+The loopback preview is read-only and substitutes the candidate script/settings. It assumes expanded bounds by default; set `--min-y` and `--max-y` for another world. It bypasses native selection deliberately, so it cannot verify API loading. Stop it after inspection. Original observations are recorded in [verification](verification/releases.md#bluemap-adapter).

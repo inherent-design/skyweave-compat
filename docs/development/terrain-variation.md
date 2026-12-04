@@ -1,6 +1,6 @@
 # Horizontal terrain variation
 
-The marked Skyweave preset composes horizontal outlines, fragment fringes, and fractured exteriors over Sky Archipelago 1.4's native land and ocean bodies. [Terrain](terrain.md) owns geological mapping, interiors, hydrology, structures, and saved-world boundaries. [Configuration](../configuration.md#island-outlines-and-fractured-terrain) owns field defaults and application timing; [verification](verification.md) separates actual native observations from visual tuning and balance.
+The marked Skyweave preset composes horizontal outlines, fragment fringes, and fractured exteriors over Sky Archipelago 1.4's native land and ocean bodies. [Terrain](terrain.md) owns geological mapping, interiors, hydrology, structures, and saved-world boundaries. [Configuration](../configuration/islands.md#island-outlines-and-fractured-terrain) owns field defaults and application timing; [verification](verification.md) separates actual native observations from visual tuning and balance.
 
 ## Geometry and ownership
 

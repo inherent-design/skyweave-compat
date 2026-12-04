@@ -1,0 +1,41 @@
+# Rendering fixtures
+
+[Testing overview](../testing.md)
+
+Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
+
+<a id="bow-and-optional-snow-consumers"></a>
+
+## Headless cape ownership
+
+`capeOwnershipOriginalProbe` and `capeOwnershipRepairedProbe` run the pinned Moves attachment and Touch’n Motion cache through the actual Mixin transformer. The external frame clock and render linkage are controlled; the original cache, entry construction, expiry, and attachment execute. The controls distinguish duplicate versus single carry, preserve restored-body fallback, and expire the original cache. The production CapeLayer wrapper is transformed but not rendered. These headless checks do not qualify EMF frame progression, GPU output, shaders, bends, resource reload, or connected gameplay.
+
+## Bow handoff
+
+[Optional snow consumers](world-generation.md#snow-consumers) use the separate generation fixture.
+
+`ClientBowHandoffProbe` is an opt-in client fixture selected with `-Dskyweave_compat.probe.bowHandoff=true` and an owned `c1-bow-fixture.json` marker. Run the packaged mod and separate client probe against the actual production NeoForge classpath, the exact Punchy!/Modefite providers, and the effective Refined Tools resource pack. The fixture uses native item use and release, observes the real Punchy draw stack and original range-property return, and counts server-side arrows and bow damage. Compare enabled and disabled startup choices. Explicit model queries outside the real hand draw must remain native; query-only success does not establish renderer handoff. Check both physical arms, offhand use, early release, resource reload, native Punchy exclusions, and missing providers. Preserve the projectile-arrow resource repair when using the full authored pack.
+
+## Foliage and Veil
+
+`tools/rendering_probe.py --scene foliage` uses an owned full-pack Prism stage and the prepared Visual Patches archive from `--pack`. It builds a small flat creative/Peaceful plant scene, observes actual GPU foliage draw calls and invokes Veil's native shader compiler. The repaired resource must win, install a new linked program and repeat that result after a real resource reload, with zero sampled GL errors. The marker, exact packaged artifacts, source hash, program IDs and per-pass draw counts remain in the run report. The probe and its Mixin never enter the product artifact.
+
+Add `--foliage-control` for the matched negative: only the foliage shader override is removed from the owned Visual Patches copy. All other resources remain selected. The original mod resource must win and retain its fallback program after the reproduced compile refusal. A new upstream parser can legitimately reverse this expected negative; inspect it and retire the workaround rather than weakening the control. Use the normal Java, Compat artifact, owned-stage and Connector-clean arguments; native clients remain bounded by `--timeout`. The runner accepts no personal instance as a fixture source. Source/attribution, guarded generation and removal policy belong to the [modpack's effect-maintenance guide](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/patches.md#client-effect-defaults).
+
+## Packaged rendering scenes
+
+Build `clientProbeJar preparePackagedClient` and run the client fixture with a new output directory:
+
+```sh
+python3 tools/rendering_probe.py --scene startup --pack /path/to/create-skyweave --root /new/disposable/rendering-startup --java /path/to/java21 --compat /path/to/compat.jar --reform /path/to/reform.jar
+```
+
+The startup scene reaches the title in a minimum installation and records optional-feature selection. Full rendering scenes use `--source-prism /owned/stage`. Prepare the stage from the native Prism reference export, materialize it through empack, then place an `owned-rendering-stage.json` marker at the stage root. The marker can be an empty JSON object, or declare the bounded `expectedClientMods` list for the resource scene. The fixture copies the stage’s mods, configuration, packs, shader inputs, and options. It replaces Compat in the disposable copy and adds only the packaged probe. Use a separately owned stage for this procedure.
+
+`--scene poses` observes Touch’n Motion, skin and equipment layers, Carry On, and Create interactions under the stage’s selected shaders. `--scene hand-effects --shader complementary|bsl` observes the Iris hand adapter. Select `--heap 8G` for larger scenes when needed and bound the run with `--timeout`.
+
+`--scene visual-options` uses an owned full-pack stage to check the pack's native RespackOpts definitions and actual resource reloads, converted workstation inventories, a real crafting result, decorative chains, regular/soul lantern joins and optional Fresh mob packs. `--shader complementary` also requires freshly runner-owned Shader Assembly outputs; copying a foreign output ZIP must remain refused. `--visual-menu-only` checks the native configuration pages from the title without creating a world. Screenshots must be unobstructed; the fixture dismisses Punchy Moves' guide through its own API. LibJF Tiny draws category rows outside `Screen.children()`, so the bounded menu control uses the observed coordinates for the pinned backend and fixture scale. These controls do not establish every mob animation, arbitrary machine rendering or performance under dense construction.
+
+`--visual-torch-ui` instead uses the actual category/enum clicks and native Done callbacks, checks persisted held/placed choices after a forced resource reload, then restores and compares the original block/item hashes. It is a separate world scene from `--visual-menu-only`. Wait for category list layout before input; an immediate click after `setScreen` is not a meaningful user control. Keep menu confirmation, saved preferences, selected resource bytes and visible model comparisons as separate observations. The full-pack source must already be installed in its marked disposable stage; extracting a reference export alone does not materialize its options or dependencies.
+
+Connector's development bootstrap needs `--connector-clean /path/to/rename_HASH_output.jar`: the clean Minecraft 1.21.1 NeoForm rename output before loader patching. The adjacent NeoForm provenance file and Minecraft identity are validated, and both digests are recorded. This supplies Connector's existing `connector.clean.path` development input; it is not a production launcher modification. Verify the published distribution through Prism separately.
