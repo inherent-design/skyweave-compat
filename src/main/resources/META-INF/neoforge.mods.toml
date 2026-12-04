@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="[4,5)"
 license="Apache-2.0 AND LGPL-3.0-only AND MIT"
-issueTrackerURL="https://github.com/mannie-exe/skyweave-compat/issues"
+issueTrackerURL="https://github.com/inherent-design/skyweave-compat/issues"
 [[mods]]
 modId="skyweave_compat"
 version="${version}"
@@ -9,8 +9,8 @@ displayName="Skyweave: Compatibility Patches"
 logoFile="logo.png"
 logoBlur=false
 authors="inherent.design contributors"
-credits="Upstream mod authors and contributors; see https://github.com/mannie-exe/skyweave-compat#credits"
-displayURL="https://github.com/mannie-exe/skyweave-compat"
+credits="Upstream mod authors and contributors; see https://github.com/inherent-design/skyweave-compat#credits"
+displayURL="https://github.com/inherent-design/skyweave-compat"
 description='''Optional terrain, gameplay, and rendering adaptations for supported Minecraft mods. Each adaptation has its own switch; the Create: Skyweave modpack is not required.'''
 [[mixins]]
 config="skyweave_compat.mixins.json"

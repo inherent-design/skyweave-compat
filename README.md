@@ -15,7 +15,7 @@ Optional terrain, gameplay, and rendering adaptations developed for [Create: Sky
 - Stable **NeoForge 21.1.265 or later in the 21.1 series**.
 - [re:form](https://github.com/mannie-exe/reform/releases), stable **0.6.0 or later below 0.7**.
 
-Download [Compat](https://github.com/mannie-exe/skyweave-compat/releases) and re:form into your `mods` folder. Install on the client for client fixes; use matching copies on both client and server for shared gameplay and terrain adaptations. Other installed re:form consumers must accept the same library version.
+Download [Compat](https://github.com/inherent-design/skyweave-compat/releases) and re:form into your `mods` folder. Install on the client for client fixes; use matching copies on both client and server for shared gameplay and terrain adaptations. Other installed re:form consumers must accept the same library version.
 
 The content mods below are optional. Their adaptations activate only when the required mod combination is present and its feature switch is enabled.
 
@@ -96,8 +96,8 @@ See the [configuration guide](docs/configuration.md) for defaults, file location
 ## Documentation and support
 
 - [Documentation](docs/README.md): configuration and feature guides.
-- [Releases](https://github.com/mannie-exe/skyweave-compat/releases) and [changelog](CHANGELOG.md): downloads and changes.
-- [Issue tracker](https://github.com/mannie-exe/skyweave-compat/issues): report problems with your mod versions, relevant switches, and logs.
+- [Releases](https://github.com/inherent-design/skyweave-compat/releases) and [changelog](CHANGELOG.md): downloads and changes.
+- [Issue tracker](https://github.com/inherent-design/skyweave-compat/issues): report problems with your mod versions, relevant switches, and logs.
 - [Development](docs/development/README.md): building, contributing, and verification.
 
 <a id="credits"></a>
