@@ -227,7 +227,7 @@ final class ClientSettingsMenus {
         var entry = SettingsCatalog.file(filename);
         return IntegratedSettings.form(Component.translatable(entry.labelKey()), DocumentId.parse(entry.id()), 2, definition,
                 new ClientFormOptions<>(SettingsPresentation.policy(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename)), Map.of()))
-                .withEntryMetadata(SettingsEntryMetadata.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename), true));
+                .withEntryFacts(SettingsEntryMetadata.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename), true));
     }
 
     private static ClientWorkflowLayout.Placement placement(DocumentId id, ClientForm form, Component title, Component help,

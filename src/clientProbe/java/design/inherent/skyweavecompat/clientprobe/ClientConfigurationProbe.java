@@ -320,6 +320,7 @@ final class ClientConfigurationProbe {
                         case "sodium-light-proof" -> ProbeStateFiles.write(root.resolve("sodium-light-proof.json"), ClientSodiumLightingProbe.snapshot().toString());
                         case "sodium-fluid-proof" -> ProbeStateFiles.write(root.resolve("sodium-fluid-proof.json"), ClientSodiumFluidProbe.snapshot().toString());
                         case "reform-editor-proof" -> reformEditorProof(mc);
+                        case "reform-facts-proof" -> reformFactsProof(mc);
                         case "reform-layout-proof" -> ProbeStateFiles.write(root.resolve("reform-layout-proof.json"),
                                 ClientLayoutProof.inspect(mc.screen).toString());
                         case "reform-field-proof" -> reformFieldProof(mc, command);
@@ -800,6 +801,45 @@ final class ClientConfigurationProbe {
             }
         }
         ProbeStateFiles.write(root.resolve("native-owner-readers.json"), result.toString());
+    }
+
+    /** Read the actual retained form cache; never cast a workflow editor to a top-level screen. */
+    private void reformFactsProof(Minecraft mc) throws Exception {
+        var form = reformForm(mc);
+        Class<?> type = form.getClass();
+        java.lang.reflect.Field cached = null;
+        while (type != null) {
+            try { cached = type.getDeclaredField("entryFactsSnapshot"); break; }
+            catch (NoSuchFieldException missing) { type = type.getSuperclass(); }
+        }
+        if (cached == null) throw new IllegalStateException("No actual retained setting-facts cache");
+        cached.setAccessible(true);
+        var facts = (java.util.Map<?, ?>) cached.get(form);
+        var result = new JsonObject();
+        result.addProperty("form", form.getClass().getName());
+        result.addProperty("document", form.document().toString());
+        result.addProperty("dirty", form.editorView().dirty());
+        var entries = new JsonObject();
+        for (var entry : facts.entrySet()) {
+            var value = (design.inherent.reform.minecraft.client.ClientEntryFacts) entry.getValue();
+            var row = new JsonObject(); var declarations = new JsonArray();
+            for (var fact : value.facts()) {
+                var factRow = new JsonObject();
+                factRow.addProperty("kind", fact.kind().name()); factRow.addProperty("icon", fact.icon().name());
+                factRow.addProperty("text", fact.text().getString()); factRow.addProperty("help", fact.help().getString());
+                factRow.addProperty("quiet", fact.caption(design.inherent.reform.minecraft.client.ClientEntryFacts.Mode.QUIET_LABELS).getString());
+                factRow.addProperty("labeled", fact.caption(design.inherent.reform.minecraft.client.ClientEntryFacts.Mode.LABELED_FACTS).getString());
+                declarations.add(factRow);
+            }
+            row.add("facts", declarations);
+            value.status().ifPresent(status -> {
+                row.addProperty("status", status.state().name()); row.addProperty("text", status.text().getString());
+                row.addProperty("details", status.details().getString()); row.addProperty("failure", status.failure());
+            });
+            entries.add(entry.getKey().toString(), row);
+        }
+        result.add("entries", entries);
+        ProbeStateFiles.write(root.resolve("reform-facts-proof.json"), result.toString());
     }
 
     private void reformEditorProof(Minecraft mc) throws Exception {

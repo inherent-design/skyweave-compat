@@ -8,6 +8,9 @@ base.archivesName = 'skyweave-compat'
 def reformVersion = providers.gradleProperty('reform_version').get()
 def reformSha256 = providers.gradleProperty('reform_sha256').get()
 def reformMinimum = providers.gradleProperty('reform_minimum').get()
+def reformMaximum = providers.gradleProperty('reform_maximum').get()
+def reformDevelopmentException = providers.gradleProperty('reform_development_exception').getOrElse('')
+def reformRuntimeRange = "[${reformMinimum},${reformMaximum})"
 def reformModule = 'reform-neoforge-1.21.1'
 def reformRepository = providers.gradleProperty('reform_repository')
 java {
@@ -267,10 +270,13 @@ tasks.named('processResources', ProcessResources) {
     inputs.property 'reform_version', reformVersion
     inputs.property 'reform_sha256', reformSha256
     inputs.property 'reform_minimum', reformMinimum
+    inputs.property 'reform_maximum', reformMaximum
+    inputs.property 'reform_development_exception', reformDevelopmentException
+    inputs.property 'reform_runtime_range', reformRuntimeRange
     inputs.property 'neo_version', neo_version
     inputs.property 'fml_version', fml_version
     filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/skyweave-compat-development.properties']) {
-        expand version: project.version, reform_version: reformVersion, reform_sha256: reformSha256, reform_minimum: reformMinimum, neo_version: neo_version, fml_version: fml_version
+        expand version: project.version, reform_version: reformVersion, reform_sha256: reformSha256, reform_minimum: reformMinimum, reform_maximum: reformMaximum, reform_development_exception: reformDevelopmentException, reform_runtime_range: reformRuntimeRange, neo_version: neo_version, fml_version: fml_version
     }
 }
 tasks.named('test', Test) { useJUnitPlatform() }
@@ -489,7 +495,7 @@ tasks.register('clientProbeJar', Jar) {
 
 tasks.register('verifyPackage', Exec) {
     dependsOn jar
-    commandLine 'python3', 'tools/verify_package.py', project.version.toString(), reformVersion, reformMinimum, reformSha256
+    commandLine 'python3', 'tools/verify_package.py', project.version.toString(), reformVersion, reformMinimum, reformSha256, reformMaximum, reformDevelopmentException
 }
 tasks.register('releaseToolTest', Exec) {
     commandLine 'python3', '-m', 'unittest', 'discover', '-s', 'tools/tests'

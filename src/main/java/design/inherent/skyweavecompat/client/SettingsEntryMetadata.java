@@ -1,6 +1,7 @@
 package design.inherent.skyweavecompat.client;
 
 import design.inherent.reform.definition.FieldPath;
+import design.inherent.reform.minecraft.client.ClientEntryFacts;
 import design.inherent.reform.minecraft.client.ClientEntryMetadata;
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.configuration.JsonSettings;
@@ -13,43 +14,61 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.network.chat.Component;
 
-/** Static catalog facts only; live permission, availability and observed effects keep their owners. */
+/** Owner-declared facts; a world context is not an additional physical execution side. */
 final class SettingsEntryMetadata {
     private SettingsEntryMetadata() {}
 
-    static Map<FieldPath, ClientEntryMetadata> json(JsonSettings.Definition source, boolean runningWorld) {
+    static Map<FieldPath, ClientEntryFacts> json(JsonSettings.Definition source, boolean runningWorld) {
         var entry = SettingsCatalog.file(source.filename());
-        var facts = new LinkedHashMap<FieldPath, ClientEntryMetadata>();
-        for (var field : source.fields()) facts.put(ReformDocuments.path(field.key()),
-                entry(runningWorld ? SettingsCatalog.Scope.SERVER : entry.scope(),
-                        runningWorld ? text("world_apply") : requirement(entry.timing(field.key()))));
+        var facts = new LinkedHashMap<FieldPath, ClientEntryFacts>();
+        for (var field : source.fields()) facts.put(ReformDocuments.path(field.key()), runningWorld
+                ? new ClientEntryFacts(List.of(side(SettingsCatalog.Scope.SERVER),
+                        new ClientEntryFacts.Fact(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT,
+                                ClientEntryFacts.Icon.IMMEDIATE, text("world_apply"), text("world_apply.help"))))
+                : entry(entry.scope(), entry.timing(field.key())));
         return Map.copyOf(facts);
     }
 
-    static Map<FieldPath, ClientEntryMetadata> nativeFields(SettingsCatalog.FileEntry source, List<NativeFields.Field> fields) {
-        var facts = new LinkedHashMap<FieldPath, ClientEntryMetadata>();
-        for (var field : fields) facts.put(NativeSettingsPolicy.path(field),
-                entry(source.scope(), requirement(field.timing(source.filename()))));
+    static Map<FieldPath, ClientEntryFacts> nativeFields(SettingsCatalog.FileEntry source, List<NativeFields.Field> fields) {
+        var facts = new LinkedHashMap<FieldPath, ClientEntryFacts>();
+        for (var field : fields) facts.put(NativeSettingsPolicy.path(field), entry(source.scope(), field.timing(source.filename())));
         return Map.copyOf(facts);
     }
 
-    static Map<FieldPath, ClientEntryMetadata> startup() {
-        var facts = new LinkedHashMap<FieldPath, ClientEntryMetadata>();
+    static Map<FieldPath, ClientEntryFacts> startup() {
+        var facts = new LinkedHashMap<FieldPath, ClientEntryFacts>();
         for (var feature : Feature.values()) facts.put(FieldPath.ROOT.field(feature.key),
-                entry(SettingsCatalog.scope(feature), requirement(SettingsCatalog.Timing.GAME_RESTART)));
+                entry(SettingsCatalog.scope(feature), SettingsCatalog.Timing.GAME_RESTART));
         return Map.copyOf(facts);
     }
 
-    private static ClientEntryMetadata entry(SettingsCatalog.Scope scope, Component requirement) {
-        return new ClientEntryMetadata(List.of(
-                new ClientEntryMetadata.Fact(ClientEntryMetadata.Kind.APPLICABILITY,
-                        text("scope." + scope.name().toLowerCase(java.util.Locale.ROOT))),
-                new ClientEntryMetadata.Fact(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT, requirement)));
+    private static ClientEntryFacts.Fact side(SettingsCatalog.Scope scope) {
+        return ClientEntryFacts.applicability(ClientEntryFacts.Applicability.valueOf(scope.name()),
+                text("scope." + scope.name().toLowerCase(java.util.Locale.ROOT) + ".help"));
     }
 
-    private static Component requirement(SettingsCatalog.Timing timing) {
-        // Keep original catalog timing: OWNER_MANAGED cannot recover mixed or unverified effects.
-        return text("requirement." + timing.name().toLowerCase(java.util.Locale.ROOT));
+    private static ClientEntryFacts entry(SettingsCatalog.Scope scope, SettingsCatalog.Timing timing) {
+        var application = switch (timing) {
+            case IMMEDIATE -> ClientEntryFacts.Application.IMMEDIATE;
+            case SERVER_START -> ClientEntryFacts.Application.WORLD_REOPEN;
+            case GAME_RESTART -> scope == SettingsCatalog.Scope.CLIENT
+                    ? ClientEntryFacts.Application.MINECRAFT_RESTART : ClientEntryFacts.Application.INSTALLATIONS_RESTART;
+            case NEW_WORLD -> ClientEntryFacts.Application.NEW_WORLDS_ONLY;
+            case RELOAD -> ClientEntryFacts.Application.MOD_RELOAD;
+            case SCREEN_OPEN -> ClientEntryFacts.Application.VIEW_REOPEN;
+            case PLAYER_JOIN -> ClientEntryFacts.Application.NEXT_JOIN;
+            case MIXED -> ClientEntryFacts.Application.MIXED;
+            case UNVERIFIED -> ClientEntryFacts.Application.UNKNOWN;
+            case NEW_VIEW, CONFIG_LOAD -> null;
+        };
+        // Preserve the original precise timing; OWNER_MANAGED loses mixed and unknown requirements.
+        var help = text("requirement." + timing.name().toLowerCase(java.util.Locale.ROOT));
+        var effect = application == null
+                ? new ClientEntryFacts.Fact(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT,
+                        timing == SettingsCatalog.Timing.NEW_VIEW ? ClientEntryFacts.Icon.REOPEN : ClientEntryFacts.Icon.RELOAD,
+                        help, Component.empty())
+                : ClientEntryFacts.application(application, help);
+        return new ClientEntryFacts(List.of(side(scope), effect));
     }
 
     private static Component text(String key) {

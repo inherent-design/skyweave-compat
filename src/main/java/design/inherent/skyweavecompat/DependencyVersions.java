@@ -72,10 +72,17 @@ public final class DependencyVersions {
                         "minecraft", exact(required(properties, "minecraft")),
                         "javafml", new Contract(required(properties, "javafml"), Set.of(), "[4,5)"),
                         "neoforge", new Contract(required(properties, "neoforge"), Set.of(), "[" + required(properties, "neoforge") + ",21.2)"),
-                        "reform", new Contract(required(properties, "reform"), Set.of(required(properties, "reform")), "[" + required(properties, "reform.minimum") + ",0.6)"));
+                        "reform", new Contract(required(properties, "reform"), developmentExceptions(properties), "[" + required(properties, "reform.minimum") + "," + required(properties, "reform.maximum") + ")"));
             } catch (IOException failure) {
                 throw new IllegalStateException("Cannot read Skyweave: Compatibility Patches development dependency metadata", failure);
             }
+        }
+        private static Set<String> developmentExceptions(Properties properties) throws IOException {
+            var exception = properties.getProperty("reform.developmentException", "");
+            if (exception.isEmpty()) return Set.of();
+            if (!exception.equals(required(properties, "reform")) || !exception.matches("[0-9]+\\.[0-9]+\\.[0-9]+-dev\\.[0-9]+"))
+                throw new IOException("Invalid exact re:form development exception");
+            return Set.of(exception);
         }
         private static String required(Properties properties, String id) throws IOException {
             var version = properties.getProperty(id);

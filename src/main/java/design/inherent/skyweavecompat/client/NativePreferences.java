@@ -72,7 +72,7 @@ final class NativePreferences {
     ClientForm form(SettingsCatalog.FileEntry entry) {
         var binding = bindings.get(entry.filename());
         if (binding != null) return binding.owner().form(Component.translatable(entry.labelKey()),
-                SettingsPresentation.nativeFields(entry, binding.fields())).withEntryMetadata(SettingsEntryMetadata.nativeFields(entry, binding.fields()));
+                SettingsPresentation.nativeFields(entry, binding.fields())).withEntryFacts(SettingsEntryMetadata.nativeFields(entry, binding.fields()));
         String reason = refused.getOrDefault(entry.filename(), "The adaptation or its native owner is unavailable");
         return unavailable(entry, reason);
     }

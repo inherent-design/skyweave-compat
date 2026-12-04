@@ -5,6 +5,8 @@ import design.inherent.reform.definition.FieldPath;
 import design.inherent.reform.edit.DraftNode;
 import design.inherent.reform.edit.DraftTree;
 import design.inherent.reform.minecraft.client.ClientForm;
+import design.inherent.reform.minecraft.client.ClientEntryFacts;
+import design.inherent.reform.minecraft.client.FormEntryFacts;
 import design.inherent.reform.minecraft.client.FormInformation;
 import design.inherent.skyweavecompat.DependencyVersions;
 import design.inherent.skyweavecompat.Feature;
@@ -32,6 +34,7 @@ final class AdaptationInformation {
         var names = new LinkedHashMap<String, String>();
         LoadingModList.get().getMods().forEach(mod -> names.put(mod.getModId(), mod.getDisplayName()));
         var modNames = Map.copyOf(names);
+        var declared = SettingsEntryMetadata.startup();
         return FormInformation.of(definition, (information, view) -> {
             var selected = Arrays.stream(Feature.values())
                     .filter(feature -> information.path().equals(FieldPath.ROOT.field(feature.key))).findFirst();
@@ -70,7 +73,50 @@ final class AdaptationInformation {
                     });
             return new FormInformation.Subject(Component.translatable(entry.summaryKey()), facts, related,
                     Optional.of(feature.key)).withTechnicalDetails(FormInformation.TechnicalDetails.DISCLOSURE);
-        });
+        }).withEntryFacts(FormEntryFacts.of(definition, declared.keySet(), (path, view) -> {
+            var feature = Arrays.stream(Feature.values()).filter(value -> path.equals(FieldPath.ROOT.field(value.key)))
+                    .findFirst().orElseThrow();
+            var status = startupStatus(feature, selection, loaded,
+                    view.snapshot().flatMap(snapshot -> enabled(snapshot.draft(), feature)),
+                    view.baseline().flatMap(tree -> enabled(tree, feature)), view.changedAt(path), modNames);
+            return new ClientEntryFacts(declared.get(path).facts(), status);
+        }));
+    }
+
+    /** Observations only: no validation, source IO, selection, or runtime application. */
+    static Optional<ClientEntryFacts.Status> startupStatus(Feature feature, FeatureSelection selection, FeatureSettings loaded,
+            Optional<Boolean> draft, Optional<Boolean> saved, boolean changed, Map<String, String> names) {
+        var details = text("status_details", state(feature, selection, names),
+                choice(loaded.enabled(feature), loaded.values().containsKey(feature)),
+                saved.map(AdaptationInformation::on).orElseGet(() -> text("unknown")),
+                draft.map(AdaptationInformation::on).orElseGet(() -> text("unknown")));
+        if (draft.isEmpty() || saved.isEmpty())
+            return Optional.of(new ClientEntryFacts.Status(ClientEntryFacts.State.UNKNOWN, text("status_unknown"), details));
+        if (changed)
+            return Optional.of(new ClientEntryFacts.Status(ClientEntryFacts.State.PENDING_APPLICATION,
+                    text("status_unsaved", on(draft.orElseThrow())), details));
+        if (saved.orElseThrow() != loaded.enabled(feature))
+            return Optional.of(new ClientEntryFacts.Status(ClientEntryFacts.State.PENDING_APPLICATION,
+                    text("status_saved_pending", on(saved.orElseThrow())), details));
+        if (!loaded.enabled(feature))
+            return Optional.of(new ClientEntryFacts.Status(ClientEntryFacts.State.OFF, text("status_off"), details));
+        if (!selection.enabled(feature))
+            return Optional.of(new ClientEntryFacts.Status(ClientEntryFacts.State.UNAVAILABLE, state(feature, selection, names), details));
+        // Both loaded and current selection are observed. There is no failure state to invent.
+        return Optional.empty();
+    }
+
+    private static Optional<Boolean> enabled(DraftTree tree, Feature feature) {
+        var path = FieldPath.ROOT.field(feature.key);
+        if (!tree.contains(path)) return Optional.of(feature.defaultEnabled);
+        var node = tree.at(path);
+        if (node instanceof DraftNode.Defaulted value) {
+            if (!value.overridden()) return Optional.of(feature.defaultEnabled);
+            node = value.value();
+        }
+        if (node instanceof DraftNode.Scalar scalar && (scalar.raw().equals("true") || scalar.raw().equals("false")))
+            return Optional.of(scalar.raw().equals("true"));
+        return Optional.empty();
     }
 
     private static FormInformation.Fact fact(String label, Component value) {

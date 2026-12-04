@@ -2,6 +2,7 @@ package design.inherent.skyweavecompat.client;
 
 import design.inherent.reform.definition.FieldPath;
 import design.inherent.reform.minecraft.client.ClientEntryMetadata;
+import design.inherent.reform.minecraft.client.ClientEntryFacts;
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.configuration.JsonSettings;
 import design.inherent.skyweavecompat.configuration.NativeSettingsPolicy;
@@ -18,7 +19,8 @@ class SettingsEntryMetadataTest {
         assertEquals(2, cape.facts().size());
         assertEquals(ClientEntryMetadata.Kind.APPLICABILITY, cape.facts().getFirst().kind());
         assertEquals(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT, cape.facts().getLast().kind());
-        assertTrue(cape.facts().getLast().text().getString().endsWith("requirement.game_restart"));
+        assertEquals(ClientEntryFacts.Icon.RESTART, cape.facts().getLast().icon());
+        assertEquals("Restart Minecraft", cape.facts().getLast().text().getString());
         assertFalse(options.containsKey(ReformDocuments.path(Feature.MOVES_CAPE_ATTACHMENTS.key)),
                 "Startup feature names are literal field keys, not nested paths");
     }
@@ -29,9 +31,9 @@ class SettingsEntryMetadataTest {
         var world = SettingsEntryMetadata.json(source, true);
         assertEquals(local.keySet(), world.keySet());
         var path = ReformDocuments.path(source.fields().getFirst().key());
-        assertTrue(local.get(path).facts().getLast().text().getString().endsWith("requirement.server_start"));
+        assertEquals("Reopen the world or server", local.get(path).facts().getLast().text().getString());
         assertTrue(world.get(path).facts().getLast().text().getString().endsWith("metadata.world_apply"));
-        assertTrue(world.get(path).facts().getFirst().text().getString().endsWith("scope.server"));
+        assertEquals("Server", world.get(path).facts().getFirst().text().getString());
     }
 
     @Test void everyJsonCaptionTargetsAnActualDeclaredEntryIncludingCollectionFields(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) {
@@ -60,7 +62,7 @@ class SettingsEntryMetadataTest {
         var opening = options.get(FieldPath.ROOT.field("zoomInitial")).facts().getLast();
         var range = options.get(FieldPath.ROOT.field("zoomMinimum")).facts().getLast();
         assertTrue(opening.text().getString().endsWith("requirement.new_view"));
-        assertTrue(range.text().getString().endsWith("requirement.immediate"));
+        assertEquals("Immediate", range.text().getString());
         assertNotEquals(opening.text(), range.text());
     }
 }

@@ -50,7 +50,7 @@ final class SettingsReferenceSources<T> {
     ClientForm form(Component title, FormPresentation presentation) {
         var base = owner.form(title, presentation);
         return ClientForm.of(base.document(), title, base::availability,
-                parent -> owner.screen(parent, title, new ClientFormOptions<T>(presentation, references())), Optional.of(base::retry)).withEntryMetadata(SettingsEntryMetadata.json(definition, false));
+                parent -> owner.screen(parent, title, new ClientFormOptions<T>(presentation, references())), Optional.of(base::retry)).withEntryFacts(SettingsEntryMetadata.json(definition, false));
     }
 
     private Map<DocumentId, ReferenceActions<String, List<String>>> references() {
