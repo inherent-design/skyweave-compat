@@ -31,6 +31,7 @@ public final class PatchTest {
         Mixins.addConfiguration("iris-outline-original-test.mixins.json");
         Mixins.addConfiguration("rendering-test.mixins.json");
         Mixins.addConfiguration("dh-projection-test.mixins.json");
+        Mixins.addConfiguration("veil-input-test.mixins.json");
         Mixins.addConfiguration("coverage-test.mixins.json");
         Mixins.addConfiguration("dh-completion-test.mixins.json");
         Mixins.addConfiguration("dh-resources-test.mixins.json");
@@ -51,6 +52,7 @@ public final class PatchTest {
         assertEquals(2, calls(method(node, "veilIrisFix$restore"), "_glBindFramebuffer"));
         assertFalse(method(node, "veilIrisFix$clear").tryCatchBlocks.isEmpty(), "restoration must run on clear failure");
         FramebufferProbe.verify(transformed);
+        VeilInputProbe.verify(service, transformer);
         var completion = transformed(service, transformer, "com.seibel.distanthorizons.core.util.threading.PriorityTaskPicker");
         assertEquals(1, calls(method(completion, "shutdownNow"), "skyweave$await"));
         var clientWorld = transformed(service, transformer, "com.seibel.distanthorizons.core.world.DhClientWorld");

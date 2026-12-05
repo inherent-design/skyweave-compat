@@ -180,7 +180,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
+            case VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
             case BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
@@ -210,6 +210,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case MOVES_OVERLAY_BONES -> Map.of("punchy_moves", "1.0.9b");
             case BETTER_COMBAT_MINING_USE -> Map.of("bettercombat", "2.4.0+1.21.1");
             case COMBAT_ATTACK_PITCH -> Map.of("bettercombat", "2.4.0+1.21.1", "playeranimator", "2.0.4+1.21.1");
+            case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
             case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
             case POWER_GRID_KEY_MODIFIERS -> Map.of("powergrid", "0.6.2");
@@ -344,6 +345,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case ROPE_CONNECTOR_RANGES -> List.of("RopeConnectorRangeMixin");
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");
                 case INVMOVE_SNEAK_RELEASE -> List.of("client.input.InvMoveScreenExitMixin");
+                case VEIL_KEY_MODIFIERS -> List.of("client.input.VeilEditorInputMixin");
                 case MOVES_KEY_MODIFIERS -> List.of("client.input.MovesBindingsMixin", "client.input.MovesKeyboardScopeMixin",
                         "client.input.MovesPerspectiveDispatchMixin", "client.input.MovesNativePerspectiveMixin", "client.input.MovesSavedModifiersMixin",
                         "client.input.MovesEmoteAccess", "client.input.MovesEmoteActivityMixin", "client.input.MovesKeyReleaseAccess");

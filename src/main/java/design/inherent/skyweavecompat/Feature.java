@@ -17,6 +17,7 @@ public enum Feature {
     MOVES_OVERLAY_BONES("punchy_moves.overlay_bones"),
     BETTER_COMBAT_MINING_USE("bettercombat.mining_item_use"),
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
+    VEIL_KEY_MODIFIERS("veil.keybinding_modifiers"),
     MOVES_KEY_MODIFIERS("punchy_moves.keybinding_modifiers"),
     EFFORTLESS_KEY_MODIFIERS("effortlessbuilding.keybinding_modifiers"),
     POWER_GRID_KEY_MODIFIERS("powergrid.keybinding_modifiers"),

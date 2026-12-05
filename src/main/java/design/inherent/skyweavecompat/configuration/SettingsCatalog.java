@@ -12,6 +12,7 @@ public final class SettingsCatalog {
     public enum Group {
         HARVEST(Category.INVENTORY, "rightclickharvest"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
+        VEIL_INPUT(Category.INTERFACE, "veil"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
         POWER_GRID_INPUT(Category.INTERFACE, "powergrid"),
@@ -263,6 +264,7 @@ public final class SettingsCatalog {
             case IPN_TEXT_INPUT -> Group.IPN;
             case INVMOVE_SNEAK_RELEASE -> Group.INVMOVE_INPUT;
             case BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH -> Group.COMBAT;
+            case VEIL_KEY_MODIFIERS -> Group.VEIL_INPUT;
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
             case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;
             case POWER_GRID_KEY_MODIFIERS -> Group.POWER_GRID_INPUT;

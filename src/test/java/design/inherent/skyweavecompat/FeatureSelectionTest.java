@@ -13,6 +13,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void veilEditorModifiersAreOptionalClientOnlyAndDefaultOn() {
+        var feature = Feature.VEIL_KEY_MODIFIERS;
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (String version : List.of("4.3.2", "4.4.0")) {
+            var mods = Map.of("veil", version);
+            assertEquals(List.of("client.input.VeilEditorInputMixin"), FeatureSelection.select(only(feature), mods, true).mixins(true));
+            assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        }
+        assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("veil", "future"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("veil", "4.4.1"), true));
+    }
+
     @Test void nativeUnloadOwnershipIsIndependentAndRefusesOtherChunkEngines() {
         var feature = Feature.CHUNK_UNLOAD_OWNER;
         var versions = Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
