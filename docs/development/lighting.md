@@ -72,7 +72,7 @@ Lamb's radial dynamic lighting is not a general occlusion solution. SDL addition
 
 The ground-level native control registered a virtual source of 15, observed 14 beside it and 0 after removal. Upstream diff-before-map-commit ordering therefore was not changed on speculation. Neither that control nor a successful launch proves that all [residual-light](https://github.com/fr0nick/Sable-Dynamic-Lights/issues/6) or [reported-hang](https://github.com/fr0nick/Sable-Dynamic-Lights/issues/7) cases are solved. Obtain a source-owner trace or thread dump for those failures.
 
-DH 3.3.3's NeoForge chunk wrapper stores DH lighting separately in `ChunkLightStorage`, initialized independently of the client light engine. Its block-state wrapper reads state emission; SDL patches client light-engine queries, not state emission. This inspected path does not justify a DH hook or cache reset. It is not a visual persistence test of every DH source provider.
+Historical inspection of DH 3.3.3 found that its NeoForge chunk wrapper stores DH lighting separately in `ChunkLightStorage`, initialized independently of the client light engine. Its block-state wrapper reads state emission; SDL patches client light-engine queries, not state emission. This inspected path does not justify a DH hook or cache reset. It is not a visual persistence test of every DH source provider.
 
 ## Isolated verification
 
