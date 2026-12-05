@@ -1,5 +1,7 @@
 # Verification
 
+[Release 0.49.0 qualification](verification/release-049.md) records the DH update, Veil input repair, and their limits. Earlier results below retain their original artifacts and scope.
+
 Use this index to find executed checks, exact artifacts, and their limits. [Testing](testing.md) explains how to run an affected fixture; [development guides](README.md#find-the-contract) own current behavior. A test recipe, source inspection, normal startup, gameplay effect, screenshot, and performance measurement establish different facts.
 
 ## Find evidence

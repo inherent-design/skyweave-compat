@@ -2,6 +2,23 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.49.0
+
+### Features
+
+- **dh:** Adopt Distant Horizons 3.4
+
+### Fixes
+
+- **input:** Honor Veil editor shortcut modifiers
+
+### Documentation
+
+- **project:** Reconcile maintained guidance
+- **project:** Restructure guidance and metadata
+- **meta:** Point repository links to organization
+- Streamline project guidance and metadata
+
 ## 0.48.0
 
 ### Features
