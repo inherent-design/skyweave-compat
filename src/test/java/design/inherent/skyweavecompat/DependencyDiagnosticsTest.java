@@ -35,7 +35,7 @@ class DependencyDiagnosticsTest {
     @Test void failedPrivateHookRetainsTheActualCauseOwnerAndVersionsWithoutDowngradingMixinFailure() {
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (var feature : Feature.values()) values.put(feature, feature == Feature.DH_HANDOFF);
-        var selected = FeatureSelection.select(new FeatureSettings(values), Map.of("distanthorizons", "3.3.3", "neoforge", "21.1.999"), true);
+        var selected = FeatureSelection.select(new FeatureSettings(values), Map.of("distanthorizons", "3.4.0", "neoforge", "21.1.999"), true);
         DependencyDiagnostics.prepare(selected, true);
         var events = new ArrayList<LogEvent>();
         var appender = new AbstractAppender("dependency-cause-test", null, null, true, Property.EMPTY_ARRAY) {
@@ -52,7 +52,7 @@ class DependencyDiagnosticsTest {
             assertEquals(1, events.size());
             assertSame(original, events.getFirst().getThrown());
             var message = events.getFirst().getMessage().getFormattedMessage();
-            for (var detail : List.of("example.UpstreamWrapper", Feature.DH_HANDOFF.key, "developed against 3.3.3", "installed 3.3.3",
+            for (var detail : List.of("example.UpstreamWrapper", Feature.DH_HANDOFF.key, "developed against 3.4.0", "installed 3.4.0",
                     "neoforge: developed against 21.1.265", "installed 21.1.999"))
                 assertTrue(message.contains(detail), detail);
             assertSame(ErrorAction.WARN, handler.onPrepareError(null, original, mixin, ErrorAction.WARN));
@@ -63,7 +63,7 @@ class DependencyDiagnosticsTest {
             appender.stop();
         }
         DependencyDiagnostics.prepare(FeatureSelection.select(new FeatureSettings(Map.of(Feature.DH_HANDOFF, false)), Map.of(), true), true);
-        assertFalse(DependencyDiagnostics.forMixin("design.inherent.skyweavecompat.mixin.dh.ClientWrapperHandoffMixin").contains("installed 3.3.3"));
+        assertFalse(DependencyDiagnostics.forMixin("design.inherent.skyweavecompat.mixin.dh.ClientWrapperHandoffMixin").contains("installed 3.4.0"));
     }
 
     private static IMixinInfo mixin(String name) {

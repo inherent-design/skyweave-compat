@@ -157,8 +157,8 @@ dependencies {
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     testRuntimeOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     compileOnly('maven.modrinth:questlog:HvbaPAjq') { transitive = false }
-    compileOnly('maven.modrinth:distanthorizons:9w34y8ai') { transitive = false }
-    testRuntimeOnly('maven.modrinth:distanthorizons:9w34y8ai') { transitive = false }
+    compileOnly('maven.modrinth:distanthorizons:NDESCE0g') { transitive = false }
+    testRuntimeOnly('maven.modrinth:distanthorizons:NDESCE0g') { transitive = false }
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
     sodiumSource('maven.modrinth:sodium:uMOpc5uV') { transitive = false }
@@ -454,7 +454,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'distanthorizons'
         }?.file
         if (distantHorizons == null || java.security.MessageDigest.getInstance('SHA-256').digest(distantHorizons.bytes).encodeHex().toString()
-                != '864e70def5b0d54d619b940b66bb2784e91d3f3fc253064fdc1b3fc5786cbfab') {
+                != 'f7fb18da888cd0cdb7130f7e654a6544ef35f788ccf2279f2cbc280d82596730') {
             throw new GradleException('Unexpected Distant Horizons compile-only dependency')
         }
 

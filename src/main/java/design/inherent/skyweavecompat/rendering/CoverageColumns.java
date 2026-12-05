@@ -9,7 +9,7 @@ public final class CoverageColumns {
     private final long section;
     private final int originX, originZ, scale;
     private final byte[] states;
-    private final Object owner, source;
+    private final Object owner, source, definition;
 
     public CoverageColumns(long section, int originX, int originZ, int scale, byte[] states) {
         if (scale < 1 || scale > 1 << 20 || Integer.bitCount(scale) != 1 || states.length != WIDTH * WIDTH)
@@ -17,15 +17,17 @@ public final class CoverageColumns {
         for (byte state : states) if (state < 0 || state > State.READY.ordinal())
             throw new IllegalArgumentException("Invalid column state");
         this.section = section; this.originX = originX; this.originZ = originZ; this.scale = scale;
-        this.states = states.clone(); owner = null; source = new Object();
+        this.states = states.clone(); owner = null; source = new Object(); definition = null;
     }
 
-    private CoverageColumns(CoverageColumns columns, Object owner) {
+    private CoverageColumns(CoverageColumns columns, Object owner, Object definition) {
         section = columns.section; originX = columns.originX; originZ = columns.originZ;
-        scale = columns.scale; states = columns.states; source = columns.source; this.owner = Objects.requireNonNull(owner);
+        scale = columns.scale; states = columns.states; source = columns.source; this.owner = owner; this.definition = definition;
     }
 
-    public CoverageColumns ownedBy(Object owner) { return new CoverageColumns(this, owner); }
+    public CoverageColumns ownedBy(Object owner) { return new CoverageColumns(this, Objects.requireNonNull(owner), definition); }
+    public CoverageColumns withDefinition(Object definition) { return new CoverageColumns(this, owner, Objects.requireNonNull(definition)); }
+    public Object definition() { return definition; }
     public Object owner() { return owner; }
     public Object source() { return source; }
     public long section() { return section; }

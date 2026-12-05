@@ -180,10 +180,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND -> true;
+            case VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
             case BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
-            case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
+            case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
                     FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
             default -> false;
         };
@@ -191,13 +191,15 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
+            case DH_GENERIC_RENDERING -> Map.of("distanthorizons", "3.4.0");
+            case SSRD_DH_PROJECTION -> Map.of("ssrd", "1.8.8", "distanthorizons", "3.4.0");
             case GRASSRISE_SODIUM_BACKEND -> GrassriseBackend.DEPENDENCIES;
             case VEIL_SODIUM_NORMALS -> Map.of("veil", "4.4.0", "sodium", "0.8.14-beta.3+mc1.21.1",
                     "accessories_compat_layer", "0.1.13");
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
             case FLASHBACK_KEYFRAME_HISTORY -> Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.21");
             case FLASHBACK_RECORDING_ACTIONS -> Map.of("flashback", "0.39.10");
-            case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
+            case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.0");
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
@@ -226,7 +228,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.4.0+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
             case WAYFINDER -> Map.of();
-            case WAYFINDER_DH -> Map.of("distanthorizons", "3.3.3");
+            case WAYFINDER_DH -> Map.of("distanthorizons", "3.4.0");
             case FTB_ITEM_FILTERS -> Map.of("ftbquests", "2101.1.38");
             case C2ME_SEARCH -> Map.of("c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");
             case C2ME_CLIENT_LIGHT -> Map.of("c2me", "0.4.0-alpha.0.124+1.21.1", "c2me_notickvd", "0.4.0-alpha.0.124+1.21.1");
@@ -242,8 +244,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case DYNAMIC_WATERS_SABLE -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4", "sable", "2.0.6");
             case SABLE_CLIMATE -> Map.of("sky_archipelago", "1.4", "sable", "2.0.6");
             case CONSTRUCT_DISTANCE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
-            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.3.3");
-            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.3.3");
+            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.0");
+            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.4.0");
             case MACAW_LANTERN -> Map.of("mcwbridges", "3.1.2");
             case MACAW_LANTERN_SABLE -> Map.of("mcwbridges", "3.1.2", "sable", "2.0.6");
             case MACAW_GLASS -> Map.of("mcwwindows", "2.4.2");
@@ -288,8 +290,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_GYRO -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6");
             case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.87+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
-            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.3.3");
-            case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.3.3", "sky_archipelago", "1.4");
+            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.0");
+            case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.0", "sky_archipelago", "1.4");
             case BLUEMAP -> Map.of("bluemap", "5.7", "sky_archipelago", "1.4");
             case SURVEYOR_STRUCTURES -> Map.of("surveyor", "1.2.4_1.21", "sky_archipelago", "1.4");
             case FRAMEBUFFER -> Map.of("veil", "4.3.2", "iris", "1.8.14-beta.1+mc1.21.1");
@@ -310,6 +312,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         for (var feature : Feature.values()) {
             if (!enabled(feature)) continue;
             result.addAll(switch (feature) {
+                case DH_GENERIC_RENDERING -> List.of("dh.GenericRendererPlatformMixin");
+                case SSRD_DH_PROJECTION -> List.of("dh.SsrdProjectionMixin");
                 case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");
                 case RCH_HOE_FOOTPRINTS -> enabled(Feature.RCH_EXPANDED_CROPS)
                         ? List.of("inventory.RchHoeFootprintsMixin")
@@ -477,7 +481,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case CONSTRUCT_DISTANCE, MACAW_GLASS, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES,
                         ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES -> List.of();
                 case CONSTRUCT_OCCLUSION -> List.of("client.ConstructShaderMixin", "client.ConstructDepthLifecycleMixin", "client.ConstructSamplerBudgetAccessor");
-                case CONSTRUCT_COVERAGE -> List.of("dh.CoverageSourceMixin", "dh.CoverageBuilderLifecycleMixin", "dh.CoverageBufferMixin", "dh.CoverageTransformMixin",
+                case CONSTRUCT_COVERAGE -> List.of("dh.CoverageRenderDefinitionAccess", "dh.CoverageSourceMixin", "dh.CoverageBuilderLifecycleMixin", "dh.CoverageBufferMixin", "dh.CoverageTransformMixin",
                         "dh.CoverageSectionMixin", "client.ConstructCoverageDrawMixin", "client.ConstructCoverageLifecycleMixin");
                 case MATERIAL_IDS -> List.of("client.ConstructMaterialMixin", "client.ConstructMaterialReloadMixin", "client.ConstructMaterialSectionAccess");
                 case COLORWHEEL_SAMPLERS -> List.of("client.ColorwheelSamplerMixin");

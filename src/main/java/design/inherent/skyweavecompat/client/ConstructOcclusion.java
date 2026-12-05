@@ -23,9 +23,9 @@ public final class ConstructOcclusion {
                 if (IrisApi.getInstance().isRenderingShadowPass()) return;
                 Object pipeline = Iris.getPipelineManager().getPipeline().orElse(null);
                 if (event.value.renderPass == EDhApiRenderPass.OPAQUE) {
-                    FRAME.opaque(pipeline, SystemTimeUniforms.COUNTER.getAsInt());
+                    FRAME.opaque(pipeline, SystemTimeUniforms.COUNTER.getAsInt(), event.value.renderDefinition);
                 } else if (event.value.renderPass == EDhApiRenderPass.TRANSPARENT) {
-                    FRAME.translucent(pipeline, SystemTimeUniforms.COUNTER.getAsInt());
+                    FRAME.translucent(pipeline, SystemTimeUniforms.COUNTER.getAsInt(), event.value.renderDefinition);
                 }
             }
         });

@@ -26,12 +26,13 @@ abstract class CoverageSectionMixin {
     @Unique private CoverageColumns skyweave$uploadColumns;
 
     @WrapOperation(method = "getAndBuildRenderData", at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/ColumnRenderBufferBuilder;makeLodRenderData(Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/LodQuadBuilder;Lcom/seibel/distanthorizons/core/dataObjects/render/ColumnRenderSource;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IClientLevelWrapper;[Lcom/seibel/distanthorizons/core/dataObjects/render/ColumnRenderSource;[Z)V"), require = 1)
+            target = "Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/ColumnRenderBufferBuilder;makeLodRenderData(Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/LodQuadBuilder;Lcom/seibel/distanthorizons/core/dataObjects/render/ColumnRenderSource;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IClientLevelWrapper;Lcom/seibel/distanthorizons/api/interfaces/render/renderDef/AbstractDhApiRenderDefinition;[Lcom/seibel/distanthorizons/core/dataObjects/render/ColumnRenderSource;[[Lcom/seibel/distanthorizons/core/dataObjects/render/ColumnRenderSource;[Z)V"), require = 1)
     private void skyweave$bindBuilder(LodQuadBuilder builder, ColumnRenderSource source, IClientLevelWrapper level,
-            ColumnRenderSource[] neighbors, boolean[] detail, Operation<Void> original) {
-        original.call(builder, source, level, neighbors, detail);
+            com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition definition,
+            ColumnRenderSource[] neighbors, ColumnRenderSource[][] diagonals, boolean[] detail, Operation<Void> original) {
+        original.call(builder, source, level, definition, neighbors, diagonals, detail);
         var columns = ((CoverageCarrier) source).skyweave$coverage();
-        ((CoverageCarrier) builder).skyweave$coverage(columns == null ? null : columns.ownedBy(clientLevel));
+        ((CoverageCarrier) builder).skyweave$coverage(columns == null || columns.definition() != definition ? null : columns.ownedBy(clientLevel));
     }
 
     @WrapMethod(method = "getAndBuildRenderData")
@@ -43,12 +44,14 @@ abstract class CoverageSectionMixin {
     }
 
     @WrapOperation(method = "uploadToGpuAsync", at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/LodBufferContainer;tryMakeAndUploadBuffersAsync(JLcom/seibel/distanthorizons/core/wrapperInterfaces/world/IClientLevelWrapper;Ljava/util/ArrayList;Ljava/util/ArrayList;)Ljava/util/concurrent/CompletableFuture;"), require = 1)
+            target = "Lcom/seibel/distanthorizons/core/dataObjects/render/bufferBuilding/LodBufferContainer;tryMakeAndUploadBuffersAsync(JLcom/seibel/distanthorizons/core/wrapperInterfaces/world/IClientLevelWrapper;Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/ArrayList;Lcom/seibel/distanthorizons/api/enums/rendering/EDhApiTerrainVertexFormat;)Ljava/util/concurrent/CompletableFuture;"), require = 1)
     private CompletableFuture<LodBufferContainer> skyweave$bindUpload(long position, IClientLevelWrapper level,
-            ArrayList<ByteBuffer> opaque, ArrayList<ByteBuffer> transparent, Operation<CompletableFuture<LodBufferContainer>> original) {
+            ArrayList<ByteBuffer> opaque, ArrayList<ByteBuffer> transparent, ArrayList<ByteBuffer> withoutSsao,
+            com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat format, Operation<CompletableFuture<LodBufferContainer>> original) {
         var columns = skyweave$uploadColumns;
-        return original.call(position, level, opaque, transparent).thenApply(buffer -> {
-            if (buffer != null) ((CoverageCarrier) buffer).skyweave$coverage(columns);
+        return original.call(position, level, opaque, transparent, withoutSsao, format).thenApply(buffer -> {
+            if (buffer != null) ((CoverageCarrier) buffer).skyweave$coverage(
+                    columns != null && !buffer.isIncompatibleWith((com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition) columns.definition()) ? columns : null);
             return buffer;
         });
     }

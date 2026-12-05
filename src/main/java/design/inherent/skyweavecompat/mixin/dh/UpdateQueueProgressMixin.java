@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkPosQueue;
 import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkUpdateData;
 import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkUpdateQueueManager;
-import com.seibel.distanthorizons.core.pos.DhChunkPos;
 import design.inherent.skyweavecompat.dh.UpdateQueueWait;
 import java.util.concurrent.AbstractExecutorService;
 import org.spongepowered.asm.mixin.Final;
@@ -43,11 +42,13 @@ abstract class UpdateQueueProgressMixin {
         if (preUpdateQueue.isEmpty() && !updateQueue.isEmpty()) wait.awaitRetry();
     }
 
+    // 3.4 peeks before debounce/executor admission, so no requeue happens on those paths.
     @WrapOperation(method = "tryDispatchReadyChunkUpdate", at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkPosQueue;addItem(Lcom/seibel/distanthorizons/core/pos/DhChunkPos;Lcom/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkUpdateData;)V"), require = 3, expect = 3)
-    private void skyweave$retry(ChunkPosQueue queue, DhChunkPos pos, ChunkUpdateData data, Operation<Void> original) {
-        original.call(queue, pos, data);
-        skyweave$wait().retried(System.nanoTime() - data.firstQueuedNanoTime, UPDATE_DEBOUNCE_NANOS);
+            target = "Lcom/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkPosQueue;peekClosest()Lcom/seibel/distanthorizons/core/api/internal/chunkUpdating/ChunkUpdateData;"), require = 1)
+    private ChunkUpdateData skyweave$pending(ChunkPosQueue queue, Operation<ChunkUpdateData> original) {
+        var data = original.call(queue);
+        if (data != null) skyweave$wait().retried(System.nanoTime() - data.firstQueuedNanoTime, UPDATE_DEBOUNCE_NANOS);
+        return data;
     }
 
     @WrapOperation(method = "tryDispatchReadyChunkUpdate", at = @At(value = "INVOKE",

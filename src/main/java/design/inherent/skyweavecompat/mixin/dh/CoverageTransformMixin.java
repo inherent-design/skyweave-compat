@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class CoverageTransformMixin {
     @Inject(method = "transformFullDataToRenderSource", at = @At("RETURN"), require = 1)
     private static void skyweave$observe(FullDataSourceV2 full, IClientLevelWrapper level,
+            com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition definition,
             CallbackInfoReturnable<ColumnRenderSource> ci) {
         var render = ci.getReturnValue();
         if (render == null) return;
@@ -36,6 +37,6 @@ abstract class CoverageTransformMixin {
         }
         ((CoverageCarrier) render).skyweave$coverage(new CoverageColumns(render.pos,
                 DhSectionPos.getMinCornerBlockX(render.pos), DhSectionPos.getMinCornerBlockZ(render.pos),
-                DhSectionPos.getBlockWidth(render.pos) / CoverageColumns.WIDTH, states));
+                DhSectionPos.getBlockWidth(render.pos) / CoverageColumns.WIDTH, states).withDefinition(definition));
     }
 }

@@ -20,6 +20,16 @@ class CoverageColumnsTest {
         assertEquals(CoverageColumns.State.READY, new CoverageColumns(17, -64, -64, 1, input).cell(-4, -4));
     }
 
+    @Test void definitionReplacementRetainsSourceButCannotMasqueradeAsTheOldRenderer() {
+        var columns = new CoverageColumns(1, 0, 0, 1, new byte[4096]);
+        var first = new Object(); var second = new Object(); var owner = new Object();
+        var original = columns.withDefinition(first).ownedBy(owner);
+        var replacement = original.withDefinition(second);
+        assertSame(first, original.definition()); assertSame(second, replacement.definition());
+        assertSame(original.source(), replacement.source()); assertSame(owner, replacement.owner());
+        assertThrows(NullPointerException.class, () -> original.withDefinition(null));
+    }
+
     @Test void coarseCellsAndMalformedObservationsStayBounded() {
         byte[] input = new byte[4096]; input[0] = (byte) CoverageColumns.State.EMPTY.ordinal();
         var columns = new CoverageColumns(1, 0, 0, 32, input);

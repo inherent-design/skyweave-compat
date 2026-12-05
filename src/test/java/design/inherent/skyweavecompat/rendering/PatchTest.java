@@ -30,6 +30,7 @@ public final class PatchTest {
         Mixins.addConfiguration("iris-nametag-test.mixins.json");
         Mixins.addConfiguration("iris-outline-original-test.mixins.json");
         Mixins.addConfiguration("rendering-test.mixins.json");
+        Mixins.addConfiguration("dh-projection-test.mixins.json");
         Mixins.addConfiguration("coverage-test.mixins.json");
         Mixins.addConfiguration("dh-completion-test.mixins.json");
         Mixins.addConfiguration("dh-resources-test.mixins.json");
@@ -101,6 +102,13 @@ public final class PatchTest {
             assertTrue(carrier.interfaces.contains("design/inherent/skyweavecompat/rendering/CoverageCarrier"));
             if (target.endsWith("LodQuadBuilder")) assertEquals(1, calls(method(carrier, "close"), "skyweave$releaseSourceOwner"));
         }
+        var generic = transformed(service, transformer, "com.seibel.distanthorizons.common.render.openGl.generic.GlGenericObjectRenderer");
+        assertEquals(1, calls(method(generic, "preRender"), "skyweave$unsupportedSetup"));
+        assertEquals(1, calls(method(generic, "postRender"), "skyweave$unsupportedCleanup"));
+        var projection = transformed(service, transformer, "com.seibel.distanthorizons.core.util.RenderUtil");
+        assertEquals(1, calls(method(projection, "setDhProjectionMatrix"), "skyweave$projection"));
+        var definitionOwner = transformed(service, transformer, "com.seibel.distanthorizons.core.render.RenderBufferHandler");
+        assertTrue(definitionOwner.interfaces.contains("design/inherent/skyweavecompat/mixin/dh/CoverageRenderDefinitionAccess"));
         var conversion = transformed(service, transformer, "com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer");
         assertTrue(calls(method(conversion, "transformFullDataToRenderSource"), "skyweave$observe") > 0);
         var worldRenderer = transformed(service, transformer, "net.minecraft.client.renderer.LevelRenderer");

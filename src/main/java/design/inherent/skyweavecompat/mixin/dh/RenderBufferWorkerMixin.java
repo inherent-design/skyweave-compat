@@ -19,10 +19,11 @@ abstract class RenderBufferWorkerMixin {
         try (var scope = RenderBufferScope.open()) { original.call(result); }
     }
     @WrapOperation(method="lambda$uploadRenderDataToGpuAsync$1", at=@At(value="INVOKE",
-            target="Lcom/seibel/distanthorizons/core/render/QuadTree/LodRenderSection;uploadToGpuAsync(Ljava/util/concurrent/CompletableFuture;Ljava/util/ArrayList;Ljava/util/ArrayList;)Ljava/util/concurrent/CompletableFuture;"), require=1, allow=1)
+            target="Lcom/seibel/distanthorizons/core/render/QuadTree/LodRenderSection;uploadToGpuAsync(Ljava/util/concurrent/CompletableFuture;Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/ArrayList;Lcom/seibel/distanthorizons/api/enums/rendering/EDhApiTerrainVertexFormat;)Ljava/util/concurrent/CompletableFuture;"), require=1, allow=1)
     private CompletableFuture<LodBufferContainer> skyweave$upload(LodRenderSection section, CompletableFuture<Void> result,
-            ArrayList<ByteBuffer> opaque, ArrayList<ByteBuffer> transparent, Operation<CompletableFuture<LodBufferContainer>> original) {
-        var future = original.call(section, result, opaque, transparent);
+            ArrayList<ByteBuffer> opaque, ArrayList<ByteBuffer> transparent, ArrayList<ByteBuffer> withoutSsao,
+            com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat format, Operation<CompletableFuture<LodBufferContainer>> original) {
+        var future = original.call(section, result, opaque, transparent, withoutSsao, format);
         var scope = RenderBufferScope.currentWorker(); if (scope != null) scope.bindUpload(future);
         return future;
     }

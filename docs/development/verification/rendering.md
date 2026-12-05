@@ -4,6 +4,16 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## DH 3.4 migration candidate
+
+Private Compat `0.48.1-dh340-dev.3` builds against DH 3.4.0 (`NDESCE0g`, SHA-256 `f7fb18da888cd0cdb7130f7e654a6544ef35f788ccf2279f2cbc280d82596730`) and public re:form 0.6.0. Stable DH admission is `[3.4.0,3.5.0)`; numeric boundaries, prereleases, absence, explicit opt-out, and physical-side selection are checked separately. Required `check build` passes 749 Java and 56 tool tests. Actual Mixin transformations cover the changed coverage, upload, queue, projection, and generic-renderer hooks; original/repaired native workers retain capacity, ordering, rejection, data age, clear, and close behavior.
+
+A disposable DH-only client first passed data/upload retirement while DH's own renderer had disabled itself. That result is retained as a limited data/lifecycle observation, not successful rendering. The actual cause was DH's unsupported macOS generic renderer continuing setup after skipping shader creation. A matched final-candidate opt-out reproduces the native null-shader error and trips the strengthened observer's renderer-exception assertion. The enabled repair preserves native platform restrictions without disabling terrain rendering.
+
+The repaired reduced cohort includes SSRD 1.8.8, Sable 2.0.6, Sodium 0.8.14-beta.3, Veil 4.4.0, and their selected Accessories/owo/Curios/Fabric API runtime closure. Its native client exits normally after two world epochs, useful LOD uploads, resource reload, saved reopening, and retirement. All 13,140 observed CPU loans and 1,394 VBO generations retire; the previous world's weak references clear. The final current world is not claimed collected. The native renderer-exception latch stays clear. The projection witness records 3,001 actual calls with SSRD's camera and no X/Y/W row mismatches under the native OpenGL reverse-Z definition; depth conversion has separate numeric controls. An earlier incomplete reduced cohort fails at the existing Veil/Sodium dependency boundary and is retained independently.
+
+The dedicated fixture produces decoded useful data, exits normally, and excludes explicitly enabled client adapters. These checks do not qualify distant moving-structure geometry, Iris/shader chains, full-pack gameplay, sustained performance, protocol mixing, old-LOD preservation, or experimental C9 shadows. Those remain distinct consumer/playtest obligations. No personal instance, public release, or modpack pin was changed by this qualification.
+
 ## Find a record
 
 - [Animation maintenance (0.45.0 preparation)](#animation-maintenance-0450-preparation)

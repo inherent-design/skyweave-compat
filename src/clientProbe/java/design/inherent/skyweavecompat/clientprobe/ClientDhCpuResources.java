@@ -76,8 +76,8 @@ final class ClientDhCpuResources {
                 || current.get().peek().epoch <= 0
                 || !(value instanceof LodBufferContainer buffer) || !buffer.buffersUploaded) return;
         long vertices = 0;
-        for (var vbo : buffer.vboOpaqueWrappers) if (vbo != null) vertices += vbo.getVertexCount();
-        for (var vbo : buffer.vboTransparentWrappers) if (vbo != null) vertices += vbo.getVertexCount();
+        for (var vbo : buffer.getVboOpaqueWrappers()) if (vbo != null) vertices += vbo.getVertexCount();
+        for (var vbo : buffer.getVboTransparentWrappers()) if (vbo != null) vertices += vbo.getVertexCount();
         if (vertices == 0) return;
         faults++;
         // The real native future has already completed its upload. This controlled failure

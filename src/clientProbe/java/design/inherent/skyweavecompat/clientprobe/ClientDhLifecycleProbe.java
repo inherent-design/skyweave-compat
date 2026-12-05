@@ -124,10 +124,11 @@ public final class ClientDhLifecycleProbe {
                 if (failure != null) stats.failed.incrementAndGet();
                 else if (container != null && container.buffersUploaded) {
                     if (probe.gpu != null) {
-                        probe.gpu.uploaded(epoch, container.vboOpaqueWrappers);
-                        probe.gpu.uploaded(epoch, container.vboTransparentWrappers);
+                        probe.gpu.uploaded(epoch, container.getVboOpaqueWrappers());
+                        probe.gpu.uploaded(epoch, container.getVboTransparentWrappers());
+                        probe.gpu.uploaded(epoch, container.getVboWithoutSsaoWrappers());
                     }
-                    long vertices = vertices(container.vboOpaqueWrappers) + vertices(container.vboTransparentWrappers);
+                    long vertices = vertices(container.getVboOpaqueWrappers()) + vertices(container.getVboTransparentWrappers()) + vertices(container.getVboWithoutSsaoWrappers());
                     if (vertices > 0) {
                         stats.completed.incrementAndGet(); stats.vertices.addAndGet(vertices); levelUseful.incrementAndGet();
                         if (probe.field!=null) probe.field.uploaded(epoch,container.pos);
@@ -137,7 +138,7 @@ public final class ClientDhLifecycleProbe {
             finally { stats.pending.decrementAndGet(); }
         });
     }
-    private static long vertices(com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper[] buffers) {
+    private static long vertices(com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper[] buffers) {
         long count = 0; if (buffers != null) for (var buffer : buffers) if (buffer != null) count += buffer.getVertexCount(); return count;
     }
     public static void deletedGpuBuffer(int id) {
@@ -171,12 +172,12 @@ public final class ClientDhLifecycleProbe {
         var probe = active; if (probe != null && probe.cpu != null) probe.cpu.nativeUpload(result);
     }
     public static void afterActualVertexUpload(CompletableFuture<?> result,
-            com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper buffer) {
+            com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper buffer) {
         var probe = active;
         if (probe == null || probe.cpu == null || buffer.getVertexCount() <= 0) return;
         int epoch = probe.cpu.claimUploadFault(result); if (epoch == 0) return;
         if (probe.gpu != null) probe.gpu.uploaded(epoch,
-                new com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper[]{buffer});
+                new com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper[]{buffer});
         // Throw inside the real child task only after its native upload call returns.
         // The native catch/allOf/close pipeline, not this observer, owns settlement.
         throw new IllegalStateException("Skyweave disposable native vertex-upload child fault");
@@ -275,6 +276,15 @@ public final class ClientDhLifecycleProbe {
                 report.addProperty("effectiveDhThreads", Config.Common.MultiThreading.numberOfThreads.get());
                 open(mc); phase = 1; phaseTicks = 0;
             } else if ((phase == 1 || phase == 3) && mc.level != null && mc.player != null) {
+                if (!Boolean.TRUE.equals(com.seibel.distanthorizons.api.DhApi.Delayed.configs.graphics().renderingEnabled().getValue())
+                        || com.seibel.distanthorizons.api.DhApi.Delayed.configs.graphics().renderingMode().getValue()
+                        != com.seibel.distanthorizons.api.enums.rendering.EDhApiRendererMode.DEFAULT)
+                    throw new AssertionError("DH native rendering disabled during active lifecycle fixture");
+                var disabled = com.seibel.distanthorizons.core.api.internal.ClientApi.class.getDeclaredField("rendererDisabledBecauseOfExceptions");
+                disabled.setAccessible(true);
+                if (disabled.getBoolean(com.seibel.distanthorizons.core.api.internal.ClientApi.INSTANCE))
+                    throw new AssertionError("DH latched a renderer exception during the active fixture");
+                report.addProperty("nativeRendererExceptionLatchClear", true);
                 if (tcpPort != null) {
                     var connection = mc.getConnection() == null ? null : mc.getConnection().getConnection();
                     if (mc.getSingleplayerServer() != null || connection == null || connection.isMemoryConnection()

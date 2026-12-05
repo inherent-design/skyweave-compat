@@ -30,6 +30,7 @@ public final class ConstructCoverage {
     private static IDhClientLevel dhLevel;
     private static RenderBufferHandler renderer;
     private static Object context;
+    private static com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition renderDefinition;
     private static long frame;
     private static long preparedFrame = -1;
     private static Vec3 lastCamera;
@@ -43,7 +44,7 @@ public final class ConstructCoverage {
     }
 
     public static void clear() {
-        REQUESTS.clear(); level = null; dhLevel = null; renderer = null; context = null; preparedFrame = -1; lastCamera = null;
+        REQUESTS.clear(); level = null; dhLevel = null; renderer = null; context = null; renderDefinition = null; preparedFrame = -1; lastCamera = null;
         REPORTED.clear();
     }
 
@@ -102,8 +103,9 @@ public final class ConstructCoverage {
                 current = client; handler = client.getRenderBufferHandler();
             }
         }
-        if (level != mc.level || dhLevel != current || renderer != handler) {
-            level = mc.level; dhLevel = current; renderer = handler; context = new Object();
+        var definition = handler == null ? null : ((design.inherent.skyweavecompat.mixin.dh.CoverageRenderDefinitionAccess) handler).skyweave$definition();
+        if (level != mc.level || dhLevel != current || renderer != handler || renderDefinition != definition) {
+            level = mc.level; dhLevel = current; renderer = handler; renderDefinition = definition; context = new Object();
             REPORTED.clear();
         }
         // Native coverage remains usable while DH is disabled or not yet initialized.
@@ -124,7 +126,8 @@ public final class ConstructCoverage {
             var buffer = section.renderBufferContainer;
             if (buffer == null || !buffer.buffersUploaded) { diagnostic(Diagnostic.PENDING_BUFFER, cell.x(), cell.z()); return CoverageColumns.State.UNKNOWN; }
             var columns = ((CoverageCarrier) buffer).skyweave$coverage();
-            if (columns == null || columns.owner() != dhLevel || columns.section() != position) {
+            if (columns == null || columns.owner() != dhLevel || columns.section() != position
+                    || renderDefinition == null || columns.definition() != renderDefinition || buffer.isIncompatibleWith(renderDefinition)) {
                 diagnostic(Diagnostic.OWNER_MISMATCH, cell.x(), cell.z()); return CoverageColumns.State.UNKNOWN;
             }
             var state = columns.cell(cell.x(), cell.z());

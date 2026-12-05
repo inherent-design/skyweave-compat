@@ -3,7 +3,7 @@ package design.inherent.skyweavecompat.clientprobe;
 
 import com.google.gson.JsonObject;
 import com.seibel.distanthorizons.common.render.openGl.glObject.buffer.GLBuffer;
-import com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper;
+import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -34,7 +34,7 @@ final class ClientDhGpuResources {
             worlds.putIfAbsent(epoch, new WorldRefs(new WeakReference<>(client), new WeakReference<>(dh)));
     }
 
-    synchronized void uploaded(int epoch, IVertexBufferWrapper[] buffers) {
+    synchronized void uploaded(int epoch, IDhApiVertexBufferWrapper[] buffers) {
         if (buffers == null) return;
         for (var buffer : buffers) {
             if (buffer == null || buffer.getVertexCount() == 0) continue;

@@ -1,0 +1,1 @@
+{"required": true, "package": "design.inherent.skyweavecompat.mixin.dh", "compatibilityLevel": "JAVA_21", "client": ["SsrdProjectionMixin", "GenericRendererPlatformMixin"]}

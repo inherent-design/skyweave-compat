@@ -15,13 +15,13 @@ class FlashbackFeatureSelectionTest {
     }
 
     @Test void exactOptionalClientProvidersAreRequired() {
-        var providers = Map.of("flashback", "0.39.10", "distanthorizons", "3.3.3");
+        var providers = Map.of("flashback", "0.39.10", "distanthorizons", "3.4.0");
         assertFalse(Feature.FLASHBACK_DH_LEVELS.defaultEnabled);
         assertEquals(List.of("flashback.ReplayLevelPublicationMixin", "flashback.ReplayLevelRetirementMixin"),
                 FeatureSelection.select(only(true), providers, true).mixins(true));
         assertTrue(FeatureSelection.select(only(true), providers, false).mixins(false).isEmpty());
         for (var missing : List.of(Map.<String, String>of(), Map.of("flashback", "0.39.10"),
-                Map.of("distanthorizons", "3.3.3"))) {
+                Map.of("distanthorizons", "3.4.0"))) {
             assertFalse(FeatureSelection.select(only(true), missing, true).enabled(Feature.FLASHBACK_DH_LEVELS));
         }
     }

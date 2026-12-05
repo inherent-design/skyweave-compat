@@ -20,13 +20,13 @@ import java.util.function.BooleanSupplier;
 
 /** Native queue admission only. Recorded builder children are not executed or claimed as LOD output. */
 public final class DhQueueAdmissionControls {
-    public static volatile DhChunkPos clientCenter;
+    public static volatile com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable clientCenter;
     private static CountDownLatch started, release;
     private static volatile Thread nativeWorker;
 
     static void reset() {
         started=new CountDownLatch(1);release=new CountDownLatch(1);nativeWorker=null;
-        clientCenter=new DhChunkPos(0,0);
+        clientCenter=new com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable(0,0,0);
     }
 
     public static Runnable gate(Runnable original) {
@@ -41,7 +41,7 @@ public final class DhQueueAdmissionControls {
     static void verify(Object manager, ExecutorService workerExecutor, boolean patched, boolean client) throws Exception {
         if (!started.await(2,TimeUnit.SECONDS)) throw new AssertionError("Original native executor did not start its loop");
         var type=manager.getClass();var add=type.getMethod("addItemToUpdateQueue",DhChunkPos.class,ChunkUpdateData.class);
-        var clear=type.getMethod("clear");var center=type.getMethod("setCenter",DhChunkPos.class);
+        var clear=type.getMethod("clear");var center=type.getMethod("setCenter",com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable.class);
         var contains=type.getMethod("contains",DhChunkPos.class);var count=type.getMethod("getQueuedCount");
         var queue=type.getField("updateQueue").get(manager);
         var entriesField=queue.getClass().getDeclaredField("updateDataByChunkPos");entriesField.setAccessible(true);
@@ -101,7 +101,7 @@ public final class DhQueueAdmissionControls {
             add.invoke(manager,blocker.chunkWrapper.getChunkPos(),blocker);
             if (!hold.entered.await(2,TimeUnit.SECONDS)) throw new AssertionError("Native dispatch boundary was not reached");
             add.invoke(manager,left.chunkWrapper.getChunkPos(),left);add.invoke(manager,right.chunkWrapper.getChunkPos(),right);
-            clientCenter=new DhChunkPos(100,0);center.invoke(manager,clientCenter);hold.release.countDown();
+            clientCenter=new com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable(1600,0,0);center.invoke(manager,clientCenter);hold.release.countDown();
             await(() -> target.accepted.size()==4,"Native nearer/center updates did not drain");
             if (target.accepted.get(1)!=blocker || target.accepted.get(2)!=right || target.accepted.get(3)!=left)
                 throw new AssertionError("Native center/closest ordering changed");
@@ -129,7 +129,7 @@ public final class DhQueueAdmissionControls {
             if (!closeGate.entered.await(2,TimeUnit.SECONDS)) throw new AssertionError("Close control never reached native dispatch");
             type.getMethod("close").invoke(manager);
             if (!workerExecutor.awaitTermination(2,TimeUnit.SECONDS)) throw new AssertionError("Native close did not terminate worker");
-            int accepted=target.accepted.size();center.invoke(manager,new DhChunkPos(0,0));
+            int accepted=target.accepted.size();center.invoke(manager,new com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable(0,0,0));
             add.invoke(manager,closing.chunkWrapper.getChunkPos(),closing);clear.invoke(manager);
             TimeUnit.MILLISECONDS.sleep(75);
             if (nativeWorker.isAlive() || target.accepted.size()!=accepted || !target.interruptedAtExecute)

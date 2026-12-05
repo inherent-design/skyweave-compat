@@ -26,12 +26,18 @@ public final class DhUpdateQueueProbe {
         });
         if (java.util.List.of(args).contains("client")) {
             var clientType = Class.forName("com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IMinecraftClientWrapper");
-            var posType = Class.forName("com.seibel.distanthorizons.core.pos.DhChunkPos");
-            Object center = posType.getConstructor(int.class, int.class).newInstance(2, 3);
+            var posType = Class.forName("com.seibel.distanthorizons.core.pos.blockPos.DhBlockPosMutable");
+            Object center = posType.getConstructor(int.class, int.class, int.class).newInstance(32, 0, 48);
             Object client = Proxy.newProxyInstance(loader, new Class<?>[]{clientType}, (proxy, method, arguments) -> switch (method.getName()) {
                 case "getDelayedSetupComplete", "playerExists", "clientConnectedToDedicatedServer" -> true;
-                case "getPlayerChunkPos" -> admission && DhQueueAdmissionControls.clientCenter != null
-                        ? DhQueueAdmissionControls.clientCenter : center;
+                case "getPlayerBlockPosMutable" -> {
+                    Object value = admission && DhQueueAdmissionControls.clientCenter != null ? DhQueueAdmissionControls.clientCenter : center;
+                    for (String axis : java.util.List.of("X", "Y", "Z")) {
+                        int coordinate = (int) value.getClass().getMethod("get" + axis).invoke(value);
+                        posType.getMethod("set" + axis, int.class).invoke(arguments[0], coordinate);
+                    }
+                    yield null;
+                }
                 default -> method.getReturnType() == boolean.class ? false : null;
             });
             var type = Class.forName("com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector");

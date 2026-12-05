@@ -1,6 +1,18 @@
 # Distant Horizons integration
 
-Compat uses DH's terrain generation, storage, and rendering; it does not provide a terrain predictor. `FeatureSelection` owns the exact DH 3.3.3 private-hook contracts, and `build.gradle` owns the digested compile input. [Dependency admission](dependencies.md) explains why an arbitrary DH update is not automatically accepted.
+Compat uses DH's terrain generation, storage, and rendering; it does not provide a terrain predictor. `FeatureSelection` owns the DH stable `[3.4.0,3.5.0)` admission contracts, and `build.gradle` owns the digested compile input. [Dependency admission](dependencies.md) explains why an arbitrary DH update is not automatically accepted.
+
+## Updating Distant Horizons
+
+The exact build input is 3.4.0; runtime admission attempts stable releases from 3.4.0 below 3.5.0. Older releases and private or prerelease spellings are refused only when an affected adapter is enabled. Disable the named adapter to remove its optional constraint. Admission does not certify every future release or shader combination.
+
+DH may regenerate older LOD rows on first use. This update does not preserve a downgrade-compatible LOD cache or run external generation. Native settings schema changes can reset DH's configuration; the pack owns regenerating current settings and applying its intended defaults. Update client and server together. No mixed-protocol guarantee is provided.
+
+Retain the network, executor, cache identity, initialization, wrapper handoff, and completion repairs: their upstream invariants still require them. Upload ownership now includes the third, without-SSAO stream. Coverage belongs to the exact source, upload, level, and renderer definition. The update-worker repair covers nonempty debounce or unavailable-executor passes; DH's own empty-queue wait remains intact.
+
+`ssrd.distant_horizons_projection` is an independent, default-on client adapter for SSRD 1.8.8. It bridges SSRD's skipped projection hook to DH's renderer-definition argument, preserving the level camera and matching that definition's depth convention. Disabling it restores native DH projection. It does not replace SSRD's shaders or widen SSRD admission. The separate DH Polygon Fix targets the previous DH family and should be removed from the updated pack; it is not bundled here.
+
+`distant_horizons.generic_rendering` preserves DH's native macOS restriction on generic effects. DH's initializer disables unsupported clouds/beacons without creating their shaders; this adapter also skips that unsupported pass's setup and cleanup, preventing its null shader from disabling all terrain rendering. Other platforms retain the native path. It does not implement the missing generic effects.
 
 ## Activation and evidence
 
@@ -14,12 +26,13 @@ Compat uses DH's terrain generation, storage, and rendering; it does not provide
 | `distant_horizons.network_requests`   | On      | Client request admission during close               |
 | `distant_horizons.executor_lifecycle` | On      | Executor subscription and picker retirement         |
 | `distant_horizons.render_resources`   | On      | Client buffer-loan cleanup                          |
+| `distant_horizons.generic_rendering`  | On      | Client unsupported generic-effect setup/cleanup     |
 | `distant_horizons.initialization`     | Off     | Engineering rollback for failed client construction |
 | `flashback.distant_horizons_levels`   | Off     | Flashback replacement-level lifecycle bridge        |
 
 Each switch remains independently configurable. Disabled or absent providers must not load foreign classes; no client hook may resolve on a dedicated server. [Operator configuration](../configuration/integrations.md#distant-horizons) owns usage, and [DH fixtures](testing/distant-horizons.md) own test invocations.
 
-The five completion, queue, request, executor, and buffer repairs have a default-enabled candidate control: two world epochs, saved reopening, 32 far-data columns covering 12,288 cells, resource reload, and 622 fresh uploads. All 11,880 observed CPU loans and 1,932 VBO generations retired. Minimum, absent, unsupported, explicit-disable, and dedicated admission controls passed separately. These functional results do not establish sustained whole-pack performance or clear every earlier failure. Historical candidates used different defaults; their results must retain those inputs.
+The historical DH 3.3.3 control for the five completion, queue, request, executor, and buffer repairs covered: two world epochs, saved reopening, 32 far-data columns covering 12,288 cells, resource reload, and 622 fresh uploads. All 11,880 observed CPU loans and 1,932 VBO generations retired. Minimum, absent, unsupported, explicit-disable, and dedicated admission controls passed separately. These functional results do not establish sustained whole-pack performance or clear every earlier failure. Historical candidates used different defaults; their results must retain those inputs.
 
 ## Lifecycle ownership
 
@@ -67,7 +80,7 @@ The retained conversion control used 3.3.3, Minecraft 1.21.1 and NeoForge 21.1.2
 
 DH's executor wait is already completion-aware. The repaired dependency is that render-loader workers and wire callbacks can wait for render-thread upload work while that same owner is closing the world. Do not replace the native close order or shorten its five-second diagnostic timeout.
 
-`distant_horizons.client_completion` selects `ClientCompletionWaitMixin` and `ClientWorldCompletionMixin` on the physical client for exact DH 3.3.3. `CompletionAwait` retains the native executor, total wait budget and interruption outcome, checks termination before servicing, and delegates the remaining wait when owner/context admission is lost. It uses `RenderThreadTaskHandler.isCurrentThread` plus the actual Minecraft render thread and main GLFW context; no copied task queue or private owner accessor is needed. Native callbacks retain their own exception and resource handling. An individual native callback may itself exceed its ordinary budget; the wrapper does not preempt useful GL work or promise a hard bound on arbitrary callback execution.
+`distant_horizons.client_completion` selects `ClientCompletionWaitMixin` and `ClientWorldCompletionMixin` on the physical client for the admitted DH family. `CompletionAwait` retains the native executor, total wait budget and interruption outcome, checks termination before servicing, and delegates the remaining wait when owner/context admission is lost. It uses `RenderThreadTaskHandler.isCurrentThread` plus the actual Minecraft render thread and main GLFW context; no copied task queue or private owner accessor is needed. Native callbacks retain their own exception and resource handling. An individual native callback may itself exceed its ordinary budget; the wrapper does not preempt useful GL work or promise a hard bound on arbitrary callback execution.
 
 `ClientWorldCompletionMixin` also wraps the original level-close `CompletableFuture.join` with the same captured render owner. It services only the existing DH render queue while that original future is pending. Terminal futures are delegated without service; wrong or lost owners and interruption retain the native uninterruptible join and its result, exception, or cancellation. The original network timeout, future owners, and native level/pool order remain unchanged.
 
@@ -77,7 +90,7 @@ Matched TCP controls retained useful terrain and reconnect while separating requ
 
 ## Update queue progress
 
-`distant_horizons.update_queue` selects the exact DH 3.3.3 native chunk-update manager on either physical side. After a non-progressing pass with queued updates, only that manager's own worker waits, for at most 50 ms or the remaining native debounce interval. A successful dispatch keeps native progress immediate. External enqueue, center updates, clear, and close wake the worker; its own center update does not fabricate new work. Keep native queue/debounce identity, priorities, source ownership, and executor behavior. No caller sleep, new content cutoff, or copied task queue is introduced.
+`distant_horizons.update_queue` selects the admitted native chunk-update manager on either physical side. After a non-progressing pass with queued updates, only that manager's own worker waits, for at most 50 ms or the remaining native debounce interval. A successful dispatch keeps native progress immediate. External enqueue, center updates, clear, and close wake the worker; its own center update does not fabricate new work. Keep native queue/debounce identity, priorities, source ownership, and executor behavior. No caller sleep, new content cutoff, or copied task queue is introduced.
 
 ## Network request lifecycle
 
@@ -87,7 +100,7 @@ Native submission after close originally admitted thousands of new pending resul
 
 ## Executor retirement
 
-`distant_horizons.executor_lifecycle` is an independently configurable, default-on adaptation for exact DH 3.3.3 on either physical side. The native task picker and its six executors are shared facilities, not individual world identities. Native world unloading shuts those executors down, but their thread-count listeners remain registered. An actual dedicated-server stop then runs a native preset update that recreates all six inner pools through those listeners, after the native shutdown has returned.
+`distant_horizons.executor_lifecycle` is an independently configurable, default-on adaptation for the admitted DH family on either physical side. The native task picker and its six executors are shared facilities, not individual world identities. Native world unloading shuts those executors down, but their thread-count listeners remain registered. An actual dedicated-server stop then runs a native preset update that recreates all six inner pools through those listeners, after the native shutdown has returned.
 
 The adapter serializes submission, native configuration callbacks, and the transition into shutdown for each executor. Retirement is permanent for that executor. It detaches only that executor's native configuration listener and ignores a callback captured before retirement. The native pool shutdown, running work, termination wait, priorities, and returned pending-task list remain with DH. Listener removal happens after releasing the executor monitor because native configuration dispatch takes the listener-list monitor first. After the native parent's immediate shutdown has returned, the same adaptation cancels only that picker's pending retry and clears its abandoned private queues under the native picker lock. Dispatch checks retirement while holding that lock, including callers already waiting at close. Native termination waits run without the picker lock. The process-wide scheduler remains active, running work retains native completion, and no shared future is cancelled.
 
@@ -95,7 +108,7 @@ Matched native server controls retained the decoded 256-column image: the origin
 
 ## Rendering buffer loans
 
-`distant_horizons.render_resources` is a separate, default-on client adaptation for exact DH 3.3.3. It scopes the native worker's vertex/index checkouts and retains native upload futures, pool operations and error handling. Cleanup returns missing loans only before submission or after the private native upload result establishes completed usage. Pending work retains its bytes; cancellation or unknown partial submission alone cannot authorize recycling. The wrapper does not cancel shared futures, pump tasks or change the original wait.
+`distant_horizons.render_resources` is a separate, default-on client adaptation for the admitted DH family. It scopes the native worker's vertex/index checkouts and retains native upload futures, pool operations and error handling. Cleanup returns missing loans only before submission or after the private native upload result establishes completed usage. Pending work retains its bytes; cancellation or unknown partial submission alone cannot authorize recycling. The wrapper does not cancel shared futures, pump tasks or change the original wait.
 
 Native index-return callbacks retain their original loan generation. If worker cleanup already returned that object and another worker reused it, the old callback cannot return the new loan. Identity comparison and a return-once gate preserve normal returns and concurrent cleanup; a failed pool publication is not blindly retried. The helper's unit controls and actual transformed native methods pass. Its bounded native fault, opt-out, normal, and current-cohort lifecycle controls retain the scopes above. Requalify affected consumers after dependency or lifetime changes; these checks do not establish total-memory or sustained-performance acceptance.
 

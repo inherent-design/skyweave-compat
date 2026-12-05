@@ -48,6 +48,7 @@ public final class DependencyVersions {
     public static Contract contract(String id, String baseline) {
         return switch (id) {
             // Architectury is a presence/API prerequisite, not a private injection target.
+            case "distanthorizons" -> new Contract(baseline, Set.of(), "[3.4.0,3.5.0)");
             case "architectury" -> new Contract(baseline, Set.of(), "[13.0.12,14)");
             case "questlog" -> exact(baseline, "3.5.4");
             case "surveyor" -> exact(baseline, "1.2.4+1.21");

@@ -186,7 +186,7 @@ class FeatureSelectionTest {
 
     @Test void dhClientCompletionCannotResolveOnDedicatedServerOrWhenAbsentDisabled() {
         var feature = Feature.DH_CLIENT_COMPLETION;
-        assertEquals(List.of("dh.ClientCompletionWaitMixin", "dh.ClientWorldCompletionMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.3.3"), true).mixins(true));
+        assertEquals(List.of("dh.ClientCompletionWaitMixin", "dh.ClientWorldCompletionMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), true).mixins(true));
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("distanthorizons", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("distanthorizons", "future"), true).mixins(true).isEmpty());
@@ -197,7 +197,7 @@ class FeatureSelectionTest {
     @Test void dhUpdateQueueKeepsCommonOptionalExactAdmission() {
         for (boolean client : List.of(false, true)) {
             var feature = Feature.DH_UPDATE_QUEUE;
-            var selected = FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.3.3"), client);
+            var selected = FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), client);
             assertEquals(List.of("dh.UpdateQueueProgressMixin"), selected.mixins(client));
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
             assertTrue(FeatureSelection.select(only(), Map.of("distanthorizons", "future"), client).mixins(client).isEmpty());
@@ -208,7 +208,7 @@ class FeatureSelectionTest {
 
     @Test void dhNetworkRetirementIsOptionalClientOnlyAndExact() {
         var feature = Feature.DH_NETWORK_REQUESTS;
-        assertEquals(List.of("dh.NetworkRequestLifecycleMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.3.3"), true).mixins(true));
+        assertEquals(List.of("dh.NetworkRequestLifecycleMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), true).mixins(true));
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("distanthorizons", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("distanthorizons", "future"), true).mixins(true).isEmpty());
@@ -219,7 +219,7 @@ class FeatureSelectionTest {
     @Test void dhExecutorLifecycleRemainsIndependentlyOptionalOnBothSides() {
         var feature = Feature.DH_EXECUTOR_LIFECYCLE;
         for (boolean client : List.of(false, true)) {
-            assertEquals(List.of("dh.ExecutorLifecycleMixin", "dh.TaskPickerLifecycleMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.3.3"), client).mixins(client));
+            assertEquals(List.of("dh.ExecutorLifecycleMixin", "dh.TaskPickerLifecycleMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), client).mixins(client));
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
             assertTrue(FeatureSelection.select(only(), Map.of("distanthorizons", "future"), client).mixins(client).isEmpty());
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("distanthorizons", "future"), client));
@@ -230,7 +230,7 @@ class FeatureSelectionTest {
     @Test void dhRenderLoansRemainOptionalClientOnlyAndExact() {
         var feature = Feature.DH_RENDER_RESOURCES;
         assertEquals(List.of("dh.RenderBufferWorkerMixin", "dh.RenderBufferSetupMixin", "dh.RenderBufferPoolMixin"),
-                FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.3.3"), true).mixins(true));
+                FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), true).mixins(true));
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("distanthorizons", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("distanthorizons", "future"), true).mixins(true).isEmpty());
@@ -419,7 +419,7 @@ class FeatureSelectionTest {
 
     @Test void constructCoverageIsIndependentOfIrisAndSelectsNoServerOrAbsentTargets() {
         var feature = Feature.CONSTRUCT_COVERAGE;
-        var mods = Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.3.3");
+        var mods = Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.4.0");
         var selected = FeatureSelection.select(only(feature), mods, true);
         assertTrue(selected.enabled(feature));
         assertTrue(selected.mixins(true).contains("dh.CoverageTransformMixin"));
@@ -985,7 +985,7 @@ class FeatureSelectionTest {
     private static final Map<String, String> SUPPORTED = Map.ofEntries(
             Map.entry("sky_archipelago", "1.4"), Map.entry("skyvillages", "1.0.6"),
             Map.entry("architectury", "13.0.12"), Map.entry("sable", "2.0.6"),
-            Map.entry("aeronautics_delivery_quests", "1.1.1"), Map.entry("distanthorizons", "3.3.3"),
+            Map.entry("aeronautics_delivery_quests", "1.1.1"), Map.entry("distanthorizons", "3.4.0"),
             Map.entry("bluemap", "5.7"), Map.entry("surveyor", "1.2.4_1.21"), Map.entry("analogaudio", "0.1.6"),
             Map.entry("create", "6.0.10"), Map.entry("veil", "4.3.2"),
             Map.entry("create_confectionery", "1.1.3."), Map.entry("dndecor", "2.2b"), Map.entry("bits_n_bobs", "2.3.5"),
@@ -1148,7 +1148,7 @@ class FeatureSelectionTest {
                 FeatureSelection.select(only(Feature.WAYFINDER),bad,true).active());
         assertThrows(IllegalStateException.class,()->FeatureSelection.select(only(Feature.WAYFINDER,Feature.WAYFINDER_DH),bad,true));
         assertEquals(java.util.Set.of(Feature.WAYFINDER,Feature.WAYFINDER_DH),FeatureSelection.select(
-                only(Feature.WAYFINDER,Feature.WAYFINDER_DH),Map.of("distanthorizons","3.3.3"),true).active());
+                only(Feature.WAYFINDER,Feature.WAYFINDER_DH),Map.of("distanthorizons","3.4.0"),true).active());
     }
 
     @Test void allDisabledIgnoresInstalledVersionsAndLegacyPatches() {
@@ -1163,7 +1163,7 @@ class FeatureSelectionTest {
 
     @Test void independentFixesDoNotNeedTerrainOrItsClasses() {
         var selection = FeatureSelection.select(only(Feature.ANALOG_AUDIO, Feature.DH_HANDOFF, Feature.FRAMEBUFFER),
-                Map.of("analogaudio", "0.1.6", "create", "6.0.10", "distanthorizons", "3.3.3",
+                Map.of("analogaudio", "0.1.6", "create", "6.0.10", "distanthorizons", "3.4.0",
                         "veil", "4.3.2", "iris", "1.8.14-beta.1+mc1.21.1"), true);
         assertEquals(3, selection.active().size());
         assertEquals(3, selection.mixins(true).size());

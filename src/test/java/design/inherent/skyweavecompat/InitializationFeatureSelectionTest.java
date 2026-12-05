@@ -14,7 +14,7 @@ class InitializationFeatureSelectionTest {
     @Test void optionalExactProviderAndPhysicalSideRemainIndependent() {
         assertFalse(Feature.DH_INITIALIZATION.defaultEnabled);
         for (boolean client : new boolean[]{false, true}) {
-            var mixins = FeatureSelection.select(only(true), Map.of("distanthorizons", "3.3.3"), client).mixins(client);
+            var mixins = FeatureSelection.select(only(true), Map.of("distanthorizons", "3.4.0"), client).mixins(client);
             assertTrue(mixins.contains("dh.RepoInitializationMixin"));
             assertEquals(client, mixins.contains("dh.ClientLevelFactoryMixin"));
             assertEquals(client, mixins.contains("dh.ClientLevelBindingMixin"));

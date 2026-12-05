@@ -212,6 +212,7 @@ public final class DhClientConstructionProbe {
     }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     public static final class HeadlessDebugRegistry extends com.seibel.distanthorizons.core.render.renderer.AbstractDebugWireframeRenderer {
-        @Override public void renderBox(Box box) { throw new AssertionError("Unexpected debug draw before SQL failure"); }
+        @Override public void renderBox(com.seibel.distanthorizons.api.objects.render.IDebugBox box) { throw new AssertionError("Unexpected debug draw before SQL failure"); }
+        @Override public void endRenderBatch(com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam params) {}
     }
 }
