@@ -2,8 +2,6 @@
 
 [Testing overview](../testing.md)
 
-Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
-
 ## Cookery inventory contract
 
 Build `probeJar`, then run a disposable standalone server with the exact Cookery runtime, re:form, Compat, and probe JARs:

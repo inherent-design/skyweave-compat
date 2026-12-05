@@ -6,13 +6,11 @@ Install the pinned formatting, workflow-validation, and release-history tools wi
 
 ## Documentation and interface copy
 
-Follow [interface writing and composition](docs/development/interface.md) for clear action names, state, facts, errors, and responsive presentation. Keep maintained guides about current behavior; use exact versions only for real pins/ranges, migration boundaries, or attributable historical evidence. README introduces installation and behavior; owning development guides specify contracts and commands; verification records executed results. Link instead of duplicating facts, and preserve published history.
-
-For documentation-only changes, run `mise run format:markdown`, `mise run format:markdown:check`, check local paths and anchors, and review examples against their actual callers. Full game builds and native scenes are needed when an implementation or behavior contract changes, not merely to reword an unchanged guide. Changes to release generation or workflows also need their existing history/workflow checks. Preserve unrelated edits and explain any unresolved source/documentation discrepancy.
+Follow [interface writing](docs/development/interface.md). Keep maintained procedures current, give each fact one owner, and preserve contracts and published history. Versions belong in pins, ranges, migration boundaries, or executed evidence. Run `mise run format:markdown` and `mise run format:markdown:check`; check local paths, anchors, and examples against source. Documentation-only edits do not require unrelated game scenes.
 
 ## Dependency maintenance
 
-Follow the [shared runtime dependency policy](docs/development/runtime-admission-policy.md) and [current Compat contracts](docs/development/dependencies.md). Keep exact build/test inputs and modpack selections distinct from bounded runtime admission. Review the actual API/private-hook, qualifier, mandatory/optional, prerequisite and fallback boundaries before widening a window. Preserve explicit opt-outs and requested values, report tested versus attempted support accurately, and qualify the changed activation/failure paths in useful batches. Do not swallow Mixin failures or disable persistent/security-critical contracts merely to allow startup. Document narrower exceptions and user-visible recovery; policy adoption alone makes no runtime change.
+Use the [runtime dependency policy](docs/development/runtime-admission-policy.md) and [Compat contracts](docs/development/dependencies.md). Exact build/test pins and pack selections differ from runtime admission. Review private hooks, qualifiers, prerequisites, and failure boundaries before widening a range. Preserve opt-outs and requested values. Qualify changed activation and recovery; do not swallow transformation failures or bypass mandatory persistence/security contracts to permit startup.
 
 ## Commit messages and release history
 

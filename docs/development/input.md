@@ -46,6 +46,12 @@ A focused text widget does not disable every inventory interaction. Mouse-only a
 
 Custom editors that neither use these native focus contracts nor expose the admitted search API need separate qualification. The adapter does not infer text ownership from screen class names, scan whole widget trees, or promise universal IME/input-layout support.
 
+## Veil editor shortcut
+
+`veil.keybinding_modifiers` wraps only Veil’s editor-key comparisons in its keyboard and mouse press handlers. The original match must succeed, then `NativeInputAdmission` checks NeoForge’s current binding lookup. This honors modifiers, conflict context, modified-binding priority, and window focus without consuming clicks or changing Veil’s editor/toggle owner. Veil retains its ImGui availability and press-only gates. No game/world requirement is added to the editor shortcut.
+
+The released handler is byte-identical in the admitted Veil 4.3.2 and 4.4.0 artifacts. Keep this private-hook exception narrow. Recheck both handlers, actual binding lookup, modifier release, rebinding, unbound inputs, and editor availability before widening admission or retiring the repair. Explicit false, provider absence, and dedicated servers select no hook. Transformed-wrapper tests use controlled input admission; they do not prove physical keyboard or editor rendering behavior.
+
 ## Dependency updates
 
 Inspect both IPN and libIPN artifacts before changing their exact gates and compile-only hashes. Recheck primary/alternative keybind methods, declaration ownership, configuration-listener registration, pressed/previous-key timing, assignment, release and polling paths, native/libIPN text focus, and window callbacks. Search the new IPN bytecode for all activation/polling consumers; a new direct dispatcher query may need a different boundary. Verify the optional EMI API and metadata separately. The compile-only Kotlin standard library matches the qualified optional runtime's API; Compat does not bundle it. Disabled or server-side admission must resolve none of these client targets.

@@ -22,7 +22,7 @@ Cookery rice resolves any of its three segments to the ripe root, emits root loo
 
 One horizontal footprint dispatches all admitted target families. Direct stem/column/segment clicks anchor the footprint at the resolved fruit or growing base. Cane, cactus, bamboo, and kelp cut upper growth once per column and retain the bottom. There is no generic vertical plant-clearing sweep. Native crop, tool, hunger, area, and Sneak policies remain authoritative; no arbitrary block-use actions are dispatched to neighboring blocks.
 
-The complete pack profile removes the earlier temporary tomato/chilli/rice entries from `rightclickharvest:blacklist` only when this adapter is installed. It also removes cocoa, sugar cane, and cactus from the upstream `radius_harvest_blacklist` to permit the selected shared pattern. NeoForge’s tag `remove` entries can make this adjustment without replacing unrelated entries. Those are explicit pack policies, not silent blacklist bypasses by Compat. A higher-priority user blacklist still refuses targets. Disable the adapter or omit RCH to remove its optional hooks; pack-authored tag choices remain independently owned.
+RCH blacklists remain authoritative. Pack authors must permit the intended crops in `rightclickharvest:blacklist` and `radius_harvest_blacklist`; Compat never bypasses them. Use NeoForge tag `remove` entries to adjust specific IDs without replacing unrelated policy. Disabling the adapter restores RCH behavior but does not undo separately authored pack tags.
 
 ### Hoe harvest patterns
 

@@ -9,7 +9,7 @@ displayName="Skyweave: Compatibility Patches"
 logoFile="logo.png"
 logoBlur=false
 authors="inherent.design contributors"
-credits="Upstream mod authors and contributors; see https://github.com/inherent-design/skyweave-compat#credits"
+credits="Upstream mod authors and contributors; see https://github.com/inherent-design/skyweave-compat/blob/main/CREDITS.md"
 displayURL="https://github.com/inherent-design/skyweave-compat"
 description='''Optional terrain, gameplay, and rendering adaptations for supported Minecraft mods. Each adaptation has its own switch; the Create: Skyweave modpack is not required.'''
 [[mixins]]

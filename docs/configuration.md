@@ -18,13 +18,13 @@ Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings 
 
 ## Edit and save settings
 
-The workspace groups fields by concern, mod, and purpose. Search and filters use the same documents. Text and controls share a row when they fit and stack on narrow screens. Quiet facts show applicability and application requirements; **Information** explains the selected field. A world context is not another physical side, and common files are not automatically synchronized.
+Quiet facts show where a setting applies and when a change takes effect. **Information** explains the selected field. A world context is separate from physical side; common files are not automatically synchronized.
 
-**Document actions…** applies to the whole current document, including fields outside the visible section. Defaults and Restore loaded choices change the draft; Revert restores its observed baseline. **Reload saved** reads the source and keeps dirty edits for conflict review. These actions do not save until you explicitly submit the draft. External edits or changed authority can refuse a stale save without discarding it.
+**Document actions…** affects the entire current document, including hidden fields. Defaults and Restore loaded choices change its draft; Revert restores the observed baseline. **Reload saved** reads the source and retains dirty edits for conflict review. None saves implicitly. External changes or lost authority can refuse a stale save without discarding the draft.
 
-Save controls name their effect. **Save for restart** writes next-process feature choices; **Save native settings** retains the upstream owner and callbacks. Application timing is shown per field. A successful write can be saved but awaiting restart, or saved with failed application. Inspect the retained result before retrying an uncertain write.
+Save controls name their effect: **Save for restart** writes next-process choices; **Save native settings** uses the upstream owner and callbacks. A write can succeed while application remains pending or fails. Inspect the retained result before retrying an uncertain write.
 
-Opening a page does not create missing configuration files. Declared file actions can inspect or open existing paths; an OS-open result reports the request, not that another application displayed the file. Owned startup/profile files must be regular UTF-8 files within their declared size limit; invalid keys and duplicate JSON fields are rejected.
+Opening a page does not create missing files. An OS-open result confirms the request, not another application’s display. Owned startup/profile files must be regular UTF-8 files within their size limit; invalid keys and duplicate JSON fields are rejected.
 
 ## Local files and world policy
 

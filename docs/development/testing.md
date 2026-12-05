@@ -29,6 +29,8 @@ The runner stages a disposable loopback server, checks its actual loaded/transfo
 
 ## Choose an affected fixture
 
+Topic recipes are argument fragments unless they show a complete command. Run from the repository root; use the runner’s actual `--help` and exact product, probe, provider, and owned output. Recipes describe coverage; [verification](verification.md) records executed checks.
+
 | Reader task                                                | Guide                                               |
 | ---------------------------------------------------------- | --------------------------------------------------- |
 | Check provider absence, versions, explicit off, or sides   | [Admission](testing/admission.md)                   |

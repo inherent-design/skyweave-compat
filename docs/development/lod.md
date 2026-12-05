@@ -32,7 +32,7 @@ Retain the network, executor, cache identity, initialization, wrapper handoff, a
 
 Each switch remains independently configurable. Disabled or absent providers must not load foreign classes; no client hook may resolve on a dedicated server. [Operator configuration](../configuration/integrations.md#distant-horizons) owns usage, and [DH fixtures](testing/distant-horizons.md) own test invocations.
 
-The historical DH 3.3.3 control for the five completion, queue, request, executor, and buffer repairs covered: two world epochs, saved reopening, 32 far-data columns covering 12,288 cells, resource reload, and 622 fresh uploads. All 11,880 observed CPU loans and 1,932 VBO generations retired. Minimum, absent, unsupported, explicit-disable, and dedicated admission controls passed separately. These functional results do not establish sustained whole-pack performance or clear every earlier failure. Historical candidates used different defaults; their results must retain those inputs.
+[Verification](verification.md) records exact exercised versions and limits. Historical results do not automatically qualify a changed DH family, renderer, or shader. The update requires useful nonempty data and observed resource retirement, not just successful startup.
 
 ## Lifecycle ownership
 
@@ -48,33 +48,21 @@ DH's `ClientLevelWrapper_neoforge.getWrapper` publishes a server-keyed wrapper a
 
 ## Failed client construction
 
-An original constructor control forced `SQLITE_CANTOPEN`. Native network handlers rose from nine to ten, a failed repository remained registered, and the wrapper retained a partial level. This reproduced one publication failure, not the reported Windows path limit or every subsequent data error.
-
 The engineering `distant_horizons.initialization` selection remains **off by default** pending affected full-cohort and admission qualification. `InitializationRollback` tracks resources acquired during the native constructor. Failure withdraws owned entry points before releasing native modules and storage; successful initialization retains them. Nested repository setup closes a repository that fails before returning, and successful repositories remain covered if a later provider/level stage fails. Cleanup preserves the original throwable and attributes cleanup failures to it. The native wrapper uses an identity compare-and-set, so rollback cannot erase a replacement binding. Level cleanup and retry admission require that atomic handoff. Unknown wrappers retain their native level lifecycle without an added binding getter; failed-repository cleanup remains independent.
 
 Client retry admission belongs to the wrapper rather than a global cache. A failed constructor delays further attempts for one second, with no sleeping caller or terminal deadline. The first failure keeps native logging and chat behavior; skipped immediate retries do not repeat the failing I/O. Normal key discovery and successful creation retain the native path.
 
-Controlled SQL and renderer failures, replacement-binding cases, and a production-loopback obstruction/recovery journey exercised rollback, retry, useful terrain, reload, reconnect, and observed resource retirement. The initialization hook remains default off. Construction-time callback barriers, arbitrary failures, custom subclasses, Windows paths, whole-world collection, and sustained cost remain outside those controls. Disconnect buffer errors were also retained separately; successful initialization rollback did not qualify all shutdown behavior.
+[Verification](verification.md) records controlled rollback/retry results and unresolved failures. Default-off status remains intentional; these controls do not establish every constructor failure, platform, subclass, or full-cohort shutdown path.
 
 ## Luminous columns and fluid colors
 
-DH 3.3.3's `FullDataToRenderDataTransformer.setRenderColumnView` transfers an ignored noncolliding block's color and material to the segment below when `tintWithAvoidedBlocks=true`. With glow lichen, one thin surface block can therefore make a tall stone segment emissive. The same path can replace lava's or water's color and material. Complementary/Euphoria's `DH_BLOCK_ILLUMINATED` branch makes the resulting gray-green segment particularly bright.
+DH can carry an ignored noncolliding block’s tint and material into the segment below. Historical DH 3.3.3 controls reproduced emissive stone and changed liquid materials beneath glow lichen. They are not a general diagnosis for every pale fluid or a qualification of a newer DH conversion path.
 
-The physical-client probe reproduced this through DH's actual conversion code: lichen above a 40-block segment changed stone, lava and water to material 15 and color `ff72847a`. Without lichen, lava was material 6 / `ffd96f21` and water material 12 / `bf2b529f`. A rendered stone/lichen fixture produced a white stripe at night. Native source and flowing lava states retained the correct orange particle color; this was not a general failure to recognize flowing lava.
-
-The smallest verified remedy is to append `minecraft:glow_lichen` to `client.advanced.graphics.culling.ignoredRenderBlockCsv` in DH's configuration. Preserve the other entries. This excludes lichen from distant representations; native lichen, fluid rendering and ordinary foliage tinting remain unchanged. Reopening the same fixture and LOD database removed the stripe and preserved all three substrates' original materials and colors. No cache deletion or new fluid Mixin is needed. Skyweave: Compatibility Patches does not rewrite an operator's DH configuration; the modpack owns its chosen default.
-
-| Lichen included in LOD tinting                                           | Lichen excluded; same saved fixture                                   |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| ![An emissive stripe covers the left stone column](dh-lichen-before.png) | ![Both stone columns retain their dark material](dh-lichen-after.png) |
-
-The left stone column has one side-supported lichen block above it; the right column is the bare control. Lava and water columns remain in the same scene.
-
-Live inspection also identified native glow lichen at the reported island, but did not prove that every historical pale-fluid observation has this cause. Modded fluids and other shaders remain untested. If the symptom persists with this exclusion, capture the exact affected column before approaching it: normal fluid ticks and newly captured chunks can change the evidence.
+The tested workaround appended `minecraft:glow_lichen` to `client.advanced.graphics.culling.ignoredRenderBlockCsv`, preserving other entries. It excluded lichen from LODs while retaining ordinary foliage and native fluid rendering. Compat does not rewrite that setting; pack defaults belong to the pack owner. The [original comparison images](dh-lichen-before.png) and [corrected control](dh-lichen-after.png) retain the historical witness.
 
 ### Reproduce the conversion boundary
 
-The retained conversion control used 3.3.3, Minecraft 1.21.1 and NeoForge 21.1.264 as the tested versions. Use a side-supported glow-lichen block directly above a tall stone segment and a matching bare control; inspect it beyond native render distance with `NON_COLLIDING` and `tintWithAvoidedBlocks=true`. The same conversion input over lava/water demonstrates incorrect fluid material assignment. The report should distinguish intended foliage tint approximation from carrying an emissive material through an entire segment or replacing a liquid material. The per-block exclusion is a workaround, not an upstream algorithm correction. No upstream report was submitted by this work.
+Compare a side-supported lichen block above a tall stone segment with a bare control beyond native render distance. Use `NON_COLLIDING` and `tintWithAvoidedBlocks=true`; repeat over water and lava. Inspect actual converted materials as well as pixels. Distinguish foliage tint approximation from propagating emission or replacing a liquid material. Use the exact affected column before approaching it, because fluid ticks and chunk capture can change the evidence. The per-block exclusion is a workaround, not an upstream algorithm repair.
 
 ## Client completion wait
 
@@ -118,7 +106,7 @@ Matched post-upload and child-upload faults reproduced missing vertex/index retu
 
 Qualification needs real nonempty terrain/LOD data, queued uploads, integrated stop, TCP disconnect, same-process reconnect, resource reload, and supported shaders off/on. Preserve decoded useful data and source identities across a second-JVM reopen; database integrity/count alone is insufficient. Track actual workers, callbacks, checked-out/returned buffers, GL state/errors, old-world references, and normal process completion. Retain the exact deadline in every control. Three matched interleaved nonempty-data comparisons are required before a latency claim; record useful output and tail stalls as well as named await duration.
 
-A retained native-store control covers the entire loaded flat spawn chunk: 256 columns, 98,304 occupancy cells and 1,024 solid cells. Original and repaired output and independent native closed-store decoding retain the same compressed image. DH's original `FullDataSourceV2.updateFromDataSource` invokes `FullDataOcclusionCuller` under `VISUALLY_EQUAL`; the native image differs from 450 physically buried material cells. Each difference is independently enclosed by six loaded opaque neighbors. Occupancy and exposed materials must remain exact, and the observer must not load a neighbor to justify a difference. Treating compressed LOD data as a physical block inventory would be an invalid oracle.
+LOD compression may deliberately cull physically buried materials. Compare against the actual writer and occlusion policy rather than treating its image as a block inventory. Occupancy and exposed materials must remain exact; an observer must not load neighbors to justify a difference. Bind closed-store decoding to its donor world and seed.
 
 Client observers must use retained native level identity. In this pinned DH version, `DhClientServerLevel.getClientLevelWrapper()` returns the process-global current client wrapper even for another dimension. Compare the retained server-level object with the current integrated server's actual dimension owner; for remote clients, compare the actual client-level object. Wrapper presence alone does not establish the source or session.
 
@@ -126,15 +114,7 @@ Use the actual chunk cache to establish that a far-data column is not delivered;
 
 ### Retained failures and limits
 
-| Observation                                                                      | What it establishes                                                                                                                                                          |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Queue-enabled and separate queue-disabled cold runs timed out                    | Useful uploads alone did not establish an accepted far-data result. Later unchanged-product controls passed; the earlier timeouts remain unexplained.                        |
-| Native C2 SIGBUS and Metal command-buffer aborts                                 | Both fatal reports remain unresolved. Passing isolated or full-cohort journeys neither assign their cause nor erase them.                                                    |
-| Full-pack disconnect entered a Backpack key callback, then Create cleanup failed | Moving the fixture's disconnect after its observation callback produced a pass on unchanged bytes. That pass does not repair the separate unloaded-configuration input path. |
-| All-five-disabled stop retained six configuration listeners                      | The fixture deliberately stopped at its unchanged retirement guard; controlled termination is not normal-exit acceptance.                                                    |
-| Nonempty unthrottled queue OFF/ON controls passed                                | Useful output, reopening, reload, and observed resources survived. Different work counts do not establish speedup or whole-field byte parity.                                |
-
-Follow the [timing protocol](testing/timing.md#client-timing-and-interference). Background throttling, native frame progress, focus, and actual queue service are separate observations. Three matched interleaved nonempty-data comparisons are required before a latency claim; record useful output and tail stalls as well as the named wait. Lower worker CPU or an earlier title screen does not prove preserved output.
+Historical native fatal reports, cold-run timeouts, and incomplete disconnect controls remain recorded in [verification](verification.md); a later pass does not assign their cause or erase them. Follow the [timing protocol](testing/timing.md#client-timing-and-interference): background throttling, focus, frame progress, and queue service are separate observations. Require three matched interleaved useful-data comparisons before latency claims; lower worker CPU or an earlier title screen alone proves no speedup.
 
 ## Dependency updates
 

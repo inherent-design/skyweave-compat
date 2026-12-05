@@ -2,8 +2,6 @@
 
 [Testing overview](../testing.md)
 
-Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
-
 ## Wayfinder
 
 `tools/probe.py --wayfinder --minimal --seed 42 --server /path/to/server/game --java /path/to/java` uses only Compat and its probe with Minecraft/NeoForge. It exercises native command teleports, shapes, hazards, permission and token checks, nearer obstruction and cancellation of an actual cold destination request. It inspects owned tickets and waits for abandoned native work to drain. The endpoints are embedded native players, not remote network clients.

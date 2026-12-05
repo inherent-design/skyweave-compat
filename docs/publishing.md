@@ -30,8 +30,6 @@ Missing or expired artifacts require rerunning Main checks for the same commit, 
 
 After publication, download all assets anonymously. Check both checksum manifests, API digests, JAR integrity, tagged source contents, and agreement with the selected Main artifacts. Send exact public URLs, digests, dependency requirements, defaults, and qualification limits to the pack owner. A public release does not update an installed instance.
 
-The promotion design follows [re:form's checked-source workflow](https://github.com/mannie-exe/reform/blob/c0949217d24504bc62948a2271bb83dc888dc72d/.github/workflows/release.yml) and [GitHub's artifact-ID download contract](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/README.md).
-
 ## Shared settings dependency
 
 `gradle.properties` declares the exact re:form build version/hash, stable runtime floor/ceiling, and any explicitly selected development exception. The target module is `design.inherent:reform-neoforge-1.21.1`; its installable file is `reform-<version>-mc1.21.1-neoforge.jar`. The build uses an artifact-only public GitHub Ivy pattern. Do not bundle re:form classes or substitute its development core JAR; the game supplies serialization dependencies. [Dependency admission](development/dependencies.md) owns actual runtime contracts.
@@ -72,10 +70,8 @@ Do not paste a repository manual as the listing description or imply every optio
 
 For a selected upload, use the already verified release artifact, its generated release notes, correct compatibility/dependency fields, and supported additional-file roles. Review moderation feedback and verify the resulting public file/checksum before any pack intake. Tokens stay outside tracked files; this repository currently automates GitHub publication only.
 
-[Modrinth's content rules](https://modrinth.com/legal/rules) require clear descriptions and consistent metadata. [CurseForge's project submission guide](https://support.curseforge.com/support/solutions/articles/9000197241-creating-and-submitting-a-project) and [moderation policies](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies) describe its listing, dependency, file, and review requirements. Check the host's current controls at submission rather than treating this preparation as approval.
+Check the provider’s current dependency, file, moderation, and disclosure controls at submission. Listing preparation does not establish approval or publication. Use the verified GitHub release bytes; never substitute a private candidate.
 
 ## Authorship and disclosures
 
-The project contains AI-assisted code/text alongside human-authored code, writing, textures/models, and credited upstream work. The owner identifies substantial human contributions as the project's basis for ordinary public submission; do not retain an assumption that the project is entirely AI-generated or automatically ineligible. Rewriting prose does not change implementation provenance.
-
-Modrinth's [AI guidance](https://support.modrinth.com/en/articles/16551575-disclosure-and-usage-of-ai) allows projects with substantial human contributions in another portion, subject to honest disclosure. Use its [content-disclosure guidance](https://support.modrinth.com/en/articles/16567675-content-disclosures) for the actual selected release and listing, including code, text, and assets where applicable. Preserve human and third-party attribution; describe asset provenance accurately rather than copying a blanket code disclosure onto every asset. Provider review and actual publication remain separate from this documented preparation.
+The project combines AI-assisted code/text, human-authored code, writing, textures/models, and credited upstream work. Preserve those distinctions in any selected listing. Use accurate release-specific disclosures and asset provenance; neither rewriting prose nor preparing metadata changes authorship. [Credits](../CREDITS.md) and [NOTICE](../NOTICE) own attribution and license boundaries.

@@ -2,8 +2,6 @@
 
 [Testing overview](../testing.md)
 
-Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
-
 <a id="bow-and-optional-snow-consumers"></a>
 
 ## Headless cape ownership

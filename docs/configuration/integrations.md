@@ -6,7 +6,7 @@
 
 `interface.main_menu_identity` is a default-on physical-client switch under **Interface and accessibility → Skyweave: Compatibility Patches → Fixes**. It adds one native footer line without replacing Minecraft, NeoForge/count, ModernFix or other mods' lines. Small windows close gaps between menu rows when needed to keep the footer clear of buttons. Changes take effect after restarting the client; no server policy or connection is involved.
 
-The pack version comes from the loaded Resource Patches identity, not its own mod version or filename. Compat always reports its actual loaded version. Missing, foreign, unsupported or malformed pack metadata selects the standalone Compat line. Development packs show `DEV`; released packs retain their installed baseline version even when Compat is updated separately. The pack's [build guide](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/build.md#installed-pack-identity) owns generation and release semantics.
+The pack version comes from the loaded Resource Patches identity, not its own mod version or filename. Compat always reports its actual loaded version. Missing, foreign, unsupported or malformed pack metadata selects the standalone Compat line. Development packs show `DEV`; released packs retain their installed baseline version even when Compat is updated separately. The pack's [build guide](https://github.com/inherent-design/create-skyweave/blob/main/docs/development/build.md#installed-pack-identity) owns generation and release semantics.
 
 ## Encounter rules
 
@@ -32,7 +32,7 @@ All fields are required. Malformed settings disable the adaptation instead of si
 
 Compat develops against DH 3.4.0 and admits stable `[3.4.0,3.5.0)` releases. The range permits compatible update attempts; only the recorded tested binaries are qualified. Update client and server together. Native DH updates may reset settings and regenerate old LODs. The pack owns its defaults; Compat does not preserve a downgrade cache.
 
-DH remains responsible for its ordinary generation, delivery, and rendering. The feature table above owns the independent startup switches. `ssrd.distant_horizons_projection` restores SSRD camera alignment for the admitted DH family; `distant_horizons.generic_rendering` keeps the native macOS restriction on generic effects from disabling terrain rendering. Both default on and can be disabled independently.
+DH remains responsible for its ordinary generation, delivery, and rendering. The [startup feature reference](features.md#adaptation-switches) owns the independent startup switches. `ssrd.distant_horizons_projection` restores SSRD camera alignment for the admitted DH family; `distant_horizons.generic_rendering` keeps the native macOS restriction on generic effects from disabling terrain rendering. Both default on and can be disabled independently.
 
 `distant_horizons.initialization` remains off by default. Failed repository construction releases acquired storage; client construction also withdraws owned handlers and an atomically owned partial level before resource cleanup. A failed wrapper can retry at most once per second without a terminal deadline or sleeping the caller. Unknown wrappers retain native level publication. Original errors remain visible. This does not shorten paths, change SQLite options, move caches, or repair an inaccessible database itself. See [construction boundaries](../development/lod.md#failed-client-construction) for qualification limits.
 
@@ -80,7 +80,7 @@ Under **Machines and signals → Redstone Link GUI**, inline fields provide the 
 
 ## Better Villages configuration writes
 
-`bettervillage.configuration_writes` defaults on when Better Villages 3.3.1 and Library Ferret 4.0.0 are present, on either physical side. It preserves the existing bytes when Better Villages saves an unchanged properties map, avoiding timestamp-only installation conflicts. Changed values, missing files, added defaults and native error handling retain the original writer. Other Library Ferret consumers are unaffected. Recheck the configuration identifier, property encoding, save side effects and exact dependency versions before updating this hook.
+`bettervillage.configuration_writes` defaults on when Better Villages 3.3.1 and Library Ferret 4.0.0 are present, on either physical side. It preserves the existing bytes when Better Villages saves an unchanged properties map, avoiding timestamp-only installation conflicts. Changed values, missing files, added defaults and native error handling retain the original writer. Other Library Ferret consumers are unaffected. [Adapter maintenance](../development/adapters.md) covers dependency update checks.
 
 ## Item use after mining with Better Combat
 

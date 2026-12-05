@@ -2,8 +2,6 @@
 
 [Testing overview](../testing.md)
 
-Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
-
 ## Client timing and interference
 
 Disable Dynamic FPS in disposable baseline fixtures for frame timing, GUI responsiveness, capture, GPU uploads, and client work that waits on the render thread. This includes DH client data pipelines when their workers await native upload tasks; it does not imply that dedicated-server or independent CPU measurements depend on rendering. Keep the provider installed when comparing the otherwise unchanged playing cohort. Use separate, explicitly named controls for normal full-pack settings, unfocused or hidden throttling, and provider absence. A baseline with throttling disabled does not qualify those other modes.

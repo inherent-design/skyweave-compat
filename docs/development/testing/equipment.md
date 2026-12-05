@@ -2,8 +2,6 @@
 
 [Testing overview](../testing.md)
 
-Case arguments below are fragments unless a full invocation is shown. Run from the repository root, use the named runner’s actual `--help`, and supply the exact product, probe, provider, and owned-output inputs. These recipes describe what a fixture exercises; [verification](../verification.md) records what was actually run.
-
 ## Equipment and canopy cases
 
 For served `--wingsuit-session-root` controls, repeat the selected equipment and slot-binding keys with `--enable parachutist.equipment --enable accessories_compat_layer.curios_bindings` when they are already enabled in the supplied fixture configuration. The standalone verifier uses these explicit selections to calculate its exact transformed-target inventory; `--fixture-config` supplies files without selecting that inventory. Check the loaded feature values as well as both native exits and wrapper results.

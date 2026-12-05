@@ -6,9 +6,7 @@ Use Java 21 and the checked-in Gradle wrapper. `build.gradle` and `gradle.proper
 ./gradlew --no-daemon check build
 ```
 
-Build outputs are in `build/libs`. The minimum installation requires Minecraft, NeoForge, Compat, and the qualified re:form library on both physical sides. Content integrations remain optional. `build.gradle` owns exact compilation and development-runtime pins; development dependencies are not bundled or implied runtime requirements. [Publishing](../publishing.md#shared-settings-dependency) describes staged candidates and clean release resolution.
-
-Release builds resolve the selected public re:form artifact without a development repository override. An explicitly selected private candidate has its own immutable inputs and admission checks. [Dependency admission](dependencies.md) owns runtime ranges and exact private-hook exceptions; [release notes](../../RELEASE_NOTES.md) and [verification](verification.md) own shipped changes, earlier cohorts, and executed evidence. Proposed work such as [Longshot](longshot.md) does not add installed feature keys or establish runtime support.
+Build outputs are in `build/libs`. Exact compilation inputs belong to `build.gradle` and `gradle.properties`; optional development dependencies are not bundled or mandatory at runtime. [Dependency admission](dependencies.md) specifies runtime contracts. [Publishing](../publishing.md#shared-settings-dependency) covers public resolution and selected private candidates.
 
 ## Start a change
 
@@ -18,13 +16,9 @@ Release builds resolve the selected public re:form artifact without a developmen
 
 ## Implementation boundaries
 
-`FeatureSettings` reads immutable startup switches before Mixin target resolution. `FeatureSelection` admits dependencies, physical sides, and explicit prerequisites from loader metadata; `OptionalMixinPlugin` selects only admitted mixins. Disabled integrations neither resolve foreign classes nor constrain their versions. `SkyweaveCompat` registers admitted callbacks. `IntegrationPacks` exposes separately gated built-in data packs rather than unconditional integration data at the JAR root.
+`FeatureSettings` reads startup switches, `FeatureSelection` admits providers and physical sides, and `OptionalMixinPlugin` selects their mixins. `SkyweaveCompat` registers admitted callbacks; `IntegrationPacks` exposes gated data packs. [Integration API](integration-api.md) describes extension points.
 
-[Dependency admission](dependencies.md) owns development baselines, justified runtime ranges, reviewed aliases, and failure context. Keep private DH/Iris contracts separate from public API-family acceptance.
-
-Keep geometry independent of Minecraft APIs and native adapters small. Generation queries must not load neighboring chunks or depend on visitation order. Minimum, enabled, disabled, and unsupported-disabled native fixtures qualify different boundaries. Unit results, startup, physical generation, and visible rendering retain separate evidence.
-
-The standalone server and client probes are separate artifacts and never release contents. [Testing](testing.md) owns invocation, fixture inputs, and cleanup; [verification](verification.md) owns qualified artifact identities and limits. Historical comparisons use the exact old artifact, not a second implementation compiled into the current suite.
+Generation queries must not load neighboring chunks or depend on visitation order. Keep geometry independent of game APIs. Use [affected fixtures](testing.md) for optional-loading, behavior, and lifecycle checks; observer JARs are separate from release contents. Record exact inputs and limits in [verification](verification.md).
 
 Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering headers and BlueMap's MIT notice when editing incorporated work; [NOTICE](../../NOTICE) owns those exceptions. When adding an integration or adapting another implementation, update the [credits](../../CREDITS.md), retain its provenance and required notices, and check packaged license metadata and license texts. Calling an installed API does not change that upstream project's license. Keep build-tool notices, including the Gradle wrapper license, separate from project authorship.
 
