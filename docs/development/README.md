@@ -22,7 +22,7 @@ Generation queries must not load neighboring chunks or depend on visitation orde
 
 Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering headers and BlueMap's MIT notice when editing incorporated work; [NOTICE](../../NOTICE) owns those exceptions. When adding an integration or adapting another implementation, update the [credits](../../CREDITS.md), retain its provenance and required notices, and check packaged license metadata and license texts. Calling an installed API does not change that upstream project's license. Keep build-tool notices, including the Gradle wrapper license, separate from project authorship.
 
-`src/main/resources/logo.png` owns the mod-list image through NeoForge metadata. It is independent of the modpack's resource packs and hosted project icon. Preserve `logoBlur=false` when retaining pixel artwork.
+[branding/logo.aseprite](../../branding/logo.aseprite) is the empty 32×32 symbol canvas; [branding/header.aseprite](../../branding/header.aseprite) is the empty 128×32 header/wordmark canvas. These are starter sources, not finished artwork. Edit these directly in Aseprite. Export the selected mod-menu artwork to `src/main/resources/logo.png`; only the PNG is packaged. The existing PNG remains a placeholder until artwork is selected. Keep `logoBlur=false` for crisp pixels. Compat includes client assets and embedded data packs in its mod JAR. It also registers specific, separately authored resource ZIPs supplied by the modpack, including lantern grip and canopy icons. Resource Patches, Visual Patches, and their pack icons remain with the modpack owner.
 
 ## Find the contract
 
