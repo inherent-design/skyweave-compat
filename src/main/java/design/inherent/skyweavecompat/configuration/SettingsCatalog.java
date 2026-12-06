@@ -10,6 +10,8 @@ import java.util.List;
 public final class SettingsCatalog {
     public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD, MOVEMENT }
     public enum Group {
+        ACCESSORIES_PREVIEW(Category.RENDERING, "accessories"),
+        EASY_ANVILS(Category.INVENTORY, "easyanvils"),
         HARVEST(Category.INVENTORY, "rightclickharvest"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
@@ -307,6 +309,8 @@ public final class SettingsCatalog {
             case LINEAR_BOOTSTRAP, LINEAR_CARRIAGE, LINEAR_TRANSMISSION, LINEAR_GYRO, LINEAR_JADE -> Group.LINEAR;
             case FTB_CREATIVE_RETURN -> Group.FTB_LIBRARY;
             case SABLE_GRAVES -> Group.GRAVES;
+            case ACCESSORIES_SODIUM_PREVIEW -> Group.ACCESSORIES_PREVIEW;
+            case EASY_ANVILS_FREE_REPAIRS -> Group.EASY_ANVILS;
             case ACCESSORIES_CURIO_BREAK, ACCESSORIES_CURIOS_BINDINGS -> Group.ACCESSORIES;
             case ANALOG_AUDIO -> Group.AUDIO;
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH, DELIVERY_LANDING -> Group.DELIVERY;

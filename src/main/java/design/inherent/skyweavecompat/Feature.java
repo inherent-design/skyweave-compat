@@ -80,6 +80,8 @@ public enum Feature {
     LINK_GUI_INTERACTIONS("redstone_link_gui.interactions"),
     LINK_GUI_RELOCATION("redstone_link_gui.relocation"),
     LINK_GUI_SABLE("redstone_link_gui.ship_access"),
+    ACCESSORIES_SODIUM_PREVIEW("accessories.sodium_preview"),
+    EASY_ANVILS_FREE_REPAIRS("easyanvils.zero_cost_repairs"),
     ACCESSORIES_CURIO_BREAK("accessories_compat_layer.curio_break"),
     ACCESSORIES_CURIOS_BINDINGS("accessories_compat_layer.curios_bindings"),
     REDSTONE_LOGIC("redstone_additions.logic"),

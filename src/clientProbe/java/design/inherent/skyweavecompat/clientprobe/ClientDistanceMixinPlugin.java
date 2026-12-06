@@ -10,6 +10,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".AccessoriesPreviewErrorWitnessMixin") || mixin.endsWith(".AccessoriesPreviewVertexWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
         if (mixin.endsWith(".RendererEnvironmentApplyMixin") || mixin.endsWith(".RendererCachedIntegerUploadMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && Boolean.getBoolean("skyweave_compat.probe.islandUniforms")

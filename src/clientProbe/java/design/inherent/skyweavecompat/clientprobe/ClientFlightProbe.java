@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview")) { new ClientAccessoriesPreviewProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.betterCombatMining")) { new ClientBetterCombatMiningProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) new ClientRendererUniformProbe();
         if (Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer")) new ClientVeilFramebufferProbe();

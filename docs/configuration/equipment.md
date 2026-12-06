@@ -67,3 +67,11 @@ This adapter permits deliberate gliding and grappling but does not repair automa
 Remove `reliable_gliders.moves_rendering`, `reliable_gliders.punchy_rendering`, `parachutist.wingsuit_only`, and `parachutist.safe_landing` from copied older feature files, even when set false. These keys are retired, not aliases; unknown keys are rejected. Preserve unrelated settings and opt-outs.
 
 Changing switches does not convert saved equipment. An old `reliable_gliders:*` stack remains dependent on its item registry even in ordinary inventory. Keep a matched original save/provider cohort and follow the [existing-save upgrade boundary](../development/parachutist.md#existing-save-upgrade-boundary). Unresolved items, occupied retired slots, unknown storage, or incomplete inventory review block that migration; do not use the only save copy as an implicit conversion.
+
+## Equipment previews
+
+`accessories.sodium_preview` bridges the supported Accessories/Sodium beta pair so the native preview can collect rendered item positions. It does not change equipped items, slot rules, or Curios integration. Stable Sodium 0.8.13 uses Accessories’ original interface. Disable the switch to restore upstream behavior; restart Minecraft after changing it.
+
+## Free anvil repairs
+
+`easyanvils.zero_cost_repairs` lets Easy Anvils retain an otherwise-valid durability repair when its configured XP fee is zero. Configure fees and repair amounts in Easy Anvils; this switch does not set them. Materials and donor items are still consumed, and transferring enchantments still requires the native XP payment. Invalid combinations and repairs that improve no durability remain rejected. Install on both sides for consistent previews and server-authoritative results; restart after changing the switch.

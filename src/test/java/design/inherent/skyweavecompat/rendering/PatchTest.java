@@ -32,6 +32,7 @@ public final class PatchTest {
         Mixins.addConfiguration("rendering-test.mixins.json");
         Mixins.addConfiguration("dh-projection-test.mixins.json");
         Mixins.addConfiguration("veil-input-test.mixins.json");
+        Mixins.addConfiguration("easy-anvils-test.mixins.json");
         Mixins.addConfiguration("coverage-test.mixins.json");
         Mixins.addConfiguration("dh-completion-test.mixins.json");
         Mixins.addConfiguration("dh-resources-test.mixins.json");
@@ -53,6 +54,10 @@ public final class PatchTest {
         assertFalse(method(node, "veilIrisFix$clear").tryCatchBlocks.isEmpty(), "restoration must run on clear failure");
         FramebufferProbe.verify(transformed);
         VeilInputProbe.verify(service, transformer);
+        var anvil = transformed(service, transformer, "fuzs.easyanvils.world.inventory.ModAnvilMenu");
+        var recipe = anvil.methods.stream().filter(m -> m.name.equals("createResult") && m.desc.startsWith("(Lnet/minecraft/world/item/ItemStack;")).findFirst().orElseThrow();
+        assertEquals(1, calls(recipe, "skyweave$validFreeRepair"), "guard exactly the native zero-cost validity read");
+        assertEquals(1, anvil.methods.stream().filter(m -> m.name.equals("mayPickup")).count(), "retain the native zero-cost pickup implementation");
         var completion = transformed(service, transformer, "com.seibel.distanthorizons.core.util.threading.PriorityTaskPicker");
         assertEquals(1, calls(method(completion, "shutdownNow"), "skyweave$await"));
         var clientWorld = transformed(service, transformer, "com.seibel.distanthorizons.core.world.DhClientWorld");

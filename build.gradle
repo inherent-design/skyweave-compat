@@ -70,6 +70,7 @@ configurations {
     veilSource
     aeronauticsSource
     sodiumSource
+    sodiumBetaSource
     irisSource
     flywheelSource
     analogSource
@@ -149,6 +150,10 @@ dependencies {
     compileOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:accessories:dy9BbDEy') { transitive = false }
     compileOnly('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
+    testRuntimeOnly('maven.modrinth:accessories:dy9BbDEy') { transitive = false }
+    compileOnly('maven.modrinth:easy-anvils:fSQSKhdF') { transitive = false }
+    testRuntimeOnly('maven.modrinth:easy-anvils:fSQSKhdF') { transitive = false }
+    testRuntimeOnly('maven.modrinth:puzzles-lib:kiX1lfse') { transitive = false }
     accessoriesLayerSource('maven.modrinth:accessories-compat-layer:UB8bxpVn') { transitive = false }
     compileOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
     testRuntimeOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
@@ -161,6 +166,7 @@ dependencies {
     testRuntimeOnly('maven.modrinth:distanthorizons:NDESCE0g') { transitive = false }
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
+    sodiumBetaSource('maven.modrinth:sodium:sDssEy9Z') { transitive = false }
     sodiumSource('maven.modrinth:sodium:uMOpc5uV') { transitive = false }
     aeronauticsSource('maven.modrinth:create-aeronautics:demX2roU') { transitive = false }
     veilSource('maven.modrinth:sable:fg9dTRz9') { transitive = false }
@@ -344,6 +350,7 @@ tasks.register('verifyUpstream') {
          'modefite-item-definition-backport': '959272d5a7acc809881da7bcadda84ec8b1bf75ffcd8f84e989758a262bc6696',
          'inventory-profiles-next': '05f1b8660f74f543fba61d4ce7cf8632d4c69a95b7c15b1a6fd442be2e397ca6',
          'libipn': '98f061ba69d31764fa10ab7810ca49062633e107a6b261ba3b66dc25ba5fef7b',
+         'easy-anvils': 'dcd0e562710a639b4fdd60a7500dc9404c6fbd1007215a088248ce1c57ccc6dc',
          'accessories': 'cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15',
          'accessories-compat-layer': '837a2c80a7b481d9ba44770cdec2d8d41f0e0900497e5338bcf4c6f048fb9f1e',
          'curios': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
@@ -574,6 +581,10 @@ def sodiumTestJar = pinnedNestedJar('extractSodium', configurations.sodiumSource
         'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.13+mc1.21.1-mod.jar',
         '575d187b15328d7bddd8a9b1bee64333c22c14735f5780ec49eac0cd5503c08d',
         'd71acbffafd3d177add7624710114d8570cdd70d5553a2b5c8ab371852c59ce3')
+def sodiumBetaTestJar = pinnedNestedJar('extractSodiumPreviewBeta', configurations.sodiumBetaSource,
+        'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.14-beta.3+mc1.21.1-mod.jar',
+        '55c311153a0a5e4053c1ad5e8b108603a1aa2e7f32b20ddc04b82b9e780bda79',
+        '7546ea720572570ed3fe4080966a68ba3d89ba6b0d3fe129f06fba1933112d42')
 tasks.named('compileClientProbeJava') { classpath += sodiumTestJar }
 dependencies {
     compileOnly accessoriesMixinApi
@@ -688,6 +699,19 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
         mainClass = 'design.inherent.skyweavecompat.parachutist.WingsuitPolicyProbe'
         args side.toUpperCase(java.util.Locale.ROOT)
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    }
+    tasks.named('check') { dependsOn probe }
+}
+
+// Exercise the released beta interface without replacing the stable SDK used by unrelated tests.
+['Original': 'original', 'Repaired': 'repaired', 'Server': 'server'].each { suffix, mode ->
+    def probe = tasks.register("accessoriesSodium${suffix}Probe", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = (sourceSets.test.runtimeClasspath - sodiumTestJar) + sodiumBetaTestJar
+        mainClass = 'design.inherent.skyweavecompat.accessories.AccessoriesSodiumProbe'
+        maxHeapSize = '512m'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        args mode
     }
     tasks.named('check') { dependsOn probe }
 }

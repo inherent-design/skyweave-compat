@@ -197,6 +197,7 @@ def main():
     parser.add_argument('--scenario', choices=['standalone', 'library-missing', 'library-unsupported', 'all-disabled', 'terrain-disabled', 'terrain', 'full',
                                              'unsupported-disabled', 'unsupported-enabled', 'questlog', 'questlog-disabled', 'jade', 'macaw', 'macaw-disabled'], required=True)
     parser.add_argument('--mod', type=Path)
+    parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
     parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1'],
                         help='Standalone fixture only: alter the copied library metadata, preserving its bytecode; this tests admission, not a future binary')
@@ -850,6 +851,8 @@ def main():
             command.insert(1, '-Dneighbors.probe.deployment=' + args.deployment)
         if args.rch:
             command.insert(1, '-Dneighbors.probe.rch=' + args.rch)
+        if args.free_anvil:
+            command.insert(1, '-Dneighbors.probe.freeAnvil=' + args.free_anvil)
         if args.cookery:
             command[1:1] = ['-Dneighbors.probe.cookery=' + args.cookery]
             (run / 'cookery-fixture.json').write_text('{}\n')
@@ -910,6 +913,7 @@ def main():
                             and (not args.connected_inventory or (run / 'connected-inventory-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
+                            and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -968,6 +972,7 @@ def main():
                             and (not args.connected_inventory or (run / 'connected-inventory-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
+                            and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1202,6 +1207,8 @@ def main():
                              'class/net/neoforged/neoforge/common/CommonHooks.class']
                 expected += ['class/com/diggydwarff/parachutist/' + name + '.class' for name in
                              ['ParachuteItem', 'ParachuteState', 'WingsuitRig', 'WingsuitState', 'WingsuitItem', 'CuriosCompat$1', 'CuriosCompat$2']]
+            if any('EASY_ANVILS_FREE_REPAIRS' in line for line in report['active_lines']):
+                expected += ['class/fuzs/easyanvils/world/inventory/ModAnvilMenu.class']
             expected += steamer_transformed_targets(args.mod, report['active_lines'])
             if 'minecraft.chunk_unload_ownership' in args.enable and any('CHUNK_UNLOAD_OWNER' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/server/level/ChunkMap.class']
@@ -1428,6 +1435,11 @@ def main():
                 report['steamerWorldReadError'] = 'Native reader/source identity or before-first-tick comparison failed'
             else:
                 report['steamerWorldSourceUnchanged'] = True
+        if args.free_anvil:
+            proof = json.loads((run / 'free-anvil-proof.json').read_text())
+            (output / 'free-anvil-proof.json').write_text(json.dumps(proof, indent=2) + '\n')
+            assert proof['status'] == 'PASS', proof
+            assert proof['repaired'] is (args.free_anvil == 'repaired'), proof
         (output / f'startup-{args.scenario}.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps({key: report[key] for key in ['scenario', 'sha256', 'startup', 'exit_code', 'seconds', 'active_lines', 'passed']}, indent=2), flush=True)
         if not report['passed']:
