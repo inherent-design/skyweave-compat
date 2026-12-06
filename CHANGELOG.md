@@ -2,6 +2,17 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.49.1
+
+### Fixes
+
+- **compat:** Repair previews and zero-cost repairs
+
+### Documentation
+
+- **dh:** Align current guides with runtime admission
+- **branding:** Add empty editable canvases
+
 ## 0.49.0
 
 ### Features

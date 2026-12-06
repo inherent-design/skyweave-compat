@@ -19,6 +19,14 @@ Use this index to find executed checks, exact artifacts, and their limits. [Test
 
 Records keep their original inputs and chronology. Later results can close a named delivery gate without rerunning every earlier feature. Private experiments and paused programs do not become shipped behavior merely because a newer release exists. Historical `.git/captures/` citations identify original evidence; they do not require new output there or guarantee that every disposable fixture remains available.
 
+## Item previews and zero-cost durability repairs
+
+Local `0.49.1` check/build and both probe builds pass 753 Java cases and 56 tooling cases. The runtime SHA-256 is `3b5fc74cd98ec93bbf30f0cdda1bcdbcdb0e866b62cc6d31ca388cb4824c70e2`; its source JAR is `1a4dbc16f652a34dfb5488754fee2edd6949d1b18eaa1dfa26ee281bd975aab4`. All 1,306 runtime classes match the scoped-qualified development candidate exactly. The stable package changes release metadata, while preserving the packaged placeholder logo. Empty editable symbol/header canvases are source assets, not new runtime artwork.
+
+For Accessories 1.1.0-beta.54 with Sodium 0.8.14-beta.3, actual native classic and experimental equipment menus reproduce the vertex-writer error with the adaptation off and render the same equipped backpack and lantern without that error when on. Native collector, equipment state, and inventory return controls remain intact. This arranged client evidence does not establish arbitrary equipment-transfer behavior or a full-pack playtest.
+
+For Easy Anvils 21.1.0, native dedicated-server ON/OFF controls cover twelve cases each: zero-XP material and matching-item durability repairs, consumption, invalid/no-op refusals, native renaming, paid enchantment transfer, and server XP authority. These use arranged server players and native menu actions, not a physical client or authenticated TCP session. The pack owns repair-fee and rename settings; Compat only retains an otherwise-valid zero-cost result. Both adaptations default on for the admitted providers and retain explicit opt-outs. Hosted artifact promotion and anonymous downloads are separate delivery checks from this local qualification.
+
 ## Published 0.48.0
 
 [Public Compat 0.48.0](https://github.com/mannie-exe/skyweave-compat/releases/tag/v0.48.0) publishes source `457b168718626130e84a8aa9a58de1bdb26f540e` as an initial public prerelease. Its runtime has SHA-256 `9b0215ce349ca52eec8dfe09df461ecd78061f32c3b1101df8852bc636cabb20`; its sources have SHA-256 `83bfa7b6cb5b61b153bfbeaf8fb6041d246d09ee6e338d7c4bd0470ae6fdcbc2`. The exact build provider is public re:form 0.6.0, with stable runtime admission `[0.6.0,0.7)` and no private exception.
