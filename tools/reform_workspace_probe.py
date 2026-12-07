@@ -281,6 +281,11 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     'skyweave_compat.configuration.title': LONG_CONTEXT,
                     'skyweave_compat.configuration.feature.navigation.wayfinder': LONG_LABEL,
                     'skyweave_compat.configuration.feature.navigation.wayfinder_dh.help': TRANSLATED_HELP,
+                    'skyweave_compat.settings.summary.navigation.wayfinder_dh': TRANSLATED_HELP,
+                    'skyweave_compat:settings/features/fields/navigation.wayfinder_dh.help': TRANSLATED_HELP,
+                    'skyweave_compat.settings.summary.navigation.wayfinder': TRANSLATED_HELP,
+                    'skyweave_compat:settings/features/fields/navigation.wayfinder': LONG_LABEL,
+                    'skyweave_compat:settings/features/fields/navigation.wayfinder.help': TRANSLATED_HELP,
                     'skyweave_compat.settings.mod.skyweave_compat': 'Skyweave Compatibility Patches with a long localized navigation name'}))
             report['labelFixtureSha256'] = digest(resource_pack)
             resource_options = 'resourcePacks:' + json.dumps(['vanilla', 'mod_resources', 'file/reform-label-review.zip']) + '\n'
@@ -496,13 +501,19 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         descriptions = [row['help'] for panel in layout['panels'] for row in panel['rows']
                                         if 'navigation.wayfinder_dh/' in row['key']]
                         assert len(descriptions) == 1 and TRANSLATED_HELP in descriptions[0], descriptions
-                        expected_reason = 'requires active navigation.wayfinder' if reopen else 'missing distanthorizons'
-                        assert 'inactive in this session: ' + expected_reason in descriptions[0].lower(), descriptions
-                        boot['translatedPurposeWithOwnerFacts'] = descriptions[0]
+                        entry_facts = client.proof('reform-facts-proof', 'reform-facts-proof.json')['entries']
+                        selected = [value for path, value in entry_facts.items()
+                                    if 'Field[id=navigation.wayfinder_dh]' in path]
+                        assert len(selected) == 1 and selected[0]['status'] == 'UNAVAILABLE', selected
+                        expected_reason = 'wayfinder' if reopen else 'distanthorizons'
+                        assert expected_reason in selected[0]['text'].lower(), selected
+                        boot['translatedPurposeWithOwnerFacts'] = {'purpose': descriptions[0], 'facts': selected[0]}
                     missing = open_information(client, 'navigation.wayfinder_dh')
                     boot['missingDependency'] = missing
                     missing_facts = {fact['label']: fact['value'] for fact in missing['facts']}
                     assert missing_facts['Running adaptation'] != 'Active'
+                    if long_labels:
+                        assert missing_facts['Running adaptation'] == selected[0]['text'], missing_facts
                     assert any(fact['label'].startswith('Requires ') for fact in missing['facts'])
                     client.reveal('Close information')
                     client.click('Close information')
