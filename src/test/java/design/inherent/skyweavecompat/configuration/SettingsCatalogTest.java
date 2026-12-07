@@ -105,6 +105,29 @@ class SettingsCatalogTest {
             else assertTrue(text.has(key + ".help"), key + ".help");
         }
     }
+    @Test void experimentalAnimationSettingsShareNavigationWithoutSharingSelection() {
+        for (var group : java.util.List.of(SettingsCatalog.Group.PLAYER_ANIMATION, SettingsCatalog.Group.PUNCHY, SettingsCatalog.Group.MODEFITE))
+            assertEquals(SettingsCatalog.Task.ANIMATION, SettingsCatalog.task(group), group.name());
+        var units = java.util.List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.FWA_CAULDRONS,
+                Feature.FWA_JUKEBOXES, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS);
+        var keys = new HashSet<String>();
+        for (var feature : units) {
+            assertEquals(SettingsCatalog.Task.BLOCK_EFFECTS, SettingsCatalog.task(SettingsCatalog.group(feature)), feature.key);
+            assertTrue(keys.add(feature.key), feature.key);
+            var entry = SettingsCatalog.entry(feature);
+            assertEquals(design.inherent.skyweavecompat.FeatureSettings.FILE, entry.filename());
+            assertEquals(SettingsCatalog.Timing.GAME_RESTART, entry.timing());
+            assertEquals(SettingsCatalog.Scope.CLIENT, SettingsCatalog.scope(feature));
+            assertFalse(new design.inherent.skyweavecompat.FeatureSettings(java.util.Map.of()).enabled(feature), feature.key);
+        }
+        assertNull(design.inherent.skyweavecompat.FeatureSelection.prerequisite(Feature.AMENDMENTS_CAULDRON_MODELS));
+        assertNull(design.inherent.skyweavecompat.FeatureSelection.prerequisite(Feature.FWA_JUKEBOXES));
+        assertNull(design.inherent.skyweavecompat.FeatureSelection.prerequisite(Feature.TOUCH_CAULDRONS));
+        assertEquals(Feature.FWA_CAULDRONS,
+                design.inherent.skyweavecompat.FeatureSelection.prerequisite(Feature.SUBTLE_CAULDRON_PARTICLES));
+    }
+
+
     @org.junit.jupiter.api.Test void taskNavigationGroupsGameplayAcrossProvidersWithoutChangingOwners() {
         assertEquals(SettingsCatalog.Task.HARVESTING, SettingsCatalog.task(SettingsCatalog.Group.HARVEST));
         assertEquals(SettingsCatalog.Task.HARVESTING, SettingsCatalog.task(SettingsCatalog.Group.COOKERY));

@@ -30,6 +30,11 @@ The native hand basis is `K = Rx(-90°) * Ry(180°)`. For the actual arm rotatio
 
 The selected maintenance candidate passes actual both-hand/both-view equipment, removal, re-equipment, and resource-reload controls with Fluid & Foolish selected and unselected. Explicit false withdraws its runtime correction and complete managed resource pack. Original failures, analytical predecessors, and native motion remain separately attributed in [verification](verification/rendering.md#animation-maintenance-0450-preparation). Moving-player, shader, authenticated remote, equipped-lantern, and arbitrary foreign-provider action matrices remain outside this bounded qualification.
 
+## Settings navigation
+
+The experimental cauldron, jukebox, particle, and Touch settings share the Block appearance and motion task in the settings workspace. Each retains its existing feature key, provider group, independent startup switch, and original features-document save route. Grouping does not combine activation or change the Subtle particle prerequisite. The [interface guide](interface.md#choose-controls-and-groups) owns control and grouping rules.
+
+
 ## Experimental runtime admission
 
 The [shared dependency policy](runtime-admission-policy.md) separates exact build/test inputs, runtime attempts, and pack selection. These five experimental units retain explicit exact-version exceptions. They do not inherit a broader range if another adapter later admits updates to a shared provider. The tested baselines remain in `FeatureSelection.dependencies`; no newer provider artifact is qualified by this policy adoption.

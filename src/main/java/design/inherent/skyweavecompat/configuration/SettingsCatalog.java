@@ -13,6 +13,7 @@ public final class SettingsCatalog {
     public enum Task {
         CONTROLS(Category.INTERFACE, "controls"), QUESTS(Category.INTERFACE, "quests"),
         VISUALS(Category.RENDERING, "visuals"), ANIMATION(Category.RENDERING, "animation"),
+        BLOCK_EFFECTS(Category.RENDERING, "block_effects"),
         DISTANT_TERRAIN(Category.RENDERING, "distant_terrain"),
         NAVIGATION(Category.MAPS, "navigation"), SHIPS(Category.SHIPS, "ships"),
         MECHANISMS(Category.MACHINES, "mechanisms"), HARVESTING(Category.INVENTORY, "harvesting"),
@@ -32,6 +33,8 @@ public final class SettingsCatalog {
             case DH, DH_CLIENT, SSRD -> Task.DISTANT_TERRAIN;
             case JOURNAL, QUESTLOG_SERVER, FTB_QUESTS -> Task.QUESTS;
             case PLAYER_ANIMATION, PUNCHY, MODEFITE -> Task.ANIMATION;
+            case FWA, AMENDMENTS, TOUCH -> Task.BLOCK_EFFECTS;
+
             case FLASHBACK -> Task.REPLAY;
             case WATERSHEDS -> Task.HYDROLOGY;
             case ENCOUNTERS, MINECRAFT_WORLD, BETTER_VILLAGE, VILLAGES -> Task.POPULATION;

@@ -1746,6 +1746,8 @@
   "skyweave_compat.settings.task_help.visuals": "World materials, lighting, models, and rendering adaptations.",
   "skyweave_compat.settings.task.animation": "Player animation",
   "skyweave_compat.settings.task_help.animation": "Pose, held-item, and animation handoffs.",
+  "skyweave_compat.settings.task.block_effects": "Block appearance and motion",
+  "skyweave_compat.settings.task_help.block_effects": "Cauldron and jukebox models, motion, interaction gestures, and particles.",
   "skyweave_compat.settings.task.distant_terrain": "Distant terrain",
   "skyweave_compat.settings.task_help.distant_terrain": "Distant Horizons lifecycle and rendering integrations.",
   "skyweave_compat.settings.task.navigation": "Maps and world tools",
