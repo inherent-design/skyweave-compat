@@ -199,7 +199,7 @@ def main():
     parser.add_argument('--mod', type=Path)
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
-    parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1'],
+    parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.6.2', '0.7.0-dev.33', '0.7.0-rc.1', '0.7.99', '0.8.0'],
                         help='Standalone fixture only: alter the copied library metadata, preserving its bytecode; this tests admission, not a future binary')
     parser.add_argument('--adq-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only a synthetic future ADQ; supply real terrain/library inputs explicitly')
     parser.add_argument('--snow-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only future SRM metadata; supply the real Sky Archipelago/library inputs explicitly')
@@ -1337,11 +1337,11 @@ def main():
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
                  and any('PATROL_CHANCE' in line and 'WAYFINDER' in line for line in report['active_lines'])))
-            if args.reform_metadata_version in ('0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1'):
+            if args.reform_metadata_version in ('0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.6.2', '0.8.0'):
                 report['passed'] = (not done and not report['active_lines']
                                     and "Mod ID: 'reform', Requested by: 'skyweave_compat'" in text
                                     and 'Missing or unsupported mandatory dependencies' in text)
-            if args.reform_metadata_version in ('0.5.99-SNAPSHOT', '0.6.0-rc.1'):
+            if args.reform_metadata_version in ('0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.7.0-dev.33', '0.7.0-rc.1'):
                 report['passed'] = (not done and not report['active_lines']
                                     and 'reform: developed against ' in text
                                     and f'installed {args.reform_metadata_version}' in text)

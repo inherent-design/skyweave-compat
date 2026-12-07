@@ -1,8 +1,9 @@
 package design.inherent.skyweavecompat.client;
 
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 import design.inherent.reform.definition.DocumentId;
-import design.inherent.reform.minecraft.client.ClientFileSettings;
+import design.inherent.reform.minecraft.client.ClientReform;
+import design.inherent.reform.minecraft.client.WorldDefaults;
 import design.inherent.reform.minecraft.client.ClientForm;
 import design.inherent.reform.minecraft.client.ClientWorkflowLayout;
 import design.inherent.reform.owner.FileOwner;
@@ -41,9 +42,9 @@ final class TerrainProfileForms {
 
     ClientWorkflowLayout.ReviewScope review() { return review; }
 
-    private static <T> ClientForm profile(IEventBus bus, ModContainer container, String name, DocumentDefinition<T> definition) {
+    private static <T> ClientForm profile(IEventBus bus, ModContainer container, String name, Schema<T> definition) {
         var store = ReformDocuments.json(FMLPaths.CONFIGDIR.get(), name, definition);
-        var binding = ClientFileSettings.newWorldDefaultsFile(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container), store, FileOwner.Initialization.DEFER_MISSING);
+        var binding = ClientReform.using(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container)).worldDefaults( store, FileOwner.Initialization.DEFER_MISSING);
         var entry = SettingsCatalog.file(name);
         var source = JsonSettings.find(name);
         return new SettingsReferenceSources<>(binding, source).form(Component.translatable(entry.labelKey()), SettingsPresentation.json(source));

@@ -1,6 +1,7 @@
 package design.inherent.skyweavecompat.client;
 
-import design.inherent.reform.minecraft.client.ClientFileSettings;
+import design.inherent.reform.minecraft.client.ClientReform;
+import design.inherent.reform.minecraft.client.StartupChoices;
 import design.inherent.reform.minecraft.client.ClientForm;
 import design.inherent.reform.minecraft.client.ClientFormOptions;
 import design.inherent.reform.presentation.FormPresentation;
@@ -19,15 +20,15 @@ import net.neoforged.fml.loading.LoadingModList;
 
 /** All feature placements share the actual next-process document and its draft. */
 final class StartupFeatureForm {
-    private final ClientFileSettings<FeatureSettings> binding;
+    private final StartupChoices<FeatureSettings> binding;
 
     StartupFeatureForm(IEventBus bus, ModContainer container) {
         var active = OptionalIntegrations.startupSettings();
         var versions = new LinkedHashMap<String, String>();
         LoadingModList.get().getMods().forEach(mod -> versions.put(mod.getModId(), mod.getVersion().toString()));
         var store = ReformDocuments.startup(FMLPaths.CONFIGDIR.get(), active, versions, true);
-        binding = ClientFileSettings.startupFile(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container), store,
-                Optional.of(ReformDocuments.selectedStartup(store.definition(), active)));
+        binding = ClientReform.using(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container)).startupChoices( store,
+                Optional.of(ReformDocuments.selectedStartup(store.schema(), active)));
     }
 
     ClientForm form(Map<String, ClientForm> relatedForms) {
@@ -36,7 +37,8 @@ final class StartupFeatureForm {
                 .withInformation(definition -> Optional.of(AdaptationInformation.describe(definition, relatedForms)))
                 .withDefaults(Component.translatable("skyweave_compat.settings.startup.restore_loaded"),
                         Component.translatable("skyweave_compat.settings.startup.restore_loaded.help"));
-        return binding.form(title, options);
+        return binding.form(design.inherent.reform.minecraft.client.FormSpec.forSchema(binding.schema())
+                .title(title).options(options).build());
     }
 
 }

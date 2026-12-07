@@ -39,7 +39,7 @@ class SettingsEntryMetadataTest {
     @Test void everyJsonCaptionTargetsAnActualDeclaredEntryIncludingCollectionFields(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) {
         int collections = 0;
         for (var source : JsonSettings.FILES) {
-            var definition = design.inherent.skyweavecompat.configuration.ReformJsonStore.map(root, source).definition();
+            var definition = design.inherent.skyweavecompat.configuration.ReformJsonStore.map(root, source).schema();
             var metadata = SettingsEntryMetadata.json(source, false);
             assertEquals(source.fields().size(), metadata.size(), source.filename());
             for (var path : metadata.keySet()) {

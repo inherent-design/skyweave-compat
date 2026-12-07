@@ -4,7 +4,7 @@ import design.inherent.skyweavecompat.configuration.SettingSpec;
 import design.inherent.skyweavecompat.configuration.RecordSettings;
 import design.inherent.skyweavecompat.configuration.ProfileJson;
 import design.inherent.skyweavecompat.configuration.ReformDocuments;
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 
 /** Client preference math and codec; never links Hoofprint, Surveyor or rendering classes. */
 public record MapZoomSettings(
@@ -33,7 +33,7 @@ public record MapZoomSettings(
             throw new IllegalArgumentException(reason.getMessage(), invalid);
         }
     }
-    public static DocumentDefinition<MapZoomSettings> definition() {
+    public static Schema<MapZoomSettings> definition() {
         return ReformDocuments.record(FILE, MapZoomSettings.class, DEFAULT);
     }
     public double clamp(double scale) { return Math.clamp(scale, zoomMinimum, zoomMaximum); }

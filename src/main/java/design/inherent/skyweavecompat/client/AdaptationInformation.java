@@ -1,6 +1,6 @@
 package design.inherent.skyweavecompat.client;
 
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 import design.inherent.reform.definition.FieldPath;
 import design.inherent.reform.edit.DraftNode;
 import design.inherent.reform.edit.DraftTree;
@@ -26,7 +26,7 @@ import net.neoforged.fml.loading.LoadingModList;
 final class AdaptationInformation {
     private AdaptationInformation() {}
 
-    static FormInformation<FeatureSettings> describe(DocumentDefinition<FeatureSettings> definition,
+    static FormInformation<FeatureSettings> describe(Schema<FeatureSettings> definition,
             Map<String, ClientForm> relatedForms) {
         var forms = Map.copyOf(relatedForms);
         var selection = OptionalIntegrations.selection();

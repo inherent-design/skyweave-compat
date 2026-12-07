@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /** Authored command destinations only; there is no caller-selected path or generic config mutation. */
 public final class SettingsReload {
-    public static <T> void registerPolicy(String destination, String filename, design.inherent.reform.definition.DocumentDefinition<T> definition,
+    public static <T> void registerPolicy(String destination, String filename, design.inherent.reform.definition.Schema<T> definition,
             Function<MinecraftServer, SettingsPolicy<T>> domain) {
         if (!definition.id().equals(DocumentId.parse(SettingsCatalog.file(filename).id())))
             throw new IllegalArgumentException("Policy definition and native source differ");

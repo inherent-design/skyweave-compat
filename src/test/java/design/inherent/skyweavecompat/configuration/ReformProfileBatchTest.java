@@ -223,7 +223,7 @@ class ReformProfileBatchTest {
             FileOwner<T> owner, TextStore<T> store) throws Exception {
         var session = owner.open(access);
         var actions = new DocumentActions<>(context, access, new EditorActor<>(context, session,
-                store.definition(), store.valueLimits(), store.draftLimits(), 16));
+                store.schema(), store.valueLimits(), store.draftLimits(), 16));
         await(actions.load(EntryPoint.GUI));
         return actions;
     }

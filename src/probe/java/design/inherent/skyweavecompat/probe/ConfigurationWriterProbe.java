@@ -170,7 +170,7 @@ final class ConfigurationWriterProbe {
             var refused = editor.commit(stale).toCompletableFuture().join();
             require(refused.persistence() == CommitReceipt.Persistence.REFUSED && !refused.mutationStarted()
                     && Files.readString(path).equals(foreign), "Stale native proposal overwrote an external edit");
-            observations.addProperty("nativeDocument", owner.definition().id().toString());
+            observations.addProperty("nativeDocument", owner.schema().id().toString());
             observations.addProperty("nativeVersion", version);
             observations.addProperty("nativeType", nativeOwner.getType().name());
             observations.addProperty("nativeFile", fixture.relativize(path).toString());

@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.definition.FieldKey;
 import design.inherent.reform.definition.FieldPath;
@@ -36,7 +36,7 @@ public final class ReformJsonStore<T> extends TextStore<T> {
     private static final JsonLimits LIMITS = new JsonLimits(ConfigFile.LIMIT, 16, ConfigFile.LIMIT, ConfigFile.LIMIT, 128, 4096);
     private final JsonSettings.Definition source;
 
-    public ReformJsonStore(Path configRoot, JsonSettings.Definition source, DocumentDefinition<T> definition) {
+    public ReformJsonStore(Path configRoot, JsonSettings.Definition source, Schema<T> definition) {
         super(definition, new OwnedFile(StorageBinding.relative(
                         ConfigLocations.directory(configRoot.toAbsolutePath(), source.filename()), source.filename()), ConfigFile.LIMIT),
                 LIMITS, DraftLimits.CONFIGURATION, "json", "Compat owned JSON");
@@ -49,11 +49,11 @@ public final class ReformJsonStore<T> extends TextStore<T> {
         return new ReformJsonStore<>(configRoot, source, definition(source));
     }
 
-    private static DocumentDefinition<Map<String, Object>> definition(JsonSettings.Definition source) {
+    private static Schema<Map<String, Object>> definition(JsonSettings.Definition source) {
         var defaults = ProfileJson.object(source.defaults());
         var type = object(defaults, "", source);
         var value = type.codec().parse(JsonOps.INSTANCE, defaults).getOrThrow();
-        return new DocumentDefinition<>(DocumentId.parse(SettingsCatalog.file(source.filename()).id()), 1, type, () -> value,
+        return Schema.of(DocumentId.parse(SettingsCatalog.file(source.filename()).id()), 1, type, () -> value,
                 candidate -> validate(source, JSON.toJson(candidate)));
     }
 
@@ -114,7 +114,7 @@ public final class ReformJsonStore<T> extends TextStore<T> {
         var validation = validate(source, text);
         if (!validation.valid()) throw new InvalidData(validation);
         try {
-            return DraftTree.fromParsed(definition.type(), JsonInput.read(source.normalize().apply(text), LIMITS), DraftLimits.CONFIGURATION);
+            return DraftTree.fromParsed(schema().type(), JsonInput.read(source.normalize().apply(text), LIMITS), DraftLimits.CONFIGURATION);
         } catch (JsonInputException invalid) {
             throw new InvalidData(new ValidationReport(List.of(Issue.error(invalid.code(), FieldPath.ROOT, invalid.getMessage())), true));
         }

@@ -430,8 +430,6 @@ def verify(client, config, migrated):
         assert Path(receipt['source']).resolve() == config.resolve(), receipt
         assert receipt['savedRevision'] == 'sha256:' + digest(config), receipt
         client.click('Done')
-        client.ready_context()
-        client.click('Done')
     else:
         client.act('key', key=256)
     after = client.map()

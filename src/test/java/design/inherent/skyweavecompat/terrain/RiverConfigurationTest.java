@@ -65,7 +65,7 @@ class RiverConfigurationTest {
     @Test void everyLeafUsesTypedMetadataAndItsNativeDefault() throws Exception {
         var definition = definition();
         var store = ReformJsonStore.map(directory, definition);
-        var defaults = DraftTree.from(store.definition().type(), store.definition().defaults(), store.draftLimits());
+        var defaults = DraftTree.from(store.schema().type(), store.schema().defaults(), store.draftLimits());
         for (var field : definition.fields()) {
             assertDoesNotThrow(() -> field.parse(field.defaultText()), field.key());
             assertTrue(defaults.contains(ReformDocuments.path(field.key())), field.key());

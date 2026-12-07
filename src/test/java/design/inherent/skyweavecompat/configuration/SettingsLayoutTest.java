@@ -11,7 +11,7 @@ class SettingsLayoutTest {
         if (sources.stream().noneMatch(source -> source.filename().equals("skyweave_compat-rivers.json")))
             sources.add(design.inherent.skyweavecompat.terrain.RiverConfiguration.definition());
         for (var source : sources) {
-            var definition = ReformJsonStore.map(Path.of("unused-fixture"), source).definition();
+            var definition = ReformJsonStore.map(Path.of("unused-fixture"), source).schema();
             var layout = SettingsLayout.json(source);
             assertDoesNotThrow(() -> layout.requireCompatible(definition.type()), source.filename());
             if (source.help().equals("generation"))
@@ -36,6 +36,16 @@ class SettingsLayoutTest {
         var group = variants.group(ReformDocuments.path("lagoonWeight")).orElseThrow();
         assertEquals(4, group.fields().size());
         assertEquals(2, variants.rows().stream().filter(row -> group.fields().contains(row.fields().getFirst())).count());
+    }
+
+    @Test void independentWorkBudgetsKeepTheirGroupWithoutAutomaticSiblingRows() {
+        var layout = SettingsLayout.json(JsonSettings.find("skyweave_compat-wayfinder.json"));
+        var paths = List.of("stepsPerTick", "concurrentRequests", "requestTimeoutTicks").stream()
+                .map(ReformDocuments::path).toList();
+        for (var path : paths) {
+            assertTrue(layout.row(path).isEmpty(), "Independent budgets must not be packed into a compound row");
+            assertTrue(layout.group(path).orElseThrow().fields().containsAll(paths));
+        }
     }
 
     @Test void nativeCategoriesKeepTheirExactPathsAndDoNotInventSiblingPairs() {

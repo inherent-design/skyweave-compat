@@ -98,15 +98,14 @@ final class ClientSettingsMenus {
         forms.put("controls", controlForm);
         groups.add(new ClientWorkflowLayout.Group(List.of(
                 category("catalog/interface", "category.interface", "category_help.interface"),
-                category("catalog/interface/skyweave_compat", "mod.skyweave_compat", ""),
-                category("catalog/interface/skyweave_compat/controls", "controls", "controls_help")),
+                category("catalog/interface/task/controls", "task.controls", "task_help.controls")),
                 List.of(placement(id("controls/keys"), controlForm, controlForm.title(), Component.empty(), Optional.empty(), Set.of())
                         .inSection(new ClientWorkflowLayout.Section(id("section/controls"), text("controls"), Component.empty())
                                 .withEyebrow(text("mod.skyweave_compat")))), List.of()));
         var reviews = terrain == null ? List.<ClientWorkflowLayout.ReviewScope>of() : List.of(terrain.review());
         var world = category("context/running_world", "running_server", "world_entry_help");
         groups.add(new ClientWorkflowLayout.Group(List.of(world), List.of(), List.of()));
-        var layout = new ClientWorkflowLayout(groups, reviews);
+        var layout = new ClientWorkflowLayout(coalesce(documentDestinations(groups, List.copyOf(forms.values()))), reviews);
         // Custom bodies open lazily, after the workflow reference has been assigned.
         var retained = new ClientEditingWorkflow[1];
         var worldView = new ClientCustomView<>(
@@ -132,7 +131,8 @@ final class ClientSettingsMenus {
         for (var page : SettingsCatalog.pages()) for (var section : page.sections()) {
             var placements = new ArrayList<ClientWorkflowLayout.Placement>();
             var actions = new ArrayList<ClientWorkflowLayout.Action<?>>();
-            String prefix = "catalog/" + page.id();
+            var task = SettingsCatalog.task(page.groups().getFirst());
+            String prefix = "catalog/" + task.id();
             for (var item : section.items()) {
                 if (item instanceof SettingsCatalog.Fix fix) {
                     var entry = SettingsCatalog.entry(fix.feature());
@@ -181,13 +181,57 @@ final class ClientSettingsMenus {
                     Component.empty())
                     .withEyebrow(text("mod." + page.label()));
             if (!placements.isEmpty() || !actions.isEmpty()) groups.add(new ClientWorkflowLayout.Group(List.of(
-                    category("catalog/" + page.category().name().toLowerCase(Locale.ROOT),
-                            "category." + page.category().name().toLowerCase(Locale.ROOT), "category_help." + page.category().name().toLowerCase(Locale.ROOT)),
-                    category(prefix, "mod." + page.label(), ""),
-                    category(prefix + "/" + section.kind().name().toLowerCase(Locale.ROOT), section.kind().label, "")),
+                    category("catalog/" + task.category.name().toLowerCase(Locale.ROOT),
+                            "category." + task.category.name().toLowerCase(Locale.ROOT), "category_help." + task.category.name().toLowerCase(Locale.ROOT)),
+                    category(prefix, "task." + task.key, "task_help." + task.key)),
                     placements.stream().map(placement -> placement.section().isPresent() ? placement : placement.inSection(frame)).toList(), actions));
         }
         return groups;
+    }
+
+    /** Tasks organize discovery; independently saved documents retain explicit action scope. */
+    static List<ClientWorkflowLayout.Group> documentDestinations(List<ClientWorkflowLayout.Group> declared,
+            List<ClientForm> forms) {
+        var titles = new LinkedHashMap<DocumentId, Component>();
+        forms.forEach(form -> titles.put(form.route(), form.title()));
+        var result = new ArrayList<ClientWorkflowLayout.Group>();
+        for (var group : declared) {
+            if (group.placements().isEmpty()) { result.add(group); continue; }
+            var owners = new LinkedHashMap<DocumentId, List<ClientWorkflowLayout.Placement>>();
+            group.placements().forEach(placement -> owners.computeIfAbsent(placement.route(), ignored -> new ArrayList<>()).add(placement));
+            for (var owner : owners.entrySet()) {
+                var path = new ArrayList<>(group.path());
+                var title = titles.get(owner.getKey());
+                if (title == null) throw new IllegalArgumentException("Task placement has no declared document: " + owner.getKey());
+                var prefix = path.isEmpty() ? "catalog" : path.getLast().id().path();
+                path.add(new ClientWorkflowLayout.Category(id(prefix + "/document/" + owner.getKey().namespace() + "/" + owner.getKey().path()),
+                        title, Component.empty()));
+                result.add(new ClientWorkflowLayout.Group(path, owner.getValue(), List.of()));
+            }
+            if (!group.actions().isEmpty())
+                result.add(new ClientWorkflowLayout.Group(group.path(), List.of(), group.actions()));
+        }
+        return List.copyOf(result);
+    }
+
+    /** One navigation destination may contain many sections, without creating another editor. */
+    static List<ClientWorkflowLayout.Group> coalesce(List<ClientWorkflowLayout.Group> declared) {
+        var result = new LinkedHashMap<List<DocumentId>, ClientWorkflowLayout.Group>();
+        for (var group : declared) {
+            var key = group.path().stream().map(ClientWorkflowLayout.Category::id).toList();
+            var previous = result.get(key);
+            if (previous == null) result.put(key, group);
+            else {
+                if (!previous.path().equals(group.path()))
+                    throw new IllegalArgumentException("A task destination has inconsistent labels or help: " + key);
+                var placements = new ArrayList<>(previous.placements());
+                placements.addAll(group.placements());
+                var actions = new ArrayList<ClientWorkflowLayout.Action<?>>(previous.actions());
+                actions.addAll(group.actions());
+                result.put(key, new ClientWorkflowLayout.Group(previous.path(), placements, actions));
+            }
+        }
+        return List.copyOf(result.values());
     }
 
     private Screen server(Screen parent) {
@@ -223,7 +267,7 @@ final class ClientSettingsMenus {
                 Component.translatable("skyweave_compat.configuration.title"), subtitle)).withHome(home);
     }
 
-    private static <T> ClientForm policy(String filename, design.inherent.reform.definition.DocumentDefinition<T> definition) {
+    private static <T> ClientForm policy(String filename, design.inherent.reform.definition.Schema<T> definition) {
         var entry = SettingsCatalog.file(filename);
         return IntegratedSettings.form(Component.translatable(entry.labelKey()), DocumentId.parse(entry.id()), 2, definition,
                 new ClientFormOptions<>(SettingsPresentation.policy(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename)), Map.of()))

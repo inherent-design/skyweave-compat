@@ -84,4 +84,18 @@ class SettingsCatalogTest {
             else assertTrue(text.has(key + ".help"), key + ".help");
         }
     }
+    @org.junit.jupiter.api.Test void taskNavigationGroupsGameplayAcrossProvidersWithoutChangingOwners() {
+        assertEquals(SettingsCatalog.Task.HARVESTING, SettingsCatalog.task(SettingsCatalog.Group.HARVEST));
+        assertEquals(SettingsCatalog.Task.HARVESTING, SettingsCatalog.task(SettingsCatalog.Group.COOKERY));
+        assertEquals(SettingsCatalog.Task.EQUIPMENT, SettingsCatalog.task(SettingsCatalog.Group.COMBAT));
+        assertEquals(SettingsCatalog.Task.EQUIPMENT, SettingsCatalog.task(SettingsCatalog.Group.EASY_ANVILS));
+        assertEquals(SettingsCatalog.Task.DISTANT_TERRAIN, SettingsCatalog.task(SettingsCatalog.Group.DH));
+        assertEquals(SettingsCatalog.Task.DISTANT_TERRAIN, SettingsCatalog.task(SettingsCatalog.Group.SSRD));
+        for (var page : SettingsCatalog.pages()) {
+            var tasks = page.groups().stream().map(SettingsCatalog::task).distinct().toList();
+            assertEquals(1, tasks.size(), "One provider page cannot silently discard another task: " + page.id());
+            assertNotNull(tasks.getFirst().category);
+        }
+        assertEquals(SettingsCatalog.file("skyweave_compat-features.properties").id(), "skyweave_compat:features");
+    }
 }

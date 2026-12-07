@@ -24,7 +24,7 @@ Keep these dimensions separate:
 | Observed state            | The edited draft, last observed saved choice, loaded startup choice, and running selection. A saved choice awaiting restart is not effective yet.      |
 | Availability and recovery | Missing dependencies, denied context or permission, failed operations, and the safe action actually available now.                                     |
 
-Config opens Home directly within persistent navigation. Keep the local workspace subtitle empty; guarded running-world destinations retain their context and permission checks. A local common file does not administer a remote server. Explain installation or world scope where it matters rather than repeating it above every group.
+Compat's multi-document configuration opens Home within persistent navigation. A sole-document surface may enter that document directly through the public initial-destination API; a redundant Home is not required. Keep the local workspace subtitle empty; guarded running-world destinations retain their context and permission checks. A local common file does not administer a remote server. Explain installation or world scope where it matters rather than repeating it above every group.
 
 The Information action retains its detailed sidebar and compact shared-panel behavior. Short facts do not replace that disclosure. Put purpose in field help, routine applicability/timing in facts, and dependency decisions, related settings, exact identities, and recovery details in contextual information. Say each fact once. Inspection never saves, activates an adapter, or reads a file during rendering.
 
@@ -33,6 +33,14 @@ The Information action retains its detailed sidebar and compact shared-panel beh
 re:form owns shared controls, navigation, focus, review, conflict handling, and measured layout. Compat declares field purpose, grouping, complete domains, permissions, facts, and application semantics. Use the shared text/control columns when measured content fits; stack in reading order at narrow widths without reducing the font. Keep descriptions, controls, and their footers together. Title and navigation share an aligned baseline. Keep essential help visible, support keyboard operation and narration, and preserve the same owner and draft through reflow and disclosure.
 
 Do not change a schema, field order, or runtime value to obtain a caption or layout. Do not add a second renderer, editor, or persistence path for an alias or auxiliary view. Match controls to the whole accepted domain, including precision, units, sentinels, and open endpoints. Friendly captions must preserve invalid or unknown input for repair. The [binding contract](configuration.md) owns definitions, storage, native callbacks, and shared owners.
+
+## Choose controls and groups
+
+Choose a control from the value's meaning and complete accepted domain. Use independent toggles for independent switches, choices for finite alternatives, numeric inputs for exact quantities, and the original collection or structural editor for compound data. Keep precision, units, open endpoints, and sentinels visible and valid; a slider or friendly caption does not redefine storage or validation.
+
+Group by the player's task, system, and relevant application boundary. Keep provider names available for attribution and search without forcing the player to understand dependency architecture. Use a shared row or compound control only when the values have a real relationship, such as ordered endpoints or coordinated variants. Keep independently saved documents in explicit destinations beneath their task; shared task membership must not make the target of Save, Defaults, or Retry ambiguous. Similar types, nearby declarations, and available horizontal space are insufficient reasons. Independent budgets remain independent even inside one group.
+
+Compose through public form and navigation APIs. Retain one original owner, draft, history, save route, and recovery path across aliases, disclosure, and auxiliary controls. Keep the actual parent, lifetime, active document, and focus through opening, closing, resize, and reflow. A focused scalar helper can borrow its existing control; complex structures and complete-document review retain their shared full editor. Verify affected invalid input, narrow/reflow, save/reopen, and recovery paths rather than relying on a successful mount or screenshot alone.
 
 ## Maintained documentation
 

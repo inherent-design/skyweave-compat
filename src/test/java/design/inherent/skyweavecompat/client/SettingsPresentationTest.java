@@ -17,7 +17,7 @@ class SettingsPresentationTest {
     @Test void jsonFieldTextBindsActualScalarAndCollectionPathsWithoutStructuralSections(@TempDir Path root) {
         int collections = 0;
         for (var source : JsonSettings.FILES) {
-            var definition = ReformJsonStore.map(root, source).definition();
+            var definition = ReformJsonStore.map(root, source).schema();
             var presentation = SettingsPresentation.json(source);
             assertTrue(presentation.catalog().sections().isEmpty(), source.filename());
             assertEquals(source.fields().size(), presentation.fieldText().size(), source.filename());

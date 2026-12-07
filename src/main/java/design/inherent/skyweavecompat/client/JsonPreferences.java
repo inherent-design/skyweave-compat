@@ -1,7 +1,8 @@
 package design.inherent.skyweavecompat.client;
 
 import design.inherent.reform.definition.FieldPath;
-import design.inherent.reform.minecraft.client.ClientFileSettings;
+import design.inherent.reform.minecraft.client.ClientReform;
+import design.inherent.reform.minecraft.client.StagedSettings;
 import design.inherent.reform.minecraft.client.ClientForm;
 import design.inherent.reform.owner.ApplicationEffects;
 import design.inherent.reform.owner.FileOwner;
@@ -20,7 +21,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 /** Local files retain their real format and stage values for their existing runtime owners. */
 final class JsonPreferences {
-    private record Binding(ClientFileSettings<Map<String, Object>> owner, JsonSettings.Definition source,
+    private record Binding(StagedSettings<Map<String, Object>> owner, JsonSettings.Definition source,
             SettingsReferenceSources<Map<String, Object>> references) {}
     private final Map<String, Binding> bindings = new LinkedHashMap<>();
     private final Map<String, String> refused = new LinkedHashMap<>();
@@ -41,7 +42,7 @@ final class JsonPreferences {
                             Set.of(NativeSettingsPolicy.timing(entry.timing())),
                             Component.translatable("skyweave_compat.settings.after_save."
                                     + entry.timing().name().toLowerCase(java.util.Locale.ROOT)).getString())));
-                    var owner = ClientFileSettings.stagedFile(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container), store,
+                    var owner = ClientReform.using(design.inherent.reform.neoforge.client.NeoForgeClientRegistration.of(bus, container)).stagedSettings( store,
                             FileOwner.Initialization.DEFER_MISSING, effects);
                     bindings.put(entry.filename(), new Binding(owner, source, new SettingsReferenceSources<>(owner, source)));
                 } catch (RuntimeException failure) { refused.put(entry.filename(), String.valueOf(failure.getMessage())); }

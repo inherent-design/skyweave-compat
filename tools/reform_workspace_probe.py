@@ -71,7 +71,8 @@ def capture(client, output, name):
     geometry_file.write_text(json.dumps(measured, indent=2) + '\n')
     client.act('reform-capture', name=name)
     source = client.root / 'screenshots' / name
-    client.until(lambda: source.is_file() and source.stat().st_size > 100, 'Native frame is missing')
+    client.until(lambda: source.is_file() and source.read_bytes().endswith(bytes.fromhex('0000000049454e44ae426082')),
+                 'Native frame has not finished writing its PNG end marker')
     shutil.copy2(source, output / name)
     # Retain the actual native widget geometry beside the frame. Reachable means the
     # existing native hit/focus-tree observer admitted the widget's center, not that
@@ -228,6 +229,8 @@ def narrow_information(client, output, name):
 
 def loaded_choices(client, features, loaded, output, name):
     previous = features.read_bytes()
+    selected_owner = editor(client)
+    assert selected_owner['document'] == 'skyweave_compat:features', ('Document actions lost the startup owner', selected_owner)
     client.document_actions()
     client.reveal('Restore loaded choices')
     frame = capture(client, output, name)
@@ -422,11 +425,14 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         assert draft['draft'] == expected_draft, 'Editing selected switches changed another startup choice'
                         before_home = client.proof('reform-catalog-proof', 'reform-catalog-proof.json')
                         opened_before = {owner['route'] for owner in before_home['owners'] if owner['opened']}
-                        expected_opened = {'skyweave_compat:features'}
+                        # Selecting a task opens its declared available owners; Home opens none.
+                        # The old provider-only Wayfinder page contained just the startup owner.
+                        visited = {'skyweave_compat:features/navigation.wayfinder',
+                                   *('skyweave_compat:features/' + field for field in additional_fields)}
                         if layouts or owner_visits:
-                            visited = {scene['placement'] for scene in boot.get('layoutScenes', boot.get('ownerVisits', []))}
-                            groups = {row['group'] for row in catalog['composition'] if row['placement'] in visited}
-                            expected_opened.update(row['route'] for row in catalog['composition'] if row['group'] in groups)
+                            visited.update(scene['placement'] for scene in boot.get('layoutScenes', boot.get('ownerVisits', [])))
+                        groups = {row['group'] for row in catalog['composition'] if row['placement'] in visited}
+                        expected_opened = {row['route'] for row in catalog['composition'] if row['group'] in groups}
                         available = {owner['route'] for owner in before_home['owners'] if owner['available']}
                         expected_opened.intersection_update(available)
                         assert all(not owner['opened'] for owner in before_home['owners'] if not owner['available'])
@@ -446,7 +452,7 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                         boot['retainedWorkspace'] = retained_workspace(client, draft)
                         assert features.read_bytes() == previous
                         saved_actions = [widget['label'] for widget in client.state()['widgets']
-                                         if widget['active'] and widget['label'].startswith('Save')]
+                                         if widget['active'] and widget['reachable'] and widget['label'] == 'Save for restart']
                         assert len(saved_actions) == 1
                         client.click(saved_actions[0])
                         client.until(lambda: features.read_bytes() != previous, 'Native Save did not persist')

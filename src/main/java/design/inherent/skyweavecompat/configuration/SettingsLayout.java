@@ -34,15 +34,27 @@ public final class SettingsLayout {
             String key = "skyweave_compat.settings.group." + source.help() + "." + fields.getFirst().group();
             groups.add(new FormLayout.Group(identity, key, readable(fields.getFirst().group()), "",
                     keys.stream().map(ReformDocuments::path).toList()));
-            var leaves = fields.stream().filter(field -> !endpoints.contains(field.key())
-                    && field.kind() != SettingDefinition.Kind.STRINGS).map(field -> ReformDocuments.path(field.key())).toList();
-            for (int offset = 0; leaves.size() - offset >= 2;) {
-                int count = leaves.size() - offset == 4 ? 2 : Math.min(3, leaves.size() - offset);
-                rows.add(new FormLayout.Row(identity + "/row-" + offset, leaves.subList(offset, offset + count)));
-                offset += count;
+            // Only explicitly reviewed relationships share a row. Group membership alone
+            // does not make independent budgets or arbitrary adjacent fields a compound control.
+            for (var row : compactRows(source.help())) {
+                if (!keys.containsAll(row) || row.stream().anyMatch(endpoints::contains)) continue;
+                rows.add(new FormLayout.Row(identity + "/" + row.getFirst().toLowerCase(java.util.Locale.ROOT),
+                        row.stream().map(ReformDocuments::path).toList()));
             }
         }
         return new FormLayout(rows, groups);
+    }
+
+    private static List<List<String>> compactRows(String help) {
+        return switch (help) {
+            case "generation" -> List.of(List.of("spacing", "jitter"));
+            case "shapes" -> List.of(List.of("fractures.cellSize", "fractures.gapWidth"));
+            case "oceans" -> List.of(List.of("lagoonWeight", "reefRingWeight"),
+                    List.of("deadOceanShelfWeight", "brokenReefWeight"),
+                    List.of("coastalChance", "perimeterChance"),
+                    List.of("coveOpeningDegrees", "coveShoulderDegrees"));
+            default -> List.of();
+        };
     }
 
     /** Native categories are boxes, not evidence of a paired or ordered numeric relationship. */

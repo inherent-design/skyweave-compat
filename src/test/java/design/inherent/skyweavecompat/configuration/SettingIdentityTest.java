@@ -47,8 +47,8 @@ class SettingIdentityTest {
         Files.writeString(path, definition.defaults());
         var first = ReformJsonStore.map(directory, definition);
         var second = ReformJsonStore.map(directory, definition);
-        assertEquals(SettingsCatalog.file(definition.filename()).id(), first.definition().id().toString());
-        assertEquals(first.definition().id(), second.definition().id());
+        assertEquals(SettingsCatalog.file(definition.filename()).id(), first.schema().id().toString());
+        assertEquals(first.schema().id(), second.schema().id());
         var a = first.read().draft().orElseThrow();
         var b = second.read().draft().orElseThrow();
         for (var field : definition.fields()) {

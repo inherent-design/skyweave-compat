@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Canonical settings-role adoption
+
+The unreleased `0.50.0-reform-dev.5` candidate uses exact re:form `0.7.0-dev.34`. Required check/build passes 759 Java and 56 tooling tests. The executed inventory covers 21 documents and 402 leaves. Original storage formats, keys, defaults, generation identity, and native authority remain unchanged. Compared with public 0.49.1, 1,273 of 1,306 class files are exact; the changed classes are settings/configuration callers, with one added task enum and no removals.
+
+The original Configure workflow passes first/fresh-JVM startup save/readback, task/document navigation, retained drafts, Information, restore-loaded choices, and wide/narrow/high-scale geometry. Malformed JSON remains unchanged until explicit repair; native Retry opens its original owner, Save reports `SAVED / STAGED`, and a fresh JVM reads the saved value. These runs used candidate 3; only the Hoofprint binding changed afterward. The final Hoofprint journey checks readable typed sections and the shared range, `SAVED / APPLIED`, the same map/connection/center/dimension, live clamping, and a native CLIENT setting's actual reader and clean reopen. Integrated policy save/application, permission revocation with read/apply refusal, restoration, and rejected-draft preservation also pass.
+
+Dedicated minimum startup and copied-metadata floor, qualifier, and ceiling refusals retain unchanged admission/server classes; missing-provider refusal also passes. Metadata controls do not qualify different library binaries. Twenty-three retained PNGs have complete structure and valid chunk checksums; selected originals were visually reviewed. The earlier premature image copies, unavailable live-owner declaration, missing captions, and obsolete navigation oracle remain failed evidence, with their corrections tested separately. This is bounded consumer qualification, not a whole-pack, remote-server, shader, performance, or feature-worktree acceptance claim. Publication and personal-instance rollout remain separate.
+
 ## Find a record
 
 - [Main 0.5 adoption and scoped construct backport](#main-05-adoption-and-scoped-construct-backport)

@@ -26,7 +26,7 @@ class SettingsInventoryTest {
         for (var definition : definitions) {
             var file = document(definition.filename());
             var store = ReformJsonStore.map(Path.of("config"), definition);
-            var defaults = design.inherent.reform.edit.DraftTree.from(store.definition().type(), store.definition().defaults(), store.draftLimits());
+            var defaults = design.inherent.reform.edit.DraftTree.from(store.schema().type(), store.schema().defaults(), store.draftLimits());
             assertTrue(store.inspectDraft(defaults).report().valid(), definition.filename());
             for (var field : definition.fields()) {
                 assertDoesNotThrow(() -> field.parse(field.defaultText()));

@@ -1,6 +1,6 @@
 # Configuration
 
-Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings by mod and purpose. Each document keeps its draft while you search, navigate, or inspect details. Most settings belong to the local installation; an authorized singleplayer world has a separate **This world** policy editor.
+Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings by system and gameplay task. Provider names remain visible in the relevant sections and information. Each document keeps its draft while you search, navigate, or inspect details. Most settings belong to the local installation; an authorized singleplayer world has a separate **This world** policy editor.
 
 ## Choose a task
 

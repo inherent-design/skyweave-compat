@@ -88,7 +88,7 @@ class ReformStartupTest {
         // Definition defaults must stay valid when explicit false admits an otherwise
         // unsupported optional dependency. A field's omitted-key fallback is distinct.
         assertTrue(feature.defaultEnabled);
-        assertFalse(store.definition().defaults().enabled(feature));
+        assertFalse(store.schema().defaults().enabled(feature));
         var draft = store.read().draft().orElseThrow();
         assertFalse(store.inspectDraft(edit(draft, feature, true)).report().valid());
         assertEquals(feature.key + "=false\n", Files.readString(path));
@@ -110,7 +110,7 @@ class ReformStartupTest {
 
     private static FileOwner<FeatureSettings> owner(OwnerContext context, PropertiesStore<FeatureSettings> store,
             FeatureSettings active) {
-        return FileOwner.startup(context, store, 8, Optional.of(ReformDocuments.selectedStartup(store.definition(), active)))
+        return FileOwner.startup(context, store, 8, Optional.of(ReformDocuments.selectedStartup(store.schema(), active)))
                 .toCompletableFuture().join();
     }
 }

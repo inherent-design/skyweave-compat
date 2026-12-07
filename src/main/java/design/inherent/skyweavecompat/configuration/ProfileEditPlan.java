@@ -1,6 +1,6 @@
 package design.inherent.skyweavecompat.configuration;
 
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.definition.FieldPath;
 import design.inherent.reform.operation.DocumentBatch;
@@ -17,9 +17,9 @@ import java.util.Set;
 
 /** The declared generation/shape dependency, not a general file transaction or runtime mutation. */
 public final class ProfileEditPlan {
-    public static final DocumentDefinition<GenerationProfile> GENERATION =
+    public static final Schema<GenerationProfile> GENERATION =
             ReformDocuments.record(GenerationConfiguration.FILE, GenerationProfile.class, GenerationProfile.INITIAL);
-    public static final DocumentDefinition<ShapeProfile> SHAPES =
+    public static final Schema<ShapeProfile> SHAPES =
             ReformDocuments.record(ShapeConfiguration.FILE, ShapeProfile.class, ShapeProfile.INITIAL);
     private static final Set<DocumentId> PROFILE_SOURCES = Set.of(GENERATION.id(), SHAPES.id());
 

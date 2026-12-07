@@ -9,6 +9,46 @@ import java.util.List;
 /** Navigation metadata only: activation and dependency checks belong to FeatureSelection. */
 public final class SettingsCatalog {
     public enum Category { INTERFACE, RENDERING, MAPS, SHIPS, MACHINES, INVENTORY, AUDIO, WORLD, MOVEMENT }
+    /** Player tasks are navigation only; the original document remains its sole owner. */
+    public enum Task {
+        CONTROLS(Category.INTERFACE, "controls"), QUESTS(Category.INTERFACE, "quests"),
+        VISUALS(Category.RENDERING, "visuals"), ANIMATION(Category.RENDERING, "animation"),
+        DISTANT_TERRAIN(Category.RENDERING, "distant_terrain"),
+        NAVIGATION(Category.MAPS, "navigation"), SHIPS(Category.SHIPS, "ships"),
+        MECHANISMS(Category.MACHINES, "mechanisms"), HARVESTING(Category.INVENTORY, "harvesting"),
+        EQUIPMENT(Category.INVENTORY, "equipment"), SOUND(Category.AUDIO, "sound"), REPLAY(Category.AUDIO, "replay"),
+        TERRAIN(Category.WORLD, "terrain"), POPULATION(Category.WORLD, "population"),
+        HYDROLOGY(Category.WORLD, "hydrology"), FLIGHT(Category.MOVEMENT, "flight");
+        public final Category category;
+        public final String key;
+        Task(Category category, String key) { this.category = category; this.key = key; }
+        public String id() { return category.name().toLowerCase(java.util.Locale.ROOT) + "/task/" + key; }
+    }
+
+    public static Task task(Group group) {
+        return switch (group) {
+            case HARVEST, COOKERY -> Task.HARVESTING;
+            case COMBAT, ACCESSORIES_PREVIEW, ACCESSORIES, EASY_ANVILS, GRAVES, IPN, FTB_LIBRARY -> Task.EQUIPMENT;
+            case DH, DH_CLIENT, SSRD -> Task.DISTANT_TERRAIN;
+            case JOURNAL, QUESTLOG_SERVER, FTB_QUESTS -> Task.QUESTS;
+            case PLAYER_ANIMATION, PUNCHY, MODEFITE -> Task.ANIMATION;
+            case FLASHBACK -> Task.REPLAY;
+            case WATERSHEDS -> Task.HYDROLOGY;
+            case ENCOUNTERS, MINECRAFT_WORLD, BETTER_VILLAGE, VILLAGES -> Task.POPULATION;
+            default -> switch (group.category) {
+                case INTERFACE -> Task.CONTROLS;
+                case RENDERING -> Task.VISUALS;
+                case MAPS -> Task.NAVIGATION;
+                case SHIPS -> Task.SHIPS;
+                case MACHINES -> Task.MECHANISMS;
+                case INVENTORY -> Task.EQUIPMENT;
+                case AUDIO -> Task.SOUND;
+                case WORLD -> Task.TERRAIN;
+                case MOVEMENT -> Task.FLIGHT;
+            };
+        };
+    }
+
     public enum Group {
         ACCESSORIES_PREVIEW(Category.RENDERING, "accessories"),
         EASY_ANVILS(Category.INVENTORY, "easyanvils"),

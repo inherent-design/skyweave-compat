@@ -20,8 +20,8 @@ class SettingsRefinementTest {
         var climate = ReformDocuments.record("skyweave_compat-climate.json", design.inherent.skyweavecompat.climate.ClimateProfile.class,
                 design.inherent.skyweavecompat.climate.ClimateProfile.DEFAULT);
         for (var definition : java.util.List.of(ProfileEditPlan.GENERATION, climate,
-                ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find("skyweave_compat-generation.json")).definition(),
-                ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find("skyweave_compat-climate.json")).definition())) {
+                ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find("skyweave_compat-generation.json")).schema(),
+                ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find("skyweave_compat-climate.json")).schema())) {
             String key = definition.id().path().equals("generation") ? "activation" : "bottomDepth";
             var type = design.inherent.reform.edit.DraftTypes.declaredAt(definition.type(), ReformDocuments.path(key));
             var shape = assertInstanceOf(ValueShape.Scalar.class, type.shape());
@@ -43,14 +43,14 @@ class SettingsRefinementTest {
 
     @Test void zeroMeaningsUseSharedCaptionsAndRemainNumericInMapAndTypedCodecs() {
         for (String filename : java.util.List.of("skyweave_compat-wayfinder.json", "skyweave_compat-hoofprint.json")) {
-            var map = ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find(filename)).definition();
+            var map = ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), JsonSettings.find(filename)).schema();
             var typed = filename.contains("wayfinder") ? PolicyDefinitions.WAYFINDER : design.inherent.skyweavecompat.maps.MapZoomSettings.definition();
             String field = filename.contains("wayfinder") ? "cooldownTicks" : "zoomInitial";
             for (var definition : java.util.List.of(map, typed)) {
                 var type = design.inherent.reform.edit.DraftTypes.declaredAt(definition.type(), ReformDocuments.path(field));
                 assertTrue(type.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive(0)).isSuccess());
                 var caption = design.inherent.reform.presentation.NumericPresentation.caption(type, new DraftNode.Scalar("0")).orElseThrow();
-                assertEquals(filename.contains("wayfinder") ? "Off" : "Native initial view", caption.fallback());
+                assertEquals(filename.contains("wayfinder") ? "Off" : "Use GUI scale", caption.fallback());
                 assertTrue(design.inherent.reform.presentation.NumericPresentation.caption(type, new DraftNode.Scalar("1")).isEmpty());
                 assertEquals("0", design.inherent.reform.presentation.NumericInput.open((ValueShape.Scalar)type.shape(), new DraftNode.Scalar("0")).text());
             }
@@ -94,7 +94,7 @@ class SettingsRefinementTest {
     @Test void declaredDependenciesBindAndKeepInactiveValuesAndFullValidation() {
         for (var source : JsonSettings.FILES) {
             var store = ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), source);
-            var definition = store.definition();
+            var definition = store.schema();
             var dependencies = SettingsCatalog.dependencies(source.filename());
             assertDoesNotThrow(() -> dependencies.bind(definition.type()), source.filename());
             for (var range : SettingsCatalog.ranges(source.filename())) {
@@ -121,7 +121,7 @@ class SettingsRefinementTest {
         ids.add("future_mod:hazard"); ids.add("#future_mod:hazards");
         json.add("blockedBlocks", ids);
         assertDoesNotThrow(() -> source.validate().accept(json.toString()));
-        var map = ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), source).definition();
+        var map = ReformJsonStore.map(java.nio.file.Path.of("unused-fixture"), source).schema();
         for (var definition : java.util.List.of(map, PolicyDefinitions.WAYFINDER)) {
             var type = design.inherent.reform.edit.DraftTypes.declaredAt(definition.type(), ReformDocuments.path("blockedBlocks"));
             var element = assertInstanceOf(ValueShape.Sequence.class, type.shape()).element();
@@ -134,7 +134,7 @@ class SettingsRefinementTest {
 
     @Test void typedTerrainDraftRetainsTheSameRelatedFieldIssueAsItsRuntimeParser() {
         var store = ReformDocuments.json(java.nio.file.Path.of("unused-fixture"), "skyweave_compat-shapes.json", ProfileEditPlan.SHAPES);
-        var draft = DraftTree.from(store.definition().type(), store.definition().defaults(), DraftLimits.CONFIGURATION)
+        var draft = DraftTree.from(store.schema().type(), store.schema().defaults(), DraftLimits.CONFIGURATION)
                 .change(ReformDocuments.path("fringe.minimumSmoothFraction"), ignored -> new DraftNode.Scalar(".9"));
         var report = store.inspectDraft(draft).report();
         assertFalse(report.valid());

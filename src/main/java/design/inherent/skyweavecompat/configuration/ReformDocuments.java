@@ -1,6 +1,6 @@
 package design.inherent.skyweavecompat.configuration;
 
-import design.inherent.reform.definition.DocumentDefinition;
+import design.inherent.reform.definition.Schema;
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.definition.FieldKey;
 import design.inherent.reform.definition.FieldPath;
@@ -41,8 +41,8 @@ public final class ReformDocuments {
 
     private ReformDocuments() {}
 
-    public static <T extends Record> DocumentDefinition<T> record(String filename, Class<T> type, T defaults) {
-        return new DocumentDefinition<>(DocumentId.parse(SettingsCatalog.file(filename).id()), 1,
+    public static <T extends Record> Schema<T> record(String filename, Class<T> type, T defaults) {
+        return Schema.of(DocumentId.parse(SettingsCatalog.file(filename).id()), 1,
                 domainIssues(filename, recordType(type, filename, "")), () -> defaults);
     }
 
@@ -140,7 +140,7 @@ public final class ReformDocuments {
     public static PropertiesStore<FeatureSettings> startup(Path configRoot, FeatureSettings active,
             Map<String, String> mods, boolean client) {
         var versions = Map.copyOf(mods);
-        var definition = new DocumentDefinition<>(DocumentId.parse(SettingsCatalog.file(FeatureSettings.FILE).id()),
+        var definition = Schema.of(DocumentId.parse(SettingsCatalog.file(FeatureSettings.FILE).id()),
                 1, FEATURES, () -> active, proposed -> {
                     try {
                         FeatureSelection.select(proposed, versions, client);
@@ -153,7 +153,7 @@ public final class ReformDocuments {
         return new PropertiesStore<>(definition, ownedFile(configRoot, FeatureSettings.FILE), JSON, DraftLimits.CONFIGURATION);
     }
 
-    public static Candidate<FeatureSettings> selectedStartup(DocumentDefinition<FeatureSettings> definition,
+    public static Candidate<FeatureSettings> selectedStartup(Schema<FeatureSettings> definition,
             FeatureSettings active) {
         var authored = new LinkedHashMap<String, DraftNode>();
         for (var feature : Feature.values()) authored.put(feature.key, new DraftNode.Defaulted(
@@ -184,7 +184,7 @@ public final class ReformDocuments {
         var entry = SettingsCatalog.file(filename);
         var sentinel = entry == null ? null : entry.valueHint(field, 0);
         if (sentinel != null) display = display.withCaptions(List.of(new NumericDisplay.Caption(BigDecimal.ZERO,
-                "skyweave_compat.settings." + sentinel, sentinel.equals("value_off") ? "Off" : "Native initial view")));
+                "skyweave_compat.settings." + sentinel, sentinel.equals("value_off") ? "Off" : "Use GUI scale")));
         return ValueTypes.numericDisplay(value, display);
     }
 
@@ -203,7 +203,7 @@ public final class ReformDocuments {
         return new ValidationReport(List.of(issue), true);
     }
 
-    public static <T> ReformJsonStore<T> json(Path configRoot, String filename, DocumentDefinition<T> definition) {
+    public static <T> ReformJsonStore<T> json(Path configRoot, String filename, Schema<T> definition) {
         var source = JsonSettings.find(filename);
         if (source == null) throw new IllegalArgumentException("The existing JSON owner is not admitted: " + filename);
         return new ReformJsonStore<>(configRoot, source, definition);

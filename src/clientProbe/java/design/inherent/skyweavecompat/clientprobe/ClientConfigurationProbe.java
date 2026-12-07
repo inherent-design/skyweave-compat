@@ -555,6 +555,13 @@ final class ClientConfigurationProbe {
         proof.addProperty("windowGuiScale",mc.getWindow().getGuiScale());
         proof.add("preferences",new GsonBuilder().create().toJsonTree(
                 design.inherent.skyweavecompat.client.HoofprintPreferences.current()));
+        var ownerField=design.inherent.skyweavecompat.client.HoofprintPreferences.class.getDeclaredField("owner");
+        ownerField.setAccessible(true);
+        var owner=(design.inherent.reform.minecraft.client.ClientPreferences<?>)ownerField.get(null);
+        var status=owner.status();
+        proof.addProperty("ownerLifecycle",status.lifecycle().name());
+        proof.addProperty("ownerReport",status.report().toString());
+        status.lastReceipt().ifPresent(receipt->proof.addProperty("ownerReceipt",receipt.toString()));
         proof.addProperty("connectionIdentity",System.identityHashCode(mc.getConnection()));
         proof.addProperty("screenIdentity",System.identityHashCode(mc.screen));
         ProbeStateFiles.write(root.resolve("hoofprint-observation.json"),new GsonBuilder().setPrettyPrinting().create().toJson(proof));
@@ -875,7 +882,7 @@ final class ClientConfigurationProbe {
         var actions = reformForm(mc).editingActions();
         var view = actions.view();
         var result = new JsonObject();
-        result.addProperty("document", actions.definition().id().toString());
+        result.addProperty("document", actions.schema().id().toString());
         result.addProperty("context", actions.context().toString());
         result.addProperty("dirty", view.dirty());
         result.addProperty("valid", view.validation().valid());
@@ -900,7 +907,7 @@ final class ClientConfigurationProbe {
             }
             result.addProperty("attemptRefused", refused);
         }
-        view.snapshot().flatMap(snapshot -> snapshot.draft().inspect(actions.definition(),
+        view.snapshot().flatMap(snapshot -> snapshot.draft().inspect(actions.schema(),
                 new design.inherent.reform.serialization.JsonLimits(262144, 64, 16384, 32768, 128, 4096)).candidate())
                 .ifPresent(candidate -> result.add("draft", JsonParser.parseString(candidate.authoredJson())));
         result.addProperty("controls", widgets(mc.screen).size());
@@ -949,7 +956,7 @@ final class ClientConfigurationProbe {
         var result = new JsonObject();
         result.addProperty("document", form.document().toString());
         result.addProperty("path", path.toString());
-        var type = design.inherent.reform.edit.DraftTypes.declaredAt(actions.definition().type(), path);
+        var type = design.inherent.reform.edit.DraftTypes.declaredAt(actions.schema().type(), path);
         result.addProperty("shape", type.shape().toString());
         var widget = form.fieldControl(path);
         result.addProperty("mounted", widget.isPresent());

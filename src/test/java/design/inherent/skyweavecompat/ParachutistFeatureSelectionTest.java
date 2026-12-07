@@ -222,7 +222,7 @@ class ParachutistFeatureSelectionTest {
     @Test void combinedStartupFieldsKeepCompleteNativeNavigationWithoutBypassingSectionLimits(
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
         var settings=new FeatureSettings(Map.of());
-        var definition=design.inherent.skyweavecompat.configuration.ReformDocuments.startup(directory,settings,Map.of(),true).definition();
+        var definition=design.inherent.skyweavecompat.configuration.ReformDocuments.startup(directory,settings,Map.of(),true).schema();
         var tree=design.inherent.reform.edit.DraftTree.from(definition.type(),definition.defaults(),design.inherent.reform.edit.DraftLimits.CONFIGURATION);
         var catalog=design.inherent.skyweavecompat.configuration.SettingsCatalog.startupCatalog();
         var navigation=catalog.snapshot(new design.inherent.reform.presentation.FormModel(definition.type(),tree));
