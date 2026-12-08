@@ -209,7 +209,18 @@ def main():
                        f'-Dlinear.review.reopen={str(args.scenario == "reopen").lower()}',
                        '@' + str(libraries / 'net/neoforged/neoforge/21.1.265/unix_args.txt'), 'nogui']
             with (output / f'{phase}.log').open('w') as log:
-                result = subprocess.run(command, cwd=run, stdout=log, stderr=subprocess.STDOUT, timeout=180)
+                with subprocess.Popen(command, cwd=run, stdout=log, stderr=subprocess.STDOUT) as process:
+                    native = {'pid': process.pid, 'runtime': str(run), 'command': command, 'phase': phase}
+                    native_path = output / f'{phase}-native-process.json'
+                    native_path.write_text(json.dumps(native, indent=2) + '\n')
+                    try:
+                        code = process.wait(timeout=180)
+                    except subprocess.TimeoutExpired:
+                        process.kill(); process.wait(timeout=15)
+                        raise
+                    native.update(exit=code, waited=True)
+                    native_path.write_text(json.dumps(native, indent=2) + '\n')
+                result = subprocess.CompletedProcess(command, code)
             if args.scenario == 'recovery' and (run / 'config/yigd.json').is_file():
                 shutil.copy2(run / 'config/yigd.json', output / 'generated-yigd.json')
             if result.returncode or not report.exists() or Path(str(report) + '.failure').exists():

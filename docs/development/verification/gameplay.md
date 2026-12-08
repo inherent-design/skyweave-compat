@@ -12,6 +12,22 @@ Two fresh native integrated clients exercised YiGD 2.0.13's actual `applyToPlaye
 
 This is an arranged restoration/keeper test, not a TCP grave-claim, experience, overflow, persistence, or full-pack acceptance result. Those controls remain separate. `ClientGraveInventoryProbe` owns the fixture and its explicit scope.
 
+## Native TCP grave restoration
+
+The private dev.11 runtime passes matched minimum TCP controls with YiGD 2.0.13, IPN 2.2.5, libIPN 6.6.3, and public re:form 0.7.0. Both endpoints use the authored last-ground, void-grave, and no-random-loss policy. After actual void death following ordinary island support, the native grave is placed at the island's last ground position. The connected client respawns, targets that grave through native picking, and claims through the original client use and server transaction.
+
+With restoration sync off, IPN moves the named sword from slot 9 to slot 11 and leaves seven diamonds on the cursor. These items remain accounted for; this is displacement, not demonstrated destruction. With sync on, the sword retains slot 9, its name, and damage 71; all seven diamonds remain in inventory, armor is restored, the cursor is empty, and no valuable item drops appear. Both return the native 98 XP exactly once and refuse a direct repeated claim without changing inventory or XP. Ordinary pickup into another empty locked slot stays blocked in both controls.
+
+Both native client/server pairs and wrappers exit normally with exact transformed-target and adaptation inventories. Owned processes are absent before desktop release and readback. Retained fixture negatives include an unselected terrain fixture on the minimum client, an invalid assumption that a claimed backup must be empty, and the standalone verifier's unrelated default-target expectation. Those are distinct from the final native controls. This result does not establish overflow, construct placement, hostile-client transport, reconnect, fresh-JVM persistence, or the full modpack.
+
+## Construct recovery with the current policy
+
+The private dev.12 successor passes 773 Java tests, 43 tool checks, and the required build. Only `GraveInventorySync` changes among shipping class bodies from dev.11: it skips network publication when the actor has no active connection. The original construct kernel reproduced a channel-lookup `NullPointerException` during a headless fake-player claim. The corrected save and fresh-JVM reader both stop normally, preserving the same grave identity and physical address. An actual TCP positive on dev.12 still preserves the restored sword, inventory, empty cursor, and native XP.
+
+With the authored last-ground, void, and no-loss settings, constructed native Sable/YiGD controls retain plot placement, projected display/compass locations, translated/rotated claims, remote and non-owner refusals, protected pending custody, unloaded records, removal fallback, stale-plot refusal, ordinary deck death, and unadapted ordinary-world death. Additional callback controls reject replacement of a verified anchor by a non-sturdy partial foothold and clear a foreign-dimension anchor. A fresh airborne actor has no invented construct anchor; native void placement remains above the actual dimension floor and preserves its copper through claim.
+
+These are constructed actors with arranged support/death callbacks, actual provider geometry and storage, and a closed-world second JVM. They establish neither natural player collision nor TCP construct claiming, nested accessory recovery, overflow, or the full playing cohort. Runtime/source identities, the original negative, configuration hashes, and exact process retirement remain bound in the private qualification record. Both native processes are independently absent and their disposable runtime is removed.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)

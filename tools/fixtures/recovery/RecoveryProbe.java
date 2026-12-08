@@ -44,6 +44,8 @@ public final class RecoveryProbe {
     private GraveComponent grave;
     private ServerSubLevel trialShip;
     private GraveComponent trialGrave;
+    private GraveComponent freshAirGrave;
+    private ServerPlayer freshAirActor;
     private PhysicsConstraintHandle trialPin;
     private boolean protect;
     private final JsonObject out = new JsonObject();
@@ -137,6 +139,7 @@ public final class RecoveryProbe {
                 if (restore) finish(event);
             }
             if (!restore) runLossChecks(event, level);
+            if (!restore) supportBoundaryChecks(event, level);
         } catch (Throwable failure) {
             failure.printStackTrace();
             try { Files.writeString(Path.of(System.getProperty("linear.review.output")+".failure"), failure.toString()); } catch(Exception ignored) { }
@@ -275,6 +278,56 @@ public final class RecoveryProbe {
             require(trialGrave.claim(actor,level,Blocks.AIR.defaultBlockState(),trialGrave.getPos(),ItemStack.EMPTY)==InteractionResult.SUCCESS,"ordinary native claim failed");
             require(actor.getInventory().countItem(Items.IRON_INGOT)==6,"ordinary death changed item custody");
             out.addProperty("ordinaryWorldDeathUnadapted",true);
+        }
+    }
+    private void supportBoundaryChecks(ServerTickEvent.Post event, ServerLevel level) throws Exception {
+        if (tick == 15) {
+            var profile = new GameProfile(UUID.fromString("361eefca-b19b-4f2d-98bc-af46fc248abb"), "SupportFixture");
+            var probe = FakePlayerFactory.get(level, profile);
+            var center = ship.getPlot().getCenterBlock();
+            var verified = center.east();
+            probe.setPos(ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(verified.above())));
+            ((EntityMovementExtension)probe).sable$setTrackingSubLevel(ship);
+            probe.setOnGround(true);
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(probe));
+            var support = probe.getPersistentData().getCompound("skyweave_compat:deck_support").copy();
+            require(!support.isEmpty(), "Valid native callback support missing");
+            var partial = center.west();
+            level.setBlockAndUpdate(partial, Blocks.OAK_SLAB.defaultBlockState());
+            require(!level.getBlockState(partial).isFaceSturdy(level, partial, Direction.UP), "Selected partial-support control is sturdy");
+            probe.setPos(ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(partial.above())));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(probe));
+            require(support.equals(probe.getPersistentData().getCompound("skyweave_compat:deck_support")), "Partial foothold replaced last verified deck support");
+            out.addProperty("partialSupportDoesNotReplaceVerifiedAnchor", true);
+            var nether = event.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+            var other = FakePlayerFactory.get(nether, profile);
+            other.getPersistentData().put("skyweave_compat:deck_support", support.copy());
+            other.setOnGround(false);
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(other));
+            require(!other.getPersistentData().contains("skyweave_compat:deck_support"), "Cross-dimension support survived native callback");
+            out.addProperty("dimensionCallbackClearsForeignSupport", true);
+        }
+        if (tick == 225) {
+            level.setChunkForced(620 >> 4, 0, true);
+            var profile = new GameProfile(UUID.fromString("005a8b92-bebc-45cf-91c4-5f5b16dd401d"), "FreshAirFixture");
+            freshAirActor = FakePlayerFactory.get(level, profile);
+            require(!freshAirActor.getPersistentData().contains("skyweave_compat:deck_support"), "Fresh airborne actor inherited support");
+            freshAirActor.setPos(620.5, level.getMinBuildHeight()-90, .5);
+            freshAirActor.setOnGround(false);
+            freshAirActor.getInventory().add(new ItemStack(Items.COPPER_INGOT, 2));
+            new DeathHandler(freshAirActor, level, freshAirActor.position(), level.damageSources().fellOutOfWorld()).finalizeDeath();
+            freshAirGrave = DeathInfoManager.INSTANCE.getBackupData(new ResolvableProfile(profile)).getLast();
+            require(ShipGraves.anchor(freshAirGrave) == null, "Fresh airborne death invented construct support");
+        }
+        if (tick == 235) {
+            var at = freshAirGrave.getPos();
+            require(level.getBlockEntity(at) instanceof GraveBlockEntity, "Fresh airborne native void grave missing");
+            require(at.getY() >= level.getMinBuildHeight()+1, "Fresh void grave below actual dimension floor");
+            freshAirActor.setPos(at.getCenter());
+            require(freshAirGrave.claim(freshAirActor, level, Blocks.AIR.defaultBlockState(), at, ItemStack.EMPTY) == InteractionResult.SUCCESS,
+                    "Fresh airborne native claim refused");
+            require(freshAirActor.getInventory().countItem(Items.COPPER_INGOT) == 2, "Fresh airborne death changed native custody");
+            out.addProperty("freshAirVoidNativePlacementAndCustody", true);
             finish(event);
         }
     }

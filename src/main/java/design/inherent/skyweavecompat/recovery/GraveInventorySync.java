@@ -23,7 +23,10 @@ public final class GraveInventorySync {
     }
 
     public static void restored(ServerPlayer player) {
-        if (!player.connection.hasChannel(GraveInventoryNotice.TYPE)) return;
+        // FakePlayer and disconnected actors can restore natively without a negotiated channel.
+        // NeoForge's channel lookup assumes a channel exists; native isConnected checks it safely.
+        if (player.connection == null || !player.connection.getConnection().isConnected()
+                || !player.connection.hasChannel(GraveInventoryNotice.TYPE)) return;
         var previous = PUBLISHING.get();
         PUBLISHING.set(player);
         try {

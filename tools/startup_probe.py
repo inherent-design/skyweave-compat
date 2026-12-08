@@ -215,6 +215,7 @@ def main():
     parser.add_argument('--cookery-bag-session-root', type=Path, help='Explicit matching owned client root for a separate native TCP bag inventory fixture')
     parser.add_argument('--cookery-bag-player-store', type=Path, help='Closed bounded TCP actor snapshot to stage for native login in a fresh bag fixture')
     parser.add_argument('--wingsuit-session-root', type=Path, help='Matching marked client root for a separate served native wingsuit session')
+    parser.add_argument('--grave-session-root', type=Path, help='Matching owned client root for a separate native TCP grave recovery fixture')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
     parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
     parser.add_argument('--seed', type=int, default=42, help='Seed for the owned served island fixture')
@@ -448,6 +449,16 @@ def main():
         parser.error('--canopy-custody-writer-runtime-sha256 requires a closed canopy snapshot')
     if args.fixture_port and (not args.serve or not 1024 <= args.fixture_port <= 65535):
         parser.error('--fixture-port requires --serve and a port from 1024 to 65535')
+    if args.grave_session_root:
+        if args.scenario != 'standalone' or not args.serve or args.wingsuit_session_root:
+            parser.error('--grave-session-root requires its separate standalone served fixture')
+        grave_root = args.grave_session_root.resolve(strict=True)
+        grave_marker = json.loads((grave_root / 'grave-client-fixture.json').read_text())
+        if (grave_marker.get('owner') != 'skyweave-grave-session'
+                or grave_marker.get('tcpPort') != args.fixture_port
+                or grave_marker.get('productSha256') != hashlib.sha256(args.mod.read_bytes()).hexdigest()
+                or grave_marker.get('repair') != ('yigd.inventory_restoration' in args.enable)):
+            parser.error('Grave fixture marker, endpoint or runtime identity differs')
     if args.wingsuit_session_root:
         if not args.serve or args.scenario != 'standalone' or args.parachutist_content or args.without_compat:
             parser.error('--wingsuit-session-root requires a separate standalone served fixture with Compat')
@@ -767,6 +778,8 @@ def main():
             + ('difficulty=peaceful\ngamemode=creative\n' if args.serve else ''))
         command = [args.java, '-Xmx'+args.heap, '-XX:+ExitOnOutOfMemoryError', '-Dmixin.debug.export=true', '-Dmixin.debug.verbose=true',
                    '@' + str(launch[0]), 'nogui']
+        if args.grave_session_root:
+            command.insert(1, '-Dneighbors.probe.graveRoot=' + str(grave_root))
         if args.cookery_bag_session_root:
             command[1:1] = ['-Dneighbors.probe.cookeryBagRoot=' + str(args.cookery_bag_session_root.resolve(strict=True))]
         if args.wingsuit_session_root:
@@ -1198,6 +1211,13 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
+            if args.grave_session_root:
+                # This marked kernel explicitly disables terrain, Wayfinder and patrol
+                # adaptations; its separate observer still instruments the seven targets below.
+                expected = []
+            if args.grave_session_root and any('GRAVE_INVENTORY_SYNC' in line for line in report['active_lines']):
+                expected += ['class/com/b1n_ry/yigd/components/GraveComponent.class',
+                             'class/net/minecraft/server/network/ServerCommonPacketListenerImpl.class']
             if any('COOKERY_OPTIONAL_FURNITURE_TAGS' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/tags/TagLoader.class']
             if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
@@ -1222,7 +1242,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.pack_recipe_graph or args.cookery or args.rch or args.deployment or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
+            if args.pack_recipe_graph or args.cookery or args.rch or args.deployment or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.grave_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -1342,9 +1362,13 @@ def main():
             if args.questlog_claims == 'repaired':
                 expected += ['class/org/infernalstudios/questlog/network/packet/QuestRewardCollectPacket.class']
             report['expected_transformed_targets'] = sorted(expected)
+            activation_ok = any('PATROL_CHANCE' in line and 'WAYFINDER' in line for line in report['active_lines'])
+            if args.grave_session_root:
+                expected_active = '[GRAVE_INVENTORY_SYNC]' if grave_marker['repair'] else '[]'
+                activation_ok = any(line.partition('active adaptations: ')[2] == expected_active for line in report['active_lines'])
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
-                 and any('PATROL_CHANCE' in line and 'WAYFINDER' in line for line in report['active_lines'])))
+                 and activation_ok))
             if args.reform_metadata_version in ('0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.6.2', '0.8.0'):
                 report['passed'] = (not done and not report['active_lines']
                                     and "Mod ID: 'reform', Requested by: 'skyweave_compat'" in text
