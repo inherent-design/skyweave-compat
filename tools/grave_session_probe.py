@@ -27,6 +27,8 @@ def prepare(args):
         raise ValueError('Use a fresh owned root; do not replace previous evidence')
     if not args.java or not args.config or not 1024 <= args.tcp_port <= 65535 or not args.mod:
         raise ValueError('Explicit Java, config, runtime/observers/providers and loopback port required')
+    if args.construct and args.overflow:
+        raise ValueError('Select the separate construct or overflow control')
     mods = {}
     files = {}
     for source in args.mod:
@@ -75,7 +77,7 @@ def prepare(args):
                                or args.construct and key == 'yigd.construct_recovery').lower() + '\n' for key in keys))
     (root / 'options.txt').write_text('onboardAccessibility:false\nrenderDistance:2\nsimulationDistance:5\nguiScale:2\nmaxFps:60\npauseOnLostFocus:false\n')
     marker = {'owner': 'skyweave-grave-session', 'nonce': str(uuid.uuid4()), 'tcpPort': args.tcp_port,
-              'repair': args.repair == 'on', 'construct': args.construct, 'productSha256': mods['skyweave_compat']['sha256'], 'mods': mods,
+              'repair': args.repair == 'on', 'construct': args.construct, 'overflow': args.overflow, 'productSha256': mods['skyweave_compat']['sha256'], 'mods': mods,
               'configSha256': digest(policy), 'transport': 'loopback TCP'}
     (root / 'grave-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
     vm, program = packaged_bootstrap(root)
@@ -133,6 +135,7 @@ def main():
     parser.add_argument('--tcp-port', type=int, default=0)
     parser.add_argument('--repair', choices=['on', 'off'], default='on')
     parser.add_argument('--construct', action='store_true', help='Actual Sable deck collision and construct grave, separately from the ordinary-island control')
+    parser.add_argument('--overflow', action='store_true', help='Separate native grave-priority merge with newly acquired inventory and actual overflow drops')
     parser.add_argument('--run', action='store_true')
     args = parser.parse_args()
     if args.run:

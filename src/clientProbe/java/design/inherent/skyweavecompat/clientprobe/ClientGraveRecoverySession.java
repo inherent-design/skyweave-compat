@@ -106,12 +106,13 @@ final class ClientGraveRecoverySession {
                 report.addProperty("restoredDamage", sword.getDamageValue());
                 report.addProperty("restoredName", sword.getHoverName().getString());
                 report.addProperty("emptyLockedAfter", LockedSlotKeeper.INSTANCE.getEmptyLockedSlots().toString());
-                request("pickup"); phase = "pickup"; since = ticks;
+                request(overflow() ? "overflow" : "pickup"); phase = "pickup"; since = ticks;
             } else if (phase.equals("pickup") && serverPhase.equals("pickup") && ticks - since >= 50) {
-                require(mc.player.getInventory().getItem(10).isEmpty(), "Ordinary locked-slot prevention bypassed");
+                if (!overflow()) require(mc.player.getInventory().getItem(10).isEmpty(), "Ordinary locked-slot prevention bypassed");
                 require(!LockedSlotsSettings.INSTANCE.getLOCKED_SLOTS_ALLOW_PICKUP_INTO_EMPTY().getBooleanValue(), "Pickup preference changed");
                 require(LockSlotsHandler.INSTANCE.isSlotLocked(9) && LockSlotsHandler.INSTANCE.isSlotLocked(10), "Lock preferences changed");
-                report.addProperty("ordinaryPickupBlocked", true);
+                report.addProperty("ordinaryPickupControl", overflow() ? "Separate baseline controls; no acquired item overwritten" : "Blocked");
+                if (!overflow()) report.addProperty("ordinaryPickupBlocked", true);
                 request("finish"); phase = "finishing";
             } else if (phase.equals("finishing") && Files.isRegularFile(proof)) {
                 var server = JsonParser.parseString(Files.readString(proof)).getAsJsonObject();
@@ -137,5 +138,6 @@ final class ClientGraveRecoverySession {
         catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         mc.stop();
     }
+    private boolean overflow() { return marker.has("overflow") && marker.get("overflow").getAsBoolean(); }
     private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
 }

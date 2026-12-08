@@ -35,6 +35,7 @@ final class GraveRecoverySessionProbe {
     private String phase = "joining";
     private boolean finished;
     private GraveRecoveryScene scene;
+    private int acquiredCobble, publishedCobbleOverflow;
 
     interface GraveRecoveryScene {
         void arrange(ServerPlayer actor);
@@ -48,6 +49,10 @@ final class GraveRecoverySessionProbe {
             require(marker.get("owner").getAsString().equals("skyweave-grave-session"), "Wrong grave fixture owner");
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         NeoForge.EVENT_BUS.addListener(this::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) -> {
+            if (actor != null && event.getLevel() == actor.serverLevel() && event.getEntity() instanceof ItemEntity item
+                    && item.getItem().is(Items.COBBLESTONE)) publishedCobbleOverflow += item.getItem().getCount();
+        });
     }
 
     private void tick(ServerTickEvent.Post event) {
@@ -77,6 +82,7 @@ final class GraveRecoverySessionProbe {
                 sword.setDamageValue(71);
                 actor.getInventory().setItem(9, sword.copy());
                 actor.getInventory().setItem(11, new ItemStack(Items.DIAMOND, 7));
+                if (overflow()) actor.getInventory().setItem(8, new ItemStack(Items.GOLD_INGOT, 2));
                 actor.getInventory().armor.set(0, new ItemStack(Items.IRON_BOOTS));
                 actor.giveExperiencePoints(280);
                 expectedXp = actor.getExperienceReward(level, null);
@@ -107,8 +113,13 @@ final class GraveRecoverySessionProbe {
                         }
                         case "pickup" -> {
                             require(phase.equals("claimed"), "Pickup control preceded native claim");
+                            require(!overflow(), "Overflow control must not overwrite acquired inventory");
                             actor.getInventory().setItem(10, new ItemStack(Items.EMERALD, 3));
                             actor.inventoryMenu.broadcastFullState();
+                            phase = "pickup"; phaseAt = ticks;
+                        }
+                        case "overflow" -> {
+                            require(overflow() && phase.equals("claimed"), "Wrong overflow control phase");
                             phase = "pickup"; phaseAt = ticks;
                         }
                         case "finish" -> {
@@ -122,6 +133,18 @@ final class GraveRecoverySessionProbe {
                             report.add("loadedWorldItemDrops", drops);
                             report.addProperty("inventorySwordCount", actor.getInventory().countItem(Items.DIAMOND_SWORD));
                             report.addProperty("inventoryDiamondCount", actor.getInventory().countItem(Items.DIAMOND));
+                            if (overflow()) {
+                                int dropped = actor.serverLevel().getEntitiesOfClass(ItemEntity.class, actor.getBoundingBox().inflate(16)).stream()
+                                        .filter(item -> item.getItem().is(Items.COBBLESTONE)).mapToInt(item -> item.getItem().getCount()).sum();
+                                int cursor = actor.containerMenu.getCarried().is(Items.COBBLESTONE) ? actor.containerMenu.getCarried().getCount() : 0;
+                                require(publishedCobbleOverflow > 0, "No actual native overflow item publication observed");
+                                require(actor.getInventory().countItem(Items.COBBLESTONE) + cursor + dropped == acquiredCobble,
+                                        "Acquired inventory/overflow/cursor custody differs");
+                                require(actor.getInventory().countItem(Items.GOLD_INGOT) == 2, "Additional grave gold was not restored");
+                                report.addProperty("acquiredCobblestone", acquiredCobble);
+                                report.addProperty("publishedCobblestoneOverflow", publishedCobbleOverflow);
+                                report.addProperty("retainedCobblestoneDrops", dropped);
+                            }
                             if (marker.get("repair").getAsBoolean()) {
                                 require(actor.getInventory().countItem(Items.DIAMOND_SWORD) == 1, "Restored sword custody differs");
                                 require(actor.getInventory().countItem(Items.DIAMOND) == 7, "Diamond custody differs");
@@ -161,6 +184,14 @@ final class GraveRecoverySessionProbe {
                 report.addProperty("gravePosition", grave.getPos().toShortString());
                 report.addProperty("nativeVoidDeathAndLastGround", scene == null);
                 report.addProperty("nativeConstructSupportAndPlacement", scene != null);
+                if (overflow()) {
+                    // Native newly acquired inventory competes with grave-priority restoration.
+                    // Keep the two original empty locks empty until the actual claim.
+                    for (int slot = 0; slot < 36; slot++) if (slot != 9 && slot != 10 && actor.getInventory().getItem(slot).isEmpty()) {
+                        actor.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64)); acquiredCobble += 64;
+                    }
+                    actor.inventoryMenu.broadcastFullState();
+                }
                 var point = scene == null ? grave.getPos().getCenter() : scene.claimPoint(grave);
                 actor.connection.teleport(point.x, point.y - .5, point.z + 2.5, 180, 25);
                 if (scene != null) {
@@ -208,6 +239,8 @@ final class GraveRecoverySessionProbe {
         value.add("slots", slots); value.addProperty("cursor", actor.containerMenu.getCarried().isEmpty() ? "empty" : actor.containerMenu.getCarried().save(actor.registryAccess()).toString());
         value.addProperty("xp", actor.totalExperience); return value;
     }
+
+    private boolean overflow() { return marker.has("overflow") && marker.get("overflow").getAsBoolean(); }
 
     private void finish(net.minecraft.server.MinecraftServer server) {
         finished = true;

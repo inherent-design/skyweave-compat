@@ -34,6 +34,12 @@ A separate dev.12 TCP scene uses Sable 2.0.6 to assemble and pin a real deck. Th
 
 Both native endpoints and wrappers exit normally. The exact twelve transformed targets and active adaptations match the selected scene; original process identities are absent before desktop release and readback. The earlier functional positive retains a verifier negative because it had not exercised the selected compass helper. The final scene performs and verifies that real compass operation. This is arranged pinned-deck geometry and native callback input, not moving-deck dynamics, physical hardware, nested accessory recovery, overflow, or fresh TCP actor persistence.
 
+## Grave merging and overflow
+
+A separate dev.12 TCP control fills the unlocked inventory after native respawn, preserving the two empty locked slots before claim. Native grave-priority recovery restores the named sword with damage 71, seven diamonds, two gold ingots, armor, and 98 XP. Of 2,176 newly acquired cobblestone, 2,112 remain in inventory and 64 are published as native overflow item entities; the cursor is empty. The observed drop stacks contain 39 and 25 cobblestone, rather than an assumed single stack. A repeated claim changes neither items nor XP.
+
+Both endpoints and wrappers exit normally with the exact selected targets and adaptations. Original process retirement precedes desktop release and readback. This controls native merging and real overflow on the minimum TCP cohort. Ordinary locked-slot prevention remains selected, with its actual pickup behavior qualified by the separate baseline pair; nested accessories, other claim priorities, and fresh TCP actor persistence remain outside this case.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)
