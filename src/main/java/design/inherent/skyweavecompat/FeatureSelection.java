@@ -47,6 +47,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 && installed.containsKey("colorwheel")) contracts.putAll(constructInstanceDependencies());
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
         if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
+        if (feature == Feature.GRAVE_INVENTORY_SYNC && installed.containsKey("inventoryprofilesnext")) {
+            contracts.put("inventoryprofilesnext", "2.2.5");
+            contracts.put("libipn", "6.6.3");
+        }
         if (feature == Feature.MOVES_CAPE_ATTACHMENTS && installed.containsKey("playeranimator"))
             contracts.put("playeranimator", "2.0.4+1.21.1");
         if (feature == Feature.PARACHUTIST_EQUIPMENT
@@ -104,6 +108,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
             if ((feature == Feature.CONSTRUCT_DISTANCE || feature == Feature.CONSTRUCT_COVERAGE)
                     && mods.containsKey("colorwheel")) required.putAll(constructInstanceDependencies());
+            if (feature == Feature.GRAVE_INVENTORY_SYNC && client && mods.containsKey("inventoryprofilesnext")) {
+                required.put("inventoryprofilesnext", "2.2.5");
+                required.put("libipn", "6.6.3");
+            }
             var missing = required.keySet().stream().filter(id -> !mods.containsKey(id)).sorted().toList();
             if (!missing.isEmpty()) { reasons.put(feature, new Reason(InactiveKind.MISSING, missing)); continue; }
             if (feature == Feature.CHUNK_UNLOAD_OWNER && mods.containsKey("c2me"))
@@ -283,6 +291,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
+            case GRAVE_INVENTORY_SYNC -> Map.of("yigd", "2.0.13");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
             case AUDIO_TIMELINE -> Map.of("analogaudio", "0.1.6", "analoglib", "0.1.1");
             case ANALOG_AUDIO -> Map.of("analogaudio", "0.1.6", "create", "6.0.10");
@@ -450,6 +459,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DELIVERY_CHUNKS -> List.of("DeliveryChunksMixin");
                 case DELIVERY_STRUCTURE_SEARCH -> List.of("DeliverySearchMixin", "DeliverySearchCacheMixin", "DeliverySearchAccess", "DeliverySearchConfigAccess");
                 case DELIVERY_LANDING -> List.of("DeliveryLandingMixin");
+                case GRAVE_INVENTORY_SYNC -> List.of("recovery.GraveInventoryRestoreMixin", "recovery.GraveInventoryPacketMixin");
                 case SABLE_GRAVES -> List.of("recovery.GraveRecoveryMixin", "recovery.GraveBlockRecoveryMixin",
                         "recovery.GraveCompassRecoveryMixin", "recovery.CompassTrackingMixin", "recovery.GraveRespawnRecoveryMixin");
                 case AUDIO_TIMELINE -> List.of("audio.RadioTimelineMixin", "audio.AudioEngineTimelineMixin", "audio.NativeTimelineMixin");

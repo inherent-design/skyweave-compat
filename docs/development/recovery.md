@@ -1,4 +1,4 @@
-# Construct grave recovery
+# Grave recovery
 
 `yigd.construct_recovery` requires Sable 2.0.6 and YiGD 2.0.13. Its server callbacks also run on integrated servers; Create, Aeronautics and island generation are not prerequisites. YiGD item and XP storage must both be enabled for adapted deaths.
 
@@ -29,6 +29,14 @@ Construct removal after placement must preserve the unclaimed recovery record an
 Linked compasses follow the current world position once per second. Closest-grave lookup, grave-list payloads and location notices project construct graves into world coordinates while block operations retain plot coordinates. Native grave position results are clamped above the actual dimension floor so a supporting block has space. Configured minimum Y still defines ordinary void recovery.
 
 Keep this adapter enabled while using its saved construct graves. Disabling its mixins removes its metadata serialization and tracking as well as its placement behavior; it is not a migration of those graves into stationary world storage.
+
+## Inventory Profiles Next restoration
+
+`yigd.inventory_restoration` independently publishes YiGD's restored inventory through the native inventory-menu synchronizer. It requires YiGD on the server and a client with the same adaptation enabled. The optional client keeper bridge accepts Inventory Profiles Next 2.2.5 and libIPN 6.6.3; neither client library is required on a dedicated server. This does not depend on construct recovery or change grave placement.
+
+The server bundles the unchanged native inventory snapshot with a notice carrying its actual state ID and player identity. The client applies the snapshot first, then refreshes IPN's empty-slot baseline on the game thread if both identities match. Unrelated inventory packets receive no notice. There is no pickup grace period, lock-policy override, pending client marker, or second inventory writer. Unsupported peers retain native behavior.
+
+YiGD still owns authorization, inventory merging, overflow, experience, and claim completion. Keep ordinary empty-locked-slot pickup prevention enabled when using this adaptation. Both endpoints need the adaptation for its refresh; disabling it restores native publication and keeper behavior without changing saved items or preferences.
 
 ## Maintenance
 

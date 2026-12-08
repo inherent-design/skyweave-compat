@@ -17,6 +17,9 @@ public final class ClientConfiguration {
         if (OptionalIntegrations.enabled(Feature.BETTER_COMBAT_MINING_USE))
             design.inherent.skyweavecompat.client.input.BetterCombatMiningUse.register(modBus);
         if (OptionalIntegrations.enabled(Feature.PARACHUTIST_EQUIPMENT)) CanopySourceClient.register();
+        if (OptionalIntegrations.enabled(Feature.GRAVE_INVENTORY_SYNC)
+                && net.neoforged.fml.ModList.get().isLoaded("inventoryprofilesnext"))
+            design.inherent.skyweavecompat.client.input.GraveInventoryClient.register();
         if (OptionalIntegrations.enabled(Feature.IPN_TEXT_INPUT))
             design.inherent.skyweavecompat.client.input.IpnTextInput.register(modBus);
         if (OptionalIntegrations.enabled(Feature.EFFORTLESS_KEY_MODIFIERS))

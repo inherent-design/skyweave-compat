@@ -13,6 +13,21 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void graveRestorationUsesServerAuthorityAndOptionalExactClientKeeper() {
+        var feature = Feature.GRAVE_INVENTORY_SYNC;
+        var server = FeatureSelection.select(only(feature), Map.of("yigd", "2.0.13"), false);
+        assertTrue(server.enabled(feature));
+        assertEquals(2, server.mixins(false).size());
+        assertFalse(server.mixins(false).stream().anyMatch(name -> name.startsWith("client.")));
+        var client = Map.of("yigd", "2.0.13", "inventoryprofilesnext", "2.2.5", "libipn", "6.6.3");
+        assertTrue(FeatureSelection.select(only(feature), client, true).enabled(feature));
+        assertTrue(FeatureSelection.select(only(feature), Map.of("yigd", "2.0.13"), true).enabled(feature));
+        assertFalse(FeatureSelection.select(only(feature), Map.of(), true).enabled(feature));
+        var future = Map.of("yigd", "2.0.13", "inventoryprofilesnext", "future", "libipn", "6.6.3");
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+        assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+        assertEquals(SettingsCatalog.Group.GRAVES, SettingsCatalog.group(feature));
+    }
     @Test void veilEditorModifiersAreOptionalClientOnlyAndDefaultOn() {
         var feature = Feature.VEIL_KEY_MODIFIERS;
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));

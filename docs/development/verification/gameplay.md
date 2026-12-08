@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Grave inventory restoration candidate
+
+The fishing/playtest dev.3 candidate passed 761 Java tests, 42 tool checks, and the required build with public re:form 0.7.0. Its original dev.2 required check caught missing canonical settings captions; the aliases were added before the successor passed.
+
+Two fresh native integrated clients exercised YiGD 2.0.13's actual `applyToPlayer`, native inventory-menu packets, and IPN 2.2.5/libIPN 6.6.3's multiplayer keeper branch, explicitly selected through IPN's diagnostic option. With the adaptation off, the keeper removed the restored sword from the locked slot. With it on, both client and server retained the sword in that slot, including its name and damage. Ordinary pickup into another empty locked slot remained blocked, with lock and pickup preferences unchanged. Both clients exited normally.
+
+This is an arranged restoration/keeper test, not a TCP grave-claim, experience, overflow, persistence, or full-pack acceptance result. Those controls remain separate. `ClientGraveInventoryProbe` owns the fixture and its explicit scope.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)

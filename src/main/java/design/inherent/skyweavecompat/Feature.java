@@ -73,6 +73,7 @@ public enum Feature {
     DELIVERY_LANDING("delivery.village_landing"),
     ANALOG_AUDIO("analog_audio.movement_registration"),
     SABLE_GRAVES("yigd.construct_recovery"),
+    GRAVE_INVENTORY_SYNC("yigd.inventory_restoration"),
     AUDIO_TIMELINE("analog_audio.playback_timeline"),
     LINKAGE_INTERACTIONS("transmission_linkage.interactions"),
     LINKAGE_JOINT_BODIES("transmission_linkage.joint_bodies"),

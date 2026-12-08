@@ -47,6 +47,8 @@ public final class SkyweaveCompat {
         if (selection.enabled(Feature.FTB_ITEM_FILTERS))
             modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                     event.enqueueWork(design.inherent.skyweavecompat.quests.QuestItemFilters::register));
+        if (selection.enabled(Feature.GRAVE_INVENTORY_SYNC))
+            modBus.addListener(design.inherent.skyweavecompat.recovery.GraveInventorySync::register);
         if (selection.enabled(Feature.SABLE_GRAVES))
             design.inherent.skyweavecompat.recovery.ShipGraves.register();
         if (OptionalIntegrations.skyVillages()) {
