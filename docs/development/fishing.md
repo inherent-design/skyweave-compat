@@ -8,9 +8,7 @@
 
 Newly listed habitats can supply native journal credit. This does not rewrite saved records, XP thresholds, or measurement values.
 
-The native control identified nine excluded species. The corrected fresh client recognized all nine while their Minecraft tag membership remained unchanged. Its common water path returned 446 explicitly observed unified rolls in 512 samples. This establishes recognition and execution of the new path, rather than a statistical balance claim.
-
-The dev.13 native discriminator also reproduces a second gap: with weights recognized, the original catch path still labels all nine as snags and the journal omits them. After adapting local predicates, seven enter the bite path and two remain subject to native waiting/gates; eight gain journal entries. Chorus Crab remains outside Hands-On’s native water/lava journal representation, with Starcatcher’s catalogue retained. Explicit false on the same artifact restores the original behavior while population selection stays enabled. These are arranged species/state and journal controls, not natural bites, fights, landings, or collection records.
+Hands-On's journal represents water and lava habitats. An air-only species such as Chorus Crab remains outside that journal, with Starcatcher's catalogue retained. Species recognition does not create a habitat entry the journal cannot represent.
 
 ## Native eligibility and one draw
 
@@ -39,8 +37,12 @@ A server data pack can supply `data/skyweave_compat/fishing_populations/default.
 
 These are the initial playtest defaults. `regionWidth` accepts whole blocks from 16 through 16384. Both fractions accept finite values from zero through one. `residentFraction` describes stable membership, not the chance of catching a fish. `visitorWeight` scales a non-resident’s native weight; it is not an absolute catch probability. Setting both fractions to zero deliberately leaves no eligible fish in this resolver. The profile applies at data reload after complete validation. It changes no existing catch, record, or item component.
 
-## Verification scope
+## Landing and measurements
 
-The initial candidate passed the required build, 768 Java tests, and the tool checks. Two fresh native integrated clients each sampled 512 actual `CatchRoll` results at an arranged river-water tackle, with the adaptation off and on. Both produced Tide and Starcatcher catches, retained unlanded bait, and exited normally. The original control already supported both providers; it is not evidence of a universal Starcatcher exclusion. The corrected run emitted no unidentified-factory warning or fishing error.
+The population resolver preserves the selected factory's stack for the existing landing bridges. Hands-On owns the fight, bait use, angler progression, inventory delivery, and vanilla statistic. The existing Starcatcher and Tide bridges own their collection records and item components; Compat does not add a second landing or reward writer.
 
-This sampling does not establish balance, actual rod input, landing, measurements, rewards, ledgers, persistence, lava or air behavior, or full-pack acceptance. Those remain separate qualification work. `ClientFishingPoolProbe` owns the native sampling fixture; `LocalCatchResolverTest` covers deduplication, lazy construction, budget separation, locality stability, and numeric boundaries.
+Hands-On's handling weight is not an independently calibrated physical measurement. Its landing bridges derive Tide length and Starcatcher's displayed measurements from that weight, potentially replacing a factory's rolled length. The selected species and population adaptations do not change that behavior or rewrite existing catches. A separate measurement policy and affected-consumer review are required before changing it.
+
+## Qualification
+
+[Executed fishing checks](verification/gameplay.md#fishing-pools-species-and-landings) record original/corrected controls, actual landing results, and remaining limits. `LocalCatchResolverTest` covers deduplication, lazy construction, budget separation, locality stability, and numeric boundaries. The separate pool and landing observers are disposable fixtures and are not included in the mod.

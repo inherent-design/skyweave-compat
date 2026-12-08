@@ -40,6 +40,20 @@ A separate dev.12 TCP control fills the unlocked inventory after native respawn,
 
 Both endpoints and wrappers exit normally with the exact selected targets and adaptations. Original process retirement precedes desktop release and readback. This controls native merging and real overflow on the minimum TCP cohort. Ordinary locked-slot prevention remains selected, with its actual pickup behavior qualified by the separate baseline pair; nested accessories, other claim priorities, and fresh TCP actor persistence remain outside this case.
 
+## Fishing pools, species, and landings
+
+The private fishing/playtest dev.13 artifact passes 773 Java tests, 43 tool checks, and the required build with public re:form 0.7.0. Its native species control reproduces nine Starcatcher species classified as snags despite the earlier weight recognition. With the local predicates enabled, seven enter the bite path and two retain native waiting/gates. Eight fit Hands-On's water/lava journal; the End/empty-fluid Chorus Crab does not. Explicit OFF on the same artifact restores the original classifications while population selection stays on. Global item tags remain unchanged. These are arranged classification and journal checks, not landings of all nine species. Journal recognition can change derived habitat credit without rewriting saved records or XP formulas.
+
+Two earlier integrated clients each sampled 512 eligible water rolls with the population adaptation off and on. Both already returned Tide and Starcatcher content; the corrected run observed 446 unified returns and retained unlanded bait. This establishes execution, not statistical balance or a universal upstream exclusion.
+
+A separate fresh integrated client loads the authored fishing server configs through their original readers and performs original rod use, wind-up, flight, settling, bite, fight, lift, and landing. An unchanged eligible factory result is arranged to approach; natural bite timing is not tested. Tide Bluegill and Starcatcher Bluegigi each consume one bait, preserve a witness name, deliver one inventory fish, and add one HOF record, Starcatcher record, and vanilla fish statistic. Tide's journal also records Bluegill. A further thirty ticks without another action leave those counters unchanged. All eight selected overlap/grant switches load false, while HOF difficulty, collection components, guide-key access, and team sharing remain enabled.
+
+The original landing observer timed out while grinding against the drag; the successor follows the existing pumping/sweep controls. Its first Tide landing passed, but its second target, Rockgill, was absent from eligible river draws. The final target has an actual river declaration; no restriction is disabled. These observer negatives are retained separately from product failures. All original JVMs are absent and disposable runtimes removed before desktop release and readback.
+
+The landing samples also confirm the existing measurement coupling. One Bluegill factory produced about 36.02 cm; its HOF handling weight landed at 0.26 lb, and the existing bridges wrote 22.8 cm for Tide and about 117.93 g for Starcatcher. This is observed native behavior, not calibrated agreement. Physical calibration, balance, natural timing, remote transport, fresh-JVM persistence, other media, golden/giant/bucket/extra-catch paths, and the full modpack remain outside this case.
+
+A separate fresh integrated client exercises the actual server resource-reload path and original catch consumer. After loading a zero-resident, zero-visitor policy, 384 draws return no fish, while non-fish content remains. An out-of-domain resident fraction makes the next reload fail with `Invalid fishing locality policy`; 384 further draws retain the prior zero-fish behavior. Repairing the profile to the initial defaults succeeds and restores fish in 303 of 384 draws. These are execution and failure-retention checks, not a catch-rate claim. The original process exits normally and is absent before desktop release.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)
