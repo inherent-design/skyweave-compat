@@ -30,18 +30,23 @@ EQUIPMENT_PROFILES = {
         'backpackSha256': '33aaf272a8227b42d32d7ff8cceaf96cef1ea74381507f3ff484a8276d66c299',
     },
 }
+EQUIPMENT_PROFILES['public-070'] = {
+    **EQUIPMENT_PROFILES['current'],
+    'reformVersion': '0.7.0',
+    'reformSha256': 'bec0b1d79e68e00b10646ad03d94bfcc46f7aa5703a48cc7a775b686201491c1',
+}
 
 
 def validate_equipment_profile(mods, profile):
     selected = EQUIPMENT_PROFILES[profile]
-    versions = {'reform': '0.4.0', 'parachutist': '1.1.0',
+    versions = {'reform': selected.get('reformVersion', '0.4.0'), 'parachutist': '1.1.0',
                 'curios': selected['curiosVersion'], 'travelersbackpack': selected['backpackVersion']}
     for key, version in versions.items():
         if mods[key]['version'] != version:
             raise ValueError('Unsupported minimum artifact for ' + profile + ': ' + key)
     archives = {'parachutist': '3b47787eb97cff3b5f3ef92592ff55c19c8fea4af893091a110c5234f4c01cdb',
                 'travelersbackpack': selected['backpackSha256'],
-                'reform': '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e'}
+                'reform': selected.get('reformSha256', '179dbbc9caf062a13435d71f128626ccc65340bf60000e93490a6eedea449d4e')}
     if 'curiosSha256' in selected:
         archives['curios'] = selected['curiosSha256']
     for key, sha in archives.items():
@@ -178,7 +183,7 @@ def main():
     parser.add_argument('--tracking-transitions', action='store_true', help='With paired presentation, native tracking departure/reentry and bound-source withdrawal; no ordinary owner-view replay')
     parser.add_argument('--tracking-viewer-root', type=Path, help='With managed presentation, prepare a reciprocal native spectator client; no synthetic player or remote input')
     parser.add_argument('--native-pouch-control', action='store_true', help='With presentation, explicitly disable equipment/backpack adapters and use original chest canopy as native pouch-positive control')
-    parser.add_argument('--equipment-profile', choices=EQUIPMENT_PROFILES, default='reference', help='Exact reference 9.6.0/10.1.41 pair or separately pinned current 9.6.1/10.1.42 pair; never inferred from metadata alone')
+    parser.add_argument('--equipment-profile', choices=EQUIPMENT_PROFILES, default='reference', help='Explicit reference, current-gear/legacy-reform, or public-070 cohort; every selected archive remains pinned')
     parser.add_argument('--subject-name', default='E0CanopyProbe', help='Presentation only: native offline player name for actual default wide/slim skin selection; no skin override')
     args = parser.parse_args()
     if not re.fullmatch(r'[A-Za-z0-9_]{1,16}', args.subject_name) or args.subject_name != 'E0CanopyProbe' and not args.presentation:

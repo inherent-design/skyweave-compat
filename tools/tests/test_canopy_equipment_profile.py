@@ -39,10 +39,24 @@ class CanopyEquipmentProfileTest(unittest.TestCase):
             changed = self.current(); changed[key]['sha256'] = '0' * 64
             with self.subTest(changed=key), self.assertRaisesRegex(ValueError, 'Minimum original archive differs'):
                 validate_equipment_profile(changed, 'current')
+
         for key in ['curios', 'travelersbackpack', 'parachutist', 'reform']:
             changed = self.current(); changed[key]['version'] = '999.0.0'
             with self.subTest(version=key), self.assertRaisesRegex(ValueError, 'Unsupported minimum artifact'):
                 validate_equipment_profile(changed, 'current')
+
+    def test_public_provider_is_explicit_and_does_not_relabel_historical_cohorts(self):
+        public = self.current()
+        public['reform'] = {'version': '0.7.0', 'sha256': 'bec0b1d79e68e00b10646ad03d94bfcc46f7aa5703a48cc7a775b686201491c1'}
+        validate_equipment_profile(public, 'public-070')
+        for mods, profile in [(public, 'current'), (self.current(), 'public-070'), (self.reference(), 'public-070')]:
+            with self.subTest(profile=profile), self.assertRaisesRegex(ValueError, 'Unsupported minimum artifact'):
+                validate_equipment_profile(mods, profile)
+        for key in public:
+            changed = deepcopy(public)
+            changed[key]['sha256'] = '0' * 64
+            with self.subTest(changed=key), self.assertRaisesRegex(ValueError, 'Minimum original archive differs'):
+                validate_equipment_profile(changed, 'public-070')
 
 
 if __name__ == '__main__':
