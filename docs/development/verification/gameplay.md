@@ -62,6 +62,8 @@ The original population loader logged malformed JSON and silently substituted de
 
 Original Starcatcher landing-bridge controls retain every specimen component inside its native bucket, record secondary catches once, keep a guaranteed golden catch out of the bucket, and enforce the native single-golden rule. The original release handler consumes one cod, creates a marked live entity, and awards first-release progression; an arranged previously-released item pays no repeat reward. A separate original/reload comparison reproduces Cookery’s missing Tide/Starcatcher ingredient admission and verifies the pack tag correction, unchanged vanilla ingredients, excluded eels and buckets, native cooked outputs, and retained guide assembly. These direct method and handler checks stop normally; they do not establish full casting, crafting/cooking consumption, actual recapture, automation, or remote transport.
 
+With ordinary player ticking, the existing Tide and Starcatcher handlers convert their rods within twenty actor ticks. Both empty- and full-inventory controls preserve names, enchantments, repair history, and every component-bearing tackle item across the new rod, inventory, and native overflow drops. This supports retaining the fallback; it does not qualify login, old containers, nested inventories, remote transfer, or performance.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)

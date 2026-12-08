@@ -99,11 +99,14 @@ public final class ClientCanopyLanding {
                 if (kind.equals("canopy-only")) stage = "landing";
                 else { throwHook(); stage = "hook-starting"; }
             } else if (stage.equals("hook-starting") && attached) {
-                if (kind.equals("hook-first")) {
+                if (kind.equals("hook-first") || kind.equals("source-loss")) {
                     toggle();
                     stage = "joint";
                 } else stage = "joint";
-            } else if (stage.equals("joint") && phase.equals("joint-ready") && mouseHeld == 0) {
+            } else if (stage.equals("joint") && kind.equals("source-loss") && phase.equals("source-closed-attached")
+                    && !ParachuteState.deployed(mc.player) && mouseHeld == 0) {
+                detach();
+            } else if (stage.equals("joint") && !kind.equals("source-loss") && phase.equals("joint-ready") && mouseHeld == 0) {
                 if (kind.equals("retract")) {
                     toggle();
                     stage = "retracting";
@@ -114,7 +117,7 @@ public final class ClientCanopyLanding {
                 if ((kind.equals("retract") || kind.equals("fling-rehook")) && mc.player.fallDistance > .05 && state.get("fallDistance").getAsDouble() > .05) {
                     toggle();
                     stage = "landing";
-                } else if (kind.equals("hook-only")) stage = "landing";
+                } else if (kind.equals("hook-only") || kind.equals("source-loss")) stage = "landing";
             } else if (stage.equals("detaching") && phase.equals("landing-open") && jumpHeld == 0) stage = "landing";
             else if (stage.equals("landing") && kind.equals("fling-rehook") && phase.equals("landing-open") && ParachuteState.fullyOpen(mc.player)) {
                 mc.player.setXRot(80); // Aim the second native projectile at the existing floor.

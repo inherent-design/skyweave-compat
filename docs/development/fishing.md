@@ -43,6 +43,10 @@ The population resolver preserves the selected factory's stack for the existing 
 
 Hands-On's handling weight is not an independently calibrated physical measurement. Its landing bridges derive Tide length and Starcatcher's displayed measurements from that weight, potentially replacing a factory's rolled length. The selected species and population adaptations do not change that behavior or rewrite existing catches. A separate measurement policy and affected-consumer review are required before changing it.
 
+## Legacy rods
+
+Hands-On's native acquisition and periodic inventory handlers retain responsibility for Tide and Starcatcher rods. The inventory fallback checks every twenty player ticks; it remains enabled. Native conversion transfers compatible tackle into the new rod, returns excess tackle to inventory or drops it when full, and preserves the supported name, enchantment, and repair-history fields. Closed containers are not rescanned by this inventory fallback. This integration adds no second converter or claim that the existing scan causes lag.
+
 ## Qualification
 
 [Executed fishing checks](verification/gameplay.md#fishing-pools-species-and-landings) record original/corrected controls, actual landing results, and remaining limits. `LocalCatchResolverTest` covers deduplication, lazy construction, budget separation, locality stability, and numeric boundaries. The separate pool and landing observers are disposable fixtures and are not included in the mod.

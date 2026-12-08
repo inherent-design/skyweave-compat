@@ -28,13 +28,15 @@ final class CanopyLandingFixture {
     private float initialHealth;
     private double fallDamage;
     private boolean retracted, detached, reopened;
+    private boolean sourceWithdrawn, sourceClosed;
+    private CanopySources.Binding withdrawnBinding;
 
     CanopyLandingFixture(String kind, JsonObject report) {
-        check(Set.of("canopy-first", "hook-first", "retract", "hook-only", "fling-rehook", "canopy-only").contains(kind), "Unknown landing diagnostic");
+        check(Set.of("canopy-first", "hook-first", "retract", "hook-only", "fling-rehook", "canopy-only", "source-loss").contains(kind), "Unknown landing diagnostic");
         this.kind = kind;
         report.addProperty("landingKind", kind);
         report.add("landingEvents", events);
-        report.addProperty("scope", "Actual TCP native canopy/ceiling-hook inputs through impact; fixture gear, initial position, ceiling and floor only. No post-setup state, motion, fall-distance or damage writes. This is not hardware or arbitrary-latency acceptance.");
+        report.addProperty("scope", "Actual TCP native canopy/ceiling-hook inputs through impact; fixture gear, initial position, ceiling and floor. The source-loss case withdraws actual equipment after joint flight. No canopy-state, motion, fall-distance or damage writes. This is not hardware or arbitrary-latency acceptance.");
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (LivingFallEvent event) -> {
             if (event.getEntity() != actor) return;
             var row = event("fall-event");
@@ -82,6 +84,23 @@ final class CanopyLandingFixture {
         if (phase.equals("ready") && fully) phase = "canopy-ready";
         if (attachedTicks >= 5 && !detached) {
             if (kind.equals("hook-only") || kind.equals("fling-rehook") || fully) phase = "joint-ready";
+            if (kind.equals("source-loss") && fully && !sourceWithdrawn) {
+                var body = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(actor).orElseThrow()
+                        .getStacksHandler("body").orElseThrow().getStacks();
+                var removed = body.extractItem(0, 1, false);
+                check(!removed.isEmpty() && body.getStackInSlot(0).isEmpty(), "Could not withdraw actual canopy source");
+                withdrawnBinding = binding;
+                var withdrawal = event("fixture-equipment-withdrawn");
+                withdrawal.addProperty("source", removed.save(actor.registryAccess()).toString());
+                sourceWithdrawn = true;
+            }
+            if (kind.equals("source-loss") && sourceWithdrawn && !open) {
+                // A closed canopy may advertise another available source. It must
+                // not retain or deploy the invalidated source automatically.
+                check(binding == null && !CanopySources.valid(actor, withdrawnBinding), "Native source closure retained its binding");
+                sourceClosed = true;
+                phase = "source-closed-attached";
+            }
             if (kind.equals("retract") && toggles == 2 && !open) {
                 retracted = true;
                 phase = "closed-attached";
@@ -133,7 +152,9 @@ final class CanopyLandingFixture {
     JsonObject result(int toggles) {
         check(phase.equals("landed") && detached && (kind.equals("canopy-only") || attachedTicks >= 5), "Incomplete landing sequence");
         check(!kind.equals("fling-rehook") || secondHook != 0 && bothAtGround, "Second native hook/canopy was not present at physical ground contact");
-        check(kind.equals("hook-only") || reopened, "No fully-open post-detach server canopy observed");
+        check(kind.equals("hook-only") || kind.equals("source-loss") || reopened, "No fully-open post-detach server canopy observed");
+        check(!kind.equals("source-loss") || sourceWithdrawn && sourceClosed && !ParachuteState.deployed(actor)
+                && fallDamage > 0, "Equipment loss did not restore native closure and damaging landing");
         check(!kind.equals("retract") || retracted, "Missing explicit retraction");
         var result = new JsonObject();
         result.addProperty("kind", kind);
@@ -146,6 +167,8 @@ final class CanopyLandingFixture {
         result.addProperty("bothAtGround", bothAtGround);
         result.addProperty("landedAt", landedAt);
         result.addProperty("nativeToggles", toggles);
+        result.addProperty("sourceWithdrawn", sourceWithdrawn);
+        result.addProperty("sourceClosed", sourceClosed);
         result.addProperty("protectedLanding", fallDamage == 0 && actor.isAlive());
         // An observed failure is retained as data; the outer driver validates the expected control.
         result.addProperty("passed", true);

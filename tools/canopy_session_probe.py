@@ -173,7 +173,7 @@ def main():
     parser.add_argument('--run', action='store_true')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--grapple-canopy', choices=['rig-first', 'backpack-wing-first', 'backpack-first'], help='Native single-hook attachment with rig/BP canopy, dedicated H transition/detach/reentry')
-    parser.add_argument('--grapple-landing', choices=['canopy-first', 'hook-first', 'retract', 'hook-only', 'fling-rehook', 'canopy-only'], help='Separate ceiling-hook input sequence through actual impact; requires a canopy-first equipment profile')
+    parser.add_argument('--grapple-landing', choices=['canopy-first', 'hook-first', 'retract', 'hook-only', 'fling-rehook', 'canopy-only', 'source-loss'], help='Separate ceiling-hook input sequence through actual impact; requires a canopy-first equipment profile')
     parser.add_argument('--canopy-handoff', choices=['on', 'off'], help='Explicit canopy/hook handoff control; select the same value on the served endpoint')
     parser.add_argument('--heap', choices=['2G', '4G', '12G'], default='12G', help='Explicit disposable client heap; historical default unchanged')
     parser.add_argument('--native-shared-use', action='store_true', help='With canopy-first hook control, explicit Shared Use false and original native poll behavior')

@@ -135,6 +135,11 @@ final class ClientFishingPoolProbe {
                         ClientFishingCulinaryProbe.start(player, proof, observed -> result = observed);
                         return;
                     }
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingLegacyRods")) {
+                        tackle.discard();
+                        ClientFishingLegacyProbe.start(player, proof, observed -> result = observed);
+                        return;
+                    }
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingReload")) {
                         ClientFishingReloadProbe.start(player, tackle, proof, observed -> result = observed);
                         return;
