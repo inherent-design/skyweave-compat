@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Private 0.8 provider adoption
+
+The fishing/playtest dev.23 candidate builds against exactly re:form `0.8.0-dev.4`, admits stable `[0.8.0,0.9)` plus that one reviewed development exception, and passes 793 Java tests and 43 tool checks. All 1,348 Compat shipping class bodies match the qualified dev.21/public0.7 fallback. Of 83 directly referenced provider classes, only `ClientEntryFacts` changes; all 230 compared storage, owner, schema, and edit classes remain exact. Compat mounts none of the removed preview-helper overloads, so this adoption adds no preview owner or stored-data converter.
+
+Two actual minimum client JVMs exercise the original Configure factory, declared owner opening, retained drafts and Home navigation, save-for-restart, and fresh readback, including the physical-measurement switch. Long-label, narrow, and high-GUI Information layouts, facts, native keyboard/narration, missing-file refusal, and operation status retain their original assertions. Both exit normally, and their exact processes and fixture retire before desktop release. Dedicated startup with the actual provider succeeds. The actual prior public0.7 binary refuses at loader admission before adapters; its native main returns zero, but no startup or active adaptation is observed, so the standalone verifier correctly reports failure.
+
+The first required attempt used the old loader window, which rejected dev.4 in the actual Maven parser. The successor targets the selected 0.8 family; exact early-guard tests reject other development qualifiers. Native workspace checks establish neither every settings document nor graphic previews, world loading, remote authority, consumer co-installation, or performance. The original dev.21 cohort remains a separate fallback, and public0.8 availability is not claimed.
+
 ## Public provider adoption
 
 Private Compat `0.50.0-reform-dev.7` builds against public re:form `0.7.0`, accepts stable `[0.7.0,0.8)`, and admits no private providers. Anonymous runtime, sources, POM, and checksum downloads verify; the committed-source resolver refreshes the public dependency with no development override or mirror. Required check/build executes 759 Java and 42 tooling tests without failures. All 1,307 Compat production classes remain exact to dev.6. The provider changes four icon/copy classes; 82 of the 83 directly used source declarations are exact, and the remaining workflow change is its result caption.

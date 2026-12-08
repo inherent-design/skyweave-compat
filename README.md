@@ -13,9 +13,9 @@ Optional fixes and adaptations for terrain, gameplay, and rendering, developed f
 
 - Minecraft **1.21.1** and **Java 21**.
 - Stable **NeoForge 21.1.265 or later in the 21.1 series**.
-- [re:form](https://github.com/inherent-design/reform/releases), stable **0.7.0 or later below 0.8**.
+- [re:form](https://github.com/inherent-design/reform/releases), the **0.8 runtime family**. This development candidate requires exactly `0.8.0-dev.4`.
 
-The build uses public re:form `0.7.0`. Runtime admission accepts stable releases in the stated family; private development builds are not admitted. Published Compat releases retain the requirements recorded with their release.
+The build uses the reviewed re:form development candidate; public `0.7.0` belongs to the retained earlier cohort. Runtime admission accepts the stated stable family and only the named development exception. Published Compat releases retain the requirements recorded with their release.
 
 Download [Compat](https://github.com/inherent-design/skyweave-compat/releases) and re:form into your `mods` folder. Install on the client for client fixes; use matching copies on both client and server for shared gameplay and terrain adaptations. Other installed re:form consumers must accept the same library version.
 
