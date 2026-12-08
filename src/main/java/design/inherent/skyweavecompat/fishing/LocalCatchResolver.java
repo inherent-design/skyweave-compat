@@ -24,10 +24,12 @@ public final class LocalCatchResolver {
     public record Policy(int regionWidth, double residentFraction, double visitorWeight) {
         public static final Policy DEFAULT = new Policy(512, 0.35, 0.03);
         public Policy {
-            if (regionWidth < 16 || regionWidth > 16384 || !Double.isFinite(residentFraction)
-                    || residentFraction < 0 || residentFraction > 1 || !Double.isFinite(visitorWeight)
-                    || visitorWeight < 0 || visitorWeight > 1)
-                throw new IllegalArgumentException("Invalid fishing locality policy");
+            if (regionWidth < 16 || regionWidth > 16384)
+                throw new IllegalArgumentException("regionWidth must be from 16 through 16384 blocks; got " + regionWidth);
+            if (!Double.isFinite(residentFraction) || residentFraction < 0 || residentFraction > 1)
+                throw new IllegalArgumentException("residentFraction must be finite and from 0 through 1; got " + residentFraction);
+            if (!Double.isFinite(visitorWeight) || visitorWeight < 0 || visitorWeight > 1)
+                throw new IllegalArgumentException("visitorWeight must be finite and from 0 through 1; got " + visitorWeight);
         }
     }
 

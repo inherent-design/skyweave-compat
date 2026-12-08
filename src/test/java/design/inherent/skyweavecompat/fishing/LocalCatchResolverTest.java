@@ -62,4 +62,19 @@ class LocalCatchResolverTest {
         assertThrows(IllegalArgumentException.class, () -> choose(pool, Budget.FISH, PLACE, ALL, 1));
         assertThrows(IllegalArgumentException.class, () -> choose(pool, Budget.FISH, PLACE, ALL, Double.NaN));
     }
+
+    @Test void invalidPolicyReportsItsFieldAndDomainWithoutChangingValidEndpoints() {
+        assertDoesNotThrow(() -> new Policy(16, 0, 0));
+        assertDoesNotThrow(() -> new Policy(16384, 1, 1));
+        var region = assertThrows(IllegalArgumentException.class, () -> new Policy(15, 0, 0));
+        assertTrue(region.getMessage().contains("regionWidth"));
+        assertTrue(region.getMessage().contains("16 through 16384 blocks"));
+        var resident = assertThrows(IllegalArgumentException.class, () -> new Policy(512, 2, 0));
+        assertTrue(resident.getMessage().contains("residentFraction"));
+        assertTrue(resident.getMessage().contains("0 through 1"));
+        assertTrue(resident.getMessage().contains("2.0"));
+        var visitor = assertThrows(IllegalArgumentException.class, () -> new Policy(512, 0, Double.NaN));
+        assertTrue(visitor.getMessage().contains("visitorWeight"));
+        assertTrue(visitor.getMessage().contains("finite"));
+    }
 }

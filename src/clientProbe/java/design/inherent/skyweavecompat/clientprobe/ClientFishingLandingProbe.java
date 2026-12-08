@@ -43,13 +43,13 @@ final class ClientFishingLandingProbe {
     private final JsonObject proof = new JsonObject();
     private final JsonArray cases = new JsonArray();
     private final List<String> targets = List.of("tide:bluegill", "starcatcher:bluegigi");
-    private int clientTicks, stage, age, index, cooldown;
+    private int clientTicks, stage, age, index, cooldown, approachReturns, stableStopTicks;
     private TackleEntity tackle;
     private ItemStack rod, specimen;
     private JsonObject row;
     private JsonArray states;
     private String lastState = "";
-    private int fishStat, catches, bait, guideCount, speciesCount;
+    private int fishStat, catches, bait, guideCount, speciesCount, tideCount;
 
     ClientFishingLandingProbe() {
         NeoForge.EVENT_BUS.addListener(this::clientTick);
@@ -62,6 +62,14 @@ final class ClientFishingLandingProbe {
         if (++clientTicks > 6000) throw new IllegalStateException("Fishing landing fixture timed out");
         if (!opened && mc.getOverlay() == null && mc.screen instanceof TitleScreen) {
             opened = true;
+            if (Boolean.getBoolean("skyweave_compat.probe.fishingLanding.reopen")) {
+                require(Files.isRegularFile(mc.gameDirectory.toPath().resolve("fishing-state-expected.json"))
+                                && Files.isRegularFile(mc.gameDirectory.toPath().resolve("saves/fishing-landing-review/level.dat")),
+                        "Expected a closed owned fishing snapshot and exact expected state");
+                mc.createWorldOpenFlows().openWorld("fishing-landing-review",
+                        () -> fail(new IllegalStateException("Owned fishing reopen was cancelled")));
+                return;
+            }
             var rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, null);
@@ -77,6 +85,11 @@ final class ClientFishingLandingProbe {
             var id = mc.player.getUUID();
             mc.getSingleplayerServer().execute(() -> {
                 try {
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingLanding.reopen")) {
+                        stage = 5;
+                        playerId = id;
+                        return;
+                    }
                     setup(mc.getSingleplayerServer().getPlayerList().getPlayer(id));
                     playerId = id;
                 } catch (Throwable failure) { fail(failure); }
@@ -145,6 +158,27 @@ final class ClientFishingLandingProbe {
         var player = event.getServer().getPlayerList().getPlayer(playerId);
         try {
             require(player != null, "Fixture player left");
+            if (stage == 5) {
+                if (++age < 30) return;
+                require(age < 1200, "Fresh reader never reached native chunk-save readiness");
+                var readiness = stopReadiness(event.getServer());
+                if (age % 20 == 0) {
+                    if (!proof.has("stopReadiness")) proof.add("stopReadiness", new JsonArray());
+                    proof.getAsJsonArray("stopReadiness").add(readiness);
+                }
+                if (readiness.get("notReady").getAsInt() != 0) { stableStopTicks = 0; return; }
+                if (++stableStopTicks < 20) return;
+                var observed = savedState(player);
+                var expected = com.google.gson.JsonParser.parseString(Files.readString(
+                        Minecraft.getInstance().gameDirectory.toPath().resolve("fishing-state-expected.json")));
+                proof.add("expected", expected);
+                proof.add("observed", observed);
+                proof.addProperty("scope", "Original saved world/player reopened in a fresh JVM; thirty server ticks, exact fish/rod inventory components, native HOF/Starcatcher/Tide records and vanilla fish statistic. No replayed landing or migrated component values.");
+                require(expected.equals(observed), "Fresh native fishing state differs from closed writer state");
+                proof.addProperty("status", "PASS");
+                result = proof;
+                return;
+            }
             if (cooldown > 0) { cooldown--; return; }
             if (stage == 0) start(player);
             age++;
@@ -161,6 +195,15 @@ final class ClientFishingLandingProbe {
                 if (tackle.state() == TackleState.WAIT && tackle.onWater()) approach(player);
                 else require(!tackle.isRemoved(), "Native cast ended before reaching water");
             } else if (stage == 2) {
+                if (tackle.state() == TackleState.WAIT) {
+                    // A shy pre-hook departure is not a landing or a new roll of
+                    // this specimen. Arrange another approach through the same
+                    // public provider entry, retaining every native gate.
+                    row.addProperty("preHookReturns", ++approachReturns);
+                    require(approachReturns <= 3, "Selected specimen declined three approaches");
+                    tackle.onLine().somethingComes(List.of(specimen), false);
+                    return;
+                }
                 if (tackle.state().biting()) {
                     rod.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
                     if (tackle.state() == TackleState.FIGHT) {
@@ -202,6 +245,12 @@ final class ClientFishingLandingProbe {
                 row.addProperty("settledThirtyTicks", true);
                 index++;
                 if (index == targets.size()) {
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingLanding.capture")) {
+                        var state = savedState(player);
+                        proof.add("stateBeforeNormalStop", state);
+                        Files.writeString(Minecraft.getInstance().gameDirectory.toPath().resolve("fishing-state-expected.json"),
+                                new GsonBuilder().setPrettyPrinting().create().toJson(state));
+                    }
                     proof.addProperty("status", "PASS");
                     result = proof;
                 } else { stage = 0; cooldown = 10; }
@@ -211,6 +260,7 @@ final class ClientFishingLandingProbe {
 
     private void start(ServerPlayer player) {
         age = 0;
+        approachReturns = 0;
         lastState = "";
         states = new JsonArray();
         row = new JsonObject();
@@ -251,6 +301,7 @@ final class ClientFishingLandingProbe {
         bait = before.get("bait").getAsInt();
         guideCount = before.get("starcatcherTotal").getAsInt();
         speciesCount = before.get("hofSpeciesCount").getAsInt();
+        tideCount = before.get("tideSpeciesCount").getAsInt();
         row.add("beforeApproach", before);
         tackle.onLine().somethingComes(roll, false);
         stage = 2;
@@ -272,7 +323,10 @@ final class ClientFishingLandingProbe {
         require(landed.getHoverName().equals(specimen.getHoverName()), "Specimen witness component lost");
         require(Catches.weight(landed) > 0 && StarcatcherBridge.hasCaughtInfo(landed), "Native weight/collection components missing");
         require(StarcatcherBridge.inGuide(player, kind), "Native Starcatcher guide omitted catch");
-        if (targets.get(index).startsWith("tide:")) require(TideBridge.inJournal(player, kind), "Native Tide journal omitted catch");
+        if (targets.get(index).startsWith("tide:")) {
+            require(TideBridge.inJournal(player, kind), "Native Tide journal omitted catch");
+            require(after.get("tideSpeciesCount").getAsInt() == tideCount + 1, "Tide catch not recorded exactly once");
+        }
         row.addProperty("landedSpecimen", landed.save(player.registryAccess()).toString());
         row.addProperty("landedWeightPounds", Catches.weight(landed));
         row.addProperty("landedStarcatcherGrams", StarcatcherBridge.gramsOn(landed));
@@ -291,9 +345,62 @@ final class ClientFishingLandingProbe {
         var kind = BuiltInRegistries.ITEM.get(ResourceLocation.parse(targets.get(index)));
         var record = progress.record(kind);
         data.addProperty("hofSpeciesCount", record == null ? 0 : record.count());
+        data.addProperty("tideSpeciesCount", tideCount(player, kind));
         data.addProperty("hofXp", progress.xp());
         data.addProperty("starcatcherTotal", FishingGuideAttachment.getFishesCaught(player).values().stream().mapToInt(entry -> entry.count()).sum());
         return data;
+    }
+
+    private static JsonObject savedState(ServerPlayer player) {
+        var state = new JsonObject();
+        state.addProperty("playerUuid", player.getUUID().toString());
+        var inventory = new JsonObject();
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            var stack = player.getInventory().getItem(slot);
+            if (!stack.isEmpty()) inventory.addProperty(Integer.toString(slot), stack.save(player.registryAccess()).toString());
+        }
+        state.add("inventory", inventory);
+        state.addProperty("cursor", player.containerMenu.getCarried().isEmpty()
+                ? "empty" : player.containerMenu.getCarried().save(player.registryAccess()).toString());
+        state.addProperty("hofRecord", AnglerProgress.of(player).data().toString());
+        var collection = new java.util.TreeMap<String, String>();
+        FishingGuideAttachment.getFishesCaught(player).forEach((id, counter) -> collection.put(id.toString(), counter.toString()));
+        state.add("starcatcherRecords", new com.google.gson.Gson().toJsonTree(collection));
+        state.addProperty("tideRecord", com.li64.tide.data.player.TidePlayerData.getOrCreate(player).getAsTag().toString());
+        state.addProperty("tideBluegillCount", tideCount(player, BuiltInRegistries.ITEM.get(ResourceLocation.parse("tide:bluegill"))));
+        state.addProperty("vanillaFishCaught", player.getStats().getValue(Stats.CUSTOM.get(Stats.FISH_CAUGHT)));
+        return state;
+    }
+
+    private static int tideCount(ServerPlayer player, net.minecraft.world.item.Item kind) {
+        return com.li64.tide.data.player.TidePlayerData.getOrCreate(player).getDataFor(kind)
+                .flatMap(entry -> entry.stats).map(com.li64.tide.data.player.FishStats::getAmountCaught).orElse(0);
+    }
+
+    /** Read-only native state; never cancel generation, alter tickets, or change a save future. */
+    private static JsonObject stopReadiness(net.minecraft.server.MinecraftServer server) throws ReflectiveOperationException {
+        int holders = 0, notReady = 0, generations = 0;
+        for (var level : server.getAllLevels()) {
+            var map = level.getChunkSource().chunkMap;
+            var unique = java.util.Collections.newSetFromMap(
+                    new java.util.IdentityHashMap<net.minecraft.server.level.ChunkHolder, Boolean>());
+            for (String name : List.of("updatingChunkMap", "pendingUnloads")) {
+                var field = net.minecraft.server.level.ChunkMap.class.getDeclaredField(name);
+                field.setAccessible(true);
+                for (Object holder : ((java.util.Map<?, ?>) field.get(map)).values())
+                    unique.add((net.minecraft.server.level.ChunkHolder) holder);
+            }
+            for (var holder : unique) {
+                holders++;
+                generations += holder.getGenerationRefCount();
+                if (!holder.isReadyForSaving()) notReady++;
+            }
+        }
+        var result = new JsonObject();
+        result.addProperty("holders", holders);
+        result.addProperty("notReady", notReady);
+        result.addProperty("generationReferences", generations);
+        return result;
     }
 
     private void fail(Throwable failure) {

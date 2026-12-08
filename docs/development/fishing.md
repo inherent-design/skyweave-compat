@@ -16,7 +16,7 @@ The upstream bridges evaluate each candidate’s conditions, equipment, bait, pr
 
 For water, the common draw replaces the adjacent Tide and Starcatcher rerolls. Native fish and tagged ordinary junk remain separate budgets. Treasure, events, and unclassified foreign loot keep their existing owner. The `skyweave_compat:fishing_junk` item tag declares which ordinary junk can share its budget with Starcatcher’s trash entries. Items outside it retain native behavior.
 
-Lava keeps the native fish-versus-junk/treasure decision before combining eligible fish. Air keeps the native sky and void restrictions. The tackle’s position supplies the locality key; the locality labels do not add an altitude restriction. Trophies, messages, crates, and other upstream pre-roll results remain upstream operations.
+Lava keeps the native fish-versus-junk/treasure decision before combining eligible fish. Air keeps the HOF bridges' conditions. That existing bridge can offer Tide's void fish high above the world, independently of Tide's ordinary void-height setting; a stricter habitat boundary remains under review. The tackle’s position supplies the locality key, and the locality labels add no altitude restriction. Trophies, messages, crates, and other upstream pre-roll results remain upstream operations.
 
 An unidentified lazy factory causes that roll to retain the original selection path and reports a warning. It is not discarded or evaluated merely to discover its identity. Review the installed fishing integrations or disable the adaptation while investigating.
 
@@ -35,7 +35,7 @@ A server data pack can supply `data/skyweave_compat/fishing_populations/default.
 }
 ```
 
-These are the initial playtest defaults. `regionWidth` accepts whole blocks from 16 through 16384. Both fractions accept finite values from zero through one. `residentFraction` describes stable membership, not the chance of catching a fish. `visitorWeight` scales a non-resident’s native weight; it is not an absolute catch probability. Setting both fractions to zero deliberately leaves no eligible fish in this resolver. The profile applies at data reload after complete validation. It changes no existing catch, record, or item component.
+These are the initial playtest defaults. `regionWidth` accepts whole blocks from 16 through 16384. Both fractions accept finite values from zero through one. `residentFraction` describes stable membership, not the chance of catching a fish. `visitorWeight` scales a non-resident’s native weight; it is not an absolute catch probability. Setting both fractions to zero deliberately leaves no eligible fish in this resolver. The highest-priority profile applies at data reload after complete validation. A missing profile uses the built-in defaults. A malformed or invalid profile rejects the reload, reports its resource path, pack, and cause, and retains the previous policy. Correct the file and reload data. Profile changes affect future draws, not existing catches, records, or item components.
 
 ## Landing and measurements
 

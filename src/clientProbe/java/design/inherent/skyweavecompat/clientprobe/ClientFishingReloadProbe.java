@@ -53,7 +53,9 @@ final class ClientFishingReloadProbe {
             Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"Disposable fishing reload control\"}}");
             String profile = switch (stage) {
                 case 0 -> "{\"schema\":1,\"regionWidth\":512,\"residentFraction\":0,\"visitorWeight\":0}";
-                case 1 -> "{\"schema\":1,\"regionWidth\":512,\"residentFraction\":2,\"visitorWeight\":0}";
+                case 1 -> Boolean.getBoolean("skyweave_compat.probe.fishingReload.malformed")
+                        ? "{\"schema\":1,"
+                        : "{\"schema\":1,\"regionWidth\":512,\"residentFraction\":2,\"visitorWeight\":0}";
                 default -> "{\"schema\":1,\"regionWidth\":512,\"residentFraction\":0.35,\"visitorWeight\":0.03}";
             };
             Files.writeString(root.resolve("data/skyweave_compat/fishing_populations/default.json"), profile);
@@ -71,7 +73,6 @@ final class ClientFishingReloadProbe {
                 try {
                     row.addProperty("reloadSucceeded", failure == null);
                     if (failure != null) row.addProperty("failure", failure.toString());
-                    require((failure == null) == (current != 1), "Unexpected native reload outcome: " + row);
                     int fish = 0, empty = 0;
                     var counts = new java.util.TreeMap<String, Integer>();
                     for (int draw = 0; draw < 384; draw++) {
@@ -86,6 +87,7 @@ final class ClientFishingReloadProbe {
                     row.addProperty("fish", fish);
                     row.addProperty("empty", empty);
                     row.add("counts", new com.google.gson.Gson().toJsonTree(counts));
+                    require((failure == null) == (current != 1), "Unexpected native reload outcome: " + row);
                     require(current == 2 ? fish > 0 : fish == 0, "Native catch consumer did not use expected policy: " + row);
                     row.addProperty("status", "PASS");
                     stage++;

@@ -1,19 +1,16 @@
 package design.inherent.skyweavecompat.fishing;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.pockyl.handson_fishing.compat.CatchPool;
 import com.pockyl.handson_fishing.tackle.TackleEntity;
 import design.inherent.skyweavecompat.mixin.fishing.CatchPoolAccess;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -127,20 +124,31 @@ public final class FishingPopulations {
         return result;
     }
 
-    private static final class Profiles extends SimpleJsonResourceReloadListener {
-        private Profiles() { super(new Gson(), "fishing_populations"); }
-        @Override protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
-            var id = ResourceLocation.fromNamespaceAndPath("skyweave_compat", "default");
-            var json = files.get(id);
-            var next = LocalCatchResolver.Policy.DEFAULT;
-            if (json != null) {
-                var value = json.getAsJsonObject();
+    private static final class Profiles extends SimplePreparableReloadListener<LocalCatchResolver.Policy> {
+        private static final ResourceLocation FILE = ResourceLocation.fromNamespaceAndPath(
+                "skyweave_compat", "fishing_populations/default.json");
+
+        @Override protected LocalCatchResolver.Policy prepare(ResourceManager manager, ProfilerFiller profiler) {
+            var resource = manager.getResource(FILE);
+            if (resource.isEmpty()) return LocalCatchResolver.Policy.DEFAULT;
+            // The generic JSON-directory loader logs and skips malformed files.
+            // Read our winning profile directly: broken is distinct from absent.
+            try (var reader = resource.get().openAsReader()) {
+                var value = net.minecraft.util.GsonHelper.parse(reader);
+                if (value == null) throw new IllegalArgumentException("Expected a JSON object");
                 if (!value.keySet().equals(java.util.Set.of("schema", "regionWidth", "residentFraction", "visitorWeight"))
                         || value.get("schema").getAsBigDecimal().intValueExact() != 1)
-                    throw new IllegalArgumentException("Invalid fishing population profile " + id);
-                next = new LocalCatchResolver.Policy(value.get("regionWidth").getAsBigDecimal().intValueExact(),
+                    throw new IllegalArgumentException("Expected schema 1 and exactly regionWidth, residentFraction, and visitorWeight");
+                return new LocalCatchResolver.Policy(value.get("regionWidth").getAsBigDecimal().intValueExact(),
                         value.get("residentFraction").getAsDouble(), value.get("visitorWeight").getAsDouble());
+            } catch (java.io.IOException | RuntimeException failure) {
+                throw new IllegalArgumentException("Fishing population profile data/" + FILE.getNamespace() + "/" + FILE.getPath()
+                        + " from " + resource.get().sourcePackId() + " rejected: " + failure.getMessage()
+                        + ". Correct the profile and reload data.", failure);
             }
+        }
+
+        @Override protected void apply(LocalCatchResolver.Policy next, ResourceManager manager, ProfilerFiller profiler) {
             policy = next; // Publish only after the complete profile passes validation.
         }
     }

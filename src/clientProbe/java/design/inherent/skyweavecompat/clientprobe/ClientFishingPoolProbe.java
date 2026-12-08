@@ -126,6 +126,8 @@ final class ClientFishingPoolProbe {
                     proof.add("unrecognizedNativeSpecies", unrecognized);
                     proof.add("counts", new com.google.gson.Gson().toJsonTree(counts));
                     proof.addProperty("status", "OBSERVED");
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingMedia"))
+                        ClientFishingMediaProbe.sample(player, tackle, rod, proof);
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingReload")) {
                         ClientFishingReloadProbe.start(player, tackle, proof, observed -> result = observed);
                         return;
