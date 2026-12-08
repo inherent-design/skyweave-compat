@@ -72,6 +72,38 @@ final class ClientFishingMediaProbe {
                 rows.add(draws(height < level.getMinBuildHeight() ? "below-world-air" : "high-air", cloud, cloudRod));
             } finally { cloud.discard(); }
         }
+        if (Boolean.getBoolean("skyweave_compat.probe.fishingVoidBounds")) {
+            int surface = com.li64.tide.data.fishing.mediums.FishingMedium.VOID.getVoidSurface(level);
+            for (double height : new double[] {surface - .01, surface, surface + .01}) {
+                var rod = originalRod.copy();
+                RodTackle.slots(rod).setStackInSlot(RodTackle.HOOK, item("tide:void_hook"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, rod);
+                player.teleportTo(x + .5, height + 2, z - 2.5);
+                var trial = TackleEntity.placed(player, rod, new Vec3(x + .5, height, z + .5), TackleState.WAIT);
+                try {
+                    trial.hover();
+                    require(trial.aloft(), "Boundary fixture did not establish native air state");
+                    rows.add(draws("void-boundary", trial, rod));
+                } finally { trial.discard(); }
+            }
+            var end = player.server.getLevel(net.minecraft.world.level.Level.END);
+            require(end != null, "Native End fixture unavailable");
+            // Owned fixture preparation only; production selection never loads a chunk.
+            end.getChunk(new BlockPos(x, 200, z));
+            player.teleportTo(end, x + .5, 202, z - 2.5, 0, 0);
+            var rod = originalRod.copy();
+            RodTackle.slots(rod).setStackInSlot(RodTackle.HOOK, item("tide:void_hook"));
+            player.setItemInHand(InteractionHand.MAIN_HAND, rod);
+            var sky = TackleEntity.placed(player, rod, new Vec3(x + .5, 200, z + .5), TackleState.WAIT);
+            try {
+                sky.hover();
+                require(sky.aloft(), "End sky fixture did not establish native air state");
+                rows.add(draws("end-sky", sky, rod));
+            } finally {
+                sky.discard();
+                player.teleportTo(level, x + .5, 104, z - 2.5, 0, 0);
+            }
+        }
         proof.addProperty("mediaScope", "512 original CatchRoll draws per arranged lava/high-air/below-world-air tackle, with native equipment and hover state. Invalid ordinary lava hook enters Ground in actual lava and gets at most 20 direct original ticks. No rod-input, natural casting, landing, balance, End, packet, persistence or cost claim.");
     }
 
@@ -80,6 +112,9 @@ final class ClientFishingMediaProbe {
         row.addProperty("medium", medium);
         row.addProperty("position", tackle.position().toString());
         row.addProperty("nativeAloft", tackle.aloft());
+        row.addProperty("height", tackle.getY());
+        row.addProperty("dimension", tackle.level().dimension().location().toString());
+        row.addProperty("nativeVoidSurface", com.li64.tide.data.fishing.mediums.FishingMedium.VOID.getVoidSurface(tackle.level()));
         row.addProperty("nativeFluid", BuiltInRegistries.FLUID.getKey(tackle.level().getFluidState(tackle.blockPosition()).getType()).toString());
         row.add("nativeFeatures", new com.google.gson.Gson().toJsonTree(tackle.stats().features()));
         var counts = new TreeMap<String, Integer>();

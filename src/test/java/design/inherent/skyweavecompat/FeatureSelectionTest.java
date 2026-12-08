@@ -13,6 +13,22 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void tideVoidBoundaryDoesNotRequireStarcatcherOrPopulationSelection() {
+        var feature = Feature.FISHING_TIDE_VOID;
+        var mods = Map.of("handson_fishing", "1.1.1", "tide", "2.1.1");
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), mods, client);
+            assertTrue(selected.enabled(feature));
+            assertFalse(selected.enabled(Feature.FISHING_POPULATIONS));
+            assertEquals(List.of("fishing.TideVoidBoundaryMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("handson_fishing", "1.1.1", "tide", "future"), client));
+            assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "1.1.1", "tide", "future"), client).mixins(client).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.FISHING, SettingsCatalog.group(feature));
+    }
     @Test void seafoodRecognitionIsIndependentOfTideAndPopulationSelection() {
         var feature = Feature.FISHING_SPECIES;
         var mods = Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");

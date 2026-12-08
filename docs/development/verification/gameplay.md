@@ -64,6 +64,8 @@ Original Starcatcher landing-bridge controls retain every specimen component ins
 
 With ordinary player ticking, the existing Tide and Starcatcher handlers convert their rods within twenty actor ticks. Both empty- and full-inventory controls preserve names, enchantments, repair history, and every component-bearing tackle item across the new rod, inventory, and native overflow drops. This supports retaining the fallback; it does not qualify login, old containers, nested inventories, remote transfer, or performance.
 
+The independent Tide height switch passes matched native ON/OFF controls with population and species recognition enabled in both. At the native Overworld surface of Y=-70, Tide fish occur below the boundary and are absent at or above it when enabled; the disabled bridge admits them at all three samples and Y=200. Lava remains eligible. In the prepared End sky context, native Chorus Crab remains available while Tide fish obey the End surface. Each context samples 512 original draws. Both JVMs stop normally; required checks pass 775 Java and 43 tool tests. This is height admission and native factory coverage, not a natural cast, landing, balance, or all-dimension claim.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)
