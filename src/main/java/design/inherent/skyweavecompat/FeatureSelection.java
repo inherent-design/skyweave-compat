@@ -73,7 +73,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.WRONG_SIDE, List.of())); continue;
             }
             Feature prerequisite = prerequisite(feature);
-            if (feature == Feature.GRASSRISE_SHADERS && GrassriseBackend.BETA.equals(mods.get("sodium")))
+            if (feature == Feature.GRASSRISE_SHADERS && GrassriseBackend.portedPath(mods.get("sodium")))
                 prerequisite = Feature.GRASSRISE_SODIUM_BACKEND;
             if (feature == Feature.LANTERN_GRIP && !active.contains(Feature.ITEM_DEFINITIONS)) prerequisite = Feature.ITEM_DEFINITIONS;
             if (prerequisite != null && !active.contains(prerequisite)) {
@@ -176,6 +176,11 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.FUSION_BACKFACES && id.equals("fusion") && baseline.equals("1.3.16"))
+            return DependencyVersions.exact(baseline, "1.3.17");
+        if ((feature == Feature.LINKAGE_JADE || feature == Feature.LINEAR_JADE)
+                && id.equals("jade") && baseline.equals("15.10.6+neoforge"))
+            return DependencyVersions.exact(baseline, "15.11.0+neoforge");
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && id.equals("flashback_neoforge_fixed")
                 && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21");
         return DependencyVersions.contract(id, baseline);

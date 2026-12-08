@@ -13,7 +13,7 @@ public final class GrassriseRecipes {
     private record Release(String family, String base, String payload, String output) {}
     private static final Map<String, Release> RELEASES = Map.of(
         "bsl-colorwheel", new Release("bsl", "36b0a50ff7918bf10e9422c401d93779f9d0088a26acea975b435243f96930b5", "d4ed85a28edf75b4223da037eae9504823094e4d99fa9a16513cabdc8e189f9c", "563d949bfa4f4aab1417a5dd320544193357b4476cd6aa34ed63ba3af824610f"),
-        "complementary-euphoria-skyweave", new Release("complementary-unbound", "f19bf3268669576485124b7a717980f46b6200cde146fa181e794a2df0f9c2da", "3fc3e1486ad6a6719b0d8bc020cc17b226ca629804e3539f55767d19ffe8c1e9", "7536dbc454cbdba83e7266b25bfe5d234ae46d5b91f31dd43660a8c22985a1a1"),
+        "complementary-euphoria-skyweave", new Release("complementary-unbound", "1e0f191d15966f70f5369217a61230b2d6b13975921503ff6dd1cd9f7d2759c4", "3cde6d4d7296516f6ce0d1714a241f65cd669a952935a74beb2b73991a8dbbe1", "078eae11caedb84eb474e7c843272b7b9824761d4883e568ef176893ad56f485"),
         "photon-skyweave", new Release("photon", "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd", "c582385a20b84b7018cee33bad18ce56331053fdf32b0ac8372581f5d128bef6", "89a23e660c8e40348359f4a02441afb47f969641184f4bac651455861b6c943e"));
     private record Admission(String name, String family) {}
     private static volatile Admission current;

@@ -25,10 +25,10 @@ class DependencyVersionsTest {
         var sodium = DependencyVersions.contract("sodium", "0.8.13+mc1.21.1");
         assertEquals("4.3.2", veil.developedAgainst());
         assertEquals("0.8.13+mc1.21.1", sodium.developedAgainst());
-        assertEquals(java.util.Set.of("4.3.2", "4.4.0"), veil.exactVersions());
-        assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1"), sodium.exactVersions());
-        for (String version : List.of("4.3.3", "4.4.1", "4.5.2", "4.4.0-dev")) assertFalse(veil.accepts(version));
-        for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1"))
+        assertEquals(java.util.Set.of("4.3.2", "4.4.0", "4.5.2"), veil.exactVersions());
+        assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1"), sodium.exactVersions());
+        for (String version : List.of("4.3.3", "4.4.1", "4.5.1", "4.5.3", "4.4.0-dev")) assertFalse(veil.accepts(version));
+        for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.15+mc1.21.1", "0.8.16+mc1.21.1"))
             assertFalse(sodium.accepts(version));
         assertFalse(DependencyVersions.contract("veil", "4.4.0").accepts("4.3.2"));
         assertFalse(DependencyVersions.contract("sodium", "0.8.14-beta.3+mc1.21.1").accepts("0.8.13+mc1.21.1"));
@@ -46,6 +46,46 @@ class DependencyVersionsTest {
             assertTrue(FeatureSelection.select(selected, mods, true).enabled(feature), feature.key);
             assertFalse(FeatureSelection.select(settings(), mods, true).enabled(feature), feature.key);
             assertFalse(FeatureSelection.select(selected, mods, false).enabled(feature), feature.key);
+        }
+    }
+
+    @Test void selectedReleaseAdmissionIsScopedAndRetainsOptOutAndMissingProviderBehavior() {
+        var updates = Map.of(Feature.ACCESSORIES_SODIUM_PREVIEW, Map.of("sodium", "0.8.14+mc1.21.1"),
+                Feature.VEIL_SODIUM_NORMALS, Map.of("sodium", "0.8.14+mc1.21.1", "veil", "4.5.2"),
+                Feature.FUSION_BACKFACES, Map.of("fusion", "1.3.17"),
+                Feature.LINKAGE_JADE, Map.of("jade", "15.11.0+neoforge"),
+                Feature.LINEAR_JADE, Map.of("jade", "15.11.0+neoforge"));
+        for (var update : updates.entrySet()) {
+            var feature = update.getKey();var prerequisite = FeatureSelection.prerequisite(feature);
+            var selected = prerequisite == null ? settings(feature) : settings(feature, prerequisite);
+            var mods = new HashMap<String, String>();
+            selected.values().forEach((key, value) -> { if (value) mods.putAll(FeatureSelection.dependencies(key)); });
+            mods.putAll(update.getValue());
+            assertTrue(FeatureSelection.select(selected, mods, true).enabled(feature), feature.key);
+            assertFalse(FeatureSelection.select(settings(), mods, true).enabled(feature));
+            for (String id : update.getValue().keySet()) {
+                var missing = new HashMap<>(mods);missing.remove(id);
+                assertFalse(FeatureSelection.select(selected, missing, true).enabled(feature));
+                var future = new HashMap<>(mods);future.put(id, id.equals("sodium") ? "0.8.15+mc1.21.1" : "future");
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(selected, future, true));
+                assertTrue(FeatureSelection.select(settings(), future, true).active().isEmpty());
+            }
+        }
+        assertFalse(DependencyVersions.contract("fusion", "1.3.16").accepts("1.3.17"));
+        assertFalse(DependencyVersions.contract("jade", "15.10.6+neoforge").accepts("15.11.0+neoforge"));
+    }
+
+    @Test void veilSuccessorKeepsEditorFramebufferAndOptionalRopeContracts() {
+        for (var feature : List.of(Feature.VEIL_KEY_MODIFIERS, Feature.FRAMEBUFFER, Feature.PARACHUTIST_EQUIPMENT)) {
+            var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+            if (feature == Feature.PARACHUTIST_EQUIPMENT) {
+                mods.putAll(Map.of("simulated", "1.3.3", "sable", "2.0.6", "create", "6.0.10"));
+            }
+            mods.put("veil", "4.5.2");
+            assertTrue(FeatureSelection.select(settings(feature), mods, true).enabled(feature), feature.key);
+            mods.put("veil", "4.5.3");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(feature), mods, true));
+            assertTrue(FeatureSelection.select(settings(), mods, true).active().isEmpty());
         }
     }
 

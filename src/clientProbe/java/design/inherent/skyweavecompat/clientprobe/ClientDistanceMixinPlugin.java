@@ -15,20 +15,20 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
         if (mixin.endsWith(".RendererEnvironmentApplyMixin") || mixin.endsWith(".RendererCachedIntegerUploadMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && Boolean.getBoolean("skyweave_compat.probe.islandUniforms")
-                    && configProvider("veil", "4.4.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
+                    && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2")) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.endsWith(".RendererFramebufferShadowMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer") && Boolean.getBoolean("skyweave_compat.probe.framebufferShadow")
-                    && configProvider("veil", "4.4.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
+                    && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2")) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.endsWith(".RendererUniformLocationsMixin") || mixin.endsWith(".RendererUniformUploadMixin") || mixin.endsWith(".RendererCachedBooleanUploadMixin"))
-            return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && configProvider("veil", "4.4.0")
+            return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2"))
                     && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.substring(mixin.lastIndexOf('.') + 1).startsWith("Steamer") && mixin.endsWith("PresentationMixin")) return Boolean.getBoolean("skyweave_compat.probe.steamerPresentation") && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
         if (mixin.endsWith(".CuriosBreakClientWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.curiosBreak") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".GrassriseMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.grassriseWorld")
                 && configProvider("grassrise_better_lighting", "2.0.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1")
-                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.13+mc1.21.1"));
+                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.13+mc1.21.1"));
         if (mixin.endsWith(".SodiumFluidMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.sodiumFluidMesh")
-                && configProvider("sodium", "0.8.14-beta.3+mc1.21.1") && configProvider("veil", "4.4.0");
+                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.14+mc1.21.1")) && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2"));
         if(mixin.endsWith(".CanopyLayerWitnessMixin") || mixin.endsWith(".CanopyCubeWitnessMixin") || mixin.endsWith(".CanopyTextureWitnessMixin") || mixin.endsWith(".CanopyTextureMapAccess"))return Boolean.getBoolean("skyweave_compat.probe.canopyPresentation") && configProvider("parachutist","1.1.0");
         if(mixin.endsWith(".GrappleRopeControlAccess") || mixin.endsWith(".GrappleRopeWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grappleRope") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".GrapplePoweredMotionAccess") || mixin.endsWith(".GrappleMotorWitnessMixin") || mixin.endsWith(".GrappleRocketWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grapplePowered") && configProvider("grapplemod","1.1+1.21.1.neoforge");

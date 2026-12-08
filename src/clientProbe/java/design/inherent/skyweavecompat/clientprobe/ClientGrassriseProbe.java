@@ -37,7 +37,7 @@ final class ClientGrassriseProbe {
             }
             for(String[] selection:new String[][]{
                 {"BSL_v10.1.8 + Clrwl_1.0.5 + Skyweave_0.3.1.zip","bsl"},
-                {"Complementary Unbound r5.10 + Euphoria 1.11.2 + Skyweave 0.4.2.zip","complementary-unbound"},
+                {"Complementary Unbound r5.10.1 + Euphoria 1.11.6 + Skyweave 0.4.3.zip","complementary-unbound"},
                 {"Photon v1.4 + Skyweave 0.3.1.zip","photon"}}) {
                 var row=new JsonObject();row.addProperty("name",selection[0]);families.add(row);
                 Iris.getIrisConfig().setShaderPackName(selection[0]);Iris.getIrisConfig().setShadersEnabled(true);Iris.getIrisConfig().save();Iris.reload();

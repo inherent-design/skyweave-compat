@@ -23,8 +23,8 @@ public final class GrassriseCoreMod implements ICoreMod {
             var targets = GrassriseBackend.targets(mode, versions.get("iris"));
             if (targets.isEmpty()) return List.of();
             System.getLogger(GrassriseCoreMod.class.getName()).log(System.Logger.Level.INFO,
-                    "Selected Grassrise beta Sodium backend adapter; shader ABI targets: {0}", targets.size() > 1);
-            return List.of(new GrassriseTransformer(targets));
+                    "Selected Grassrise Sodium backend adapter for {0}; shader ABI targets: {1}", versions.get("sodium"), targets.size() > 1);
+            return List.of(new GrassriseTransformer(targets, versions.get("sodium")));
         } catch (java.io.IOException failure) {
             throw new IllegalStateException("Cannot select " + GrassriseBackend.KEY + " from " + StartupSnapshot.FILE, failure);
         }

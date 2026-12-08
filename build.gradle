@@ -72,6 +72,7 @@ configurations {
     aeronauticsSource
     sodiumSource
     sodiumBetaSource
+    sodiumReleaseSource
     irisSource
     flywheelSource
     analogSource
@@ -132,14 +133,14 @@ dependencies {
     analogSource('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
     compileOnly('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
     compileOnly('maven.modrinth:cloth-config:izKINKFg') { transitive = false }
-    compileOnly('maven.modrinth:fusion-connected-textures:AYDaLPK8') { transitive = false }
+    compileOnly('maven.modrinth:fusion-connected-textures:bMsje0Q7') { transitive = false }
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
     compileOnly('maven.modrinth:yigd:Axk4bfXT') { transitive = false }
     compileOnly('curse.maven:hands-on-fishing-1845118:10068461') { transitive = false }
     compileOnly('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
     starcatcherSource('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
     compileOnly('maven.modrinth:tide:1ki6UyqV') { transitive = false }
-    compileOnly('maven.modrinth:jade:eYz2YBGT') { transitive = false }
+    compileOnly('maven.modrinth:jade:j3kLnyzH') { transitive = false }
     compileOnly('net.createmod.ponder:ponder-neoforge:1.0.87+mc1.21.1') { transitive = false }
     testRuntimeOnly('net.createmod.ponder:ponder-neoforge:1.0.87+mc1.21.1') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-transmission-linkage:WoUjC6d4') { transitive = false }
@@ -173,6 +174,7 @@ dependencies {
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
     sodiumBetaSource('maven.modrinth:sodium:sDssEy9Z') { transitive = false }
+    sodiumReleaseSource('maven.modrinth:sodium:EC6PqiQw') { transitive = false }
     sodiumSource('maven.modrinth:sodium:uMOpc5uV') { transitive = false }
     aeronauticsSource('maven.modrinth:create-aeronautics:demX2roU') { transitive = false }
     veilSource('maven.modrinth:sable:fg9dTRz9') { transitive = false }
@@ -365,7 +367,7 @@ tasks.register('verifyUpstream') {
          'punchymoves': '972d6e872935c5144b02e7d990a2f13a8f082577f02fc48d3101fe2de80f6850',
          'surveyor': '4c4534517021e5b7212346e25510123944558e5b0fcf1d605189548b6811a6a0',
          'macaws-bridges': '070b817d3282760d9789b22ce13779613c8b558e02012fd5884d343175d88fd9',
-         'fusion-connected-textures': '29920a6838f4f942947d208349480d7f5737f9fac6411c6eac5f3e824a438048',
+         'fusion-connected-textures': '8038ec768a3695873d0fc1c1cf9ca008dbc5d9581a8d77b3a1cd708c767dc89a',
          'rechiseled': 'cd638bb122d7e1afce4f38b1c7da3af99be7b9f523869cfbc15e5347db5f8d9a',
          'yigd': 'dd2142a3c6a9d5b990ab36220be482f7aa9f528755f93b8fef8996f509ddcda2',
          'iMAVG2nH': '5972ec6c2aa8bafc2119dc19adaab5a36c52aa8fbeb73674a4a2584985cf0020',
@@ -381,7 +383,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'jade'
         }?.file
         if (jade == null || java.security.MessageDigest.getInstance('SHA-256').digest(jade.bytes).encodeHex().toString()
-                != '276f1f65a20d04f536989c4f311949d770b52c440c23c2b904a08860f3c93810') {
+                != '940af75d04513b07774ae29f3427cb45d2f13a89e6ab7c114415c2dc066ae984') {
             throw new GradleException('Unexpected Jade compile-only dependency')
         }
 
@@ -603,6 +605,10 @@ def sodiumBetaTestJar = pinnedNestedJar('extractSodiumPreviewBeta', configuratio
         'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.14-beta.3+mc1.21.1-mod.jar',
         '55c311153a0a5e4053c1ad5e8b108603a1aa2e7f32b20ddc04b82b9e780bda79',
         '7546ea720572570ed3fe4080966a68ba3d89ba6b0d3fe129f06fba1933112d42')
+def sodiumReleaseTestJar = pinnedNestedJar('extractSodiumRelease', configurations.sodiumReleaseSource,
+        'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.14+mc1.21.1-mod.jar',
+        'fe9fbed5eba308a365918ae3edfc332584dbb755aabf5f4d37bf94a9cea5c651',
+        '1df6fb077485348baf996fa4048bb1f5c55cb80db44f2c663170ac12e324be65')
 tasks.named('compileClientProbeJava') { classpath += sodiumTestJar }
 dependencies {
     compileOnly accessoriesMixinApi
@@ -727,6 +733,19 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
     def probe = tasks.register("accessoriesSodium${suffix}Probe", JavaExec) {
         dependsOn 'testClasses'
         classpath = (sourceSets.test.runtimeClasspath - sodiumTestJar) + sodiumBetaTestJar
+        mainClass = 'design.inherent.skyweavecompat.accessories.AccessoriesSodiumProbe'
+        maxHeapSize = '512m'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        args mode
+    }
+    tasks.named('check') { dependsOn probe }
+}
+
+// Keep the beta witness and exercise the separately admitted release archive as well.
+['Original': 'original', 'Repaired': 'repaired', 'Server': 'server'].each { suffix, mode ->
+    def probe = tasks.register("accessoriesSodiumRelease${suffix}Probe", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = (sourceSets.test.runtimeClasspath - sodiumTestJar) + sodiumReleaseTestJar
         mainClass = 'design.inherent.skyweavecompat.accessories.AccessoriesSodiumProbe'
         maxHeapSize = '512m'
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }

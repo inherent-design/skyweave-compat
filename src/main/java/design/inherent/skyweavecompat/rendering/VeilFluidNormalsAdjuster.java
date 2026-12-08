@@ -49,7 +49,7 @@ public final class VeilFluidNormalsAdjuster implements MixinAnnotationAdjuster {
     }
 
     private static IllegalStateException changed(String detail) {
-        return new IllegalStateException("Veil 4.4.0 / Sodium 0.8.14-beta.3 fluid normal boundary changed: " + detail
+        return new IllegalStateException("Reviewed Veil / Sodium 0.8.14 fluid normal boundary changed: " + detail
                 + ". Review the adapter or disable veil.sodium_fluid_normals in config/skyweave/skyweave_compat-features.properties.");
     }
 }

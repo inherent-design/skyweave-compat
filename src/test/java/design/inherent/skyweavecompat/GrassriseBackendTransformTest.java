@@ -71,6 +71,30 @@ class GrassriseBackendTransformTest {
         assertEquals(1, calls);assertArrayEquals(before, bytes(emitter));
     }
 
+    @Test void releasePortUsesItsOwnExactVersionAndKeepsNativeSafety() throws Exception {
+        var backend = original(GrassriseBackend.INTEGRATION);
+        GrassriseTransformer.adapt(backend, GrassriseBackend.RELEASE);
+        var select = loaded(backend).getMethod("select", boolean.class, String.class, String.class);
+        assertEquals("SODIUM", select.invoke(null, true, "1.21.1", GrassriseBackend.RELEASE).toString());
+        assertNotEquals("SODIUM", select.invoke(null, true, "1.21.1", GrassriseBackend.BETA).toString());
+        var shaders = original(GrassriseBackend.SHADER_INTEGRATION);
+        GrassriseTransformer.adapt(shaders, GrassriseBackend.RELEASE);
+        var supports = loaded(shaders).getMethod("supports", String.class, String.class, String.class);
+        assertEquals(true, supports.invoke(null, "1.21.1", GrassriseBackend.RELEASE, GrassriseBackend.IRIS));
+        assertEquals(false, supports.invoke(null, "1.21.1", GrassriseBackend.RELEASE, "future"));
+        var gate = original(GrassriseBackend.RUNTIME_GATE);byte[] before = bytes(gate);
+        GrassriseTransformer.adapt(gate, GrassriseBackend.RELEASE);
+        int changes = 0;
+        for (var method : gate.methods) for (var instruction : method.instructions)
+            if (instruction instanceof LdcInsnNode literal && GrassriseBackend.RELEASE.equals(literal.cst)) {
+                literal.cst = GrassriseBackend.STABLE;changes++;
+            }
+        assertEquals(1, changes);assertArrayEquals(before, bytes(gate));
+        var untouched = original(GrassriseBackend.INTEGRATION);before = bytes(untouched);
+        assertThrows(IllegalArgumentException.class, () -> GrassriseTransformer.adapt(untouched, "0.8.15+mc1.21.1"));
+        assertArrayEquals(before, bytes(untouched));
+    }
+
     @Test void changedNativeContractsRefuseWithoutPartialEdits() throws Exception {
         for (String target : new String[]{GrassriseBackend.INTEGRATION, GrassriseBackend.SHADER_INTEGRATION,
                 GrassriseBackend.RUNTIME_GATE, GrassriseBackend.EMITTER}) {

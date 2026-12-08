@@ -13,13 +13,16 @@ import org.objectweb.asm.tree.*;
 /** Independently authored exact-boundary interop; native lighting and shader safety bodies remain. */
 public final class GrassriseTransformer implements ITransformer<ClassNode> {
     private final Set<Target<ClassNode>> targets;
+    private final String sodium;
 
-    public GrassriseTransformer(Set<String> names) {
+    public GrassriseTransformer(Set<String> names, String sodium) {
+        if (!GrassriseBackend.portedPath(sodium)) throw new IllegalArgumentException("Unreviewed Sodium backend: " + sodium);
+        this.sodium = sodium;
         targets = names.stream().map(Target::<ClassNode>targetClass).collect(Collectors.toUnmodifiableSet());
     }
 
     @Override public ClassNode transform(ClassNode node, ITransformerVotingContext context) {
-        adapt(node);
+        adapt(node, sodium);
         return node;
     }
     @Override public TransformerVoteResult castVote(ITransformerVotingContext context) { return TransformerVoteResult.YES; }
@@ -27,6 +30,11 @@ public final class GrassriseTransformer implements ITransformer<ClassNode> {
     @Override public TargetType<ClassNode> getTargetType() { return TargetType.CLASS; }
 
     public static void adapt(ClassNode node) {
+        adapt(node, GrassriseBackend.BETA);
+    }
+
+    public static void adapt(ClassNode node, String sodium) {
+        if (!GrassriseBackend.portedPath(sodium)) throw new IllegalArgumentException("Unreviewed Sodium backend: " + sodium);
         if (node.name.equals(GrassriseBackend.INTEGRATION.replace('.', '/'))) {
             String mode = node.name + "$Mode";
             var method = method(node, "select", "(ZLjava/lang/String;Ljava/lang/String;)L" + mode + ";");
@@ -34,7 +42,7 @@ public final class GrassriseTransformer implements ITransformer<ClassNode> {
                     "backend selector");
             var original = new LabelNode();var prefix = new InsnList();
             prefix.add(new VarInsnNode(Opcodes.ILOAD, 0));prefix.add(new JumpInsnNode(Opcodes.IFEQ, original));
-            exact(prefix, 1, "1.21.1", original);exact(prefix, 2, GrassriseBackend.BETA, original);
+            exact(prefix, 1, "1.21.1", original);exact(prefix, 2, sodium, original);
             prefix.add(new FieldInsnNode(Opcodes.GETSTATIC, mode, "SODIUM", "L" + mode + ";"));
             prefix.add(new InsnNode(Opcodes.ARETURN));prepend(method, prefix, original);
         } else if (node.name.equals(GrassriseBackend.SHADER_INTEGRATION.replace('.', '/'))) {
@@ -42,7 +50,7 @@ public final class GrassriseTransformer implements ITransformer<ClassNode> {
             require(literals(method, GrassriseBackend.STABLE) == 1 && literals(method, GrassriseBackend.BETA) == 0
                     && literals(method, "1.21.1") == 1 && literals(method, GrassriseBackend.IRIS) == 1, "shader selector");
             var original = new LabelNode();var prefix = new InsnList();
-            exact(prefix, 0, "1.21.1", original);exact(prefix, 1, GrassriseBackend.BETA, original);
+            exact(prefix, 0, "1.21.1", original);exact(prefix, 1, sodium, original);
             exact(prefix, 2, GrassriseBackend.IRIS, original);
             prefix.add(new InsnNode(Opcodes.ICONST_1));prefix.add(new InsnNode(Opcodes.IRETURN));
             prepend(method, prefix, original);
@@ -58,7 +66,7 @@ public final class GrassriseTransformer implements ITransformer<ClassNode> {
             }
             require(stable.size() == 1 && literals(method, GrassriseBackend.IRIS) == 1
                     && literals(method, GrassriseBackend.BETA) == 0 && versions == 2 && markers == 1, "runtime shader safety");
-            stable.getFirst().cst = GrassriseBackend.BETA;
+            stable.getFirst().cst = sodium;
         } else if (node.name.equals(GrassriseBackend.EMITTER.replace('.', '/'))) {
             var method = method(node, "grassriseShaders$mark", "(Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;Lnet/caffeinemc/mods/sodium/client/render/frapi/mesh/MutableQuadViewImpl;[FLnet/caffeinemc/mods/sodium/client/render/chunk/terrain/material/Material;)V");
             var calls = new java.util.ArrayList<MethodInsnNode>();

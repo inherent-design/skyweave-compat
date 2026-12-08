@@ -101,6 +101,23 @@ class BootstrapStartupTest {
         assertTrue(GrassriseBackend.targets(GrassriseBackend.Mode.NATIVE, GrassriseBackend.IRIS).isEmpty());
     }
 
+    @Test void releaseBackendRetainsShaderPrerequisiteAndExplicitOptOut() {
+        var mods = new HashMap<>(GrassriseBackend.DEPENDENCIES);
+        mods.put("sodium", GrassriseBackend.RELEASE);mods.put("iris", GrassriseBackend.IRIS);
+        assertEquals(GrassriseBackend.Mode.BETA, GrassriseBackend.select(true, true, mods));
+        assertEquals(GrassriseBackend.Mode.NONE, GrassriseBackend.select(true, false, mods));
+        assertEquals(GrassriseBackend.Mode.NONE, GrassriseBackend.select(false, true, mods));
+        var off = new java.util.EnumMap<Feature, Boolean>(Feature.class);
+        for (var feature : Feature.values()) off.put(feature, false);
+        off.put(Feature.GRASSRISE_SHADERS, true);
+        assertEquals(Feature.GRASSRISE_SODIUM_BACKEND.key, FeatureSelection.select(new FeatureSettings(off), mods, true)
+                .reasons().get(Feature.GRASSRISE_SHADERS).details().getFirst());
+        off.put(Feature.GRASSRISE_SODIUM_BACKEND, true);
+        assertTrue(FeatureSelection.select(new FeatureSettings(off), mods, true).enabled(Feature.GRASSRISE_SHADERS));
+        mods.put("sodium", "0.8.15+mc1.21.1");
+        assertThrows(IllegalStateException.class, () -> GrassriseBackend.select(true, true, mods));
+    }
+
     @Test void ordinaryReportingRetainsIndependentRecipeAndBackendOptOuts() {
         var mods = new HashMap<>(GrassriseBackend.DEPENDENCIES);mods.put("iris", GrassriseBackend.IRIS);
         var off = new java.util.EnumMap<Feature, Boolean>(Feature.class);

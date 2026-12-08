@@ -15,9 +15,9 @@ import java.util.zip.ZipInputStream;
 
 /** Calls the exact bundled ShaderPatcher API without starting the Euphoria mod. */
 final class EuphoriaPatch {
-    private static final String PIN = "59a543081b180d4d5da54a30bdeb9aea39ff9394ff6a93918104f73aeecd9cab";
+    private static final String PIN = "c50f67a9369973c8cb3986d06593fc4a5d1edfd466e0cd37733a7df72a50d79d";
     private static final String API = "com.euphoriapatches.shadow.com.euphoriapatches.shaderpatcher.";
-    private static final String PATCH_FILE = "/EuphoriaPatches_1.11.2.patch";
+    private static final String PATCH_FILE = "/EuphoriaPatches_1.11.6.patch";
     private static final String COMMON = "shaders/lib/common.glsl";
     private static final Pattern STYLE = Pattern.compile("SHADER_STYLE [14]");
 
@@ -29,7 +29,7 @@ final class EuphoriaPatch {
         Path temporary = Files.createTempDirectory(work, "euphoria-");
         try {
             Path jar = temporary.resolve("engine.jar");
-            Path base = Files.createDirectory(temporary.resolve("ComplementaryUnbound_r5.10"));
+            Path base = Files.createDirectory(temporary.resolve("ComplementaryUnbound_r5.10.1"));
             // Upstream hashes empty directories as well as shader files.
             try (var zip = new ZipInputStream(new ByteArrayInputStream(original))) {
                 for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry())
