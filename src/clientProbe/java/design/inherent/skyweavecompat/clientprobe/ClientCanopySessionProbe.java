@@ -34,6 +34,7 @@ final class ClientCanopySessionProbe {
     private ClientCanopyPresentation presentation;
     private ClientCanopyEntityUse entityUse;
     private ClientCanopyGrapple grappleCanopy;
+    private ClientCanopyLanding grappleLanding;
     private ClientCanopyInstruments instruments;
     private ClientCanopyTrackingViewer canopyViewer;
     private ClientCanopyTrackingTransitions trackingTransitions;
@@ -68,7 +69,8 @@ final class ClientCanopySessionProbe {
             reconnect=marker.has("canopyReconnect") && marker.get("canopyReconnect").getAsBoolean();
             lifecycle = marker.has("canopyLifecycle") && marker.get("canopyLifecycle").getAsBoolean();
             if(marker.has("canopyInstruments") && marker.get("canopyInstruments").getAsBoolean())instruments=new ClientCanopyInstruments(root,report,inputs,marker);
-            if(marker.has("canopyGrapple") && !marker.get("canopyGrapple").isJsonNull())grappleCanopy=new ClientCanopyGrapple(root,report,inputs,marker);
+            if(marker.has("canopyLanding") && !marker.get("canopyLanding").isJsonNull())grappleLanding=new ClientCanopyLanding(root,report,inputs,marker);
+            else if(marker.has("canopyGrapple") && !marker.get("canopyGrapple").isJsonNull())grappleCanopy=new ClientCanopyGrapple(root,report,inputs,marker);
             if(marker.has("canopyEntityUse") && marker.get("canopyEntityUse").getAsBoolean())entityUse=new ClientCanopyEntityUse(root,report,inputs,marker);
             if(marker.has("canopyUpgradeMenu") && marker.get("canopyUpgradeMenu").getAsBoolean())upgradeMenu=new ClientCanopyUpgradeMenu(root,report,inputs);
             if(marker.has("canopyTrackingRole") && marker.get("canopyTrackingRole").getAsString().equals("viewer"))canopyViewer=new ClientCanopyTrackingViewer(root,report,inputs,marker);
@@ -155,6 +157,7 @@ final class ClientCanopySessionProbe {
                 return;
             }
             if(instruments!=null && mc.player!=null && mc.level!=null) {if(instruments.tick(state,ticks))stop();return;}
+            if(grappleLanding!=null && mc.player!=null && mc.level!=null) {if(grappleLanding.tick(state,ticks))stop();return;}
             if(grappleCanopy!=null && mc.player!=null && mc.level!=null) {if(grappleCanopy.tick(state,ticks))stop();return;}
             if(entityUse!=null && mc.player!=null && mc.level!=null) {if(entityUse.tick(state,ticks))stop();return;}
             if(trackingTransitions!=null && mc.player!=null && mc.level!=null) {if(trackingTransitions.tick(state,ticks))stop();return;}

@@ -282,6 +282,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
+            case SKYBOUND_CANOPY_HANDOFF -> Map.of("grapplemod", "1.1+1.21.1.neoforge", "parachutist", "1.1.0");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
             case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Map.of("parachutist", "1.1.0");
             case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1");
@@ -450,6 +451,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     if (client) hooks.addAll(List.of("client.ParachutistPouchMixin", "client.ParachutistControlsMixin", "client.ParachutistInstrumentPlayerMixin", "client.ParachutistFlightRotationMixin"));
                     yield List.copyOf(hooks);
                 }
+                case SKYBOUND_CANOPY_HANDOFF -> client
+                        ? List.of("interaction.SkyboundCanopyMovementMixin", "client.SkyboundCanopyHandoffMixin")
+                        : List.of("interaction.SkyboundCanopyMovementMixin");
                 case SKYBOUND_SHARED_USE -> {
                     var hooks=new ArrayList<>(List.of("interaction.SkyboundUsePacketScopeMixin","interaction.SkyboundUseGameModeMixin","interaction.SkyboundUseEntityResultMixin"));
                     if(client){

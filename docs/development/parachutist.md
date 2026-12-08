@@ -47,6 +47,16 @@ Native climbability retires wing flight and a deployed canopy. Validated Simulat
 
 A ground press can leave one request on the actual player for at most three server ticks. It records the originating level, actor tick, and exact source. A read-only environment query scopes out only the ground check; it does not change the player's ground flag or bypass climbing and rope rules. Each tick rechecks the deadline, environment, source identity, and current priority before one original toggle attempt after takeoff. Repeated taps cannot extend the request or enqueue a later close. Expiry, source change, logout, dimension change, and cloning clear it. The scoped query is removed in `finally`; no global UUID queue or saved request exists.
 
+## Skybound canopy movement
+
+The independent switch `grapplemod.canopy_handoff` has a native server packet guard and a client post-detach handoff. The client adapts only `AirFrictionPhysicsController`’s native movement-override predicate. A current local controller, matching actor/world, deployed canopy, valid environment, and nonempty native canopy source are required. The existing upstream opt-out still checks its first-tick and rocket conditions, copies the actor’s actual motion, and disables/unregisters the air controller through its original method. The adapter does not write motion, position, fall distance, damage, or canopy state.
+
+The reproduced failure followed hook attachment, accepted canopy deployment, and hook release. Skybound’s retained air controller accumulated a downward speed while the canopy kept the visible descent slow. A false ground state caused native Parachutist pre-tick closure above the floor; the subsequent movement/fall path applied lethal damage after protection was gone. The correction relinquishes that competing post-detach movement owner. It does not alter attached hook control, native canopy inflation, ordinary unprotected falls, or the authority of genuine closure and equipment loss.
+
+On the server, the original Skybound movement handler still checks the sender’s entity identity and applies its native position update. Only its velocity assignment and two synthetic fall-distance writes defer while the server’s current canopy is deployed, its source exists, and the actor remains alive and outside the other invalid movement environments. Ground alone is not a veto during that accepted canopy’s landing transaction; native Parachutist still closes it. The guard retains no marker, timer, or protection after closure. It neither zeros fall distance nor cancels damage: incomplete inflation and ordinary unprotected falls keep native accounting.
+
+The hook and canopy private contracts remain exact-pinned. Absence and explicit off select no hooks or foreign version constraints. Dedicated servers select the packet guard without resolving the client controller hook. Shared Use and the equipment-source adaptation are independent, rather than prerequisites.
+
 ## Instruments and rendering
 
 The altimeter measures native collision/fluid clearance toward the dimension minimum. World Y and descent speed are separate values. Do not substitute island sea height or DH geometry, load chunks, or invent tickets to obtain a reading. An unchanged delivered-chunk count does not prove the whole query was resident or cheap.

@@ -86,12 +86,16 @@ def prepare(args):
     if set(mods) != required:
         raise ValueError('This minimum control requires exactly its selected explicit gameplay/library/probe artifacts')
     validate_equipment_profile(mods, args.equipment_profile)
+    movement_trace = False
     with zipfile.ZipFile(mods['skyweave_compat_probe']['path']) as probe:
         roster = json.loads(probe.read('skyweave_canopy_session_probe.mixins.json'))
         if roster.get('mixins') != ['CanopyToggleWitness'] or 'design/inherent/skyweavecompat/probe/mixin/canopy/CanopyToggleWitness.class' not in probe.namelist():
             raise ValueError('Exact native canopy-toggle observer roster required')
         if args.grapple_canopy:
             hook_roster = json.loads(probe.read('skyweave_wingsuit_session_probe.mixins.json'))
+            movement_trace = 'GrappleCanopyMovementTraceMixin' in hook_roster['mixins']
+            movement_class = 'design/inherent/skyweavecompat/probe/mixin/wingsuit/GrappleCanopyMovementTraceMixin.class' in probe.namelist()
+            if movement_trace != movement_class: raise ValueError('Movement trace roster/class mismatch')
             if 'GrappleWingKeyTraceMixin' not in hook_roster['mixins']:
                 raise ValueError('Original native hook key observer required')
     if args.instruments:
@@ -117,11 +121,12 @@ def prepare(args):
     if args.grapple_canopy:
         with (config / 'skyweave_compat-features.properties').open('a') as out:
             out.write('grapplemod.shared_use=' + str(not args.native_shared_use).lower() + '\n')
+            if args.canopy_handoff is not None: out.write('grapplemod.canopy_handoff=' + str(args.canopy_handoff == 'on').lower() + '\n')
         shutil.copy2(args.grapple_properties, root / 'config/grapplemod-properties.json')
     (root / 'config/parachutist-server.toml').write_text('deploymentTicks=0\n')
     (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nenableVsync:false\nmaxFps:60\nrenderDistance:3\nsimulationDistance:5\n')
     marker = {'owner': 'skyweave-canopy-session', 'canopySession': True, 'equipmentProfile': args.equipment_profile, 'nonce': str(uuid.uuid4()), 'inputs': mods,
-              'canopyInstruments': args.instruments, 'canopyGrapple': args.grapple_canopy, 'grappleWing': bool(args.grapple_canopy), 'nativeSharedUse': args.native_shared_use, 'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
+              'canopyMovementTrace': movement_trace and bool(args.grapple_landing), 'canopyHandoff': args.canopy_handoff, 'canopyLanding': args.grapple_landing, 'canopyInstruments': args.instruments, 'canopyGrapple': args.grapple_canopy, 'grappleWing': bool(args.grapple_canopy), 'nativeSharedUse': args.native_shared_use, 'canopyEntityUse': args.entity_use, 'canopyActions': args.actions or args.ongoing_use or args.use_transitions or args.climbing,
               'canopyOngoingUse': args.ongoing_use, 'canopyUseTransitions': args.use_transitions,
               'canopyClimbing': args.climbing, 'canopyLifecycle': args.lifecycle or args.reconnect, 'canopyReconnect': args.reconnect, 'canopyUpgradeMenu': args.upgrade_menu, 'canopyPresentation': args.presentation, 'canopyTrackingTransitions': args.tracking_transitions, 'nativePouchControl': args.native_pouch_control, 'subjectName': args.subject_name,
               'tcpPort': args.tcp_port, 'productSha256': mods['skyweave_compat']['sha256'], 'providerSha256': mods['parachutist']['sha256'],
@@ -136,7 +141,7 @@ def prepare(args):
     vm = [arg for arg in vm if not arg.startswith(('-Xmx', '-Xms')) and arg not in {'-XX:+UseG1GC', '-XX:+UseZGC', '-XX:+ZGenerational'}]
     if any(arg.startswith('-XX:+Use') and arg.endswith('GC') for arg in vm):
         raise ValueError('Unexpected collector in bootstrap')
-    vm += ['-Xms512M', '-Xmx12G', '-XX:+UseZGC', '-XX:+ZGenerational', '-Dmixin.debug.export=true',
+    vm += ['-Xms512M', '-Xmx' + args.heap, '-XX:+UseZGC', '-XX:+ZGenerational', '-Dmixin.debug.export=true',
            '-Dskyweave_compat.probe.canopySession=true', '-Dneighbors.probe.canopySession=true',
            '-Dneighbors.probe.wingsuitRoot=' + str(root), '-Dowo.handshake.enabled=true']
     if args.instruments: vm.append('-Dskyweave_compat.probe.instruments=true')
@@ -168,6 +173,9 @@ def main():
     parser.add_argument('--run', action='store_true')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--grapple-canopy', choices=['rig-first', 'backpack-wing-first', 'backpack-first'], help='Native single-hook attachment with rig/BP canopy, dedicated H transition/detach/reentry')
+    parser.add_argument('--grapple-landing', choices=['canopy-first', 'hook-first', 'retract', 'hook-only', 'fling-rehook', 'canopy-only'], help='Separate ceiling-hook input sequence through actual impact; requires a canopy-first equipment profile')
+    parser.add_argument('--canopy-handoff', choices=['on', 'off'], help='Explicit canopy/hook handoff control; select the same value on the served endpoint')
+    parser.add_argument('--heap', choices=['2G', '4G', '12G'], default='12G', help='Explicit disposable client heap; historical default unchanged')
     parser.add_argument('--native-shared-use', action='store_true', help='With canopy-first hook control, explicit Shared Use false and original native poll behavior')
     parser.add_argument('--grapple-properties', type=Path)
     mode.add_argument('--instruments', action='store_true', help='Native altimeter/goggle HUD and queries during actual rig/backpack canopy descent over TCP')
@@ -192,6 +200,10 @@ def main():
         parser.error('--native-pouch-control requires --presentation')
     if args.tracking_transitions and (not args.presentation or not args.tracking_viewer_root):
         parser.error('--tracking-transitions requires --presentation and a fresh --tracking-viewer-root')
+    if args.canopy_handoff is not None and not args.grapple_landing:
+        parser.error('--canopy-handoff requires an explicit landing diagnostic')
+    if args.grapple_landing and args.grapple_canopy not in {'rig-first', 'backpack-first'}:
+        parser.error('--grapple-landing requires rig-first or backpack-first')
     if args.native_shared_use and args.grapple_canopy not in {'rig-first', 'backpack-first'}:
         parser.error('--native-shared-use requires a canopy-first hook profile')
     if args.grapple_properties and not args.grapple_canopy:

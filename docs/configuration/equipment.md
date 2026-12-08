@@ -56,6 +56,14 @@ The optional pack-owned `canopy-assembly-icons.zip` supplies square assembly ico
 
 `parachutist.create_basin_crafting` preserves actual assembly and blank-upgrade components during Create basin crafting. It defaults on with the backpack adapter and Create 6.0.10, applies on both sides, and requires a restart after changes.
 
+## Parachute and hook movement
+
+`grapplemod.canopy_handoff` defaults on for the supported Skybound/Parachutist pair. Enable it on the server and participating clients for both parts of the adaptation, then restart those instances. Each instance reads its own startup setting.
+
+The server keeps hook position updates while preventing hook packets from replacing an active canopy’s velocity and native fall tracking. On the client, the canopy can also take over post-detach air movement through Skybound’s existing opt-out. Its native rocket and first-tick guards remain in effect. Attached hook controls stay native.
+
+This does not grant fall immunity or remove inflation. Native Parachutist still owns deployment, source validity, closure, and fall protection. Turning it off restores Skybound’s original packet writes and post-detach movement.
+
 ## Shared hook interactions
 
 `grapplemod.shared_use` is experimental and defaults off on both sides. Enable it on the server and participating clients to share Use with native interactions. A consumed or cancelled block/item/entity action does not also launch a hook; independent hook bindings and native release remain available.

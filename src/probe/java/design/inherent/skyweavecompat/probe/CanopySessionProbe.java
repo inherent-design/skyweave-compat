@@ -61,6 +61,7 @@ public final class CanopySessionProbe {
     private CanopyEntityUseFixture entityUse;
     private GrappleWingFixture grappleCanopy;
     private String grappleProfile;
+    private CanopyLandingFixture grappleLanding;
     private int canopyJointTicks;
     private boolean ongoing, sawUseStart;
     private boolean transitionUse;
@@ -82,6 +83,7 @@ public final class CanopySessionProbe {
             if(marker.has("canopyEntityUse") && marker.get("canopyEntityUse").getAsBoolean())entityUse=new CanopyEntityUseFixture(report);
             if(marker.has("canopyGrapple") && !marker.get("canopyGrapple").isJsonNull()){
                 grappleProfile=marker.get("canopyGrapple").getAsString();check(java.util.Set.of("rig-first","backpack-wing-first","backpack-first").contains(grappleProfile),"Unknown canopy hook profile");grappleCanopy=new GrappleWingFixture("single","none",!marker.get("nativeSharedUse").getAsBoolean());
+                if(marker.has("canopyLanding") && !marker.get("canopyLanding").isJsonNull())grappleLanding=new CanopyLandingFixture(marker.get("canopyLanding").getAsString(),report);
                 for(var id:List.of("grapplemod","yet_another_config_lib_v3"))check(hash(net.neoforged.fml.ModList.get().getModFileById(id).getFile().getFilePath()).equals(marker.getAsJsonObject("inputs").getAsJsonObject(id).get("sha256").getAsString()),"Actual native hook archive differs");
             }
             instruments=marker.has("canopyInstruments") && marker.get("canopyInstruments").getAsBoolean();
@@ -214,6 +216,12 @@ public final class CanopySessionProbe {
         });
     }
     public static void grappleKey(ServerPlayer player,ItemStack source,String key,boolean down,boolean after){var a=active;if(a==null || a.player!=player || a.grappleCanopy==null)return;check(player.server.isSameThread(),"Hook callback has foreign thread");var calls=a.report.has("nativeCanopyHookKeys")?a.report.getAsJsonArray("nativeCanopyHookKeys"):new JsonArray();check(calls.size()<16,"Hook callback bound exceeded");var row=new JsonObject();row.addProperty("key",key);row.addProperty("down",down);row.addProperty("after",after);row.addProperty("heldReference",source==player.getMainHandItem());row.addProperty("heldValue",ItemStack.matches(source,player.getMainHandItem()));row.addProperty("tick",a.ticks);calls.add(row);a.report.add("nativeCanopyHookKeys",calls);a.grappleCanopy.key(key,down,after);}
+    public static void grappleMovement(ServerPlayer player, com.yyon.grapplinghook.network.serverbound.PlayerMovementC2SPayload payload, boolean after) {
+        var a=active;if(a!=null && a.player==player && a.grappleLanding!=null)a.grappleLanding.movement(payload,after);
+    }
+    public static void canopySet(ServerPlayer player, boolean value) {
+        var a=active;if(a!=null && a.player==player && a.grappleLanding!=null)a.grappleLanding.set(value);
+    }
     public static void toggle(ServerPlayer player) {
         if (active != null && active.player == player) {
             var row = new JsonObject(); row.addProperty("case", active.mode); row.addProperty("tick", active.ticks);
@@ -372,7 +380,7 @@ public final class CanopySessionProbe {
             for(int x=-8;x<=8;x++)for(int z=-8;z<=8;z++)player.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(x,100,z),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             check(InstrumentEquipment.active(player)!=name.endsWith("-none"),"Server instrument source differs");
         }
-        if(grappleCanopy!=null){player.connection.teleport(.5,160,.5,180,0);grappleCanopy.arrange(player);canopyJointTicks=0;}
+        if(grappleCanopy!=null){player.connection.teleport(.5,160,.5,180,0);grappleCanopy.arrange(player);canopyJointTicks=0;if(grappleLanding!=null){player.connection.teleport(.5,160,.5,180,-80);if(marker.get("canopyLanding").getAsString().equals("hook-only"))body().setStackInSlot(0,ItemStack.EMPTY);grappleLanding.arrange(player);}}
         if(entityUse!=null)entityUse.arrange(player,name);
         if (ongoing) { player.getFoodData().setFoodLevel(5); player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2)); }
         if (transitionUse) {
@@ -452,7 +460,13 @@ public final class CanopySessionProbe {
     private net.neoforged.neoforge.items.IItemHandlerModifiable body() { return CuriosApi.getCuriosInventory(player).orElseThrow().getStacksHandler("body").orElseThrow().getStacks(); }
     private List<String> modes() { return instruments?List.of("rig-main","backpack-off","rig-helmet","backpack-head","rig-none","backpack-hidden"):grappleCanopy!=null?List.of(grappleProfile):entityUse!=null?CanopyEntityUseFixture.MODES:presentation ? nativePouchControl?List.of("native"):List.of("rig","backpack") : upgradeMenu ? MENU_CASES : lifecycle ? reconnect?RECONNECT_CASES:LIFECYCLE_CASES : climbing ? CLIMB_CASES : transitionUse ? USE_CASES : ongoing ? List.of("wing-ongoing-use") : actions ? ACTION_CASES : CASES; }
     private void observeGrappleCanopy(boolean open,CanopySources.Binding binding){
-        boolean wing=WingsuitState.flying(player);grappleCanopy.tick(player,open || wing);var hook=grappleCanopy.snapshot(player);boolean attached=hook.get("attached").getAsBoolean();
+        boolean wing=WingsuitState.flying(player);if(grappleLanding==null || player.isAlive())grappleCanopy.tick(player,open || wing);var hook=grappleCanopy.snapshot(player);boolean attached=hook.get("attached").getAsBoolean();
+        if(grappleLanding!=null){
+            String observed=grappleLanding.observe(ticks,grappleCanopy,toggles.size()-togglesAt);
+            if(!observed.equals(phase)){phase=observed;phaseAt=ticks;}
+            if(phase.equals("landed")){var done=grappleLanding.result(toggles.size()-togglesAt);done.addProperty("case",mode);cases.add(done);phase="case-complete";phaseAt=ticks;}
+            return;
+        }
         if(phase.equals("ready") && wing){check(grappleProfile.equals("backpack-wing-first") && !open,"Unexpected wing start");phase="wing-ready";phaseAt=ticks;}
         if((phase.equals("ready") || phase.equals("wing-ready")) && open){check(binding!=null && binding.backpack()==grappleProfile.startsWith("backpack") && ParachuteState.fullyOpen(player) && !wing,"Wrong canopy source/wing handoff");first=binding;phase="canopy-ready";phaseAt=ticks;}
         if(open && attached)canopyJointTicks++;
@@ -648,7 +662,7 @@ public final class CanopySessionProbe {
             if(player!=null && lifecycle) {state.addProperty("dimension",player.level().dimension().location().toString());state.addProperty("alive",player.isAlive());state.addProperty("fallDistance",player.fallDistance);state.addProperty("bindingPresent",((CanopySources.Owner)player).skyweave$canopyBinding()!=null);}
             if (player != null) { state.addProperty("open", ParachuteState.deployed(player)); state.add("canopy", ItemStack.OPTIONAL_CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()), ParachuteState.equipped(player)).getOrThrow()); }
             if(player!=null && instruments){state.addProperty("fallDistance",player.fallDistance);state.addProperty("nativeActorTick",player.tickCount);state.addProperty("nativeLastToggle",player.getPersistentData().getInt("parachutist.last_toggle"));state.addProperty("nativeInvalidEnvironment",ParachuteState.invalidEnvironment(player));}
-            if(player!=null && grappleCanopy!=null){state.add("grapple",grappleCanopy.snapshot(player));state.addProperty("canopyJointTicks",canopyJointTicks);state.addProperty("flying",WingsuitState.flying(player));state.addProperty("fallDistance",player.fallDistance);}
+            if(player!=null && grappleCanopy!=null){state.add("grapple",grappleCanopy.snapshot(player));state.addProperty("pitch",player.getXRot());state.addProperty("yaw",player.getYRot());state.addProperty("canopyJointTicks",canopyJointTicks);state.addProperty("flying",WingsuitState.flying(player));state.addProperty("fallDistance",player.fallDistance);}
             if(player!=null && entityUse!=null){state.add("entityUse",entityUse.state());state.addProperty("flying",WingsuitState.flying(player));state.addProperty("fallDistance",player.fallDistance);}
             if (player != null && actions) { state.addProperty("flying", WingsuitState.flying(player)); state.addProperty("sneaking", player.isShiftKeyDown()); state.addProperty("nativeToggles", toggles.size() - togglesAt); state.addProperty("placements", placements - placementsAt); }
             if (player != null && (ongoing || transitionUse)) { state.addProperty("usingItem", player.isUsingItem()); state.addProperty("usingTicks", player.getTicksUsingItem()); state.addProperty("heldCount", player.getMainHandItem().getCount()); state.addProperty("heldDamage", player.getMainHandItem().getDamageValue()); state.addProperty("food", player.getFoodData().getFoodLevel()); state.addProperty("fallDistance", player.fallDistance); state.addProperty("health", player.getHealth()); }

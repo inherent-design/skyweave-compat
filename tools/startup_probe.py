@@ -778,6 +778,7 @@ def main():
                             '-Dneighbors.probe.ropeRestart=' + str(marker.get('ropeRestart', False)).lower(),
                             '-Dneighbors.probe.ropeLanding=' + str(bool(marker.get('ropeLanding', ''))).lower(),
                             '-Dneighbors.probe.grappleWing=' + str(marker.get('grappleWing', False)).lower(),
+                            '-Dneighbors.probe.canopyMovementTrace=' + str(marker.get('canopyMovementTrace', False)).lower(),
                             '-Dneighbors.probe.instruments=' + str(marker.get('instruments', False)).lower(),
                             '-Dneighbors.probe.wingsuitSession=' + str(not (canopy or equipment or marker.get('instruments', False) or marker.get('ropeWing', False))).lower(),
                             '-Dneighbors.probe.wingsuitEquipment=' + str(equipment).lower(),
@@ -1313,6 +1314,8 @@ def main():
                 if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk or args.parachutist_wingsuit in {'assembly', 'environment', 'entity-reload'}) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
+                if any('SKYBOUND_CANOPY_HANDOFF' in line for line in report['active_lines']):
+                    expected += ['class/com/yyon/grapplinghook/network/serverbound/PlayerMovementC2SPayload.class']
                 if args.wingsuit_session_root:
                     marker = json.loads((args.wingsuit_session_root / 'wingsuit-client-fixture.json').read_text())
                     if not (marker.get('canopySession', False) or marker.get('instruments', False) or marker.get('ropeWing', False)):
@@ -1322,6 +1325,8 @@ def main():
                         expected += ['class/net/minecraft/server/network/ServerGamePacketListenerImpl.class']
                     if marker.get('finalFallResultObserver', False):
                         expected += ['class/net/neoforged/neoforge/common/CommonHooks.class']
+                    if marker.get('canopyMovementTrace', False):
+                        expected += ['class/com/yyon/grapplinghook/network/serverbound/PlayerMovementC2SPayload.class']
                     if marker.get('grappleWing', False):
                         expected += ['class/com/yyon/grapplinghook/content/item/GrapplehookItem.class']
                         if 'grapplemod.shared_use' in args.enable:

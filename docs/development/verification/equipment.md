@@ -9,6 +9,7 @@ These records retain their original artifacts, provider versions, commands, fail
 - [Parachutist 0.46 release carry](#parachutist-046-release-carry)
 - [Curios 9.6.1 and Backpack 10.1.42 candidate](#curios-961-and-backpack-10142-candidate)
 - [Powered canopy mixing](#powered-canopy-mixing)
+- [Canopy and hook movement](#canopy-and-hook-movement)
 
 ## Parachutist 0.46 release carry
 
@@ -43,3 +44,13 @@ The verification-only source at `cceeecfc` passes required `check build probeJar
 An original Creative Motor configured to 64 RPM drives a cogwheel and the placed mechanical mixer. The fixture never invokes a mixer tick, starts processing directly, or calls `BasinRecipe.apply`. Normal server block ticks produce a plain canopy upgrade in 87 ticks and a named red-canopy upgrade in 86 ticks, preserving both stored source items and their components while consuming one canopy and one of three blanks. Each result remains exact through native mixer retraction. Filling the output inventory prevents processing for 120 ticks without changing either input or the full output. A final ordinary fire-charge recipe completes in 86 ticks with its original three-item result and exact ingredient debit.
 
 The complete fixture observes 380 server ticks and releases its own chunk ticket. The native server and wrapper exit normally in 27.17 and 27.362 seconds, respectively; the native PID is absent afterward. Invalid CLI combinations are refused before fixture creation. This extends the earlier placed-basin transaction controls to actual kinetic propagation and scheduled machine processing. Creative power and arranged inputs do not qualify survival power acquisition, a complete powered mechanical-crafter chain, client/TCP interaction, moving machinery, or the whole playing cohort. The earlier mechanical-crafter remainder and connected crafting/equipment controls retain their separate scopes. No shipping implementation, version, pack pin, or personal installation changes.
+
+## Canopy and hook movement
+
+The private fishing/playtest runtime dev.11 passes required check/build with 773 Java and 43 tooling tests. A real Mixin selector parser retains the malformed invocation-descriptor negative and the corrected control. Provider admission and sided selection are tested separately from gameplay.
+
+Two native TCP failures establish the competing movement writers: a retained post-detach air controller leads to canopy closure above the floor and lethal damage, and an attached-hook movement packet replaces server velocity before another premature closure and injury. The independently optional common adaptation preserves native packet position and sender checks, defers its velocity/synthetic fall writes while the server canopy owns descent, and uses the original client air-controller opt-out after detach.
+
+On the corrected runtime, hook-first deployment, retract/launch/redeployment, both-active fling/re-hook, and canopy-only controls reach the physical floor at 20 health without damage. The hook-only control retains lethal fall damage. The explicit-off both-active sample survives but retains the original velocity/fall writes; the injury is intermittent. The corrected both-active trace preserves native server velocity/fall tracking for 324 active packet pairs while retaining all payload positions, including binary32 rounding; 289 pairs would otherwise replace that tracking. All six client/server pairs stop normally and their exact owned native processes are independently absent before desktop release and analysis.
+
+These arranged controls use the basic hook, native callbacks, and instant inflation. They do not qualify physical input, imposed latency, powered hooks, partial inflation, every closure/lifetime transition, or the full modpack. The broader fishing and recovery candidate remains incomplete; this record is a bounded flight result.

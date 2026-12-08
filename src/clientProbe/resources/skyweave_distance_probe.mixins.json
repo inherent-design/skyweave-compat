@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AccessoriesPreviewErrorWitnessMixin",
+    "CanopyClientStateWitnessMixin",
     "AccessoriesPreviewVertexWitnessMixin",
     "RendererUniformLocationsMixin",
     "RendererEnvironmentApplyMixin",

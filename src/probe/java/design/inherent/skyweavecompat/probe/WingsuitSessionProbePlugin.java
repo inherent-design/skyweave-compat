@@ -14,6 +14,7 @@ public final class WingsuitSessionProbePlugin implements IMixinConfigPlugin {
         if (mixin.endsWith("RopeFallResultTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeLanding");
         if (mixin.endsWith("RopeFlightCommandTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeRestart");
         if (mixin.endsWith("RopePacketTraceMixin")) return Boolean.getBoolean("neighbors.probe.ropeSession");
+        if (mixin.endsWith("GrappleCanopyMovementTraceMixin")) return Boolean.getBoolean("neighbors.probe.canopyMovementTrace");
         if (mixin.endsWith("GrappleWingKeyTraceMixin")) return Boolean.getBoolean("neighbors.probe.grappleWing");
         if (mixin.endsWith("WingsuitEquipmentMenuTraceMixin")) return Boolean.getBoolean("neighbors.probe.wingsuitEquipmentMenu");
         return Boolean.getBoolean(mixin.endsWith("WingsuitEquipmentUseTraceMixin") ? "neighbors.probe.wingsuitEquipment" : "neighbors.probe.wingsuitSession");
