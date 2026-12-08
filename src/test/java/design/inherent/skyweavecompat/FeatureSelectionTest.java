@@ -13,6 +13,32 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void seafoodRecognitionIsIndependentOfTideAndPopulationSelection() {
+        var feature = Feature.FISHING_SPECIES;
+        var mods = Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
+        var selected = FeatureSelection.select(only(feature), mods, false);
+        assertTrue(selected.enabled(feature));
+        assertEquals(List.of("fishing.StarcatcherSpeciesMixin"), selected.mixins(false));
+        assertFalse(selected.enabled(Feature.FISHING_POPULATIONS));
+        assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "future"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                Map.of("handson_fishing", "future", "starcatcher", "4.4-NEOFORGE-1.21.1"), true));
+    }
+    @Test void fishingPoolsKeepExactPrivateHooksAndIndependentAbsenceAndOptOut() {
+        var feature = Feature.FISHING_POPULATIONS;
+        var mods = Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), mods, client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(6, selected.mixins(client).size());
+            assertTrue(FeatureSelection.select(only(feature), Map.of("handson_fishing", "future"), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("handson_fishing", "future", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1"), client));
+            assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "future"), client).mixins(client).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.FISHING, SettingsCatalog.group(feature));
+    }
     @Test void graveRestorationUsesServerAuthorityAndOptionalExactClientKeeper() {
         var feature = Feature.GRAVE_INVENTORY_SYNC;
         var server = FeatureSelection.select(only(feature), Map.of("yigd", "2.0.13"), false);

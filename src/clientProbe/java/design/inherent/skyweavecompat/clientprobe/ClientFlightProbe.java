@@ -18,6 +18,7 @@ public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
         if (Boolean.getBoolean("skyweave_compat.probe.graveInventory")) { new ClientGraveInventoryProbe(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.fishingPools")) { new ClientFishingPoolProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview")) { new ClientAccessoriesPreviewProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.betterCombatMining")) { new ClientBetterCombatMiningProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) new ClientRendererUniformProbe();

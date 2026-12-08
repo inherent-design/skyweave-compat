@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bowl",
+    "minecraft:leather",
+    "minecraft:leather_boots",
+    "minecraft:lily_pad",
+    "minecraft:rotten_flesh",
+    "minecraft:stick",
+    "minecraft:string",
+    "minecraft:potion",
+    "minecraft:bone",
+    "minecraft:ink_sac",
+    "minecraft:tripwire_hook",
+    "minecraft:bamboo"
+  ]
+}

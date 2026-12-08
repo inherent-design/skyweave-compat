@@ -1,0 +1,27 @@
+package design.inherent.skyweavecompat.mixin.fishing;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.pockyl.handson_fishing.compat.CatchPool;
+import com.wdiscute.starcatcher.fish.FishProperties;
+import com.wdiscute.starcatcher.fish.Rarity;
+import design.inherent.skyweavecompat.fishing.LocalCatchResolver.Budget;
+import design.inherent.skyweavecompat.fishing.NativeCatch;
+import java.util.function.Supplier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(targets = "com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge", remap = false)
+public abstract class StarcatcherCandidatesMixin {
+    @WrapOperation(method = "pool", at = @At(value = "INVOKE", target =
+            "Lcom/pockyl/handson_fishing/compat/CatchPool$Builder;add(DLjava/util/function/Supplier;)Lcom/pockyl/handson_fishing/compat/CatchPool$Builder;"), require = 1, allow = 1)
+    private static CatchPool.Builder skyweave$nameEligibleCatch(CatchPool.Builder builder, double weight,
+            Supplier<ItemStack> factory, Operation<CatchPool.Builder> original,
+            @Local(name = "kind") Item item, @Local FishProperties fish) {
+        return original.call(builder, weight, new NativeCatch(item, "starcatcher",
+                fish.rarity() == Rarity.TRASH ? Budget.JUNK : Budget.FISH, factory));
+    }
+}

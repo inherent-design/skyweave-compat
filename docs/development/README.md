@@ -8,6 +8,8 @@ Use Java 21 and the checked-in Gradle wrapper. `build.gradle` and `gradle.proper
 
 Build outputs are in `build/libs`. Exact compilation inputs belong to `build.gradle` and `gradle.properties`; optional development dependencies are not bundled or mandatory at runtime. [Dependency admission](dependencies.md) specifies runtime contracts. [Publishing](../publishing.md#shared-settings-dependency) covers public resolution and selected private candidates.
 
+The [fishing contract](fishing.md) owns catch-pool selection, data-pack locality tuning, native authority, and qualification limits.
+
 ## Start a change
 
 1. Read the [integration API guide](integration-api.md) to choose an existing binding and locate its source owner.

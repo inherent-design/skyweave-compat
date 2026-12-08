@@ -47,6 +47,8 @@ public final class SkyweaveCompat {
         if (selection.enabled(Feature.FTB_ITEM_FILTERS))
             modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                     event.enqueueWork(design.inherent.skyweavecompat.quests.QuestItemFilters::register));
+        if (selection.enabled(Feature.FISHING_POPULATIONS))
+            design.inherent.skyweavecompat.fishing.FishingPopulations.register();
         if (selection.enabled(Feature.GRAVE_INVENTORY_SYNC))
             modBus.addListener(design.inherent.skyweavecompat.recovery.GraveInventorySync::register);
         if (selection.enabled(Feature.SABLE_GRAVES))
@@ -73,7 +75,8 @@ public final class SkyweaveCompat {
                             + "Restore its recorded configuration; automatic world conversion is unsupported.");
             });
         }
-        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE))
+        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE)
+                || selection.enabled(Feature.FISHING_POPULATIONS))
             modBus.addListener(IntegrationPacks::register);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer() && OptionalIntegrations.blueMap()) {
             design.inherent.skyweavecompat.bluemap.BlueMapIntegration.register();

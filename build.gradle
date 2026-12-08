@@ -35,6 +35,7 @@ repositories {
         content {
             includeModule 'curse.maven', 'parachutist-1736997'
             includeModule 'curse.maven', 'touch-and-motion-1734204'
+            includeModule 'curse.maven', 'hands-on-fishing-1845118'
         }
     }
     mavenCentral()
@@ -74,6 +75,7 @@ configurations {
     irisSource
     flywheelSource
     analogSource
+    starcatcherSource
     c2meSource
     accessoriesLayerSource
     runtimeClasspath.extendsFrom localRuntime
@@ -133,6 +135,10 @@ dependencies {
     compileOnly('maven.modrinth:fusion-connected-textures:AYDaLPK8') { transitive = false }
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
     compileOnly('maven.modrinth:yigd:Axk4bfXT') { transitive = false }
+    compileOnly('curse.maven:hands-on-fishing-1845118:10068461') { transitive = false }
+    compileOnly('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
+    starcatcherSource('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
+    compileOnly('maven.modrinth:tide:1ki6UyqV') { transitive = false }
     compileOnly('maven.modrinth:jade:eYz2YBGT') { transitive = false }
     compileOnly('net.createmod.ponder:ponder-neoforge:1.0.87+mc1.21.1') { transitive = false }
     testRuntimeOnly('net.createmod.ponder:ponder-neoforge:1.0.87+mc1.21.1') { transitive = false }
@@ -379,6 +385,14 @@ tasks.register('verifyUpstream') {
             throw new GradleException('Unexpected Jade compile-only dependency')
         }
 
+        ['hands-on-fishing-1845118': '9a9f6dd151f1ab84cb133b6e06cba539a3434f8c6a3dd4ef19f5956d1f10cb48',
+         'starcatcher': '79661e512611d5220e36f7da1869f882e871e40e164a39967727ef8be59673fc',
+         'tide': 'f7c4592c593901cf14de8fc24e9252fd1a959e6559964ce128bc8e2c8660c8ca'].each { name, expected ->
+            def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find { it.name == name }?.file
+            if (artifact == null || java.security.MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString() != expected)
+                throw new GradleException("Unexpected ${name} fishing compile-only dependency")
+        }
+
         ['create-redstone-link-gui': '34cb29227e7aa2a497956aa6f5bb74f07f40f134346ca847c0d4350b87345c97',
          'create-redstone-additions': '766292f66f19557c5b2c21d790a01ae4db69d2a3cea30551b2507d18fce6245e'].each { name, expected ->
             def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
@@ -552,6 +566,10 @@ def c2meStorageJar = pinnedNestedJar('extractC2meStorage', configurations.c2meSo
         'META-INF/jars/c2me-neoforge-rewrites-chunkio-mc1.21.1-0.4.0-alpha.0.124.jar',
         'a04533b015e8e4d411d571c081c3ff7b28fb42ab6dea0046a3cde3e54166befd',
         'b71f7b0c05acdbc376028729eadca7d022e054cb3dedc99695c10691ad7182c1')
+def starcatcherUtilsJar = pinnedNestedJar('extractStarcatcherUtils', configurations.starcatcherSource,
+        'META-INF/jarjar/wdUtils-2.3-NEOFORGE-1.21.1.jar',
+        '79661e512611d5220e36f7da1869f882e871e40e164a39967727ef8be59673fc',
+        '7861fd06ab5194649e27229b7c0bcd21d57b783683ab13a328360a3970a5e411')
 def analogJar = pinnedNestedJar('extractAnalogLib', configurations.analogSource,
         'META-INF/jarjar/analoglib-neoforge-0.1.1.jar',
         '5972ec6c2aa8bafc2119dc19adaab5a36c52aa8fbeb73674a4a2584985cf0020',
@@ -593,6 +611,7 @@ dependencies {
     compileOnly glslJar
     testImplementation glslJar
     testImplementation "org.antlr:antlr4-runtime:4.13.1"
+    compileOnly starcatcherUtilsJar
     compileOnly analogJar
     testImplementation analogJar
     compileOnly simulatedJar

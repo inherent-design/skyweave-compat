@@ -53,6 +53,7 @@ public final class SettingsCatalog {
         ACCESSORIES_PREVIEW(Category.RENDERING, "accessories"),
         EASY_ANVILS(Category.INVENTORY, "easyanvils"),
         HARVEST(Category.INVENTORY, "rightclickharvest"),
+        FISHING(Category.INVENTORY, "fishing"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
@@ -295,6 +296,7 @@ public final class SettingsCatalog {
     }
     public static Group group(Feature feature) {
         return switch (feature) {
+            case FISHING_SPECIES, FISHING_POPULATIONS -> Group.FISHING;
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
             case RCH_EXPANDED_CROPS, RCH_HOE_FOOTPRINTS -> Group.HARVEST;
             case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;

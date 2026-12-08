@@ -291,6 +291,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
+            case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
+            case FISHING_POPULATIONS -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
             case GRAVE_INVENTORY_SYNC -> Map.of("yigd", "2.0.13");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
             case AUDIO_TIMELINE -> Map.of("analogaudio", "0.1.6", "analoglib", "0.1.1");
@@ -459,6 +461,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DELIVERY_CHUNKS -> List.of("DeliveryChunksMixin");
                 case DELIVERY_STRUCTURE_SEARCH -> List.of("DeliverySearchMixin", "DeliverySearchCacheMixin", "DeliverySearchAccess", "DeliverySearchConfigAccess");
                 case DELIVERY_LANDING -> List.of("DeliveryLandingMixin");
+                case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin");
+                case FISHING_POPULATIONS -> List.of("fishing.CatchPoolAccess", "fishing.CatchPoolsAccess", "fishing.StarcatcherCandidatesMixin", "fishing.TideCandidatesMixin", "fishing.CommonCatchPoolMixin", "fishing.LavaCatchPoolMixin");
                 case GRAVE_INVENTORY_SYNC -> List.of("recovery.GraveInventoryRestoreMixin", "recovery.GraveInventoryPacketMixin");
                 case SABLE_GRAVES -> List.of("recovery.GraveRecoveryMixin", "recovery.GraveBlockRecoveryMixin",
                         "recovery.GraveCompassRecoveryMixin", "recovery.CompassTrackingMixin", "recovery.GraveRespawnRecoveryMixin");

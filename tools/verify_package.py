@@ -50,7 +50,7 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
             assert dependency['type'] == 'optional', name
             assert dependency['versionRange'] == '[0,)', name
     assert not any(name.startswith('data/') and not name.endswith('/') for name in names), 'Integration data must be gated'
-    for group in ['terrain', 'ores', 'pressure', 'linear']:
+    for group in ['terrain', 'ores', 'pressure', 'linear', 'fishing']:
         assert f'packs/{group}/pack.mcmeta' in names
     assert 'packs/terrain/data/skyweave_compat/worldgen/world_preset/islands_v1.json' in names
     assert 'packs/pressure/data/skyweave_compat/dimension_physics/islands_v1.json' in names

@@ -74,6 +74,8 @@ public enum Feature {
     ANALOG_AUDIO("analog_audio.movement_registration"),
     SABLE_GRAVES("yigd.construct_recovery"),
     GRAVE_INVENTORY_SYNC("yigd.inventory_restoration"),
+    FISHING_SPECIES("fishing.species_recognition"),
+    FISHING_POPULATIONS("fishing.local_populations"),
     AUDIO_TIMELINE("analog_audio.playback_timeline"),
     LINKAGE_INTERACTIONS("transmission_linkage.interactions"),
     LINKAGE_JOINT_BODIES("transmission_linkage.joint_bodies"),
