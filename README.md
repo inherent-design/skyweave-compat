@@ -15,7 +15,7 @@ Optional fixes and adaptations for terrain, gameplay, and rendering, developed f
 - Stable **NeoForge 21.1.265 or later in the 21.1 series**.
 - [re:form](https://github.com/inherent-design/reform/releases), stable **0.7.0 or later below 0.8**.
 
-This development candidate requires the reviewed `0.7.0-dev.41` library. That exact private exception is separate from the stable API family; other development builds are not admitted. Published Compat releases retain the requirements recorded with their release.
+The build uses public re:form `0.7.0`. Runtime admission accepts stable releases in the stated family; private development builds are not admitted. Published Compat releases retain the requirements recorded with their release.
 
 Download [Compat](https://github.com/inherent-design/skyweave-compat/releases) and re:form into your `mods` folder. Install on the client for client fixes; use matching copies on both client and server for shared gameplay and terrain adaptations. Other installed re:form consumers must accept the same library version.
 

@@ -15,7 +15,7 @@ import tempfile
 import threading
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-RELEASE_URL = 'https://github.com/mannie-exe/reform/releases/download'
+RELEASE_URL = 'https://github.com/inherent-design/reform/releases/download'
 MODULE = 'reform-neoforge-1.21.1'
 INIT = '''
 gradle.projectsEvaluated {
@@ -23,7 +23,7 @@ gradle.projectsEvaluated {
     assert !p.hasProperty('reform_repository'): 'A development repository override was supplied'
     def repo = p.repositories.find { it.name == 'reformRelease' }
     assert repo instanceof org.gradle.api.artifacts.repositories.IvyArtifactRepository
-    assert repo.url.toString() == 'https://github.com/mannie-exe/reform/releases/download'
+    assert repo.url.toString() == 'https://github.com/inherent-design/reform/releases/download'
     def mirror = System.getenv('REFORM_MIRROR_URL')
     def publicOnly = System.getenv('REFORM_PUBLIC_ONLY') == 'true'
     assert !(publicOnly && mirror): 'Public verification cannot use a mirror'

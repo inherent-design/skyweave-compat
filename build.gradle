@@ -23,7 +23,7 @@ repositories {
             if (reformRepository.isPresent()) maven { url = uri(reformRepository.get()) }
             else ivy {
                 name = 'reformRelease'
-                url = uri('https://github.com/mannie-exe/reform/releases/download')
+                url = uri('https://github.com/inherent-design/reform/releases/download')
                 patternLayout { artifact 'v[revision]/reform-[revision]-mc1.21.1-neoforge.[ext]' }
                 metadataSources { artifact() }
             }
