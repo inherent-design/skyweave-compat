@@ -199,7 +199,8 @@ def main():
     parser.add_argument('--mod', type=Path)
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
-    parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.6.2', '0.7.0-dev.33', '0.7.0-rc.1', '0.7.99', '0.8.0'],
+    parser.add_argument('--expect-reform-private-refusal', help='Standalone control: require the early guard to refuse this exact actual private provider version without rewriting its metadata')
+    parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.6.2', '0.7.0-dev.33', '0.7.0-dev.42', '0.7.0-rc.1', '0.7.99', '0.8.0'],
                         help='Standalone fixture only: alter the copied library metadata, preserving its bytecode; this tests admission, not a future binary')
     parser.add_argument('--adq-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only a synthetic future ADQ; supply real terrain/library inputs explicitly')
     parser.add_argument('--snow-future-only', action='store_true', help='Unsupported-version scenarios only: advertise only future SRM metadata; supply the real Sky Archipelago/library inputs explicitly')
@@ -358,6 +359,8 @@ def main():
         parser.error('--connector requires a non-served standalone fixture without --cookery')
     if args.reform_metadata_version and args.scenario != 'standalone':
         parser.error('--reform-metadata-version requires standalone')
+    if args.expect_reform_private_refusal and (args.scenario != 'standalone' or args.reform_metadata_version):
+        parser.error('--expect-reform-private-refusal requires standalone and an unmodified provider artifact')
     if args.scenario == 'unsupported-enabled' and len(args.enable) > 1:
         parser.error('An unsupported-enabled fixture must select one refusal owner')
     if args.resource_patches:
@@ -1341,10 +1344,15 @@ def main():
                 report['passed'] = (not done and not report['active_lines']
                                     and "Mod ID: 'reform', Requested by: 'skyweave_compat'" in text
                                     and 'Missing or unsupported mandatory dependencies' in text)
-            if args.reform_metadata_version in ('0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.7.0-dev.33', '0.7.0-rc.1'):
+            if args.reform_metadata_version in ('0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.7.0-dev.33', '0.7.0-dev.42', '0.7.0-rc.1'):
                 report['passed'] = (not done and not report['active_lines']
                                     and 'reform: developed against ' in text
                                     and f'installed {args.reform_metadata_version}' in text)
+            if args.expect_reform_private_refusal:
+                report['expectedActualPrivateRefusal'] = args.expect_reform_private_refusal
+                report['passed'] = (not done and not report['active_lines']
+                                    and 'reform: developed against ' in text
+                                    and f'installed {args.expect_reform_private_refusal}' in text)
         if args.backpack_cold:
             cold = report.get('packRecipeGraph', {}).get('backpackCold', {})
             report['backpackCold'] = cold

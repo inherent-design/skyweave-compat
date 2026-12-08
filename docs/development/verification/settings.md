@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Provider successor intake
+
+Private Compat `0.50.0-reform-dev.6` uses exact re:form `0.7.0-dev.41`; stable runtime admission remains `[0.7.0,0.8)`. All 83 directly referenced provider source files and all 1,307 Compat production class files are unchanged from the previous adoption. No new graphics integration, settings format, default, or stored identity is introduced. Required check/build passes 759 Java and 56 tooling tests; the updated native-control tooling also passes its 56 tests.
+
+Actual dedicated startup accepts dev.41 and refuses the unmodified dev.34 provider before adapters activate. A separate copied-dev.41 metadata control advertising dev.42 also refuses; it does not qualify a future binary. Original/fresh client sessions pass translated captions, Tab/Enter and narration, independent availability facts, retained drafts, and startup save/readback. The live Hoofprint/native CLIENT journey passes layout checks, original map/connection/view preservation, `SAVED / APPLIED` map publication, native reader update, and clean reopen. The native CLIENT receipt remains `SAVED / STAGED`; downstream gameplay application is not inferred. All owned processes and fixtures retire before desktop release and readback. Earlier malformed-source and authority evidence retains its original scope; the original file, workflow, and owner class bytes remain exact. Whole-pack, graphics, feature-worktree, and personal-instance acceptance remain separate.
+
 ## Canonical settings-role adoption
 
 The unreleased `0.50.0-reform-dev.5` candidate uses exact re:form `0.7.0-dev.34`. Required check/build passes 759 Java and 56 tooling tests. The executed inventory covers 21 documents and 402 leaves. Original storage formats, keys, defaults, generation identity, and native authority remain unchanged. Compared with public 0.49.1, 1,273 of 1,306 class files are exact; the changed classes are settings/configuration callers, with one added task enum and no removals.

@@ -69,9 +69,11 @@ class DependencyVersionsTest {
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.3"), "The prior private tuple keeps its separate frozen consumer");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.4"), "Private footer candidates retain their separately frozen consumers");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.5"));
-        assertEquals(java.util.Set.of("0.7.0-dev.34"), DependencyVersions.base().get("reform").exactVersions(), "Only the reviewed private handoff is admitted");
+        assertEquals(java.util.Set.of("0.7.0-dev.41"), DependencyVersions.base().get("reform").exactVersions(), "Only the reviewed private handoff is admitted");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.7.0-dev.33"));
         assertFalse(DependencyVersions.base().get("reform").accepts("0.7.0-dev.35"));
+        for (var priorOrFuture : List.of("0.7.0-dev.34", "0.7.0-dev.40", "0.7.0-dev.42"))
+            assertFalse(DependencyVersions.base().get("reform").accepts(priorOrFuture), priorOrFuture);
     }
 
     @Test void baseApiFamiliesAdmitStablePatchesAndRejectOtherGamesFamiliesAndPrereleases() {
