@@ -10,6 +10,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SettingsCatalogTest {
+    @Test void nativeKeybindingRowHasItsOwnDocumentCaption() throws Exception {
+        try (var reader = new InputStreamReader(getClass().getResourceAsStream(
+                "/assets/skyweave_compat/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            var text = JsonParser.parseReader(reader).getAsJsonObject();
+            var key = "key.skyweave_compat.wayfinder";
+            var caption = "skyweave_compat:settings/controls/fields/" + key;
+            assertTrue(text.has(caption), "The Controls document uses its field translation, not the native mapping key");
+            assertEquals(text.get(key).getAsString(), text.get(caption).getAsString());
+            assertTrue(text.has(caption + ".help"));
+        }
+    }
+
     @Test void startupCatalogKeepsAllNativeFieldLabelsWithoutPerSwitchSections() throws Exception {
         var catalog=SettingsCatalog.startupCatalog();
         assertEquals(1,catalog.sections().size());

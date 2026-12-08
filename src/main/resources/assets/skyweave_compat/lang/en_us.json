@@ -1769,6 +1769,8 @@
   "skyweave_compat.settings.document.hoofprint": "Hoofprint preferences",
   "skyweave_compat.settings.section.hoofprint.opening": "Opening view",
   "skyweave_compat.settings.section.hoofprint.scrolling": "Scrolling",
+  "skyweave_compat:settings/controls/fields/key.skyweave_compat.wayfinder": "Wayfinder",
+  "skyweave_compat:settings/controls/fields/key.skyweave_compat.wayfinder.help": "Change the Wayfinder key and modifier. Saves to Minecraft’s native controls.",
   "skyweave_compat.ponder.linear_assembly.header": "Assembling a Linear Bearing",
   "skyweave_compat.ponder.linear_assembly.text_1": "Linear Casings form a passive guide. Match the bearing and casing orientations.",
   "skyweave_compat.ponder.linear_assembly.text_2": "Glue the payload together above the bearing.",
