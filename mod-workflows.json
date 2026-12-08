@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "repository": "inherent-design/skyweave-compat",
+    "displayName": "Skyweave: Compatibility Patches",
+    "modId": "skyweave_compat",
+    "artifactPrefix": "skyweave-compat"
+  },
+  "tooling": {
+    "repository": "inherent-design/mc-mod-workflows",
+    "sha": "fd01c65d77d4f6434dd0138da7096cbd43762198"
+  },
+  "version": {
+    "file": "gradle.properties",
+    "format": "properties",
+    "key": "mod_version"
+  },
+  "targets": {
+    "format": "properties-target-v1",
+    "file": "gradle.properties",
+    "gameKey": "minecraft_version",
+    "java": 21,
+    "loader": "neoforge",
+    "key": "neoforge-1_21_1"
+  },
+  "checks": {
+    "runners": [
+      "ubuntu-24.04",
+      "windows-2025",
+      "macos-15-intel"
+    ],
+    "java": [
+      "21"
+    ],
+    "python": "3.13",
+    "node": null,
+    "mise": [
+      "dprint",
+      "actionlint",
+      "aqua:orhun/git-cliff"
+    ],
+    "steps": [
+      {
+        "id": "history",
+        "argv": [
+          "mise",
+          "run",
+          "check:changelog"
+        ],
+        "runners": [
+          "ubuntu-24.04",
+          "windows-2025",
+          "macos-15-intel"
+        ]
+      },
+      {
+        "id": "workflow-syntax",
+        "argv": [
+          "mise",
+          "run",
+          "check:ci"
+        ],
+        "runners": [
+          "ubuntu-24.04",
+          "windows-2025",
+          "macos-15-intel"
+        ]
+      },
+      {
+        "id": "markdown",
+        "argv": [
+          "mise",
+          "run",
+          "format:markdown:check"
+        ],
+        "runners": [
+          "ubuntu-24.04",
+          "windows-2025",
+          "macos-15-intel"
+        ]
+      },
+      {
+        "id": "required",
+        "argv": [
+          "bash",
+          "./gradlew",
+          "--no-daemon",
+          "--max-workers=2",
+          "check",
+          "build"
+        ],
+        "runners": [
+          "ubuntu-24.04",
+          "macos-15-intel"
+        ]
+      },
+      {
+        "id": "required-windows",
+        "argv": [
+          "cmd",
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--no-daemon",
+          "--max-workers=2",
+          "check",
+          "build"
+        ],
+        "runners": [
+          "windows-2025"
+        ]
+      }
+    ],
+    "artifacts": {
+      "binary": "build/libs/{prefix}-{version}-mc{game}-{loader}.jar",
+      "sources": "build/libs/{prefix}-{version}-sources.jar"
+    },
+    "retentionDays": 30,
+    "diagnostics": [
+      "build/test-results/test/*.xml"
+    ]
+  },
+  "security": {
+    "enabled": false
+  },
+  "release": {
+    "branch": "main",
+    "workflow": "build.yml",
+    "mode": "draft",
+    "channel": "beta",
+    "notesConfig": "cliff.toml"
+  },
+  "providers": {
+    "enabled": false
+  }
+}

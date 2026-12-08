@@ -11,7 +11,7 @@ def reformMinimum = providers.gradleProperty('reform_minimum').get()
 def reformMaximum = providers.gradleProperty('reform_maximum').get()
 def reformDevelopmentException = providers.gradleProperty('reform_development_exception').getOrElse('')
 def reformRuntimeRange = "[${reformMinimum},${reformMaximum})"
-def reformModule = 'reform-neoforge-1.21.1'
+def reformModule = "reform-neoforge-${minecraft_version}"
 def reformRepository = providers.gradleProperty('reform_repository')
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -240,7 +240,7 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
 }
 tasks.named('jar', Jar) {
     dependsOn bootstrapMetadata
-    archiveFileName = "skyweave-compat-${version}-mc1.21.1-neoforge.jar"
+    archiveFileName = "skyweave-compat-${version}-mc${minecraft_version}-neoforge.jar"
     from 'LICENSE', 'NOTICE'
     from('licenses') { into 'licenses' }
     from(bootstrapJar.flatMap { it.archiveFile }) { into 'META-INF/jarjar' }

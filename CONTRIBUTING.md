@@ -20,4 +20,4 @@ Pinned git-cliff checks every new commit after the convention-adoption boundary 
 
 ## Release checks
 
-Run `mise run check:ci` after workflow changes. Main runs the full three-platform checks once; a release tag promotes retained artifacts from successful Main push checks for that exact commit. Finish those checks before tagging. The [publishing procedure](docs/publishing.md) owns source selection, missing-artifact recovery, and publication. Do not add a second Gradle build to the tag workflow or silently use a different commit.
+Run `mise run check:ci` after workflow changes. `mod-workflows.json` owns the shared tooling pin and required commands; regenerate its wrappers with that exact tooling revision and check them before committing. Main runs the full three-platform checks once; a release tag prepares a draft from retained artifacts of successful Main push checks for that exact commit. Finish those checks before tagging. The [publishing procedure](docs/publishing.md) owns local validation, source selection, missing-artifact recovery, and publication. Do not add a second Gradle build to the tag workflow or silently use a different commit.

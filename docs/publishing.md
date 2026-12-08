@@ -18,15 +18,27 @@ Choose the previous published release explicitly; merged histories can make `--u
 
 ## GitHub checked-artifact promotion
 
-Main's `build.yml` tests and builds on Linux, Windows, and Intel macOS. The explicit `macos-15-intel` label keeps that runner independent of the ARM pool. Java/game recompilation is enabled for local and hosted builds: ModDevGradle's different `CI=true` default can otherwise change generated bridge methods despite identical mod source.
+`mod-workflows.json` owns the full-SHA [shared tooling](https://github.com/inherent-design/mc-mod-workflows) pin, target adapter, required commands, artifact selection, and release policy. Its generated `build.yml` wrapper tests and builds on Linux, Windows, and Intel macOS. Windows uses the native Gradle wrapper. Java/game recompilation remains enabled for local and hosted builds: ModDevGradle's different `CI=true` default can otherwise change generated bridge methods despite identical mod source. Product-specific native and owner checks remain separate required preparation; an Actions result does not establish them.
 
 For an authorized release, push the prepared Main revision and wait for all checks to succeed. Tag that exact commit with `v<mod_version>`. The tag workflow promotes the retained Main outputs; it does not repeat compilation or the test matrix.
 
-`tools/select_release_build.py` accepts only a completed successful `push` run of `build.yml` from this repository's Main branch at the tag commit. PR, dispatch, foreign-repository, different-commit, failed, or live runs cannot supply artifacts. All three named runner artifacts must be unique and unexpired. Selection rechecks the run attempt and exports immutable artifact IDs; download refuses digest mismatches.
+The shared release command accepts only completed successful Main `push` checks of `build.yml` from this repository at the exact tag commit. PR, dispatch, foreign-repository, different-commit, failed, dirty, maintenance, and local results cannot supply release artifacts. All three `check-<runner>` artifacts must be unique, unexpired, and bound to the same configuration, tooling, commands, source, and run attempt. Selection retains immutable artifact IDs and verifies download digests and the unchanged run attempt.
 
-Missing or expired artifacts require rerunning Main checks for the same commit, then the tag workflow. Upload replacement retains the workflow's own artifact semantics. There is no release-only rebuild or different-source fallback. Published files and their original evidence remain immutable.
+Missing or expired artifacts require rerunning Main checks for the same commit, then the tag workflow. There is no release-only rebuild or different-source fallback. Published files and their original evidence remain immutable. In particular, older releases keep their original source-JAR names and five-asset layout.
 
-`tools/release.py` verifies tag/version/checkout agreement and compares runtime and source JARs across the three runner directories. It creates the full tagged source ZIP and SHA-256/SHA-512 manifests, uploads five assets to a draft, and makes the initial prerelease public after uploads succeed. `--stage-only` performs local staging without GitHub publication. Its inputs belong in `build/ci/build-<runner>/`; `build/release` must not already exist. Do not delete another task's output to satisfy that precondition.
+New releases compare the runtime and source JAR bytes across all three runners and retain the native package identities. Staging emits six assets: `skyweave-compat-<version>-mc<game>-neoforge.jar`, its `-sources.jar`, the tagged source ZIP, `release-manifest.json`, and both checksum manifests. The source JAR gains the game/loader suffix; the runtime filename is unchanged. The manifest records exact checks, targets, notes, payloads, and omissions. Both checksum files include it.
+
+Release policy is draft-only with a beta channel; provider uploads are disabled. The tag workflow prepares or reconciles a draft without rebuilding. Public publication requires a separately selected action. GitHub delivery receipts live on `provider-publications`; preserve that branch. An interrupted attempt reuses matching remote IDs and refuses conflicting bytes or uncertain writes. Inspect the retained receipt and remote state before retrying.
+
+For local validation, check out the exact tooling commit from `mod-workflows.json` separately, then run:
+
+```sh
+PYTHONPATH=/path/to/tooling python3 -m mc_mod_workflows --root . validate
+PYTHONPATH=/path/to/tooling python3 -m mc_mod_workflows --root . wrappers --check
+PYTHONPATH=/path/to/tooling python3 -m mc_mod_workflows --root . check --runner macos-15-intel
+```
+
+Use `wrappers` without `--check` only when rendering a reviewed configuration change. The tooling checkout must be clean at the selected pin. Local checks retain results but cannot qualify publication. Select a fresh `--output build/<owned-path>` for a local retry; never clear another attempt. For an eligible stable tag, `release v<version> --stage-only` downloads and validates the exact hosted inputs without creating a release. The [shared command reference](https://github.com/inherent-design/mc-mod-workflows/blob/main/docs/reference.md) owns the complete CLI and recovery contract.
 
 After publication, download all assets anonymously. Check both checksum manifests, API digests, JAR integrity, tagged source contents, and agreement with the selected Main artifacts. Send exact public URLs, digests, dependency requirements, defaults, and qualification limits to the pack owner. A public release does not update an installed instance.
 

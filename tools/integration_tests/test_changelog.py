@@ -1,6 +1,5 @@
 """Exercise release history against real temporary Git repositories and pinned git-cliff."""
 import shutil
-import importlib.util
 import os
 import subprocess
 import tempfile
@@ -125,13 +124,3 @@ class ChangelogTest(unittest.TestCase):
         self.assertIn('Branch change', result.stdout)
         self.assertIn('Main change', result.stdout)
         self.assertNotIn('Merge fixture-side', result.stdout)
-
-    def test_release_tool_uses_current_tag_commits(self):
-        self.commit('fix(editor): retain the selected draft')
-        self.git('tag', 'v0.2.0')
-        specification = importlib.util.spec_from_file_location('fixture_release', ROOT / 'tools/release.py')
-        module = importlib.util.module_from_spec(specification)
-        specification.loader.exec_module(module)
-        notes = module.release_notes(self.root).read_text()
-        self.assertIn('Retain the selected draft', notes)
-        self.assertNotIn('Published baseline', notes)
