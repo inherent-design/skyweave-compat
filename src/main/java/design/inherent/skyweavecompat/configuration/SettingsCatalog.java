@@ -296,7 +296,7 @@ public final class SettingsCatalog {
     }
     public static Group group(Feature feature) {
         return switch (feature) {
-            case FISHING_SPECIES, FISHING_POPULATIONS, FISHING_TIDE_VOID -> Group.FISHING;
+            case FISHING_SPECIES, FISHING_POPULATIONS, FISHING_TIDE_VOID, FISHING_MEASUREMENTS -> Group.FISHING;
             case MAIN_MENU_IDENTITY -> Group.COMPAT_INTERFACE;
             case RCH_EXPANDED_CROPS, RCH_HOE_FOOTPRINTS -> Group.HARVEST;
             case CHUNK_UNLOAD_OWNER -> Group.MINECRAFT_WORLD;

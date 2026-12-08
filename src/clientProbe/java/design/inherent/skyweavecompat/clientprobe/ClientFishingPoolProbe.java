@@ -130,6 +130,12 @@ final class ClientFishingPoolProbe {
                         ClientFishingMediaProbe.sample(player, tackle, rod, proof);
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingExceptional"))
                         ClientFishingExceptionalProbe.sample(player, rod, proof);
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingPhysical"))
+                        ClientFishingPhysicalProbe.sample(player, rod, proof);
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingPhysicalReload")) {
+                        ClientPhysicalReloadProbe.start(player, tackle, proof, observed -> result = observed);
+                        return;
+                    }
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingCulinary")) {
                         tackle.discard();
                         ClientFishingCulinaryProbe.start(player, proof, observed -> result = observed);
@@ -153,6 +159,10 @@ final class ClientFishingPoolProbe {
         }
         if (result != null) {
             finished = true;
+            if (Boolean.getBoolean("skyweave_compat.probe.fishingPhysicalTooltips") && result.get("status").getAsString().equals("OBSERVED")) {
+                try { ClientFishingPhysicalProbe.tooltips(mc, result); }
+                catch (Throwable failure) { result.addProperty("status", "FAIL");result.addProperty("tooltipError", failure.toString()); }
+            }
             try { Files.writeString(mc.gameDirectory.toPath().resolve("fishing-pool-review.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result)); }
             catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
             mc.stop();

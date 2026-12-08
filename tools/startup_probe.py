@@ -1233,6 +1233,10 @@ def main():
             if any('RCH_EXPANDED_CROPS' in line or 'RCH_HOE_FOOTPRINTS' in line for line in report['active_lines']):
                 expected += ['class/io/github/jamalam360/rightclickharvest/RightClickHarvest.class',
                              'class/design/inherent/skyweavecompat/mixin/inventory/RchHarvestAccess.class']
+            if (any('FISHING_SPECIES' in line for line in report['active_lines'])
+                    and any('FISHING_MEASUREMENTS' in line for line in report['active_lines'])):
+                expected += ['class/com/pockyl/handson_fishing/compat/starcatcher/StarcatcherBridge.class',
+                             'class/design/inherent/skyweavecompat/mixin/fishing/StarcatcherMeasurementsAccess.class']
             if args.deployment:
                 expected += ['class/net/minecraft/world/entity/player/Player.class',
                              'class/net/neoforged/neoforge/common/CommonHooks.class']

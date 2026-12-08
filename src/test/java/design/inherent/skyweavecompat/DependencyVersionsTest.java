@@ -8,10 +8,36 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyVersionsTest {
+    @Test void selectedAnimationSuccessorsKeepIndependentSideAndOptOutGuards() {
+        for (var feature : List.of(Feature.MOVES_OVERLAY_BONES, Feature.MOVES_KEY_MODIFIERS,
+                Feature.MOVES_TOUCH_MOTION, Feature.MOVES_CAPE_ATTACHMENTS, Feature.BOW_MODEL_HANDOFF,
+                Feature.HELD_MATERIALS, Feature.LANTERN_GRIP)) {
+            var requested = new java.util.ArrayList<Feature>();requested.add(feature);
+            for (var prerequisite = FeatureSelection.prerequisite(feature); prerequisite != null;
+                    prerequisite = FeatureSelection.prerequisite(prerequisite)) requested.add(prerequisite);
+            if (feature == Feature.LANTERN_GRIP) requested.add(Feature.ITEM_DEFINITIONS);
+            var mods = new HashMap<String, String>();
+            for (var target : requested) mods.putAll(FeatureSelection.dependencies(target));
+            mods.replace("punchy_moves", "1.1");mods.replace("punchy", "3.2c");
+            var config = settings(requested.toArray(Feature[]::new));
+            assertTrue(FeatureSelection.select(config, mods, true).enabled(feature), feature.key);
+            assertFalse(FeatureSelection.select(config, mods, false).enabled(feature), feature.key);
+            assertFalse(FeatureSelection.select(settings(), mods, true).enabled(feature), feature.key);
+            for (String provider : List.of("punchy_moves", "punchy")) if (mods.containsKey(provider)) {
+                var absent = new HashMap<>(mods);absent.remove(provider);
+                assertFalse(FeatureSelection.select(config, absent, true).enabled(feature), feature.key);
+                var unsupported = new HashMap<>(mods);unsupported.put(provider, "future");
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(config, unsupported, true), feature.key);
+            }
+        }
+        assertFalse(DependencyVersions.contract("punchy_moves", "1.0.9b").accepts("1.2"));
+        assertFalse(DependencyVersions.contract("punchy", "3.2b").accepts("3.2d"));
+    }
+
     @Test void recordingBridgeSuccessorAdmissionDoesNotWidenOtherBaselines() {
         var bridge=FeatureSelection.dependencyContract(Feature.FLASHBACK_SOUND_RECORDING, "flashback_neoforge_fixed", "1.0.19");
         assertEquals("1.0.19", bridge.developedAgainst());
-        assertEquals(java.util.Set.of("1.0.19", "1.0.21"), bridge.exactVersions());
+        assertEquals(java.util.Set.of("1.0.19", "1.0.21", "1.0.24"), bridge.exactVersions());
         for (String unsupported : List.of("1.0.20", "1.0.22", "1.0.21-dev", "future")) assertFalse(bridge.accepts(unsupported));
         assertEquals(bridge.exactVersions(), FeatureSelection.dependencyContract(Feature.FLASHBACK_RECORDING_ACTIONS, "flashback_neoforge_fixed", "1.0.19").exactVersions());
         assertFalse(DependencyVersions.contract("flashback_neoforge_fixed", "1.0.21").accepts("1.0.19"));

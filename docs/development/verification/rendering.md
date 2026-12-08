@@ -14,6 +14,18 @@ The repaired reduced cohort includes SSRD 1.8.8, Sable 2.0.6, Sodium 0.8.14-beta
 
 The dedicated fixture produces decoded useful data, exits normally, and excludes explicitly enabled client adapters. These checks do not qualify distant moving-structure geometry, Iris/shader chains, full-pack gameplay, sustained performance, protocol mixing, old-LOD preservation, or experimental C9 shadows. Those remain distinct consumer/playtest obligations. No personal instance, public release, or modpack pin was changed by this qualification.
 
+## Fishing/playtest update cohort
+
+Private dev.21 admits the selected Sodium 0.8.14, Sodium Extra 0.9.6, Veil 4.5.2, Fusion 1.3.17, Jade 15.11 beta, Moves 1.1 beta, Punchy 3.2c, and Flashback NeoForge Fixed 1.0.24 contracts. Sodium 0.8.15 and Extra 0.9.7 are not part of this cohort. Exact build inputs and runtime gates remain separate.
+
+Matched controls reproduce the Accessories preview error and Veil fluid-meshing failure when their adaptations are off. Corrected previews retain equipped items; corrected water/lava meshes emit 72/108 quads without renderer errors. The Grassrise control reaches Sodium’s actual backend and prefixed quad/light hooks. Moves’ 374 runtime classes are unchanged from the prior input; Punchy’s renderer descriptors remain supported. Native bow controls retain a visible nocked model, one arrow, and ordinary bow damage.
+
+A disposable full-cohort Prism installation passes its native install, bootstrap, and content checks. Its Complementary/Euphoria/Skyweave pipeline completes 26 hand-effect controls, including shader reload, resize, dimension change, reconnect, and exceptional GL-state restoration, with no sampled GL errors. Native Colorwheel falls back from indirect rendering to Flywheel instancing; indirect rendering is not qualified by this run. A separate resource-pack roundtrip preserves winning resources and selections, renders 13 adult/child mobs, and observes five native skeleton attacks. Rear captures show quivers, but a name-based subpart search does not identify them; it is not a quiver-part count.
+
+A separate BSL/Colorwheel/Skyweave run changes both held and placed redstone-torch choices through the native resource-options menu, saves, reloads resources, and restores the original choices. All three profiles retain their expected values and resource hashes and report zero GL errors. The original two observer failures used stale coordinates and an incomplete walk of Tiny’s delegated widget list; the corrected observer uses actual button geometry without changing shipping code. Menu captures requested immediately after a click can show the preceding frame, so persisted values and winning-resource hashes supply the state assertions.
+
+The bridge successor passes native keyframe-history ON/OFF controls and six original positional/entity sound records. Its asynchronous exporter produces a CRC-checked four-entry replay ZIP. These checks do not establish playback, every payload or Sable anchor, all pose/model combinations, held-fluid material splitting, remote rendering, physical input, or performance. Native and third-party warnings remain recorded; this is not a clean-log claim.
+
 ## Find a record
 
 - [Animation maintenance (0.45.0 preparation)](#animation-maintenance-0450-preparation)

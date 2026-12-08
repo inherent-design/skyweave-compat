@@ -41,7 +41,21 @@ These are the initial playtest defaults. `regionWidth` accepts whole blocks from
 
 The population resolver preserves the selected factory's stack for the existing landing bridges. Hands-On owns the fight, bait use, angler progression, inventory delivery, and vanilla statistic. The existing Starcatcher and Tide bridges own their collection records and item components; Compat does not add a second landing or reward writer.
 
-Hands-On's handling weight is not an independently calibrated physical measurement. Its landing bridges derive Tide length and Starcatcher's displayed measurements from that weight, potentially replacing a factory's rolled length. The selected species and population adaptations do not change that behavior or rewrite existing catches. A separate measurement policy and affected-consumer review are required before changing it.
+`fishing.physical_measurements` independently separates future physical measurements from Hands-On’s handling weight. It requires the exact Hands-On, Starcatcher, and Tide contracts and defaults on. A missing profile retains the native measurement writers. Population selection and species recognition are not prerequisites.
+
+The server data-pack owner supplies `data/skyweave_compat/fishing_measurements/default.json`. Schema 1 declares `units` (`size: cm`, `mass: g`), named `bodyTypes`, and `fish` keyed by native item ID. Each body type declares its model, reference size/mass, size/mass deviations, exponent, and basis. Each fish selects a body type, supplies `sizeBasis` and `massBasis`, and may override numeric calibration or positive fallback size bounds. These are physical estimates, not handling statistics or biological certification.
+
+| Model      | Physical interpretation                                                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POWER`    | Preserve the native Tide factory size and compute mass as `referenceMassGrams × (sizeCm / referenceSizeCm)^exponent`. Without a factory size, map the existing native grade across the declared fallback bounds without another random draw. |
+| `PAIRED`   | Keep an authored paired size/mass profile using Starcatcher’s inverse linear grade parameter.                                                                                                                                                |
+| `MASSLESS` | Preserve an intentional zero-mass fantasy exception.                                                                                                                                                                                         |
+
+The native giant’s scale above its ordinary maximum extends the physical estimate; the adaptation never writes that scale or handling weight. New values enter the existing Tide length and Starcatcher caught-fish components before the native journal writers and bucket copy. Original grade, rarity, golden rules, rewards, fillet yield, and model-scale ownership remain unchanged. The only supplemental item data identifies the physical profile and its document digest. Existing specimens and records are not scanned or rewritten.
+
+Profiles publish only after complete validation. Invalid data rejects reload with the file, pack, affected fish or body type, and cause, retaining the prior policy. Units, finite numeric domains, and positive size bounds are enforced; missing optional item identities do not load a foreign mod. Correct the data and reload, or disable the switch for future landings. Opting out does not erase measurements already saved on an item.
+
+For newly measured fish, the native item tooltip distinguishes **Handling weight** from size/mass estimates. Small metric measurements retain useful precision; imperial and novelty unit selections retain their native formatting. Native scale still uses grade and rarity rather than the newly estimated mass. Complex catalogue consolidation remains a later playtest gate.
 
 ## Legacy rods
 

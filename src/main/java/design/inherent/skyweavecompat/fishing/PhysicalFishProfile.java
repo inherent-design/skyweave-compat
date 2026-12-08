@@ -7,9 +7,9 @@ public record PhysicalFishProfile(Mode mode, double referenceSizeCm, double refe
 
     public record Estimate(double sizeCm, double massGrams) {
         public Estimate {
-            if (!Double.isFinite(sizeCm) || sizeCm <= 0 || !Float.isFinite((float) sizeCm))
+            if (!Double.isFinite(sizeCm) || sizeCm <= 0 || (float) sizeCm <= 0 || !Float.isFinite((float) sizeCm))
                 throw new IllegalArgumentException("Physical size must be positive and representable in the native float field");
-            if (!Double.isFinite(massGrams) || massGrams < 0 || !Float.isFinite((float) massGrams))
+            if (!Double.isFinite(massGrams) || massGrams < 0 || massGrams > 0 && (float) massGrams == 0 || !Float.isFinite((float) massGrams))
                 throw new IllegalArgumentException("Physical mass must be non-negative and representable in the native float field");
         }
     }

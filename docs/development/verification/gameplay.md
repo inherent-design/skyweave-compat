@@ -66,6 +66,19 @@ With ordinary player ticking, the existing Tide and Starcatcher handlers convert
 
 The independent Tide height switch passes matched native ON/OFF controls with population and species recognition enabled in both. At the native Overworld surface of Y=-70, Tide fish occur below the boundary and are absent at or above it when enabled; the disabled bridge admits them at all three samples and Y=200. Lava remains eligible. In the prepared End sky context, native Chorus Crab remains available while Tide fish obey the End surface. Each context samples 512 original draws. Both JVMs stop normally; required checks pass 775 Java and 43 tool tests. This is height admission and native factory coverage, not a natural cast, landing, balance, or all-dimension claim.
 
+## Physical fishing measurements
+
+The private fishing/playtest dev.21 candidate passes 793 Java tests, 43 tool checks, and the required build. The selected server profile covers 241 native fish IDs and 15 body types. Its numbers are initial game estimates for playtesting, not accepted balance or biological measurements. Hands-On handling weight remains unchanged; the [measurement contract](../fishing.md#landing-and-measurements) owns units, data, and opt-out behavior.
+
+| Check                            | Observed result                                                                                                                                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Original and corrected specimens | Seven ON/OFF cases cover ordinary, tiny, large, giant, positive-weight cloud, journal-only, and unweighed cloud catches. The original unweighed cloud omitted collection metadata; the correction records it once without inventing handling weight.          |
+| Tooltip and data reload          | Seven actual tooltips distinguish physical measurements from handling weight. A valid override applies; malformed JSON and negative mass reject reload and retain the previous profile; a repaired profile applies. Existing specimens remain unchanged.      |
+| Landing and persistence          | Native casts, fights, and landings deliver one Tide and one Starcatcher fish with one bait deduction and once-only ledgers. A fresh JVM reads their exact saved components and records. A separate reader preserves catches written by the earlier candidate. |
+| Native side effects              | Bucket components, secondary counters, golden outcomes, release XP, and already-released refusal retain their original owners. Minimum provider absence and fishing-present dedicated startup exit normally with exact target inventories.                    |
+
+These fixtures arrange eligible approaches and selected specimens. They do not establish natural bite timing, population balance, every species, remote fishing latency, all sale transactions, or later consolidated catalogue UI. Massless golden sale behavior is retained from the native grade/golden path and was not separately transacted. Complex UI and animation followups remain deferred.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)

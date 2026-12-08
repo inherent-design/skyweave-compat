@@ -4,7 +4,7 @@ The modpack's [animation compatibility contract](https://github.com/mannie-exe/c
 
 ## Moves overlay bone filters
 
-Moves 1.0.9b normalizes overlay bone filters with its action-name normalizer. That removes underscores from `left_item`, `right_item`, and arm names, while the resolved overlay matcher uses canonical names with underscores. An overlay can therefore resolve its animation without applying to its intended bone.
+Moves 1.0.9b/1.1 normalizes overlay bone filters with its action-name normalizer. That removes underscores from `left_item`, `right_item`, and arm names, while the resolved overlay matcher uses canonical names with underscores. An overlay can therefore resolve its animation without applying to its intended bone.
 
 `punchy_moves.overlay_bones` changes only that one normalization call in `ItemAnimationBindings.parseOverlays`. It trims and lowercases the authored bone name while preserving punctuation. Action and group normalization, clip ownership, overlay selection, and application stay native. No animations or upstream assets are included. Missing Moves and explicit opt-out select no hook; enabled unsupported versions are rejected by the normal dependency contract. Retire the adapter when the released parser and matcher agree on bone identities.
 
@@ -20,7 +20,7 @@ Retire the source and compensation hooks together when the upstream pitch policy
 
 ## Managed lantern grip resources
 
-`punchy_moves.lantern_grip` requires the overlay-bone and item-definition adapters, exact Moves 1.0.9b, Punchy 3.2b, and Modefite 1.0.1+1.21.1. Its separately authored modpack ZIP lives at `config/skyweave/animation-packs/lantern-grip.zip`, outside the ordinary resource-pack directory. Compat does not ship the pack's models, profiles, textures, or animations.
+`punchy_moves.lantern_grip` requires the overlay-bone and item-definition adapters, exact Moves 1.0.9b/1.1, Punchy 3.2b/3.2c, and Modefite 1.0.1+1.21.1. Its separately authored modpack ZIP lives at `config/skyweave/animation-packs/lantern-grip.zip`, outside the ordinary resource-pack directory. Compat does not ship the pack's models, profiles, textures, or animations.
 
 Only the matching qualified ZIP digest is admitted as native client pack `skyweave_compat/lantern-grip`. Disabling either prerequisite or the lantern switch admits neither its hook nor its pack finder. Missing providers select no integration. A missing bundle does nothing; a mismatched bundle is refused with a diagnostic. Admission and startup switches require a restart. Native resource reload still owns opening and replacing the pack data. The pack owner retains its static generation and distribution.
 

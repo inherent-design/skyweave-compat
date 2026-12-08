@@ -32,7 +32,7 @@ final class ClientFlashbackHistoryProbe {
             var marker = JsonParser.parseString(Files.readString(root.resolve("flashback-history-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("portfolio8-native-history"), "Wrong history fixture owner");
             String bridge = version("flashback_neoforge_fixed");
-            check(version("flashback").equals("0.39.10") && Set.of("1.0.19", "1.0.21").contains(bridge), "Exact reviewed history providers required");
+            check(version("flashback").equals("0.39.10") && Set.of("1.0.19", "1.0.21", "1.0.24").contains(bridge), "Exact reviewed history providers required");
             report.addProperty("core", version("flashback"));report.addProperty("bridge", bridge);
             // Use the exact global factory used by native EditorState.save/load; no substitute adapters.
             var gson = (Gson) Class.forName("com.moulberry.flashback.FlashbackGson").getField("COMPRESSED").get(null);

@@ -182,7 +182,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 && id.equals("jade") && baseline.equals("15.10.6+neoforge"))
             return DependencyVersions.exact(baseline, "15.11.0+neoforge");
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && id.equals("flashback_neoforge_fixed")
-                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21");
+                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21", "1.0.24");
+        if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && id.equals("flashback_neoforge_fixed")
+                && baseline.equals("1.0.21")) return DependencyVersions.exact(baseline, "1.0.24");
         return DependencyVersions.contract(id, baseline);
     }
 
@@ -300,6 +302,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
             case FISHING_POPULATIONS -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
             case FISHING_TIDE_VOID -> Map.of("handson_fishing", "1.1.1", "tide", "2.1.1");
+            case FISHING_MEASUREMENTS -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
             case GRAVE_INVENTORY_SYNC -> Map.of("yigd", "2.0.13");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
             case AUDIO_TIMELINE -> Map.of("analogaudio", "0.1.6", "analoglib", "0.1.1");
@@ -474,6 +477,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin");
                 case FISHING_POPULATIONS -> List.of("fishing.CatchPoolAccess", "fishing.CatchPoolsAccess", "fishing.StarcatcherCandidatesMixin", "fishing.TideCandidatesMixin", "fishing.CommonCatchPoolMixin", "fishing.LavaCatchPoolMixin");
                 case FISHING_TIDE_VOID -> List.of("fishing.TideVoidBoundaryMixin");
+                case FISHING_MEASUREMENTS -> client
+                        ? List.of("fishing.StarcatcherMeasurementsAccess", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin", "client.HofPhysicalTooltipMixin", "client.StarcatcherPhysicalTooltipMixin")
+                        : List.of("fishing.StarcatcherMeasurementsAccess", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin");
                 case GRAVE_INVENTORY_SYNC -> List.of("recovery.GraveInventoryRestoreMixin", "recovery.GraveInventoryPacketMixin");
                 case SABLE_GRAVES -> List.of("recovery.GraveRecoveryMixin", "recovery.GraveBlockRecoveryMixin",
                         "recovery.GraveCompassRecoveryMixin", "recovery.CompassTrackingMixin", "recovery.GraveRespawnRecoveryMixin");

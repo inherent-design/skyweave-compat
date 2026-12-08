@@ -12,8 +12,8 @@ class GrassriseRecipesTest {
     @Test void filenameAndSelfAuthoredReceiptCannotAuthorizeDifferentContent() throws Exception {
         var recipe=JsonParser.parseString("""
             {"schema":1,"id":"bsl-colorwheel","version":"test","output":"BSL generated.zip","base":"bsl",
-             "inputs":{"bsl":{"path":"shader-inputs/base.zip","sha256":"36b0a50ff7918bf10e9422c401d93779f9d0088a26acea975b435243f96930b5"}},
-             "steps":[],"expected":"d4ed85a28edf75b4223da037eae9504823094e4d99fa9a16513cabdc8e189f9c"}
+             "inputs":{"bsl":{"path":"shader-inputs/base.zip","sha256":"0bea021966f5762306285c41234e1edb6e096ec0423a4ec5b99307df77a31d16"}},
+             "steps":[],"expected":"99d892614c81665c145a36d2ab4311cf031970388c5eebc3473c32d50a001398"}
             """).getAsJsonObject();
         Files.createDirectories(root.resolve("config/skyweave/shaders/recipes"));
         Files.writeString(root.resolve("config/skyweave/shaders/recipes/bsl.json"),recipe.toString());
@@ -21,7 +21,7 @@ class GrassriseRecipesTest {
         Files.createDirectories(root.resolve(".cache/skyweave-shaders"));
         Files.createDirectories(root.resolve("shaderpacks"));
         var receipt=JsonParser.parseString("""
-            {"schema":1,"key":"stale","output":"BSL generated.zip","sha256":"563d949bfa4f4aab1417a5dd320544193357b4476cd6aa34ed63ba3af824610f"}
+            {"schema":1,"key":"stale","output":"BSL generated.zip","sha256":"81ef7b11b9998c5ba01f6019e97abf7f08f66cc3c2c2bd6b3c04fd38ddf002b5"}
             """).getAsJsonObject();
         receipt.addProperty("key",ShaderEngine.recipeKey(ShaderRecipe.parse(recipe.toString())));
         Files.writeString(root.resolve(".cache/skyweave-shaders/bsl-colorwheel.json"),receipt.toString());

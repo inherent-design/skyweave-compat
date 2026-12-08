@@ -16,12 +16,37 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecordingActionBufferTest {
+    @Test void segmentedBridgeBufferRetainsCommittedPrefixAndTransactionalAbort() {
+        var segments = Unpooled.compositeBuffer(1024);
+        var committed = new RegistryFriendlyByteBuf(segments, RegistryAccess.EMPTY);
+        committed.writeInt(471);
+        byte[] payload = new byte[32768];
+        for (int i = 0; i < payload.length; i++) payload[i] = (byte) (i * 13);
+        try {
+            try (var action = new RecordingActionBuffer(committed)) {
+                action.buffer().writeBytes(payload);
+                assertEquals(4, committed.writerIndex());action.commit();
+            }
+            assertTrue(segments.numComponents() > 1, "Exercise a genuinely segmented destination");
+            assertEquals(471, committed.getInt(0));
+            byte[] actual = new byte[payload.length];committed.getBytes(4, actual);
+            assertArrayEquals(payload, actual);
+            int before = committed.writerIndex();
+            try (var failed = new RecordingActionBuffer(committed)) {
+                failed.buffer().writeBytes(payload);
+                // A failed native action never calls commit.
+            }
+            assertEquals(before, committed.writerIndex());
+            committed.getBytes(4, actual);assertArrayEquals(payload, actual);
+        } finally { committed.release(); }
+        assertEquals(0, segments.refCnt());
+    }
     @Test void qualifiedBridgeSuccessorKeepsSoundAndRecorderIndependent() {
         for(var feature:List.of(Feature.FLASHBACK_SOUND_RECORDING,Feature.FLASHBACK_RECORDING_ACTIONS)) {
             var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
             for(var value:Feature.values())choices.put(value,false);
             choices.put(feature,true);var enabled=new FeatureSettings(choices);
-            for(var bridge:List.of("1.0.19","1.0.21")) {
+            for(var bridge:List.of("1.0.19","1.0.21","1.0.24")) {
                 var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
                 var selected=FeatureSelection.select(enabled,providers,true);
                 assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));
@@ -102,7 +127,7 @@ class RecordingActionBufferTest {
         var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
         for(var value:Feature.values())choices.put(value,false);
         choices.put(feature,true);var enabled=new FeatureSettings(choices);
-        for(var bridge:List.of("1.0.19","1.0.21")) {
+        for(var bridge:List.of("1.0.19","1.0.21","1.0.24")) {
             var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
             var selected=FeatureSelection.select(enabled,providers,true);
             assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));

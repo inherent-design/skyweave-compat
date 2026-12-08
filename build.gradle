@@ -98,9 +98,9 @@ dependencies {
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
-    compileOnly('maven.modrinth:punchy-fpa:aVZEe0j8') { transitive = false }
-    compileOnly('maven.modrinth:punchymoves:8dHgPPh6') { transitive = false }
-    testRuntimeOnly('maven.modrinth:punchymoves:8dHgPPh6') { transitive = false }
+    compileOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
+    compileOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
+    testRuntimeOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
     compileOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     testRuntimeOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
@@ -363,8 +363,8 @@ tasks.register('verifyUpstream') {
          'accessories-compat-layer': '837a2c80a7b481d9ba44770cdec2d8d41f0e0900497e5338bcf4c6f048fb9f1e',
          'curios': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
          'copycats': 'eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759',
-         'punchy-fpa': '05c8258943d9cbd9aec4c929b78d00a4d42eb6126fbed761dc2f4bef3affdbbd',
-         'punchymoves': '972d6e872935c5144b02e7d990a2f13a8f082577f02fc48d3101fe2de80f6850',
+         'punchy-fpa': 'e2257ab2440117360a520cb7dd76cf7f697950b557562591b971d87c91d2f544',
+         'punchymoves': '355c85102d5d4fa9c9f15168ed1aacc7d4741a9891612b2a1f2b1e87d2f65550',
          'surveyor': '4c4534517021e5b7212346e25510123944558e5b0fcf1d605189548b6811a6a0',
          'macaws-bridges': '070b817d3282760d9789b22ce13779613c8b558e02012fd5884d343175d88fd9',
          'fusion-connected-textures': '8038ec768a3695873d0fc1c1cf9ca008dbc5d9581a8d77b3a1cd708c767dc89a',

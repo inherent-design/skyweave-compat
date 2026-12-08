@@ -78,6 +78,7 @@ public enum Feature {
     FISHING_SPECIES("fishing.species_recognition"),
     FISHING_POPULATIONS("fishing.local_populations"),
     FISHING_TIDE_VOID("fishing.tide_void_boundary"),
+    FISHING_MEASUREMENTS("fishing.physical_measurements"),
     AUDIO_TIMELINE("analog_audio.playback_timeline"),
     LINKAGE_INTERACTIONS("transmission_linkage.interactions"),
     LINKAGE_JOINT_BODIES("transmission_linkage.joint_bodies"),

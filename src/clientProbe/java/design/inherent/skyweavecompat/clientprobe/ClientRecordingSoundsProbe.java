@@ -31,6 +31,8 @@ final class ClientRecordingSoundsProbe {
     private Object recorder;
     private int ticks,stage,sentAt;
     private boolean finished;
+    private Path exported;
+    private Set<Long> priorExportThreads;
 
     ClientRecordingSoundsProbe() {
         if (!Files.isRegularFile(root.resolve("rendering-review-fixture.json"))) throw new IllegalStateException("Expected owned recording fixture");
@@ -107,7 +109,47 @@ final class ClientRecordingSoundsProbe {
                 recorder.getClass().getMethod("endTick",boolean.class).invoke(recorder,true);
                 var folder=(Path)recorder.getClass().getMethod("finish").invoke(recorder);
                 if(!folder.toAbsolutePath().normalize().startsWith(root.toAbsolutePath().normalize()))throw new IllegalStateException("Recorder output escaped owned fixture");
-                verify(folder,mc.level.registryAccess());finish(null);
+                verify(folder,mc.level.registryAccess());
+                if (Boolean.getBoolean("skyweave_compat.probe.recordingSounds.bridgeExport")) {
+                    exported = root.resolve("native-recording.zip");
+                    require(!Files.exists(exported), "Export requires a new owned destination");
+                    priorExportThreads = new HashSet<>();
+                    for (var thread : Thread.getAllStackTraces().keySet())
+                        if (thread.getName().equals("Flashback Replay Export")) priorExportThreads.add(thread.threadId());
+                    Class.forName("dev.flashbackfix.compat.ReplayExportCompat")
+                            .getMethod("exportAsync", Path.class, Path.class, String.class)
+                            .invoke(null, folder, exported, "Owned bridge export witness");
+                    stage = 5;
+                } else finish(null);
+            }
+            if (stage == 5) {
+                for (var thread : Thread.getAllStackTraces().keySet())
+                    if (thread.isAlive() && thread.getName().equals("Flashback Replay Export")
+                            && !priorExportThreads.contains(thread.threadId())) return;
+                require(Files.isRegularFile(exported), "Native asynchronous export did not produce an archive");
+                require(Files.size(exported) < 64 * 1024 * 1024, "Bounded owned native archive");
+                try (var zip = new java.util.zip.ZipFile(exported.toFile())) {
+                    var metadata = zip.getEntry("metadata.json");
+                    require(metadata != null, "Native export lost replay metadata");
+                    JsonObject document;
+                    try (var input = new java.io.InputStreamReader(zip.getInputStream(metadata), java.nio.charset.StandardCharsets.UTF_8)) {
+                        document = JsonParser.parseReader(input).getAsJsonObject();
+                    }
+                    for (String chunk : document.getAsJsonObject("chunks").keySet()) {
+                        var entry = zip.getEntry(chunk);require(entry != null && entry.getSize() > 0, "Native archive lost committed chunk " + chunk);
+                        var crc = new java.util.zip.CRC32();
+                        try (var input = zip.getInputStream(entry)) {
+                            byte[] bytes = input.readNBytes(64 * 1024 * 1024 + 1);
+                            require(bytes.length <= 64 * 1024 * 1024 && bytes.length == entry.getSize(), "Native export entry truncated");
+                            crc.update(bytes);require(crc.getValue() == entry.getCrc(), "Native export entry CRC mismatch");
+                        }
+                    }
+                    report.addProperty("nativeExportEntries", zip.size());
+                }
+                report.addProperty("nativeExport", root.relativize(exported).toString());
+                report.addProperty("nativeExportSha256", com.google.common.hash.Hashing.sha256().hashBytes(Files.readAllBytes(exported)).toString());
+                report.addProperty("nativeExportThreadsObservedRetired", true);
+                finish(null);
             }
         } catch(Throwable failure) { finish(failure); }
     }

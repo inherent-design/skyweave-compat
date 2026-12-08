@@ -279,8 +279,8 @@ final class ClientVisualOptionsProbe {
                 report.addProperty("menuWidth", mc.screen.width); report.addProperty("menuHeight", mc.screen.height);
                 press(mc, "Lighting"); torchCategoryReady = true; wait = 0; return;
             }
-            selectNativeEnum(mc, "redstoneHeld", torchChoice("redstoneHeld", torchStep == 2), 96);
-            selectNativeEnum(mc, "redstonePlaced", torchChoice("redstonePlaced", torchStep == 2), 121);
+            selectNativeEnum(mc, "redstoneHeld", "Held redstone torch", torchChoice("redstoneHeld", torchStep == 2));
+            selectNativeEnum(mc, "redstonePlaced", "Placed redstone torches", torchChoice("redstonePlaced", torchStep == 2));
             Screenshot.grab(mc.gameDirectory, "torch-ui-" + torchStep + ".png", mc.getMainRenderTarget(), ignored -> {});
             nativeDone(mc); torchStep++; wait = 0; return;
         }
@@ -303,7 +303,7 @@ final class ClientVisualOptionsProbe {
         return alternative ? (value.equals("Refined") ? "Nautilus" : "Refined") : value;
     }
 
-    private void selectNativeEnum(Minecraft mc, String suffix, String target, int y) throws Exception {
+    private void selectNativeEnum(Minecraft mc, String suffix, String caption, String target) throws Exception {
         var states = (List<?>) mc.screen.getClass().getField("widgets").get(mc.screen);
         Object state = states.stream().filter(s -> {
             try { return ((String) s.getClass().getField("id").get(s)).endsWith(suffix); }
@@ -311,9 +311,7 @@ final class ClientVisualOptionsProbe {
         }).findFirst().orElseThrow(() -> new AssertionError("Missing native option " + suffix));
         for (int attempt = 0; attempt < 4; attempt++) {
             if (Objects.equals(state.getClass().getField("cachedValue").get(state), target)) return;
-            double x = mc.screen.width - 60;
-            if (!mc.screen.mouseClicked(x, y, 0)) throw new AssertionError("Native enum click was not handled: " + suffix);
-            mc.screen.mouseReleased(x, y, 0);
+            clickNative(mc, caption);
         }
         throw new AssertionError("Native enum did not reach " + target);
     }
@@ -394,11 +392,46 @@ final class ClientVisualOptionsProbe {
         Screenshot.grab(mc.gameDirectory, "visual-" + result.get("name").getAsString() + "-" + view + ".png", mc.getMainRenderTarget(), ignored -> {});
     }
 
-    private void press(Minecraft mc, String text) {
-        // LibJF Tiny draws category rows outside Screen.children(). These are
-        // observed GUI coordinates for the pinned backend and fixed fixture scale.
-        if (!text.equals("Lighting") || !mc.screen.mouseClicked(mc.screen.width * .5, 121, 0))
-            throw new AssertionError("Pinned native category click was not handled: " + text);
+    private void press(Minecraft mc, String text) throws Exception {
+        clickNative(mc, text);
+    }
+
+    private void clickNative(Minecraft mc, String caption) throws Exception {
+        var button = findNativeButton(mc.screen, caption);
+        if (button == null || !button.active || !button.visible) {
+            report.addProperty("missingOptionScreen", mc.screen.getClass().getName());
+            Screenshot.grab(mc.gameDirectory, "missing-native-option.png", mc.getMainRenderTarget(), ignored -> {});
+            throw new AssertionError("Native option button unavailable: " + caption);
+        }
+        double x = button.getX() + button.getWidth() * .5;
+        double y = button.getY() + button.getHeight() * .5;
+        if (y < 0 || y >= mc.screen.height)
+            throw new AssertionError("Native option outside visible viewport: " + caption);
+        var screen = mc.screen;
+        if (!screen.mouseClicked(x, y, 0))
+            throw new AssertionError("Native option click was not handled: " + caption);
+        screen.mouseReleased(x, y, 0);
+    }
+
+    private net.minecraft.client.gui.components.AbstractWidget findNativeButton(
+            net.minecraft.client.gui.components.events.GuiEventListener listener, String caption) throws Exception {
+        if (listener instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                && widget.getMessage().getString().equals(caption)) return widget;
+        if (listener.getClass().getName().endsWith("EntryListWidget$ConfigScreenEntry")
+                && ((Component) listener.getClass().getMethod("getText").invoke(listener)).getString().equals(caption))
+            return (net.minecraft.client.gui.components.AbstractWidget) listener.getClass().getField("button").get(listener);
+        // Tiny wraps its selection list in a public delegating listener, not a ContainerEventHandler.
+        if (listener.getClass().getName().equals("io.gitlab.jfronny.libjf.config.impl.ui.tiny.Placeholder")) {
+            var child = listener.getClass().getMethod("getChild").invoke(listener);
+            if (child instanceof net.minecraft.client.gui.components.events.GuiEventListener value)
+                return findNativeButton(value, caption);
+        }
+        if (listener instanceof net.minecraft.client.gui.components.events.ContainerEventHandler container)
+            for (var child : container.children()) {
+                var result = findNativeButton(child, caption);
+                if (result != null) return result;
+            }
+        return null;
     }
 
     private void showOptions(Minecraft mc) throws Exception {

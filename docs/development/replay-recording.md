@@ -4,7 +4,7 @@ Recording adapters preserve Flashback's archive, packet, and recorder ownership.
 
 ## Synthetic client sounds
 
-`flashback.synthetic_sounds` is a client-only startup switch, enabled by default for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19 or 1.0.21. These versions select the same sound adapter; other recording, replay, and authoring features retain their own admission requirements. It does not require Iris, Distant Horizons, or the experimental shader-control switches. Explicit false selects no recording-sound hooks and imposes no provider-version constraint for this adaptation.
+`flashback.synthetic_sounds` is a client-only startup switch, enabled by default for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19, 1.0.21, or 1.0.24. These versions select the same sound adapter; other recording, replay, and authoring features retain their own admission requirements. It does not require Iris, Distant Horizons, or the experimental shader-control switches. Explicit false selects no recording-sound hooks and imposes no provider-version constraint for this adaptation.
 
 The adapter handles locally synthesized positional and entity sound events at the recorder boundary. It follows the recorder's current registry context. An already direct sound or a reference encodable by the native holder ID map retains its original representation. Otherwise, the recording receives a direct holder containing the original sound value. Matching resource keys alone do not justify substituting a different registered value or numeric ID.
 
@@ -16,7 +16,7 @@ Bridge admission is specific to each adapter. Stock keyframe history uses the se
 
 ## Entity and timelapse history
 
-`flashback.keyframe_history` is an independent client startup switch, enabled by default for Flashback 0.39.10 with NeoForge bridge 1.0.21. It delegates exactly the native entity-tracking and timelapse keyframe types to their registered concrete serializers when the bridge routes history through the base keyframe serializer. Their original values, serialized fields, interpolation, and history owner remain unchanged. Other concrete and custom keyframe types keep their existing serialization path.
+`flashback.keyframe_history` is an independent client startup switch, enabled by default for Flashback 0.39.10 with NeoForge bridge 1.0.21 or 1.0.24. It delegates exactly the native entity-tracking and timelapse keyframe types to their registered concrete serializers when the bridge routes history through the base keyframe serializer. Their original values, serialized fields, interpolation, and history owner remain unchanged. Other concrete and custom keyframe types keep their existing serialization path.
 
 Bridge 1.0.19 already preserves these concrete codecs and selects no adaptation hook. Explicit false selects no history hook and imposes no provider-version constraint for this adaptation. Dedicated servers and installations missing either provider select no history target. The switch does not depend on synthetic-sound recording, experimental action staging, Iris, or Distant Horizons.
 
@@ -24,7 +24,7 @@ The scoped native checks cover the registered history codecs, native editor Undo
 
 ## Experimental action staging
 
-`flashback.action_transactions` is a separate experimental client switch, off by default, for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19 or 1.0.21. It stages the native action header and payload together, then appends a completed action to the committed writer buffer. Failed or unfinished worker actions discard staging and restore the writer's action fields; snapshot state retains its native owner. Zero-payload actions use the same commit boundary. Raw modded-payload actions retain their existing producer, bytes, and ordering.
+`flashback.action_transactions` is a separate experimental client switch, off by default, for Flashback 0.39.10 and, when present, NeoForge bridge 1.0.19, 1.0.21, or 1.0.24. It stages the native action header and payload together, then appends a completed action to the committed writer buffer. Failed or unfinished worker actions discard staging and restore the writer's action fields; snapshot state retains its native owner. Zero-payload actions use the same commit boundary. Raw modded-payload actions retain their existing producer, bytes, and ordering.
 
 The same experimental switch bounds submission waits for the native queue to 100 ms, including admission-lock contention. It retains the native queue and capacity. A producer waits without holding the admission lock; the worker signals available capacity after taking a task. Closing admission and inserting a task share one lock, so a completed close rejects later submissions without discarding tasks already admitted. Interrupted submissions preserve the interruption flag. Full, busy, interrupted, closed, stopped, and failed refusals have distinct typed reasons; worker failures retain their cause and wake waiting producers.
 
