@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Private 0.8 dev.5 followup
+
+The fishing/playtest dev.24 successor targets exactly re:form `0.8.0-dev.5` within the same stable 0.8 runtime family. Required checks pass 793 Java and 43 tool tests. All 1,348 Compat shipping classes match dev.23; all 83 referenced provider classes and the 230 compared core storage/owner/schema/edit classes match dev.4. The new optional preview-section APIs are unused by this caller, so no data converter or duplicate owner is introduced.
+
+The original Configure writer and fresh JVM both exit normally and retain the saved physical-measurement choice, draft/history/Home behavior, Information, and file-refusal assertions. Dedicated startup with dev.5 succeeds; the actual dev.4 binary is rejected by the exact private-provider guard before adapters, with no successful startup. Exact owned client processes and the fixture retire before desktop release. The longer-label, owner-visits, and preview-specific checks from dev.4 retain their original scope; these results do not qualify every optional mod, graphics preview, world, or network interaction.
+
 ## Private 0.8 provider adoption
 
 The fishing/playtest dev.23 candidate builds against exactly re:form `0.8.0-dev.4`, admits stable `[0.8.0,0.9)` plus that one reviewed development exception, and passes 793 Java tests and 43 tool checks. All 1,348 Compat shipping class bodies match the qualified dev.21/public0.7 fallback. Of 83 directly referenced provider classes, only `ClientEntryFacts` changes; all 230 compared storage, owner, schema, and edit classes remain exact. Compat mounts none of the removed preview-helper overloads, so this adoption adds no preview owner or stored-data converter.

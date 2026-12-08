@@ -13,7 +13,7 @@ Optional fixes and adaptations for terrain, gameplay, and rendering, developed f
 
 - Minecraft **1.21.1** and **Java 21**.
 - Stable **NeoForge 21.1.265 or later in the 21.1 series**.
-- [re:form](https://github.com/inherent-design/reform/releases), the **0.8 runtime family**. This development candidate requires exactly `0.8.0-dev.4`.
+- [re:form](https://github.com/inherent-design/reform/releases), the **0.8 runtime family**. This development candidate requires exactly `0.8.0-dev.5`.
 
 The build uses the reviewed re:form development candidate; public `0.7.0` belongs to the retained earlier cohort. Runtime admission accepts the stated stable family and only the named development exception. Published Compat releases retain the requirements recorded with their release.
 
