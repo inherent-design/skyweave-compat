@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Public provider adoption
+
+Private Compat `0.50.0-reform-dev.7` builds against public re:form `0.7.0`, accepts stable `[0.7.0,0.8)`, and admits no private providers. Anonymous runtime, sources, POM, and checksum downloads verify; the committed-source resolver refreshes the public dependency with no development override or mirror. Required check/build executes 759 Java and 42 tooling tests without failures. All 1,307 Compat production classes remain exact to dev.6. The provider changes four icon/copy classes; 82 of the 83 directly used source declarations are exact, and the remaining workflow change is its result caption.
+
+Actual dedicated startup passes with the public provider and refuses the unmodified dev.41 input. Copied metadata advertising 0.8.0 is rejected before startup or adapter activation; that loader refusal exits zero and does not qualify a different binary. Original and fresh client sessions pass translated labels, fact layout, Information, Tab/Enter and narration, retained drafts, startup save, and fresh readback. Six complete PNGs are retained; wide and narrow originals were viewed. Both owned client processes and their fixture retire before desktop release and readback. Earlier live-map, malformed-source, and authority evidence retains its original scope; no new world, whole-pack, graphics, physical-input, or remote-client acceptance is inferred.
+
 ## Provider successor intake
 
 Private Compat `0.50.0-reform-dev.6` uses exact re:form `0.7.0-dev.41`; stable runtime admission remains `[0.7.0,0.8)`. All 83 directly referenced provider source files and all 1,307 Compat production class files are unchanged from the previous adoption. No new graphics integration, settings format, default, or stored identity is introduced. Required check/build passes 759 Java and 56 tooling tests; the updated native-control tooling also passes its 56 tests.
