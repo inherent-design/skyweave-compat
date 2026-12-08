@@ -128,6 +128,13 @@ final class ClientFishingPoolProbe {
                     proof.addProperty("status", "OBSERVED");
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingMedia"))
                         ClientFishingMediaProbe.sample(player, tackle, rod, proof);
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingExceptional"))
+                        ClientFishingExceptionalProbe.sample(player, rod, proof);
+                    if (Boolean.getBoolean("skyweave_compat.probe.fishingCulinary")) {
+                        tackle.discard();
+                        ClientFishingCulinaryProbe.start(player, proof, observed -> result = observed);
+                        return;
+                    }
                     if (Boolean.getBoolean("skyweave_compat.probe.fishingReload")) {
                         ClientFishingReloadProbe.start(player, tackle, proof, observed -> result = observed);
                         return;

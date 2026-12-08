@@ -60,6 +60,8 @@ The saved-state writer performs two original landings, records Tide Bluegill exa
 
 The original population loader logged malformed JSON and silently substituted defaults: after a valid zero-fish policy, a truncated profile reported reload success and restored fish. The corrected winning-file loader rejects both truncated JSON and an out-of-domain fraction, identifies the file, pack, and cause, and retains zero fish across 384 draws. Correcting each file restores fish in a successful reload. Both corrected JVMs stop normally; required checks pass 774 Java and 43 tool tests. This covers resource parsing, policy publication, and catch consumers, not ecological balance or every malformed input.
 
+Original Starcatcher landing-bridge controls retain every specimen component inside its native bucket, record secondary catches once, keep a guaranteed golden catch out of the bucket, and enforce the native single-golden rule. The original release handler consumes one cod, creates a marked live entity, and awards first-release progression; an arranged previously-released item pays no repeat reward. A separate original/reload comparison reproduces Cookery’s missing Tide/Starcatcher ingredient admission and verifies the pack tag correction, unchanged vanilla ingredients, excluded eels and buckets, native cooked outputs, and retained guide assembly. These direct method and handler checks stop normally; they do not establish full casting, crafting/cooking consumption, actual recapture, automation, or remote transport.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)
