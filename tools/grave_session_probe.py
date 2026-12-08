@@ -49,6 +49,10 @@ def prepare(args):
         files[source.name] = source
     required = {'skyweave_compat', 'reform', 'skyweave_compat_probe', 'skyweave_client_probe', 'yigd',
                 'inventoryprofilesnext', 'libipn', 'cloth_config'}
+    if args.construct:
+        required.add('sable')
+        if mods.get('sable', {}).get('sha256') != '9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2':
+            raise ValueError('Construct fixture requires the exact supported Sable archive')
     if set(mods) != required:
         raise ValueError('This minimum grave control requires exactly its explicit provider/observer cohort: ' + str(set(mods)))
     for mod, version in {'reform': '0.7.0', 'yigd': '2.0.13', 'inventoryprofilesnext': '2.2.5', 'libipn': '6.6.3'}.items():
@@ -67,10 +71,11 @@ def prepare(args):
     shutil.copy2(policy, root / 'config/yigd.json')
     keys = re.findall(r'^    \w+\("([^"]+)"', (ROOT / 'src/main/java/design/inherent/skyweavecompat/Feature.java').read_text(), re.M)
     (root / 'config/skyweave/skyweave_compat-features.properties').write_text(
-        ''.join(key + '=' + str(args.repair == 'on' and key == 'yigd.inventory_restoration').lower() + '\n' for key in keys))
+        ''.join(key + '=' + str(args.repair == 'on' and key == 'yigd.inventory_restoration'
+                               or args.construct and key == 'yigd.construct_recovery').lower() + '\n' for key in keys))
     (root / 'options.txt').write_text('onboardAccessibility:false\nrenderDistance:2\nsimulationDistance:5\nguiScale:2\nmaxFps:60\npauseOnLostFocus:false\n')
     marker = {'owner': 'skyweave-grave-session', 'nonce': str(uuid.uuid4()), 'tcpPort': args.tcp_port,
-              'repair': args.repair == 'on', 'productSha256': mods['skyweave_compat']['sha256'], 'mods': mods,
+              'repair': args.repair == 'on', 'construct': args.construct, 'productSha256': mods['skyweave_compat']['sha256'], 'mods': mods,
               'configSha256': digest(policy), 'transport': 'loopback TCP'}
     (root / 'grave-client-fixture.json').write_text(json.dumps(marker, indent=2) + '\n')
     vm, program = packaged_bootstrap(root)
@@ -127,6 +132,7 @@ def main():
     parser.add_argument('--config', type=Path)
     parser.add_argument('--tcp-port', type=int, default=0)
     parser.add_argument('--repair', choices=['on', 'off'], default='on')
+    parser.add_argument('--construct', action='store_true', help='Actual Sable deck collision and construct grave, separately from the ordinary-island control')
     parser.add_argument('--run', action='store_true')
     args = parser.parse_args()
     if args.run:

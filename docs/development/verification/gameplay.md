@@ -28,6 +28,12 @@ With the authored last-ground, void, and no-loss settings, constructed native Sa
 
 These are constructed actors with arranged support/death callbacks, actual provider geometry and storage, and a closed-world second JVM. They establish neither natural player collision nor TCP construct claiming, nested accessory recovery, overflow, or the full playing cohort. Runtime/source identities, the original negative, configuration hashes, and exact process retirement remain bound in the private qualification record. Both native processes are independently absent and their disposable runtime is removed.
 
+## Natural deck support and TCP claim
+
+A separate dev.12 TCP scene uses Sable 2.0.6 to assemble and pin a real deck. The original collision engine establishes the connected player's grounded tracking and support record; the observer never assigns that tracking or ground flag. After arranged departure into the void, native death and respawn preserve the construct grave identity and actual plot placement. The native compass ticks into world coordinates, and original client picking and Use claim the grave from that world position. The named sword, damage, seven diamonds, armor, empty cursor, native 98 XP, repeat-claim refusal, and ordinary locked-slot policy all pass.
+
+Both native endpoints and wrappers exit normally. The exact twelve transformed targets and active adaptations match the selected scene; original process identities are absent before desktop release and readback. The earlier functional positive retains a verifier negative because it had not exercised the selected compass helper. The final scene performs and verifies that real compass operation. This is arranged pinned-deck geometry and native callback input, not moving-deck dynamics, physical hardware, nested accessory recovery, overflow, or fresh TCP actor persistence.
+
 ## Find a record
 
 - [Bow handoff and optional snow climate](#bow-handoff-and-optional-snow-climate)

@@ -38,7 +38,7 @@ final class ClientGraveRecoverySession {
             marker = JsonParser.parseString(Files.readString(root.resolve("grave-client-fixture.json"))).getAsJsonObject();
             require(marker.get("owner").getAsString().equals("skyweave-grave-session"), "Wrong grave client fixture");
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
-        report.addProperty("scope", "Original TCP death/respawn and native client useItemOn grave claim; arranged island/inventory/departure, not hardware or saved-world migration");
+        report.addProperty("scope", "Original TCP death/respawn and native client useItemOn grave claim; arranged fixture geometry/inventory/departure, not hardware or saved-world migration");
         NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
@@ -89,7 +89,9 @@ final class ClientGraveRecoverySession {
                 phase = "aiming"; since = ticks;
             } else if (phase.equals("aiming")) {
                 var target = new BlockPos(state.get("x").getAsInt(), state.get("y").getAsInt(), state.get("z").getAsInt());
-                var direction = target.getCenter().subtract(mc.player.getEyePosition());
+                var point = state.has("aimX") ? new net.minecraft.world.phys.Vec3(state.get("aimX").getAsDouble(),
+                        state.get("aimY").getAsDouble(), state.get("aimZ").getAsDouble()) : target.getCenter();
+                var direction = point.subtract(mc.player.getEyePosition());
                 mc.player.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 mc.player.setXRot((float) -Math.toDegrees(Math.atan2(direction.y, Math.hypot(direction.x, direction.z))));
                 if (ticks - since >= 5 && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(target)) {

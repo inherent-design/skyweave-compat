@@ -34,6 +34,13 @@ final class GraveRecoverySessionProbe {
     private int ticks, sequence, phaseAt, expectedXp;
     private String phase = "joining";
     private boolean finished;
+    private GraveRecoveryScene scene;
+
+    interface GraveRecoveryScene {
+        void arrange(ServerPlayer actor);
+        boolean supported(ServerPlayer actor);
+        net.minecraft.world.phys.Vec3 claimPoint(GraveComponent grave);
+    }
 
     GraveRecoverySessionProbe() {
         try {
@@ -61,6 +68,10 @@ final class GraveRecoverySessionProbe {
                 for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++)
                     level.setBlockAndUpdate(new BlockPos(x, 100, z), Blocks.STONE.defaultBlockState());
                 actor.connection.teleport(.5, 101.5, .5, 0, 0);
+                if (marker.has("construct") && marker.get("construct").getAsBoolean()) {
+                    scene = new SableGraveRecoveryScene();
+                    scene.arrange(actor);
+                }
                 sword = new ItemStack(Items.DIAMOND_SWORD);
                 sword.set(DataComponents.CUSTOM_NAME, Component.literal("TCP restored sword"));
                 sword.setDamageValue(71);
@@ -75,7 +86,8 @@ final class GraveRecoverySessionProbe {
             if (actor == null) return;
             if (player != null && player.getUUID().equals(actor.getUUID())) actor = player; // Original respawn replaces the actor.
             if (phase.equals("settling") && ticks - phaseAt >= 40) {
-                require(actor.onGround() && Math.abs(actor.getY() - 101) < .01, "No actual ordinary-island ground support");
+                require(scene == null ? actor.onGround() && Math.abs(actor.getY() - 101) < .01 : scene.supported(actor),
+                        "No actual selected island/construct collision support");
                 phase = "ready";
             }
             Path command = root.resolve("grave-command.json");
@@ -143,12 +155,26 @@ final class GraveRecoverySessionProbe {
             if (phase.equals("respawning") && actor.isAlive()
                     && actor.serverLevel().getBlockEntity(grave.getPos()) instanceof GraveBlockEntity be) {
                 require(be.getGraveId().equals(grave.getGraveId()), "Physical grave identity differs");
-                require(grave.getPos().getY() >= 101 && grave.getPos().distSqr(new BlockPos(0, 101, 0)) < 100,
+                if (scene == null) require(grave.getPos().getY() >= 101 && grave.getPos().distSqr(new BlockPos(0, 101, 0)) < 100,
                         "Ordinary island grave did not use native last ground");
                 report.addProperty("graveId", grave.getGraveId().toString());
                 report.addProperty("gravePosition", grave.getPos().toShortString());
-                report.addProperty("nativeVoidDeathAndLastGround", true);
-                actor.connection.teleport(grave.getPos().getX() + .5, grave.getPos().getY(), grave.getPos().getZ() + 2.5, 180, 25);
+                report.addProperty("nativeVoidDeathAndLastGround", scene == null);
+                report.addProperty("nativeConstructSupportAndPlacement", scene != null);
+                var point = scene == null ? grave.getPos().getCenter() : scene.claimPoint(grave);
+                actor.connection.teleport(point.x, point.y - .5, point.z + 2.5, 180, 25);
+                if (scene != null) {
+                    com.b1n_ry.yigd.util.GraveCompassHelper.giveCompass(actor, grave.getGraveId(), grave.getPos(), actor.level().dimension());
+                    report.addProperty("claimWorldTarget", point.toString());
+                    phase = "projecting"; phaseAt = ticks;
+                } else phase = "claim-ready";
+            }
+            if (phase.equals("projecting") && ticks - phaseAt >= 25) {
+                var compass = actor.getInventory().items.stream().filter(stack -> stack.is(Items.COMPASS)
+                        && grave.getGraveId().equals(stack.get(com.b1n_ry.yigd.Yigd.GRAVE_ID))).findFirst().orElseThrow();
+                require(compass.get(com.b1n_ry.yigd.Yigd.GRAVE_LOCATION).pos().equals(BlockPos.containing(scene.claimPoint(grave))),
+                        "Native tracked compass exposed the physical plot instead of its world target");
+                report.addProperty("nativeCompassProjectedToWorld", true);
                 phase = "claim-ready";
             }
             if (phase.equals("claim-ready") && grave.getStatus() == GraveStatus.CLAIMED) {
@@ -163,7 +189,11 @@ final class GraveRecoverySessionProbe {
 
     private void publish() throws java.io.IOException {
         var value = new JsonObject(); value.addProperty("phase", phase); value.addProperty("sequence", sequence);
-        if (grave != null) { value.addProperty("x", grave.getPos().getX()); value.addProperty("y", grave.getPos().getY()); value.addProperty("z", grave.getPos().getZ()); }
+        if (grave != null) {
+            value.addProperty("x", grave.getPos().getX()); value.addProperty("y", grave.getPos().getY()); value.addProperty("z", grave.getPos().getZ());
+            var point = scene == null ? grave.getPos().getCenter() : scene.claimPoint(grave);
+            value.addProperty("aimX", point.x); value.addProperty("aimY", point.y); value.addProperty("aimZ", point.z);
+        }
         var pending = root.resolve("grave-state.pending"); Files.writeString(pending, value.toString());
         Files.move(pending, root.resolve("grave-state.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
     }

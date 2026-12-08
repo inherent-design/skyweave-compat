@@ -457,7 +457,8 @@ def main():
         if (grave_marker.get('owner') != 'skyweave-grave-session'
                 or grave_marker.get('tcpPort') != args.fixture_port
                 or grave_marker.get('productSha256') != hashlib.sha256(args.mod.read_bytes()).hexdigest()
-                or grave_marker.get('repair') != ('yigd.inventory_restoration' in args.enable)):
+                or grave_marker.get('repair') != ('yigd.inventory_restoration' in args.enable)
+                or grave_marker.get('construct', False) != ('yigd.construct_recovery' in args.enable)):
             parser.error('Grave fixture marker, endpoint or runtime identity differs')
     if args.wingsuit_session_root:
         if not args.serve or args.scenario != 'standalone' or args.parachutist_content or args.without_compat:
@@ -1218,6 +1219,12 @@ def main():
             if args.grave_session_root and any('GRAVE_INVENTORY_SYNC' in line for line in report['active_lines']):
                 expected += ['class/com/b1n_ry/yigd/components/GraveComponent.class',
                              'class/net/minecraft/server/network/ServerCommonPacketListenerImpl.class']
+            if args.grave_session_root and grave_marker.get('construct', False):
+                expected += ['class/com/b1n_ry/yigd/components/GraveComponent.class',
+                             'class/com/b1n_ry/yigd/block/entity/GraveBlockEntity.class',
+                             'class/com/b1n_ry/yigd/util/GraveCompassHelper.class',
+                             'class/com/b1n_ry/yigd/events/ServerEventHandler.class',
+                             'class/net/minecraft/world/item/CompassItem.class']
             if any('COOKERY_OPTIONAL_FURNITURE_TAGS' in line for line in report['active_lines']):
                 expected += ['class/net/minecraft/tags/TagLoader.class']
             if any('COOKERY_LUNCH_BAG_COPIES' in line for line in report['active_lines']):
@@ -1364,8 +1371,13 @@ def main():
             report['expected_transformed_targets'] = sorted(expected)
             activation_ok = any('PATROL_CHANCE' in line and 'WAYFINDER' in line for line in report['active_lines'])
             if args.grave_session_root:
-                expected_active = '[GRAVE_INVENTORY_SYNC]' if grave_marker['repair'] else '[]'
-                activation_ok = any(line.partition('active adaptations: ')[2] == expected_active for line in report['active_lines'])
+                selected_active = (['SABLE_GRAVES'] if grave_marker.get('construct', False) else [])
+                if grave_marker['repair']: selected_active.append('GRAVE_INVENTORY_SYNC')
+                # FeatureSelection owns an immutable Set; its iteration order is unspecified.
+                observed_active = [line.partition('active adaptations: ')[2] for line in report['active_lines']]
+                activation_ok = any(re.fullmatch(r'\[(?:[A-Z_]+(?:, [A-Z_]+)*)?\]', value)
+                                    and set(value[1:-1].split(', ') if value != '[]' else []) == set(selected_active)
+                                    for value in observed_active)
             report['passed'] = (done and process.returncode == 0 and
                 (not references if args.without_compat else sorted(references) == sorted(expected)
                  and activation_ok))
