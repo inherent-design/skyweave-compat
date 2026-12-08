@@ -4,9 +4,13 @@
 
 ## Species recognition
 
-`fishing.species_recognition` independently recognizes Starcatcher’s declared fish in Hands-On Fishing. Starcatcher leaves some eels, crabs, and shrimp out of Minecraft’s fish tag; the original Hands-On weight bridge therefore excluded them too. This adaptation broadens only that bridge’s recognition, retaining its existing weight table. Global item tags remain unchanged, and trash, non-fish entries, and summoned entities are excluded. Tide and population selection are not prerequisites.
+`fishing.species_recognition` independently recognizes Starcatcher’s declared fish in Hands-On Fishing. Starcatcher leaves some eels, crabs, and shrimp out of Minecraft’s fish tag; the original Hands-On weight bridge therefore excluded them too. The adaptation broadens that bridge’s recognition, retaining its existing weight table. Hands-On’s own `Catches.isFish` then supplies its local approach, reroll, nearby-fish, and journal predicates. Native level, strength, habitat, and journal-representation restrictions still apply. Global item tags remain unchanged, and trash, non-fish entries, and summoned entities are excluded. Tide and population selection are not prerequisites.
+
+Newly listed habitats can supply native journal credit. This does not rewrite saved records, XP thresholds, or measurement values.
 
 The native control identified nine excluded species. The corrected fresh client recognized all nine while their Minecraft tag membership remained unchanged. Its common water path returned 446 explicitly observed unified rolls in 512 samples. This establishes recognition and execution of the new path, rather than a statistical balance claim.
+
+The dev.13 native discriminator also reproduces a second gap: with weights recognized, the original catch path still labels all nine as snags and the journal omits them. After adapting local predicates, seven enter the bite path and two remain subject to native waiting/gates; eight gain journal entries. Chorus Crab remains outside Hands-On’s native water/lava journal representation, with Starcatcher’s catalogue retained. Explicit false on the same artifact restores the original behavior while population selection stays enabled. These are arranged species/state and journal controls, not natural bites, fights, landings, or collection records.
 
 ## Native eligibility and one draw
 

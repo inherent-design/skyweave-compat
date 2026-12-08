@@ -95,17 +95,33 @@ final class ClientFishingPoolProbe {
                     proof.addProperty("unifiedRolls", unified);
                     var nonstandard = new com.google.gson.JsonArray();
                     var unrecognized = new com.google.gson.JsonArray();
+                    var approachStates = new com.google.gson.JsonArray();
+                    var journal = com.pockyl.handson_fishing.compat.starcatcher.StarcatcherBridge.journal();
                     for (var fish : com.wdiscute.starcatcher.fish.FishApi.getFishes(level)) {
                         var kind = fish.catchInfo().fish().toItem();
                         if (kind == null || fish.rarity() == com.wdiscute.starcatcher.fish.Rarity.TRASH
+                                || fish.catchInfo().fishEntryType() != com.wdiscute.starcatcher.fish.CatchInfo.FishEntryType.FISH
                                 || fish.catchInfo().alwaysSpawnEntity()) continue;
                         var stack = new ItemStack(kind);
                         if (!stack.is(net.minecraft.tags.ItemTags.FISHES)) {
                             var target = design.inherent.skyweavecompat.fishing.FishingPopulations.waterBudget(java.util.List.of(stack))
                                     ? nonstandard : unrecognized;
                             target.add(BuiltInRegistries.ITEM.getKey(kind).toString());
+                            // The provider's public arrangement entry point selects a declared
+                            // species; original classification/state handling still runs.
+                            var trial = TackleEntity.placed(player, rod, new Vec3(x + .5, 102.85, z + .5), TackleState.WAIT);
+                            trial.onLine().somethingComes(java.util.List.of(stack), false);
+                            var row = new JsonObject();
+                            row.addProperty("item", BuiltInRegistries.ITEM.getKey(kind).toString());
+                            row.addProperty("nativeKnownFish", com.pockyl.handson_fishing.angler.Catches.isFish(kind));
+                            row.addProperty("nativeApproachState", trial.state().name());
+                            row.addProperty("nativeJournalContains", journal.stream().anyMatch(entry -> entry.kind() == kind));
+                            approachStates.add(row);
+                            trial.discard();
                         }
                     }
+                    proof.add("declaredSpeciesApproachAndJournal", approachStates);
+                    proof.addProperty("speciesControlScope", "Public native somethingComes(forced species, no nearby replacement); original classification and journal. Not eligibility, a natural bite, fight, landing or ledger qualification");
                     proof.add("recognizedOutsideMinecraftFishTag", nonstandard);
                     proof.add("unrecognizedNativeSpecies", unrecognized);
                     proof.add("counts", new com.google.gson.Gson().toJsonTree(counts));

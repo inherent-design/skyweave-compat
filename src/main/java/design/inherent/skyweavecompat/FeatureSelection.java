@@ -465,7 +465,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DELIVERY_CHUNKS -> List.of("DeliveryChunksMixin");
                 case DELIVERY_STRUCTURE_SEARCH -> List.of("DeliverySearchMixin", "DeliverySearchCacheMixin", "DeliverySearchAccess", "DeliverySearchConfigAccess");
                 case DELIVERY_LANDING -> List.of("DeliveryLandingMixin");
-                case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin");
+                case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin");
                 case FISHING_POPULATIONS -> List.of("fishing.CatchPoolAccess", "fishing.CatchPoolsAccess", "fishing.StarcatcherCandidatesMixin", "fishing.TideCandidatesMixin", "fishing.CommonCatchPoolMixin", "fishing.LavaCatchPoolMixin");
                 case GRAVE_INVENTORY_SYNC -> List.of("recovery.GraveInventoryRestoreMixin", "recovery.GraveInventoryPacketMixin");
                 case SABLE_GRAVES -> List.of("recovery.GraveRecoveryMixin", "recovery.GraveBlockRecoveryMixin",

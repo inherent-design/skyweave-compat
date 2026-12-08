@@ -18,7 +18,8 @@ class FeatureSelectionTest {
         var mods = Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
         var selected = FeatureSelection.select(only(feature), mods, false);
         assertTrue(selected.enabled(feature));
-        assertEquals(List.of("fishing.StarcatcherSpeciesMixin"), selected.mixins(false));
+        assertEquals(List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin"), selected.mixins(false));
+        assertEquals(selected.mixins(false), FeatureSelection.select(only(feature), mods, true).mixins(true));
         assertFalse(selected.enabled(Feature.FISHING_POPULATIONS));
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "future"), true).mixins(true).isEmpty());
