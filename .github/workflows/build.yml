@@ -2,7 +2,7 @@
 name: Check
 on:
   push:
-    branches: [main]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   checks:
-    uses: inherent-design/mc-mod-workflows/.github/workflows/build.yml@fd01c65d77d4f6434dd0138da7096cbd43762198
+    uses: inherent-design/mc-mod-workflows/.github/workflows/build.yml@7b2c5ef1aad695d3b81b7bb13a196ef157a274ef
     with:
-      tooling-sha: fd01c65d77d4f6434dd0138da7096cbd43762198
+      tooling-sha: 7b2c5ef1aad695d3b81b7bb13a196ef157a274ef
       config: mod-workflows.json
