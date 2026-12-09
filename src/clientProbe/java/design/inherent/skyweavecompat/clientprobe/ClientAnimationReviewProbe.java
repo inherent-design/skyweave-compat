@@ -87,6 +87,10 @@ public final class ClientAnimationReviewProbe {
     private static ClientAnimationReviewProbe active;
     private long frameOrdinal, fwaPreparedFrame = -1;
     private JsonObject fwaCallerBasis;
+    private final java.util.Set<net.minecraft.client.renderer.block.model.BakedQuad> contactSurfaceQuads =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private long contactSurfaceFrame = -1;
+    private BlockPos contactSurfacePosition;
     private int jukeboxRendererCallsThisFrame;
     private final JsonArray rippleVertices = new JsonArray();
     private String renderObservationFailure;
@@ -226,6 +230,11 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native option withdrawal requires a matching ordinary first-view case without another lifecycle operation");
                         required.add("nativeOptionWithdrawal"); required.add("nativeOptionRestored");
                     }
+                    if (item.has("recoverContactDye35") && (ids.size() != 1 || !id.equals("water-third")
+                            || !item.get("recoverContactDye35").isJsonPrimitive()
+                            || !item.get("recoverContactDye35").getAsJsonPrimitive().isBoolean()
+                            || !item.get("recoverContactDye35").getAsBoolean()))
+                        throw new IllegalStateException("Prior contact dye recovery requires the exact first water-third case");
                     if (item.has("recoverPreActionSurvivalWater") && (ids.size() != 1 || !id.equals("water-first")
                             || !item.get("recoverPreActionSurvivalWater").isJsonPrimitive()
                             || !item.get("recoverPreActionSurvivalWater").getAsJsonPrimitive().isBoolean()
@@ -685,6 +694,7 @@ public final class ClientAnimationReviewProbe {
         try {
             boolean shadow = (Boolean) context.getClass().getMethod("isShadow").invoke(context);
             if (shadow) return;
+            s.contactSurfaceQuads.clear(); s.contactSurfaceFrame = -1; s.contactSurfacePosition = null;
             var pose = (com.mojang.blaze3d.vertex.PoseStack) context.getClass().getMethod("getPoseStack").invoke(context);
             var camera = (Vec3) context.getClass().getMethod("getCameraPos").invoke(context);
             var row = new JsonObject(); row.addProperty("frameOrdinal", s.frameOrdinal); row.addProperty("shadow", false);
@@ -692,6 +702,23 @@ public final class ClientAnimationReviewProbe {
                 if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite native FWA caller matrix"); matrix.add(value);
             }
             row.add("callerPose", matrix); row.add("camera", vector(camera)); s.fwaCallerBasis = row;
+        } catch (Exception error) { if (s.renderObservationFailure == null) s.renderObservationFailure = error.toString(); }
+    }
+
+    /** Capture semantic identity at the actual draw, before the native owner may retire later in this frame. */
+    public static void nativeManagedCauldronRender(Object value, Object context) {
+        var s = active;
+        if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.pending != null || s.index >= s.scene.size()
+                || !s.marker.has("contactFrameEvidence") || !s.marker.get("contactFrameEvidence").getAsBoolean()
+                || !(value instanceof design.inherent.skyweavecompat.client.fwa.CauldronAnimation owned)
+                || !s.target(s.scene.get(s.index)).equals(owned.getPos())) return;
+        try {
+            if ((Boolean) context.getClass().getMethod("isShadow").invoke(context)) return;
+            var snapshot = (design.inherent.skyweavecompat.client.fwa.CauldronSnapshot) readField(owned.getClass(), owned, "frame");
+            if (s.contactSurfaceFrame != s.frameOrdinal) s.contactSurfaceQuads.clear();
+            for (var layer : snapshot.layers()) for (var quad : layer.surface()) s.contactSurfaceQuads.add(quad.nativeQuad());
+            if (s.contactSurfaceQuads.size() > 256) throw new IllegalStateException("Managed surface identity observation bound exceeded");
+            s.contactSurfaceFrame = s.frameOrdinal; s.contactSurfacePosition = owned.getPos();
         } catch (Exception error) { if (s.renderObservationFailure == null) s.renderObservationFailure = error.toString(); }
     }
 
@@ -1772,7 +1799,8 @@ public final class ClientAnimationReviewProbe {
                         throw new IllegalStateException("FWA caller belongs to another render pass/frame");
                     joined |= row.getAsJsonArray("submittedFwaQuads").asList().stream()
                             .map(com.google.gson.JsonElement::getAsJsonObject)
-                            .anyMatch(quad -> quad.get("managedSurfaceQuad").getAsBoolean() && quad.get("nativeFace").getAsString().equals("UP"));
+                            .anyMatch(quad -> quad.has("managedSurfaceQuad") && quad.get("managedSurfaceQuad").getAsBoolean()
+                                    && quad.get("nativeFace").getAsString().equals("UP"));
                 }
             }
         }
@@ -2198,13 +2226,8 @@ public final class ClientAnimationReviewProbe {
 
     private JsonArray submittedFwaQuads(BlockPos pos) throws Exception {
         var result = new JsonArray();
-        var surface = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<net.minecraft.client.renderer.block.model.BakedQuad, Boolean>());
         boolean contact = marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean();
-        if (contact && nativeFwaAnimation(pos) instanceof design.inherent.skyweavecompat.client.fwa.CauldronAnimation owned) {
-            var snapshot = (design.inherent.skyweavecompat.client.fwa.CauldronSnapshot) readField(owned.getClass(), owned, "frame");
-            for (var layer : snapshot.layers()) for (var quad : layer.surface()) surface.add(quad.nativeQuad());
-            if (surface.size() > 256) throw new IllegalStateException("Managed surface identity observation bound exceeded");
-        }
+        boolean surfaceKnown = contact && contactSurfaceFrame == frameOrdinal && pos.equals(contactSurfacePosition);
         var renderer = Class.forName("fr.madu59.fwa.rendering.AnimationRenderer");
         var buffers = (java.util.Map<?, ?>) readField(renderer, null, "buffers");
         var batchClass = Class.forName("fr.madu59.fwa.rendering.QuadBatch");
@@ -2225,7 +2248,8 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("submittedArgb", (int) batchClass.getMethod("color", int.class).invoke(batch, i));
                 if (contact) {
                     row.addProperty("nativeQuadIdentity", System.identityHashCode(quad));
-                    row.addProperty("nativeFace", quad.getDirection().name()); row.addProperty("managedSurfaceQuad", surface.contains(quad));
+                    row.addProperty("nativeFace", quad.getDirection().name()); row.addProperty("surfaceIdentitySourceAvailable", surfaceKnown);
+                    if (surfaceKnown) row.addProperty("managedSurfaceQuad", contactSurfaceQuads.contains(quad));
                 }
                 var matrix = new JsonArray(); for (float f : pose.pose().get(new float[16])) matrix.add(f); row.add("actualPose", matrix);
                 var vertices = quad.getVertices(); if (vertices.length != 32) throw new IllegalStateException("Unsupported observed FWA quad layout");
@@ -2462,6 +2486,27 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
                     recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
+                }
+                if (!resetAfterCase && hostCase().has("recoverContactDye35")) {
+                    var priorPos = new BlockPos(5, floor + 1, 63); var prior = server.overworld();
+                    var fluid = nativeSoftFluid(prior, priorPos); var before = prior.getBlockState(priorPos);
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("prior", "native35 case2 aftersameheightdyeUse; no animatedsurface expected");
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    recovery.addProperty("serverStateBefore", before.toString()); recovery.add("serverFluidBefore", fluid);
+                    stationRecoveries.add(recovery);
+                    boolean exact = player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && player.isAlive()
+                            && player.getInventory().selected == 0 && mc.gameMode.getPlayerMode() == GameType.CREATIVE
+                            && mc.player.getInventory().selected == 0 && before.toString().equals("Block{amendments:dye_cauldron}[boiling=false,level=3]")
+                            && fluid.has("fluid") && fluid.get("fluid").getAsString().equals("amendments:dye")
+                            && fluid.get("count").getAsInt() == 3
+                            && prior.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                    new net.minecraft.world.phys.AABB(priorPos).inflate(4)).isEmpty();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), slot == 0 ? new ItemStack(Items.RED_DYE) : ItemStack.EMPTY);
+                    recovery.addProperty("guardPassed", exact);
+                    if (!exact) throw new IllegalStateException("Prior native35 dye fixture drifted; no station/inventory reset");
+                    prior.setBlock(priorPos, Blocks.CAULDRON.defaultBlockState(), 3);
                 }
                 if (!resetAfterCase && hostCase().has("recoverPreActionSurvivalWater")) {
                     var priorPos = new BlockPos(0, floor + 1, 9); var prior = server.overworld();
