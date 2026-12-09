@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Public re:form 0.8 adoption
+
+Fishing/playtest dev.27 uses public re:form `0.8.0` and admits stable `[0.8.0,0.9.0)` without private exceptions. All sixteen release assets pass anonymous download, checksum, and archive checks. Gradle resolves the pinned runtime through its default public repository with no development override. Required checks pass 793 Java and 43 tool tests. All 1,348 Compat shipping classes match dev.26, and all 83 directly consumed provider classes match dev.6; the provider's changed preview controller is unused here.
+
+The original Configure observer passes explicit physical-measurement focus and Information, Home/history, loaded choices, missing-file refusal, and operation controls. Save reports `SAVED`/`STAGED`, and a fresh JVM reads the same saved file. Both native clients exit zero and retire before desktop release and readback. Dedicated startup with the public provider exits zero; the actual dev.6 binary is refused before startup or active adaptations, exiting one. The earlier nine-layout gallery remains dev.6 evidence. These checks establish affected public-provider uptake, not whole-pack gameplay, every preview integration, or performance; the final matching consumer cohort and exports have separate receipts.
+
 ## Corrected private 0.8 dev.6
 
 The fishing/playtest dev.26 successor uses actual re:form `0.8.0-dev.6`, not an alias for its earlier RC. The provider changes only `SettingsView` from that RC, restoring explicit field reveal while retained focus keeps its scroll bookmark. Compat adds no caller workaround. All 1,348 shipping class bodies and the source JAR match dev.24; the temporary RC-only admission code is removed from Main after its frozen source, products, and negative are retained. Required checks pass 793 Java and 43 tool tests.
