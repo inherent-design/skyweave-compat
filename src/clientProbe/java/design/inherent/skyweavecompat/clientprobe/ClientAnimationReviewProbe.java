@@ -100,6 +100,7 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray resetObservations = new JsonArray();
     private final JsonArray inventorySetups = new JsonArray();
     private final JsonArray nativeArmMeshes = new JsonArray();
+    private final JsonArray positionSetups = new JsonArray();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
     private String meshObservationFailure;
     private int pendingResumeAge = -1, rearmAge = -1, rearmTicks;
@@ -149,6 +150,12 @@ public final class ClientAnimationReviewProbe {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
                     if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station").contains(item.get("fixtureFault").getAsString()))
                         throw new IllegalStateException("Unknown packet fixture fault");
+                    if (item.has("approachDistance")) {
+                        var distance = item.get("approachDistance");
+                        if (!distance.isJsonPrimitive() || !distance.getAsJsonPrimitive().isNumber()
+                                || !Double.isFinite(distance.getAsDouble()) || distance.getAsDouble() < 0.35 || distance.getAsDouble() > 1.0)
+                            throw new IllegalStateException("Packet approachDistance must be a finite 0.35..1.0 block offset");
+                    }
                     if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet())
                             .equals(java.util.Set.of("nativeAction", "clientServerState")))
                         throw new IllegalStateException("Animation packet requires nativeAction and clientServerState checks");
@@ -166,6 +173,12 @@ public final class ClientAnimationReviewProbe {
             if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()
                     && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")))
                 throw new IllegalStateException("Native cauldron arm mesh observation requires an admitted packet and animationHandMesh property");
+            if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean()) {
+                if (!marker.has("cauldronHandMeshEvidence") || !marker.get("cauldronHandMeshEvidence").getAsBoolean()
+                        || !net.neoforged.fml.ModList.get().getModContainerById("touch_n_motion").orElseThrow()
+                                .getModInfo().getVersion().toString().equals("1.0.5"))
+                    throw new IllegalStateException("Native Touch observation requires arm evidence and exact Touch 1.0.5");
+            }
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
@@ -240,6 +253,7 @@ public final class ClientAnimationReviewProbe {
             report.add("outcomes", outcomes);
             report.add("fixtureInventorySetups", inventorySetups);
             report.add("nativeArmMeshes", nativeArmMeshes);
+            report.add("positionSetups", positionSetups);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -285,13 +299,87 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("nativeSwingingArm", s.mc.player.swingingArm == null ? null : s.mc.player.swingingArm.name());
             row.addProperty("nativeSwingingArmPresent", s.mc.player.swingingArm != null);
             row.addProperty("nativeSwinging", s.mc.player.swinging);
+            row.addProperty("nativeOnGround", s.mc.player.onGround());
+            row.addProperty("nativeFlying", s.mc.player.getAbilities().flying);
+            row.addProperty("nativeFallFlying", s.mc.player.isFallFlying());
+            row.addProperty("nativeSwimming", s.mc.player.isSwimming());
             row.addProperty("configuredActionHand", s.scene.get(s.index).hand.name());
             row.addProperty("target", s.target(s.scene.get(s.index)).toShortString());
             row.addProperty("targetState", s.mc.level.getBlockState(s.target(s.scene.get(s.index))).toString());
             row.add("completedArmCubeConsumers", meshes.deepCopy()); s.nativeArmMeshes.add(row);
+            if (s.marker.has("nativeTouchEvidence") && s.marker.get("nativeTouchEvidence").getAsBoolean()) {
+                try { row.add("nativeTouch", s.nativeTouchSnapshot()); }
+                catch (Exception error) { row.addProperty("nativeTouchObservationError", error.toString()); throw error; }
+            }
             if (!returned || meshes.isEmpty() || meshIntegrityFailure(meshes))
                 throw new IllegalStateException("Native arm mesh consumer missing, partial, nonfinite, or unsupported");
         } catch (Exception error) { if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString(); }
+    }
+
+    /** Exact native getters use a read-only map lookup and their own 200 ms freshness clock. */
+    private JsonObject nativeTouchSnapshot() throws Exception {
+        var mod = net.neoforged.fml.ModList.get().getModContainerById("touch_n_motion").orElseThrow();
+        if (!mod.getModInfo().getVersion().toString().equals("1.0.5"))
+            throw new IllegalStateException("Unsupported native Touch observation provider");
+        var runtime = Class.forName("strm.touchnmotion.interaction.InteractionRuntime");
+        var states = readField(runtime, null, "STATES");
+        var fresh = states.getClass().getMethod("fresh", java.util.UUID.class);
+        var id = mc.player.getUUID(); var state = fresh.invoke(states, id); var row = new JsonObject();
+        row.addProperty("freshStatePresent", state != null);
+        if (state == null) return row;
+        if (!state.getClass().getName().equals("strm.touchnmotion.interaction.InteractionRuntime$PlayerState"))
+            throw new IllegalStateException("Unexpected native Touch state class");
+        row.addProperty("nativePaused", (Boolean) readField(state.getClass(), state, "paused"));
+        var frame = runtime.getMethod("frame", java.util.UUID.class).invoke(null, id);
+        row.addProperty("freshFramePresent", frame != null);
+        if (frame != null) row.addProperty("nativeFrameIdentity", System.identityHashCode(frame));
+        var bodyOwner = (String) readField(state.getClass(), state, "bodyOwner");
+        row.addProperty("bodyOwnerPresent", bodyOwner != null); row.addProperty("bodyOwner", bodyOwner);
+        var decisions = (java.util.Map<?, ?>) readField(state.getClass(), state, "decided");
+        var data = (java.util.Map<?, ?>) readField(state.getClass(), state, "data");
+        if (decisions.size() > 64 || data.size() > 64) throw new IllegalStateException("Native Touch provider observation bound exceeded");
+        var nativeDecisions = new JsonObject(); var decisionPresence = new JsonObject();
+        for (var entry : decisions.entrySet()) {
+            if (!(entry.getKey() instanceof String key) || entry.getValue() != null && !(entry.getValue() instanceof String))
+                throw new IllegalStateException("Unsupported native Touch decision map");
+            nativeDecisions.addProperty(key, (String) entry.getValue()); decisionPresence.addProperty(key, entry.getValue() != null);
+        }
+        row.add("nativeDecisions", nativeDecisions); row.add("nativeDecisionPresence", decisionPresence);
+        var blockStates = new JsonArray();
+        for (var entry : data.entrySet()) {
+            var block = entry.getValue();
+            if (block == null || !block.getClass().getName().equals("strm.touchnmotion.blockuse.BlockUse$State")) continue;
+            var b = new JsonObject(); b.addProperty("provider", entry.getKey().toString());
+            var pos = (BlockPos) readField(block.getClass(), block, "pos");
+            var target = readField(block.getClass(), block, "target");
+            b.addProperty("positionPresent", pos != null); if (pos != null) b.addProperty("nativePosition", pos.toShortString());
+            b.addProperty("positionMatchesStation", target(scene.get(index)).equals(pos));
+            b.addProperty("targetPresent", target != null); if (target != null) b.addProperty("targetClass", target.getClass().getName());
+            b.addProperty("gesturePresent", readField(block.getClass(), block, "gesture") != null);
+            b.addProperty("nativeShown", (Boolean) readField(block.getClass(), block, "shown"));
+            b.addProperty("nativeRight", (Boolean) readField(block.getClass(), block, "right")); blockStates.add(b);
+        }
+        row.add("nativeBlockUseStates", blockStates);
+        var arms = new JsonArray(); var effector = Class.forName("strm.touchnmotion.interaction.Effector");
+        for (var name : List.of("RIGHT_ARM", "LEFT_ARM")) {
+            var value = effector.getField(name).get(null); var a = new JsonObject(); a.addProperty("effector", name);
+            var owner = (String) runtime.getMethod("owner", java.util.UUID.class, effector).invoke(null, id, value);
+            float weight = ((Number) runtime.getMethod("weight", java.util.UUID.class, effector).invoke(null, id, value)).floatValue();
+            if (!Float.isFinite(weight)) throw new IllegalStateException("Nonfinite native arm owner weight");
+            a.addProperty("ownerPresent", owner != null); a.addProperty("owner", owner); a.addProperty("weight", weight);
+            var aim = (float[]) runtime.getMethod("aim", java.util.UUID.class, effector).invoke(null, id, value);
+            a.addProperty("aimPresent", aim != null);
+            if (aim != null) {
+                if (aim.length != 3) throw new IllegalStateException("Unsupported native arm aim layout");
+                var values = new JsonArray(); for (float v : aim) {
+                    if (!Float.isFinite(v)) throw new IllegalStateException("Nonfinite native arm aim"); values.add(v);
+                }
+                a.add("nativeAim", values);
+            }
+            arms.add(a);
+        }
+        row.add("nativeArmOwners", arms); row.addProperty("freshIdentityStillMatches", fresh.invoke(states, id) == state);
+        return row;
     }
 
     private static boolean meshIntegrityFailure(com.google.gson.JsonElement value) {
@@ -433,7 +521,8 @@ public final class ClientAnimationReviewProbe {
                 positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
                 rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
-                double z = pos.getZ() - (contactReview ? 1.0 : 3.5);
+                double approach = packetMode && hostCase().has("approachDistance") ? hostCase().get("approachDistance").getAsDouble() : 1.0;
+                double z = pos.getZ() - (contactReview ? approach : 3.5);
                 Vec3 eye = new Vec3(pos.getX() + 0.5, floor + 2.62, z);
                 Vec3 target = Vec3.atCenterOf(pos); Vec3 delta = target.subtract(eye);
                 yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -442,6 +531,13 @@ public final class ClientAnimationReviewProbe {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                     if (player == null) throw new IllegalStateException("Missing owned integrated player");
                     player.setYRot(yaw); player.setXRot(pitch); player.teleportTo(eye.x, floor + 1, z);
+                    if (packetMode && hostCase().has("approachDistance")) {
+                        boolean clear = player.serverLevel().noCollision(player);
+                        var sample = new JsonObject(); sample.addProperty("caseOrdinal", index);
+                        sample.addProperty("approachDistance", approach); sample.addProperty("nativeBox", player.getBoundingBox().toString());
+                        sample.addProperty("nativeCollisionFree", clear); positionSetups.add(sample);
+                        if (!clear) throw new IllegalStateException("Declared fixture approach intersects native collision");
+                    }
                     var stack = fixtureFault("empty_hand") ? ItemStack.EMPTY : held(subject);
                     player.setItemInHand(InteractionHand.MAIN_HAND, subject.hand == InteractionHand.MAIN_HAND ? stack : ItemStack.EMPTY);
                     player.setItemInHand(InteractionHand.OFF_HAND, subject.hand == InteractionHand.OFF_HAND ? stack : ItemStack.EMPTY);
