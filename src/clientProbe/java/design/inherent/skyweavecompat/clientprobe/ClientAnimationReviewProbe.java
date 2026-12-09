@@ -155,7 +155,7 @@ public final class ClientAnimationReviewProbe {
     private Vec3 lastAimCamera;
     private long lastAimFrame = -1;
     private float lastAimYaw, lastAimPitch;
-    private int quietAimFrames;
+    private int quietAimFrames, preActionAimReacquisitions;
     private final JsonArray angleChanges = new JsonArray();
     private final JsonArray resourceStages = new JsonArray();
     private final java.util.Set<String> reloadedSubjects = new java.util.HashSet<>();
@@ -223,6 +223,11 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native option withdrawal requires a matching ordinary first-view case without another lifecycle operation");
                         required.add("nativeOptionWithdrawal"); required.add("nativeOptionRestored");
                     }
+                    if (item.has("recoverPreActionSurvivalWater") && (ids.size() != 1 || !id.equals("water-first")
+                            || !item.get("recoverPreActionSurvivalWater").isJsonPrimitive()
+                            || !item.get("recoverPreActionSurvivalWater").getAsJsonPrimitive().isBoolean()
+                            || !item.get("recoverPreActionSurvivalWater").getAsBoolean()))
+                        throw new IllegalStateException("Pre-action Survival water recovery requires the exact first-case fixture mode");
                     if (item.has("gameMode")) {
                         if (!item.get("gameMode").isJsonPrimitive() || !item.get("gameMode").getAsJsonPrimitive().isString()
                                 || !item.get("gameMode").getAsString().equals("survival")
@@ -777,7 +782,7 @@ public final class ClientAnimationReviewProbe {
             }
             if (!positioned) {
                 positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
-                lastAimCamera = null; lastAimFrame = -1; quietAimFrames = 0;
+                lastAimCamera = null; lastAimFrame = -1; quietAimFrames = preActionAimReacquisitions = 0;
                 optionPhase = optionWaitTicks = 0; optionStage = null;
                 ejectionPhase = ejectionWaitTicks = 0; ejectionRow = null;
                 ejectionOldAnimation = null; ejectionStack = null; ejectedDisc = null;
@@ -869,6 +874,15 @@ public final class ClientAnimationReviewProbe {
                 }
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
+            }
+            if (contactReview && age >= 20 && age < 30 && !nativeHit(subject)) {
+                if (++preActionAimReacquisitions > 2)
+                    throw new IllegalStateException("Native pre-action ray did not remain stable after bounded reacquisition");
+                var sample = new JsonObject(); sample.addProperty("caseOrdinal", index); sample.addProperty("age", age);
+                sample.addProperty("route", "Re-enter existing original native camera aim before Use; do not replace hitResult, pose or clock");
+                sample.addProperty("reacquisition", preActionAimReacquisitions); sample.add("driftedHit", hitDetails());
+                aimSteps.add(sample); aimed = false; aimTicks = stableAimTicks = quietAimFrames = 0;
+                lastAimCamera = null; lastAimFrame = -1; return;
             }
             if (requestActiveNativeOption(subject) || requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject) || requestActiveLevelReopen(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
@@ -1104,6 +1118,9 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("returnedLift", lift); row.addProperty("callerBoundsIdentityRetained", bounds == caller);
             passed = lift == 0 && bounds == caller;
         }
+        boolean cancelled = (Boolean) Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient")
+                .getMethod("shouldCancelBlockRendering", BlockPos.class).invoke(null, target(subject));
+        row.addProperty("nativeOriginalBlockCancelled", cancelled); passed &= !cancelled;
         row.addProperty("passed", passed); return row;
     }
 
@@ -2335,6 +2352,23 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
                     recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
+                }
+                if (!resetAfterCase && hostCase().has("recoverPreActionSurvivalWater")) {
+                    var priorPos = new BlockPos(0, floor + 1, 9); var prior = server.overworld();
+                    boolean exact = player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
+                            && player.getInventory().selected == 0 && player.isAlive()
+                            && mc.gameMode.getPlayerMode() == GameType.SURVIVAL
+                            && mc.player.getInventory().selected == 0
+                            && prior.getBlockState(priorPos).is(Blocks.CAULDRON) && prior.getBlockEntity(priorPos) == null
+                            && prior.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                new net.minecraft.world.phys.AABB(priorPos).inflate(4)).isEmpty();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), slot == 0 ? new ItemStack(Items.WATER_BUCKET) : ItemStack.EMPTY);
+                    if (!exact) throw new IllegalStateException("Prior native33 pre-action Survival fixture drifted; no reset");
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("prior", "native33 case7 blocked beforeUse; exact1waterbucket/Survival/selected0/emptycauldron/noBE/nodrops");
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    recovery.addProperty("guardPassed", true); stationRecoveries.add(recovery);
                 }
                 if (resetAfterCase && hostCase().has("ejectDuringEffect")) retireEjectedDisc(subject);
                 player.setGameMode(expectedMode);
