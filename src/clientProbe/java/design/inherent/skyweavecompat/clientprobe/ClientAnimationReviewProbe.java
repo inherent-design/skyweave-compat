@@ -920,11 +920,25 @@ public final class ClientAnimationReviewProbe {
 
     private JsonObject hostCase() { return hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(index).getAsJsonObject(); }
 
-    private JsonObject packetState(Subject subject) {
+    private int particleCount() throws ReflectiveOperationException {
+        var queues = (java.util.Map<?, ?>) readField(net.minecraft.client.particle.ParticleEngine.class, mc.particleEngine, "particles");
+        int count = 0;
+        for (var queue : queues.values()) count = Math.addExact(count, ((java.util.Collection<?>) queue).size());
+        if (net.neoforged.fml.ModList.get().isLoaded("veil")) {
+            Object renderer = Class.forName("foundry.veil.api.client.render.VeilRenderSystem").getMethod("renderer").invoke(null);
+            Object manager = renderer.getClass().getMethod("getParticleManager").invoke(renderer);
+            int veilCount = ((Number) manager.getClass().getMethod("getParticleCount").invoke(manager)).intValue();
+            if (veilCount < 0) throw new IllegalStateException("Invalid native Veil particle count");
+            count = Math.addExact(count, veilCount);
+        }
+        return count;
+    }
+
+    private JsonObject packetState(Subject subject) throws Exception {
         var state = new JsonObject(); var pos = target(subject);
         state.addProperty("emptyHands", mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty());
         state.addProperty("using", mc.player.isUsingItem()); state.addProperty("swinging", mc.player.swinging);
-        state.addProperty("particles", Integer.parseInt(mc.particleEngine.countParticles()));
+        state.addProperty("particles", particleCount());
         var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
         state.addProperty("fwaRetired", animation == null || animation.isForRemoval());
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
@@ -1026,13 +1040,15 @@ public final class ClientAnimationReviewProbe {
         boolean clean = mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
                 && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
                 && mc.level.getBlockState(pos).is(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
-                && "0".equals(mc.particleEngine.countParticles());
+                && particleCount() == 0;
         var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
         clean &= animation == null || animation.isForRemoval();
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
             sample.add("state", packetState(subject)); sample.addProperty("useKey", mc.options.keyUse.isDown());
+            sample.addProperty("particleDebug", mc.particleEngine.countParticles());
+            if (resetTicks == 1 || resetTicks > 240) sample.add("nearbyParticles", nearbyParticles(pos));
             sample.addProperty("attackKey", mc.options.keyAttack.isDown());
             sample.addProperty("fwaClass", animation == null ? "absent" : animation.getClass().getName());
             sample.addProperty("station", pos.toShortString()); sample.addProperty("player", mc.player.position().toString());
@@ -1066,7 +1082,7 @@ public final class ClientAnimationReviewProbe {
         }
         var row = new JsonObject(); row.addProperty("caseIndex", index); row.addProperty("subject", subject.name);
         row.addProperty("phase", resetAfterCase ? "teardown" : "setup"); row.addProperty("ticks", resetTicks);
-        row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("particles", mc.particleEngine.countParticles());
+        row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("particles", particleCount());
         row.addProperty("fwaRetired", animation == null || animation.isForRemoval()); row.addProperty("clean", true); resets.add(row);
         resetStarted = false;
         if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
