@@ -118,6 +118,9 @@ public final class ClientAnimationReviewProbe {
     private net.minecraft.client.multiplayer.ClientLevel chunkBeforeLevel;
     private net.minecraft.world.level.block.state.BlockState chunkBeforeState;
     private int chunkPhase, chunkWaitTicks;
+    private final JsonArray optionStages = new JsonArray();
+    private JsonObject optionStage;
+    private int optionPhase, optionWaitTicks;
     private final JsonArray levelStages = new JsonArray();
     private JsonObject levelStage;
     private Object levelOldAnimation;
@@ -208,6 +211,31 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Active reload requires a supported ordinary water or jukebox case");
                         required.add("activeResourceReload");
                     }
+                    if (item.has("disableNativeOptionDuringEffect")) {
+                        var option = item.get("disableNativeOptionDuringEffect");
+                        if (!option.isJsonPrimitive() || !option.getAsJsonPrimitive().isString()
+                                || !List.of("MOD_TOGGLE", "CAULDRON_STATE", "JUKEBOX_STATE").contains(option.getAsString())
+                                || !(option.getAsString().equals("CAULDRON_STATE") ? id.equals("water-first")
+                                    : option.getAsString().equals("JUKEBOX_STATE") ? id.equals("jukebox-first")
+                                    : List.of("water-first", "jukebox-first").contains(id))
+                                || item.has("gameMode") || item.has("reopenWorldDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
+                            throw new IllegalStateException("Native option withdrawal requires a matching ordinary first-view case without another lifecycle operation");
+                        required.add("nativeOptionWithdrawal"); required.add("nativeOptionRestored");
+                    }
+                    if (item.has("gameMode")) {
+                        if (!item.get("gameMode").isJsonPrimitive() || !item.get("gameMode").getAsJsonPrimitive().isString()
+                                || !item.get("gameMode").getAsString().equals("survival")
+                                || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id)
+                                || item.has("reopenWorldDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
+                            throw new IllegalStateException("Survival custody requires an ordinary water/jukebox case without another lifecycle operation");
+                        required.add("survivalCustody");
+                    }
+                    if (item.has("namedDisc") && (!item.get("namedDisc").isJsonPrimitive()
+                            || !item.get("namedDisc").getAsJsonPrimitive().isBoolean() || !item.get("namedDisc").getAsBoolean()
+                            || !List.of("jukebox-first", "jukebox-third").contains(id)))
+                        throw new IllegalStateException("Named-disc fixture requires an ordinary jukebox case");
                     if (item.has("reopenWorldDuringEffect")) {
                         if (!item.get("reopenWorldDuringEffect").isJsonPrimitive()
                                 || !item.get("reopenWorldDuringEffect").getAsJsonPrimitive().isBoolean()
@@ -372,6 +400,7 @@ public final class ClientAnimationReviewProbe {
             report.add("jukeboxEjections", jukeboxEjections);
             report.add("chunkStages", chunkStages);
             report.add("levelStages", levelStages);
+            report.add("nativeOptionStages", optionStages);
             report.add("aimSteps", aimSteps);
             report.add("aimReadiness", aimReadiness);
             report.add("angleChanges", angleChanges);
@@ -749,6 +778,7 @@ public final class ClientAnimationReviewProbe {
             if (!positioned) {
                 positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
                 lastAimCamera = null; lastAimFrame = -1; quietAimFrames = 0;
+                optionPhase = optionWaitTicks = 0; optionStage = null;
                 ejectionPhase = ejectionWaitTicks = 0; ejectionRow = null;
                 ejectionOldAnimation = null; ejectionStack = null; ejectedDisc = null;
                 chunkPhase = chunkWaitTicks = 0; chunkStage = null; chunkOldAnimation = null; chunkBeforeLevel = null; chunkBeforeState = null;
@@ -777,6 +807,15 @@ public final class ClientAnimationReviewProbe {
                     player.setItemInHand(InteractionHand.MAIN_HAND, subject.hand == InteractionHand.MAIN_HAND ? stack : ItemStack.EMPTY);
                     player.setItemInHand(InteractionHand.OFF_HAND, subject.hand == InteractionHand.OFF_HAND ? stack : ItemStack.EMPTY);
                     player.inventoryMenu.broadcastChanges();
+                    if (packetMode && hostCase().has("gameMode")) {
+                        if (player.gameMode.getGameModeForPlayer() != packetGameMode() || player.getInventory().selected != 0)
+                            throw new IllegalStateException("Survival fixture setup mode/slot differs");
+                        var setup = new JsonObject(); setup.addProperty("caseOrdinal", index);
+                        setup.addProperty("route", "Owned one-item seed before original native Use, no post-action refund");
+                        setup.addProperty("serverGameMode", player.gameMode.getGameModeForPlayer().getName());
+                        setup.addProperty("serverInventory", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                        inventorySetups.add(setup);
+                    }
                 });
                 mc.player.setYRot(yaw); mc.player.setXRot(pitch); mc.getToasts().clear();
                 return;
@@ -831,7 +870,7 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
-            if (requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject) || requestActiveLevelReopen(subject)) return;
+            if (requestActiveNativeOption(subject) || requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject) || requestActiveLevelReopen(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
             // Only this explicit fixture option removes that recorded bottle between pours;
             // the natural two-use control retains ordinary main-hand priority unchanged.
@@ -910,6 +949,31 @@ public final class ClientAnimationReviewProbe {
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
                                                     && stage.has("completed") && stage.get("completed").getAsBoolean()
                                                     && stage.has("passed") && stage.get("passed").getAsBoolean()));
+                            if (hostCase().has("disableNativeOptionDuringEffect")) {
+                                checks.addProperty("nativeOptionWithdrawal", optionStage != null && optionStage.has("withdrawalPassed")
+                                        && optionStage.get("withdrawalPassed").getAsBoolean());
+                                checks.addProperty("nativeOptionRestored", optionStage != null && optionStage.has("restored")
+                                        && optionStage.get("restored").getAsBoolean());
+                            }
+                            if (hostCase().has("gameMode")) {
+                                var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                                if (actor == null) throw new IllegalStateException("Missing Survival custody actor");
+                                var inventory = actor.getInventory().save(new net.minecraft.nbt.ListTag());
+                                outcome.addProperty("serverAfterInventory", inventory.toString());
+                                outcome.addProperty("serverGameMode", actor.gameMode.getGameModeForPlayer().getName());
+                                outcome.addProperty("serverSelected", actor.getInventory().selected);
+                                var expected = subject.action.equals("water") ? new ItemStack(Items.BUCKET) : ItemStack.EMPTY;
+                                boolean custody = actor.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
+                                        && actor.getInventory().selected == 0 && mc.gameMode.getPlayerMode() == GameType.SURVIVAL
+                                        && mc.player.getInventory().selected == 0;
+                                for (int slot = 0; slot < actor.getInventory().getContainerSize(); slot++)
+                                    custody &= ItemStack.matches(actor.getInventory().getItem(slot), slot == 0 ? expected : ItemStack.EMPTY);
+                                if (subject.action.equals("disc")) custody &= mc.getSingleplayerServer().overworld().getBlockEntity(target(subject))
+                                        instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity tile
+                                        && ItemStack.matches(tile.getTheItem(), held(subject));
+                                outcome.addProperty("survivalCustody", custody); checks.addProperty("survivalCustody", custody);
+                                if (!custody) report.addProperty("productFailure", true);
+                            }
                             if (hostCase().has("reopenWorldDuringEffect")) {
                                 checks.addProperty("nativeLevelWithdrawal", levelStage != null && levelStage.has("withdrawn")
                                         && levelStage.get("withdrawn").getAsBoolean());
@@ -1004,7 +1068,97 @@ public final class ClientAnimationReviewProbe {
         return packetMode && hostRequest != null && index < scene.size() && age == 31
                 && (ejectionPhase == 0 && hostCase().has("ejectDuringEffect")
                     || chunkPhase == 0 && hostCase().has("reloadChunkDuringEffect")
-                    || levelPhase == 0 && hostCase().has("reopenWorldDuringEffect"));
+                    || levelPhase == 0 && hostCase().has("reopenWorldDuringEffect")
+                    || optionPhase == 0 && hostCase().has("disableNativeOptionDuringEffect"));
+    }
+
+    private static Object nativeOption(String name) throws ReflectiveOperationException {
+        return Class.forName("fr.madu59.fwa.config.SettingsManager").getField(name).get(null);
+    }
+
+    private static JsonObject nativeOptions() throws ReflectiveOperationException {
+        var row = new JsonObject();
+        for (String name : List.of("MOD_TOGGLE", "CAULDRON_STATE", "JUKEBOX_STATE")) {
+            var option = nativeOption(name); var state = new JsonObject();
+            state.addProperty("raw", (Boolean) option.getClass().getMethod("getTrueValue").invoke(option));
+            state.addProperty("effective", (Boolean) option.getClass().getMethod("getValue").invoke(option));
+            row.add(name, state);
+        }
+        return row;
+    }
+
+    /** Explicit API queries: not a scheduled particle callback or GPU bounds/visibility measurement. */
+    private JsonObject disabledOptionFallback(Subject subject) throws Exception {
+        var row = new JsonObject(); boolean passed;
+        if (subject.action.equals("water")) {
+            var state = mc.level.getBlockState(target(subject));
+            double nativeHeight = ((design.inherent.skyweavecompat.mixin.client.fwa.CauldronHeightAccess) state.getBlock()).skyweave$contentHeight(state);
+            double returned = design.inherent.skyweavecompat.client.fwa.CauldronAnimation.particleHeight(mc.level, target(subject), nativeHeight);
+            row.addProperty("nativeHeight", nativeHeight); row.addProperty("returnedParticleHeight", returned);
+            passed = Double.isFinite(nativeHeight) && nativeHeight > 0 && returned == nativeHeight;
+        } else {
+            var tile = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) mc.level.getBlockEntity(target(subject));
+            var caller = new net.minecraft.world.phys.AABB(target(subject)).inflate(.125);
+            double lift = design.inherent.skyweavecompat.client.fwa.JukeboxAnimation.liftFor(tile);
+            var bounds = design.inherent.skyweavecompat.client.fwa.JukeboxAnimation.boundsFor(tile, caller);
+            row.addProperty("returnedLift", lift); row.addProperty("callerBoundsIdentityRetained", bounds == caller);
+            passed = lift == 0 && bounds == caller;
+        }
+        row.addProperty("passed", passed); return row;
+    }
+
+    private boolean requestActiveNativeOption(Subject subject) throws Exception {
+        if (!packetMode || !hostCase().has("disableNativeOptionDuringEffect") || !acted || age < 31 || optionPhase == 2) return false;
+        String name = hostCase().get("disableNativeOptionDuringEffect").getAsString();
+        if (optionPhase == 0) {
+            var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 30
+                            && image.get("actionIssued").getAsBoolean() && image.get("fwaPreparedThisFrame").getAsBoolean()).toList();
+            if (rendered.isEmpty()) {
+                if (++optionWaitTicks > 10) throw new IllegalStateException("No actual active native render before option withdrawal");
+                return true; // Only the observer age waits; native time continues.
+            }
+            var before = animationState(nativeFwaAnimation(target(subject)), nativeFwaNow());
+            if (!before.has("valid") || !before.get("valid").getAsBoolean() || before.get("forRemoval").getAsBoolean()
+                    || before.get("finished").getAsBoolean() || before.get("progress").getAsDouble() <= 0
+                    || before.get("progress").getAsDouble() >= 1)
+                throw new IllegalStateException("No active native object before option withdrawal");
+            var settings = nativeOptions();
+            for (var entry : settings.entrySet())
+                if (!entry.getValue().getAsJsonObject().get("raw").getAsBoolean()
+                        || !entry.getValue().getAsJsonObject().get("effective").getAsBoolean())
+                    throw new IllegalStateException("Unexpected native option prestate");
+            optionStage = new JsonObject(); optionStage.addProperty("caseOrdinal", index); optionStage.addProperty("option", name);
+            optionStage.addProperty("route", "Original Option.setToNextValue, including native reload callback; no config save, clock or pose writes");
+            optionStage.add("beforeOptions", settings); optionStage.add("beforeAnimation", before);
+            optionStages.add(optionStage);
+            var option = nativeOption(name); option.getClass().getMethod("setToNextValue").invoke(option); optionPhase = 1;
+            optionStage.add("disabledOptions", nativeOptions());
+            optionStage.add("disabledApiQueries", disabledOptionFallback(subject));
+        }
+        if (age < 50) return false;
+        var disabledImages = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 31).toList();
+        boolean disabled = !nativeOptions().getAsJsonObject(name).get("raw").getAsBoolean()
+                && !disabledImages.isEmpty()
+                && disabledImages.stream().allMatch(image -> image.getAsJsonArray("submittedFwaQuads").isEmpty())
+                && optionStage.getAsJsonObject("disabledApiQueries").get("passed").getAsBoolean();
+        optionStage.addProperty("disabledImageCount", disabledImages.size()); optionStage.addProperty("withdrawalPassed", disabled);
+        restoreNativeOption();
+        if (!disabled) report.addProperty("productFailure", true);
+        return false;
+    }
+
+    private void restoreNativeOption() throws Exception {
+        if (optionPhase != 1 || optionStage == null) return;
+        String name = optionStage.get("option").getAsString(); var option = nativeOption(name);
+        if (!Boolean.FALSE.equals(option.getClass().getMethod("getTrueValue").invoke(option)))
+            throw new IllegalStateException("Native option drift; do not cycle an unknown state");
+        option.getClass().getMethod("setToNextValue").invoke(option);
+        var restored = nativeOptions(); optionStage.add("restoredOptions", restored);
+        boolean matches = restored.equals(optionStage.get("beforeOptions")); optionStage.addProperty("restored", matches);
+        if (!matches) throw new IllegalStateException("Native option restoration differs from exact prestate");
+        optionPhase = 2;
     }
 
     private boolean requestActiveEjection(Subject subject) throws Exception {
@@ -1479,8 +1633,8 @@ public final class ClientAnimationReviewProbe {
                 .setValue(BlockStateProperties.EYE, eye), 3);
     }
 
-    private static ItemStack held(Subject subject) {
-        return switch (subject.action) {
+    private ItemStack held(Subject subject) {
+        var result = switch (subject.action) {
             case "eye" -> new ItemStack(Items.ENDER_EYE);
             case "disc" -> new ItemStack(Items.MUSIC_DISC_11);
             case "water" -> new ItemStack(subject.initialWaterLevel > 0 ? Items.GLASS_BOTTLE : Items.WATER_BUCKET);
@@ -1494,6 +1648,13 @@ public final class ClientAnimationReviewProbe {
             }
             default -> ItemStack.EMPTY;
         };
+        if (packetMode && hostRequest != null && subject.action.equals("disc") && hostCase().has("namedDisc"))
+            result.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("P1 named disc"));
+        return result;
+    }
+
+    private GameType packetGameMode() {
+        return packetMode && hostRequest != null && hostCase().has("gameMode") ? GameType.SURVIVAL : GameType.CREATIVE;
     }
 
     private void verifyNativeArmMesh(Subject subject) {
@@ -1966,6 +2127,10 @@ public final class ClientAnimationReviewProbe {
             report.addProperty("qualification", "Packet lifecycle/component evidence only; broader required #6 coverage remains open");
         }
         if (error != null) report.addProperty("failure", error.toString());
+        if (optionPhase == 1) {
+            try { authorized(); restoreNativeOption(); }
+            catch (Throwable restoreError) { report.addProperty("nativeOptionRestorePending", restoreError.toString()); }
+        }
         try { Files.writeString(outputRoot.resolve("animation-review-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report), packetMode ? new java.nio.file.OpenOption[]{java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE} : new java.nio.file.OpenOption[]{java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE}); }
         catch (Exception writeError) { throw new IllegalStateException(writeError); }
         finally {
@@ -2033,6 +2198,8 @@ public final class ClientAnimationReviewProbe {
     private JsonObject packetState(Subject subject) throws Exception {
         var state = new JsonObject(); var pos = target(subject);
         state.addProperty("emptyHands", mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty());
+        state.addProperty("clientSelected", mc.player.getInventory().selected);
+        state.addProperty("clientGameMode", mc.gameMode.getPlayerMode().getName());
         state.addProperty("using", mc.player.isUsingItem()); state.addProperty("swinging", mc.player.swinging);
         state.addProperty("stationParticles", nearbyParticles(pos).size());
         state.addProperty("veilParticles", veilParticleCount());
@@ -2123,6 +2290,7 @@ public final class ClientAnimationReviewProbe {
 
     private void resetPacketCase(Subject subject) throws Exception {
         var pos = target(subject);
+        var expectedMode = resetAfterCase ? GameType.CREATIVE : packetGameMode();
         if (!resetStarted) {
             resetStarted = true; resetTicks = quietTicks = 0;
             mc.options.keyUse.setDown(false); mc.options.keyAttack.setDown(false);
@@ -2169,7 +2337,9 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
                 }
                 if (resetAfterCase && hostCase().has("ejectDuringEffect")) retireEjectedDisc(subject);
+                player.setGameMode(expectedMode);
                 player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
                 var world = server.overworld();
                 var bounds = new net.minecraft.world.phys.AABB(pos).inflate(2);
                 if (!world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds).isEmpty())
@@ -2188,6 +2358,7 @@ public final class ClientAnimationReviewProbe {
         }
         resetTicks++;
         boolean clean = mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
+                && mc.player.getInventory().selected == 0 && mc.gameMode.getPlayerMode() == expectedMode
                 && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
                 && mc.level.getBlockState(pos).is(materialBatch() && resetAfterCase ? Blocks.CAULDRON
                         : BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
