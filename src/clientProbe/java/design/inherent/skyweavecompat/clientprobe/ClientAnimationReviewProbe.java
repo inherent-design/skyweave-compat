@@ -106,6 +106,12 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray heldItemMeshes = new JsonArray();
     private final JsonArray jukeboxItemMeshes = new JsonArray();
     private final JsonArray jukeboxLiftCalls = new JsonArray();
+    private final JsonArray jukeboxEjections = new JsonArray();
+    private JsonObject ejectionRow;
+    private Object ejectionOldAnimation;
+    private ItemStack ejectionStack;
+    private java.util.UUID ejectedDisc;
+    private int ejectionPhase, ejectionWaitTicks;
     private final java.util.Set<String> jukeboxSamples = new java.util.HashSet<>();
     private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
@@ -185,6 +191,15 @@ public final class ClientAnimationReviewProbe {
                                 || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id))
                             throw new IllegalStateException("Active reload requires a supported ordinary water or jukebox case");
                         required.add("activeResourceReload");
+                    }
+                    if (item.has("ejectDuringEffect")) {
+                        if (!item.get("ejectDuringEffect").isJsonPrimitive()
+                                || !item.get("ejectDuringEffect").getAsJsonPrimitive().isBoolean()
+                                || !item.get("ejectDuringEffect").getAsBoolean()
+                                || !List.of("jukebox-first", "jukebox-third").contains(id)
+                                || item.has("reloadDuringEffect"))
+                            throw new IllegalStateException("Active ejection requires an ordinary jukebox case without simultaneous reload");
+                        required.add("activeSourceWithdrawal"); required.add("ejectedDiscCustody");
                     }
                     if (id.startsWith("material-milk_fill-") || id.startsWith("material-dye_water-")) required.add("clientServerFluid");
                     if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet()).equals(required))
@@ -307,7 +322,7 @@ public final class ClientAnimationReviewProbe {
             }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
-            if (contactReview) report.addProperty("captureBoundary", "Potion subjects use 1..4 native potions, ending at age 30: one at 30; two at 20/30; three at 10/20/30; four at 6/14/22/30. Capture 26 precedes the final use. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
+            if (contactReview) report.addProperty("captureBoundary", "Potion subjects use 1..4 native potions, ending at age 30: one at 30; two at 20/30; three at 10/20/30; four at 6/14/22/30. Capture 26 precedes the final use. Ordinary water and jukebox subjects act once at 30; an explicitly selected active-ejection case issues a second native Use after its observed insertion render and active-source check. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
             if (contactReview) report.addProperty("displayControls", "Owned comparison only: native chat display is hidden and native toast queue is cleared each tick. Quest/events remain native; these images do not qualify notifications or UI behavior.");
             if (contactReview) report.addProperty("aimControl", "Before action ages, bounded aim steps use the actual rendered camera and the original Moves turnFreeCamera input API, or native player.turn when it delegates. Never replace hitResult or modify provider transforms/clocks. Input angles, actual camera and target hits are retained separately; this is not OS mouse delivery.");
             report.add("marker", marker.deepCopy());
@@ -320,6 +335,7 @@ public final class ClientAnimationReviewProbe {
             report.add("heldItemMeshes", heldItemMeshes);
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
             report.add("jukeboxLiftCalls", jukeboxLiftCalls);
+            report.add("jukeboxEjections", jukeboxEjections);
             report.add("aimSteps", aimSteps);
             report.add("aimReadiness", aimReadiness);
             report.add("angleChanges", angleChanges);
@@ -694,6 +710,8 @@ public final class ClientAnimationReviewProbe {
             if (!positioned) {
                 positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
                 lastAimCamera = null; lastAimFrame = -1; quietAimFrames = 0;
+                ejectionPhase = ejectionWaitTicks = 0; ejectionRow = null;
+                ejectionOldAnimation = null; ejectionStack = null; ejectedDisc = null;
                 rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double approach = packetMode && hostCase().has("approachDistance") ? hostCase().get("approachDistance").getAsDouble() : 1.0;
@@ -771,7 +789,7 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
-            if (requestActiveReload(subject)) return;
+            if (requestActiveReload(subject) || requestActiveEjection(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
             // Only this explicit fixture option removes that recorded bottle between pours;
             // the natural two-use control retains ordinary main-hand priority unchanged.
@@ -850,6 +868,13 @@ public final class ClientAnimationReviewProbe {
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
                                                     && stage.has("completed") && stage.get("completed").getAsBoolean()
                                                     && stage.has("passed") && stage.get("passed").getAsBoolean()));
+                            if (hostCase().has("ejectDuringEffect")) {
+                                checks.addProperty("activeSourceWithdrawal", ejectionRow != null
+                                        && ejectionRow.has("completed") && ejectionRow.get("completed").getAsBoolean()
+                                        && !ejectionRow.getAsJsonObject("oldAfterWithdrawal").get("valid").getAsBoolean());
+                                checks.addProperty("ejectedDiscCustody", ejectionRow != null
+                                        && ejectionRow.has("spawnedDiscMatches") && ejectionRow.get("spawnedDiscMatches").getAsBoolean());
+                            }
                             if (outcome.has("nativeFluid")) checks.addProperty("clientServerFluid", fluidEqual);
                             if (actual != expectedState || !fluidEqual) report.addProperty("productFailure", true);
                         }
@@ -918,6 +943,124 @@ public final class ClientAnimationReviewProbe {
         activeReloadCases.add(index); pendingResumeAge = age;
         pending = mc.reloadResourcePacks();
         return true;
+    }
+
+    /** A second real Use withdraws the active source; never clear the record or pose to simulate ejection. */
+    private boolean requestActiveEjection(Subject subject) throws Exception {
+        if (!packetMode || !hostCase().has("ejectDuringEffect") || !acted || age < 35 || ejectionPhase == 4) return false;
+        var pos = target(subject);
+        if (ejectionPhase == 0) {
+            var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 30
+                            && image.get("actionIssued").getAsBoolean() && image.get("fwaPreparedThisFrame").getAsBoolean()).toList();
+            if (rendered.isEmpty()) throw new IllegalStateException("No actual insertion render before active ejection");
+            ejectionOldAnimation = nativeFwaAnimation(pos);
+            var before = animationState(ejectionOldAnimation, nativeFwaNow());
+            if (!before.has("valid") || !before.get("valid").getAsBoolean() || before.get("forRemoval").getAsBoolean()
+                    || before.get("finished").getAsBoolean() || before.get("progress").getAsDouble() <= 0
+                    || before.get("progress").getAsDouble() >= 1)
+                throw new IllegalStateException("No active native insertion available for ejection");
+            var tile = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) mc.level.getBlockEntity(pos);
+            ejectionStack = tile.getTheItem().copy();
+            if (!ItemStack.matches(ejectionStack, held(subject))) throw new IllegalStateException("Unexpected disc before ejection");
+            ejectionRow = new JsonObject(); ejectionRow.addProperty("caseOrdinal", index);
+            ejectionRow.addProperty("subject", subject.name); ejectionRow.addProperty("completed", false);
+            ejectionRow.add("beforeAnimation", before); ejectionRow.addProperty("source", ejectionStack.save(mc.level.registryAccess()).toString());
+            ejectionRow.addProperty("route", "Second original Minecraft.startUseItem with actual camera hit; native JukeboxBlock ejection; UUID-scoped fixture drop custody");
+            jukeboxEjections.add(ejectionRow); ejectionPhase = 1; pendingResumeAge = age;
+            pending = onServer(() -> {
+                var world = mc.getSingleplayerServer().overworld();
+                var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                var serverTile = world.getBlockEntity(pos);
+                if (actor == null || !actor.isCreative() || discInventoryCount(actor) != 1
+                        || !(serverTile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox)
+                        || !ItemStack.matches(jukebox.getTheItem(), ejectionStack)
+                        || !world.getBlockState(pos).getValue(BlockStateProperties.HAS_RECORD)
+                        || !world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty())
+                    throw new IllegalStateException("Active ejection server prestate/custody refused");
+                ejectionRow.addProperty("serverInventoryBefore", 1); ejectionRow.addProperty("serverRecordBefore", 1);
+            });
+            return true;
+        }
+        if (ejectionPhase == 1) {
+            var now = nativeFwaNow(); var active = animationState(ejectionOldAnimation, now);
+            ejectionRow.addProperty("useNativeNow", now); ejectionRow.add("atSecondUse", active);
+            if (!active.get("valid").getAsBoolean() || active.get("finished").getAsBoolean()
+                    || active.get("forRemoval").getAsBoolean() || active.get("progress").getAsDouble() >= 1)
+                throw new IllegalStateException("Insertion ceased to be active before actual ejection Use");
+            var hit = requireHit(subject);
+            var method = Minecraft.class.getDeclaredMethod("startUseItem"); method.setAccessible(true); method.invoke(mc);
+            var action = new JsonObject(); action.addProperty("subject", subject.name); action.addProperty("age", age);
+            action.addProperty("route", "Native second startUseItem ejection with actual camera hitResult");
+            action.addProperty("face", hit.getDirection().name()); action.addProperty("hit", hit.getLocation().toString());
+            action.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(action);
+            ejectionPhase = 2; return true;
+        }
+        if (ejectionPhase == 2) {
+            if (++ejectionWaitTicks > 40) throw new IllegalStateException("Native ejection did not synchronize within 40 ticks");
+            if (!mc.level.getBlockState(pos).is(Blocks.JUKEBOX)
+                    || mc.level.getBlockState(pos).getValue(BlockStateProperties.HAS_RECORD)) return true;
+            var tile = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) mc.level.getBlockEntity(pos);
+            if (tile == null || !tile.getTheItem().isEmpty()) return true;
+            double now = nativeFwaNow();
+            var old = animationState(ejectionOldAnimation, now);
+            ejectionRow.addProperty("withdrawalNativeNow", now); ejectionRow.add("oldAfterWithdrawal", old);
+            ejectionRow.add("currentAfterWithdrawal", animationState(nativeFwaAnimation(pos), now));
+            ejectionRow.addProperty("decodedSourceAbsent", design.inherent.skyweavecompat.client.fwa.JukeboxTransitions.source(pos) == null);
+            if (old.get("valid").getAsBoolean() || !ejectionRow.get("decodedSourceAbsent").getAsBoolean())
+                throw new IllegalStateException("Withdrawn record retained a valid managed source");
+            ejectionPhase = 3; pendingResumeAge = age;
+            pending = onServer(() -> {
+                var world = mc.getSingleplayerServer().overworld();
+                var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                var drops = world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(pos).inflate(4));
+                if (actor == null || discInventoryCount(actor) != 1 || drops.size() != 1
+                        || !ItemStack.matches(drops.getFirst().getItem(), ejectionStack)
+                        || !((net.minecraft.world.level.block.entity.JukeboxBlockEntity) world.getBlockEntity(pos)).getTheItem().isEmpty())
+                    throw new IllegalStateException("Native ejection did not yield exactly one matching disc plus original creative held disc");
+                var drop = drops.getFirst(); ejectedDisc = drop.getUUID();
+                ejectionRow.addProperty("spawnedDiscUUID", ejectedDisc.toString());
+                ejectionRow.addProperty("spawnedDiscPosition", drop.position().toString());
+                ejectionRow.addProperty("spawnedDiscMatches", true); ejectionRow.addProperty("serverInventoryAfter", 1);
+            });
+            return true;
+        }
+        ejectionRow.addProperty("completed", true); ejectionPhase = 4; return false;
+    }
+
+    private int discInventoryCount(net.minecraft.world.entity.player.Player actor) {
+        int count = 0;
+        for (int slot = 0; slot < actor.getInventory().getContainerSize(); slot++) {
+            var stack = actor.getInventory().getItem(slot);
+            if (ItemStack.isSameItemSameComponents(stack, ejectionStack)) count = Math.addExact(count, stack.getCount());
+            else if (!stack.isEmpty()) throw new IllegalStateException("Unexpected inventory item in ejection custody");
+        }
+        return count;
+    }
+
+    /** Runs on the owning server before ordinary fixture inventory reset. No radius-based drop deletion. */
+    private void retireEjectedDisc(Subject subject) {
+        var world = mc.getSingleplayerServer().overworld();
+        var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+        if (ejectedDisc == null || actor == null || ejectionPhase != 4 || !world.hasChunkAt(target(subject)))
+            throw new IllegalStateException("Missing completed ejection custody at teardown");
+        var entity = world.getEntity(ejectedDisc); int inventory = discInventoryCount(actor);
+        ejectionRow.addProperty("teardownInventoryCount", inventory);
+        ejectionRow.addProperty("trackedEntityPresent", entity != null);
+        if (entity != null) {
+            if (!(entity instanceof net.minecraft.world.entity.item.ItemEntity drop) || !drop.isAlive()
+                    || !ItemStack.matches(drop.getItem(), ejectionStack) || inventory != 1)
+                throw new IllegalStateException("Tracked disc identity/content or inventory drifted before teardown");
+            ejectionRow.addProperty("teardownTrackedPosition", entity.position().toString()); entity.discard();
+            if (entity.isAlive()) throw new IllegalStateException("Owned ejected disc remains live after discard");
+            ejectionRow.addProperty("settlement", "Exactly tracked native disc retired; creative source disc then removed by fixture inventory reset");
+        } else {
+            if (inventory != 2) throw new IllegalStateException("Tracked disc absent without full two-disc inventory custody");
+            ejectionRow.addProperty("settlement", "Tracked disc absent and two matching discs observed in native inventory; pickup inferred, event writer not observed");
+        }
+        ejectionRow.addProperty("custodySettled", true);
     }
 
     private boolean nativeHit(Subject subject) {
@@ -1108,7 +1251,8 @@ public final class ClientAnimationReviewProbe {
         boolean accepted = switch (subject.action) {
             case "eye" -> state.hasProperty(BlockStateProperties.EYE) && state.getValue(BlockStateProperties.EYE);
             case "use" -> state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
-            case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD) && state.getValue(BlockStateProperties.HAS_RECORD);
+            case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD)
+                    && state.getValue(BlockStateProperties.HAS_RECORD) == !(packetMode && hostCase().has("ejectDuringEffect"));
             case "potion" -> subject.name.startsWith("potion-natural-2-") ? state.is(Blocks.CAULDRON)
                     : !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == subject.potionUses);
             case "water" -> subject.initialWaterLevel == 1 ? state.is(Blocks.CAULDRON)
@@ -1686,6 +1830,7 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
                 }
+                if (resetAfterCase && hostCase().has("ejectDuringEffect")) retireEjectedDisc(subject);
                 player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
                 var world = server.overworld();
                 var bounds = new net.minecraft.world.phys.AABB(pos).inflate(2);
