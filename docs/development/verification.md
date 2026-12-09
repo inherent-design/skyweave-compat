@@ -1,6 +1,6 @@
 # Verification
 
-[Release 0.49.0 qualification](verification/release-049.md) records the DH update, Veil input repair, and their limits. Earlier results below retain their original artifacts and scope.
+Current implementation coverage is summarized below. Historical results retain their original source and limits; they are not a universal compatibility claim.
 
 Use this index to find executed checks, exact artifacts, and their limits. [Testing](testing.md) explains how to run an affected fixture; [development guides](README.md#find-the-contract) own current behavior. A test recipe, source inspection, normal startup, gameplay effect, screenshot, and performance measurement establish different facts.
 
@@ -19,29 +19,25 @@ Use this index to find executed checks, exact artifacts, and their limits. [Test
 
 Records keep their original inputs and chronology. Later results can close a named delivery gate without rerunning every earlier feature. Private experiments and paused programs do not become shipped behavior merely because a newer release exists. Historical `.git/captures/` citations identify original evidence; they do not require new output there or guarantee that every disposable fixture remains available.
 
-## Item previews and zero-cost durability repairs
+## Current implementation and release boundary
 
-Local `0.49.1` check/build and both probe builds pass 753 Java cases and 56 tooling cases. The runtime SHA-256 is `3b5fc74cd98ec93bbf30f0cdda1bcdbcdb0e866b62cc6d31ca388cb4824c70e2`; its source JAR is `1a4dbc16f652a34dfb5488754fee2edd6949d1b18eaa1dfa26ee281bd975aab4`. All 1,306 runtime classes match the scoped-qualified development candidate exactly. The stable package changes release metadata, while preserving the packaged placeholder logo. Empty editable symbol/header canvases are source assets, not new runtime artwork.
+The fishing/recovery implementation and public re:form 0.8 adoption have scoped technical acceptance. [Gameplay](verification/gameplay.md) records fishing landings, specimen data, grave recovery, and canopy handoff; [settings](verification/settings.md) records public resolution, save/fresh-JVM, explicit focus, and private-provider refusal; [rendering](verification/rendering.md) records the selected renderer/content cohort. Their original artifacts and class-carry comparisons remain distinct. The current release's build, hosted promotion, and public downloads require their own delivery record.
 
-For Accessories 1.1.0-beta.54 with Sodium 0.8.14-beta.3, actual native classic and experimental equipment menus reproduce the vertex-writer error with the adaptation off and render the same equipped backpack and lantern without that error when on. Native collector, equipment state, and inventory return controls remain intact. This arranged client evidence does not establish arbitrary equipment-transfer behavior or a full-pack playtest.
+Initial physical fish values remain playtest estimates. Complex catalogue UI, animation followups, and independently paused world-runtime/replay work are not completed by this release. Arranged native fixtures do not establish every optional combination, remote latency, population balance, or performance.
 
-For Easy Anvils 21.1.0, native dedicated-server ON/OFF controls cover twelve cases each: zero-XP material and matching-item durability repairs, consumption, invalid/no-op refusals, native renaming, paid enchantment transfer, and server XP authority. These use arranged server players and native menu actions, not a physical client or authenticated TCP session. The pack owns repair-fee and rename settings; Compat only retains an otherwise-valid zero-cost result. Both adaptations default on for the admitted providers and retain explicit opt-outs. Hosted artifact promotion and anonymous downloads are separate delivery checks from this local qualification.
+## Published maintenance baselines
 
-## Published 0.48.0
+| Release                                                                           | Main changes and evidence                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [0.49.1](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.49.1) | Accessories/Sodium preview ON/OFF controls and twelve Easy Anvils server cases. The server cases use arranged native actors, not authenticated TCP or a physical client. Runtime SHA-256 `3b5fc74cd98ec93bbf30f0cdda1bcdbcdb0e866b62cc6d31ca388cb4824c70e2`. |
+| [0.49.0](verification/release-049.md)                                             | DH 3.4 migration, SSRD projection, macOS generic-renderer repair, and Veil modifier handling, with their reduced-cohort limits.                                                                                                                              |
+| [0.48.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.48.0) | Public-provider resolution, three-platform matching outputs, artifact promotion, checksums, and saved-settings controls. Runtime SHA-256 `9b0215ce349ca52eec8dfe09df461ecd78061f32c3b1101df8852bc636cabb20`.                                                 |
 
-[Public Compat 0.48.0](https://github.com/mannie-exe/skyweave-compat/releases/tag/v0.48.0) publishes source `457b168718626130e84a8aa9a58de1bdb26f540e` as an initial public prerelease. Its runtime has SHA-256 `9b0215ce349ca52eec8dfe09df461ecd78061f32c3b1101df8852bc636cabb20`; its sources have SHA-256 `83bfa7b6cb5b61b153bfbeaf8fb6041d246d09ee6e338d7c4bd0470ae6fdcbc2`. The exact build provider is public re:form 0.6.0, with stable runtime admission `[0.6.0,0.7)` and no private exception.
+The [original maintenance records](https://github.com/inherent-design/skyweave-compat/blob/4ce8e6f027c2b920091de0618fc6289060d0056a/docs/development/verification.md) retain complete inputs and outcomes. Empty editable branding canvases remain source placeholders; their inclusion does not imply new runtime artwork.
 
-[Main checks](https://github.com/mannie-exe/skyweave-compat/actions/runs/47349701264) pass on Linux, Windows, and Intel macOS: 743 Java cases per runner, no failures or errors, and the existing single Windows permission skip. All nine hosted JARs match the frozen local runtime/source/bootstrap inputs; downloaded artifact ZIPs match their immutable API digests. The successful [tag workflow](https://github.com/mannie-exe/skyweave-compat/actions/runs/47350728706) promotes those Main artifacts without rebuilding. All five release assets are downloaded anonymously and match API digests and both published checksum manifests. The full source ZIP matches all 1,737 exported tagged files and its commit comment. Local tooling reports 56 passing cases; a clean committed archive reproduces all three release JARs without output-cache reuse. Source-only Trivy and Gitleaks secret scans find no leaks; this does not clear inherited dependency vulnerability findings.
-
-The actual Configure/save/fresh-JVM, minimum dedicated startup, previous-public/private-provider refusals, and 1,297-class development-candidate carry retain the scopes below. This release does not complete the paused world-runtime program or establish fresh whole-pack gameplay, universal crop, shader, physical-input, or performance acceptance. Pack source intake and instance operations remain separately owned.
-
-## 0.48.0 release preparation
-
-The stable package adopts anonymously downloaded public re:form 0.6.0, SHA-256 `72476b5f7c8fd68315c3b7c2acf5b5a0142f832efd37da96f026ed231fa203ad`. Both published checksum manifests cover the selected runtime and sources. A fresh committed-source resolver uses the public repository without a local or development override. Runtime admission is stable `[0.6.0,0.7)`; private candidates are not admitted. This is distinct from the exact build pin.
-
-Required local check/build and client-probe preparation pass 743 Java and 56 tooling tests. All 1,297 runtime classes match the previously qualified development candidate 16 exactly. This carries the selected sickle disable, RightClickHarvest consistency and hoe footprints, responsive parachute deployment, Better Combat mining-use repair, and earlier defaults without claiming a fresh full-pack gameplay audit. The provider's public source delta refreshes Retry eligibility independently of unchanged captions; public API and the candidate-5 footer correction remain intact.
-
-Two actual minimum client JVMs load the final public provider and stable Compat package, enter the original Configure workspace, retain a draft across navigation and reflow, save for restart, and read the saved choice in the fresh JVM. Both exit normally; the fixture is removed and desktop access released. Original wide and narrow Information captures are inspected. The Information sidebar and compact shared-panel behavior remain native. These checks create no world and do not qualify every modded document, optional renderer, physical key gesture, or multiplayer interaction. Minimum dedicated startup with the public provider exits normally. The actual previous public 0.5.0 provider refuses during loader admission, and an actual 0.6.0 development candidate refuses before adapter activation. Hosted artifact comparison, tag promotion, and anonymous release downloads remain separate delivery checks.
+<a id="item-previews-and-zero-cost-durability-repairs"></a>
+<a id="published-0480"></a>
+<a id="0480-release-preparation"></a>
 
 ## Earlier reference links
 

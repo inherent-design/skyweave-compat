@@ -5,6 +5,7 @@ Optional fixes and adaptations for terrain, gameplay, and rendering, developed f
 ## Feature highlights
 
 - Consistent harvesting, equipment, and combat interactions across supported mods.
+- Shared fishing pools and optional specimen estimates, separate from handling weight.
 - Rendering fixes for glass, moving structures, shaders, and held items.
 - Island-aware terrain, structures, climate, and water behavior.
 - Shared settings, improved quest interfaces, and operator discovery tools.
@@ -95,7 +96,7 @@ With Sky Archipelago installed, the default-on terrain integration adds **Skywea
 
 ## Configuration
 
-Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings by mod and purpose. Feature switches live in `config/skyweave/skyweave_compat-features.properties` and require a full game/server restart. Other settings show their application requirements in the menu.
+Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings by system and task. Feature switches live in `config/skyweave/skyweave_compat-features.properties` and require a full game/server restart. Other settings show their application requirements in the menu.
 
 See the [configuration guide](docs/configuration.md) for defaults, file locations, and server/world controls. Saving settings does not convert an existing world.
 

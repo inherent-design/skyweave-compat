@@ -46,6 +46,8 @@ Compose through public form and navigation APIs. Retain one original owner, draf
 
 Write reusable procedures against the checked-in properties, commands, and owning contracts. Keep versions where they specify an actual API floor, admission range, exact private hook, migration boundary, or historical observation. Keep exact executed artifacts and results in [verification](verification.md); published release history remains unchanged. Link to each fact's owner instead of repeating a release narrative throughout the guides.
 
+Summarize current verification coverage and limits before linking original historical records at an immutable revision. Keep per-candidate transcripts in the task store instead of accumulating them in maintained guides.
+
 Distinguish implemented behavior, proposed policy, source inspection, automated checks, native execution, visual observations, and user acceptance. A supported version window is an admission attempt, not proof that every binary or feature has been tested. Keep limitations useful and attributable. Remove filler, repeated cautions, implementation-first explanations, and private task vocabulary from routine copy.
 
-These rules share the action, outcome, and recovery conventions in [Lootr: Styled's interface guide](https://github.com/mannie-exe/lootr-styled/blob/main/docs/interface.md). They apply to Compat's own semantics; sibling application behavior and release authority remain separate.
+These rules share the action, outcome, and recovery conventions in [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/interface.md). They apply to Compat's own semantics; sibling application behavior and release authority remain separate.

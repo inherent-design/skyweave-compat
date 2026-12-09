@@ -56,8 +56,6 @@ The table identifies update boundaries, not additional installation requirements
 3. Change only the affected adapter; run its positive, refusal, opt-out, side, and lifecycle controls.
 4. Record actual inputs and limits, then update the owning reference and any separately selected distribution.
 
-The [Longshot design](longshot.md) remains proposed work. Its keys and loading policies are not installed features; the connector range repair below is implemented.
-
 ## Terrain variation maintenance
 
 Preset eligibility keeps one immutable `ResourceLocation` for `GenerationProfile.ID` and still tests the generator's current settings holder on every call. Do not cache eligibility, a holder or a generator. When updating Minecraft or Sky Archipelago, recheck transformed static initialization and native keyed/direct-holder semantics, including an equally valued foreign key. Compare actual allocation and saved generation outputs; a parsing allocation reduction alone does not establish faster chunk generation.

@@ -9,6 +9,7 @@ Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings 
 | Enable or disable an adaptation                                      | [Startup switches](configuration/features.md)            |
 | Configure wingsuits, canopies, or shared Use input                   | [Equipment and movement](configuration/equipment.md)     |
 | Configure sickle and right-click harvesting behavior                 | [Harvesting and food](configuration/harvesting.md)       |
+| Configure fishing pools, species recognition, or specimen estimates  | [Fishing](configuration/fishing.md)                      |
 | Teleport, search for structures, or reload server policy             | [Operator tools](configuration/operator-tools.md)        |
 | Change island geometry, interiors, outlines, or sky                  | [Island terrain](configuration/islands.md)               |
 | Configure rivers, lakes, oceans, snow, or climate                    | [Water and climate](configuration/water-and-climate.md)  |

@@ -4,7 +4,7 @@
 
 - [Configuration](configuration.md): open the workspace, choose a settings owner, and understand when changes apply.
 - [Feature switches](configuration/features.md): enable or disable individual adaptations.
-- [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), and [operator tools](configuration/operator-tools.md): common gameplay and administration tasks.
+- [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), [fishing](configuration/fishing.md), and [operator tools](configuration/operator-tools.md): common gameplay and administration tasks.
 - [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structures](configuration/structures.md): configure generation without changing an existing world's identity.
 - [Other integrations](configuration/integrations.md) and [upgrading](configuration/upgrading.md): mod-specific controls and saved-data boundaries.
 
