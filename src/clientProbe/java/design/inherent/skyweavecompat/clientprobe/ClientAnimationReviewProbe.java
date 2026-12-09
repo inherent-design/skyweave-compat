@@ -159,7 +159,7 @@ public final class ClientAnimationReviewProbe {
                                 || !item.get(recovery).getAsBoolean() || !item.get("id").getAsString().startsWith("jukebox-")
                                 || item.has("recoverOccupiedJukebox") && item.has("recoverPreparedJukebox")))
                             throw new IllegalStateException("Name one exact first-case jukebox recovery mode");
-                    if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station").contains(item.get("fixtureFault").getAsString()))
+                    if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station", "observer_error").contains(item.get("fixtureFault").getAsString()))
                         throw new IllegalStateException("Unknown packet fixture fault");
                     if (item.has("approachDistance")) {
                         var distance = item.get("approachDistance");
@@ -730,6 +730,7 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
             if (age >= 52) {
+                if (fixtureFault("observer_error")) throw new IllegalStateException("Deliberate packet observer error before outcome measurements");
                 verifyNativeArmMesh(subject);
                 verifyNativeHeldItems(subject);
                 verifyNativeJukebox(subject);
@@ -1423,10 +1424,22 @@ public final class ClientAnimationReviewProbe {
 
     private void writePacketResult(Throwable error) throws Exception {
         if (error != null && currentPacketCase != null) {
-            if (!currentPacketCase.get("actionStarted").getAsBoolean()) currentPacketCase.addProperty("status", "blocked");
-            else {
-                if (mc.player != null && mc.level != null) currentPacketCase.add("reset", packetState(scene.get(index)));
-                if (!currentPacketCase.has("status")) currentPacketCase.addProperty("status", "fail");
+            boolean started = currentPacketCase.get("actionStarted").getAsBoolean();
+            currentPacketCase.addProperty("status", started ? "error" : "blocked");
+            currentPacketCase.addProperty("error", error.toString());
+            var checks = currentPacketCase.has("checks") ? currentPacketCase.getAsJsonObject("checks") : new JsonObject();
+            currentPacketCase.add("checks", checks);
+            var unavailable = new JsonArray();
+            for (var check : hostCase().getAsJsonArray("checks"))
+                if (!checks.has(check.getAsString())) unavailable.add(check.getAsString());
+            currentPacketCase.add("checksUnavailable", unavailable);
+            if (started && !currentPacketCase.has("reset")) {
+                try {
+                    if (mc.player != null && mc.level != null) currentPacketCase.add("reset", packetState(scene.get(index)));
+                    else currentPacketCase.addProperty("resetUnavailable", "No current client player or level");
+                } catch (Exception observationError) {
+                    currentPacketCase.addProperty("resetUnavailable", observationError.toString());
+                }
             }
         }
         var planned = hostRequest.getAsJsonObject("plan").getAsJsonArray("cases");
@@ -1434,6 +1447,7 @@ public final class ClientAnimationReviewProbe {
             int ordinal = packetCases.size(); var row = new JsonObject(); row.addProperty("ordinal", ordinal);
             row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
             row.addProperty("status", "blocked"); row.addProperty("actionStarted", false);
+            row.addProperty("error", error.toString());
             row.addProperty("preflightFailure", error.toString()); packetCases.add(row);
         }
         while (packetCases.size() < planned.size()) {
