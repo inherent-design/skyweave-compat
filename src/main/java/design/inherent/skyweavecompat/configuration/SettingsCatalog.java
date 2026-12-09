@@ -27,7 +27,7 @@ public final class SettingsCatalog {
 
     public static Task task(Group group) {
         return switch (group) {
-            case HARVEST, COOKERY -> Task.HARVESTING;
+            case HARVEST, COOKERY, FISHING -> Task.HARVESTING;
             case COMBAT, ACCESSORIES_PREVIEW, ACCESSORIES, EASY_ANVILS, GRAVES, IPN, FTB_LIBRARY -> Task.EQUIPMENT;
             case DH, DH_CLIENT, SSRD -> Task.DISTANT_TERRAIN;
             case JOURNAL, QUESTLOG_SERVER, FTB_QUESTS -> Task.QUESTS;

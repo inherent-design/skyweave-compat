@@ -56,6 +56,8 @@ class SettingsCatalogTest {
     }
 
     @Test void everySwitchHasOneHomeAndEveryOwnedFileIsReachable() {
+        assertEquals(SettingsCatalog.Task.HARVESTING, SettingsCatalog.task(SettingsCatalog.Group.FISHING),
+                "Fishing belongs with harvesting and food, retaining its independent feature fields");
         var found=EnumSet.noneOf(Feature.class);
         for(var group:SettingsCatalog.Group.values())for(var feature:SettingsCatalog.features(group))assertTrue(found.add(feature));
         assertEquals(EnumSet.allOf(Feature.class),found);
