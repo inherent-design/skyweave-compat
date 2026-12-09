@@ -25,6 +25,7 @@
     "AnimationReviewFwaFrameWitnessMixin",
     "AnimationReviewEntityBasisWitnessMixin",
     "AnimationReviewCauldronSurfaceWitnessMixin",
+    "AnimationReviewStaticCauldronWitnessMixin",
     "AnimationReviewRippleVertexWitnessMixin",
 
     "HeldReviewExtensionWitnessMixin",

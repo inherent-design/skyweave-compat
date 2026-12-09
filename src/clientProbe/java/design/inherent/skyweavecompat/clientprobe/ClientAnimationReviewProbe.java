@@ -210,8 +210,15 @@ public final class ClientAnimationReviewProbe {
                     }
                     var required = new java.util.HashSet<>(java.util.Set.of("nativeAction", "clientServerState"));
                     String id = item.get("id").getAsString();
+                    boolean staticContact = item.has("contactSurface") && item.get("contactSurface").isJsonPrimitive()
+                            && item.get("contactSurface").getAsJsonPrimitive().isString()
+                            && item.get("contactSurface").getAsString().equals("static");
+                    if (item.has("contactSurface") && (!staticContact || !id.startsWith("material-dye_water-")
+                            || !marker.has("staticCauldronMeshEvidence") || !marker.get("staticCauldronMeshEvidence").getAsBoolean()
+                            || !marker.has("contactFrameEvidence") || !marker.get("contactFrameEvidence").getAsBoolean()))
+                        throw new IllegalStateException("Static contact requires a named dye case and the actual native mesh observer");
                     if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
-                        required.add("contactFrameJoin");
+                        required.add(staticContact ? "staticContactFrameJoin" : "contactFrameJoin");
                     if (item.has("reloadDuringEffect")) {
                         if (!item.get("reloadDuringEffect").isJsonPrimitive()
                                 || !item.get("reloadDuringEffect").getAsJsonPrimitive().isBoolean()
@@ -778,6 +785,8 @@ public final class ClientAnimationReviewProbe {
         if (done || levelTeardownBusy) return;
         try {
             authorized();
+            if (staticMeshEvidence() && StaticCauldronMeshTrace.failure() != null)
+                throw new IllegalStateException("Static native mesh observation failed: " + StaticCauldronMeshTrace.failure());
             if (++ticks > (packetMode ? 12000 : 3600)) throw new IllegalStateException("Comparison tick bound exceeded");
             if (driveLevelReopen()) return;
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
@@ -1066,7 +1075,7 @@ public final class ClientAnimationReviewProbe {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
                             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
-                                checks.addProperty("contactFrameJoin", true); // verifyContactFrame completed before this outcome task.
+                                checks.addProperty(staticContactCase() ? "staticContactFrameJoin" : "contactFrameJoin", true); // Verified before this outcome task.
                             if (hostCase().has("reloadDuringEffect")) checks.addProperty("activeResourceReload",
                                     resourceStages.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
@@ -1808,9 +1817,13 @@ public final class ClientAnimationReviewProbe {
             throw new IllegalStateException("Native caller is not an invertible affine world basis");
     }
 
+    private boolean staticMeshEvidence() { return marker.has("staticCauldronMeshEvidence") && marker.get("staticCauldronMeshEvidence").getAsBoolean(); }
+    private boolean staticContactCase() { return packetMode && hostCase().has("contactSurface") && hostCase().get("contactSurface").getAsString().equals("static"); }
+
     private void verifyContactFrame(Subject subject) {
         if (!marker.has("contactFrameEvidence") || !marker.get("contactFrameEvidence").getAsBoolean()) return;
         if (subject.view != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Contact frame packet requires an actual third-person arm consumer");
+        if (staticContactCase()) { verifyStaticContactFrame(subject); return; }
         boolean joined = false;
         for (var value : nativeArmMeshes) {
             var mesh = value.getAsJsonObject();
@@ -1834,6 +1847,65 @@ public final class ClientAnimationReviewProbe {
             }
         }
         if (!joined) throw new IllegalStateException("No actual same-frame native arm/root/FWA caller/managed-surface-quad observation; contact geometry is unavailable");
+    }
+
+    private void verifyStaticContactFrame(Subject subject) {
+        var compiles = StaticCauldronMeshTrace.snapshot(); boolean joined = false;
+        for (var value : nativeArmMeshes) {
+            var mesh = value.getAsJsonObject();
+            if (mesh.get("caseOrdinal").getAsInt() != index || mesh.get("age").getAsInt() <= 30) continue;
+            var basis = mesh.getAsJsonObject("nativeDispatcherBasis"); requireContactBasis(basis);
+            if (!basis.get("originalDispatcherReturned").getAsBoolean() || !basis.get("actorCameraArgumentsMatch").getAsBoolean())
+                throw new IllegalStateException("Static contact native actor/camera basis did not qualify");
+            var touch = mesh.getAsJsonObject("nativeTouch");
+            boolean expectedRight = (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == (subject.hand == InteractionHand.MAIN_HAND);
+            boolean nativeHover = touch.getAsJsonArray("nativeBlockUseStates").asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .anyMatch(x -> x.get("positionMatchesStation").getAsBoolean() && x.get("nativeShown").getAsBoolean()
+                            && !x.get("gesturePresent").getAsBoolean() && x.get("nativeRight").getAsBoolean() == expectedRight);
+            if (!nativeHover) continue;
+            for (var image : images) {
+                var row = image.getAsJsonObject();
+                if (row.get("caseOrdinal").getAsInt() != index || row.get("frameOrdinal").getAsLong() != mesh.get("frameOrdinal").getAsLong()) continue;
+                if (!row.getAsJsonArray("submittedFwaQuads").isEmpty())
+                    throw new IllegalStateException("Same-height dye unexpectedly submitted a managed height animation");
+                var cpu = row.getAsJsonObject("cauldronTintEvidence");
+                if (!cpu.get("snapshotStatus").getAsString().equals("READY")) continue;
+                for (var q : cpu.getAsJsonArray("originalModelQuads")) {
+                    var quad = q.getAsJsonObject();
+                    if (!quad.get("face").getAsString().equals("UP") || !quad.get("sprite").getAsString().equals("minecraft:block/water_still")) continue;
+                    for (var pass : compiles) {
+                        var compile = pass.getAsJsonObject();
+                        if (compile.get("caseOrdinal").getAsInt() != index || !compile.get("state").getAsString().equals(row.get("state").getAsString())
+                                || !compile.get("originalRenderModelReturned").getAsBoolean()
+                                || !row.getAsJsonArray("staticNativeMeshCompileIds").contains(compile.get("compileId"))) continue;
+                        for (var submission : compile.getAsJsonArray("submissions")) {
+                            var actual = submission.getAsJsonObject();
+                            if (actual.get("originalPushReturned").getAsBoolean() && actual.get("sprite").getAsString().equals(quad.get("sprite").getAsString())
+                                    && matchingStaticVertices(quad.getAsJsonArray("localVertices"), actual.getAsJsonArray("worldPositionsBeforeEncoder"), target(subject))) joined = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (!joined) throw new IllegalStateException("No joined native static surface buffer/CPU model/actor frame/expected native dye hover; static contact observation unavailable");
+    }
+
+    private static boolean matchingStaticVertices(JsonArray local, JsonArray world, BlockPos pos) {
+        if (local.size() != 4 || world.size() != 4) return false;
+        int[] offset = {pos.getX(), pos.getY(), pos.getZ()};
+        boolean[] used = new boolean[4];
+        for (var item : local) {
+            boolean found = false;
+            for (int candidate = 0; candidate < 4; candidate++) {
+                if (used[candidate]) continue;
+                boolean equal = true;
+                for (int axis = 0; axis < 3; axis++) equal &= Math.abs(item.getAsJsonArray().get(axis).getAsDouble() + offset[axis]
+                        - world.get(candidate).getAsJsonArray().get(axis).getAsDouble()) <= 1e-5;
+                if (equal) { used[candidate] = true; found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
     }
 
     private void verifyNativeHeldItems(Subject subject) {
@@ -2059,6 +2131,7 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("mainHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
             row.addProperty("offHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getOffhandItem().getItem()).toString());
             row.addProperty("resourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+            if (staticMeshEvidence()) row.add("staticNativeMeshCompileIds", StaticCauldronMeshTrace.compileIds(index, mc.level.getBlockState(pos).toString()));
             if (subject.action.equals("disc")) row.addProperty("nativeJukeboxRendererCalls", jukeboxRendererCallsThisFrame);
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
@@ -2122,10 +2195,6 @@ public final class ClientAnimationReviewProbe {
         var colors = new JsonArray();
         for (int i = 0; i <= 2; i++) colors.add(mc.getBlockColors().getColor(state, mc.level, pos, i));
         row.add("blockColorsByTintIndex", colors);
-        if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean()) {
-            row.add("nativeCauldronStateModels", cauldronStateModels(pos));
-            row.addProperty("variantQueryBoundary", "Native cached model/color/layer queries, not rendered states or interaction tests");
-        }
         var tile = mc.level.getBlockEntity(pos);
         var data = model.getModelData(mc.level, pos, state, tile == null
                 ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY : tile.getModelData());
@@ -2138,6 +2207,15 @@ public final class ClientAnimationReviewProbe {
                     q.addProperty("layer", layer.toString()); q.addProperty("querySide", side == null ? "unculled" : side.name());
                     q.addProperty("face", quad.getDirection().name()); q.addProperty("sprite", quad.getSprite().contents().name().toString());
                     q.addProperty("tinted", quad.isTinted()); q.addProperty("tintIndex", quad.getTintIndex());
+                    if (staticMeshEvidence()) {
+                        int[] vertices = quad.getVertices(); if (vertices.length != 32) throw new IllegalStateException("Unsupported CPU baked-quad stride");
+                        var points = new JsonArray(); for (int i = 0; i < 4; i++) {
+                            var point = new JsonArray(); for (int axis = 0; axis < 3; axis++) {
+                                float value = Float.intBitsToFloat(vertices[i * 8 + axis]);
+                                if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite CPU model vertex"); point.add(value);
+                            } points.add(point);
+                        } q.add("localVertices", points);
+                    }
                     q.addProperty("resolvedColor", quad.isTinted()
                             ? mc.getBlockColors().getColor(state, mc.level, pos, quad.getTintIndex()) : -1);
                     quads.add(q);
@@ -2333,6 +2411,10 @@ public final class ClientAnimationReviewProbe {
 
     private void finish(Throwable error) {
         if (done) return; done = true;
+        if (staticMeshEvidence()) {
+            StaticCauldronMeshTrace.stop(); report.add("staticCauldronMeshCompiles", StaticCauldronMeshTrace.snapshot());
+            if (StaticCauldronMeshTrace.failure() != null) report.addProperty("staticMeshObservationFailure", StaticCauldronMeshTrace.failure());
+        }
         report.addProperty("completed", error == null);
         if (packetMode) {
             report.addProperty("status", error == null && !report.has("productFailure") && !report.has("fixtureNegative") ? "PASS" : "FAIL");
@@ -2504,6 +2586,7 @@ public final class ClientAnimationReviewProbe {
     }
 
     private void resetPacketCase(Subject subject) throws Exception {
+        if (staticMeshEvidence()) StaticCauldronMeshTrace.select(index, target(subject), design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
         var pos = target(subject);
         var expectedMode = resetAfterCase ? GameType.CREATIVE : packetGameMode();
         if (!resetStarted) {
