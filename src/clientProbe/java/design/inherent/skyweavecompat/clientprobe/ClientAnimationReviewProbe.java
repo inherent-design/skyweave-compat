@@ -786,6 +786,9 @@ public final class ClientAnimationReviewProbe {
             world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
         for (var subject : scene) {
             if (subject.name.equals("portal-activation")) continue;
+            // Material packets admit only the current station. Preplacing every lava
+            // fixture would keep unrelated ambient effects alive across reset barriers.
+            if (packetMode && materialBatch()) continue;
             var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(subject.block)).orElseThrow();
             var state = block.defaultBlockState(); var pos = position(subject);
             if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
@@ -1432,7 +1435,9 @@ public final class ClientAnimationReviewProbe {
                 world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 var state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)).defaultBlockState();
                 if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
+                if (materialBatch() && resetAfterCase) state = Blocks.CAULDRON.defaultBlockState();
                 world.setBlock(pos, state, 3);
+                if (materialBatch() && !resetAfterCase) recordSubject(world, subject, pos);
                 if (!resetAfterCase && fixtureFault("dirty_station")) world.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
                 // The pre-replacement region was empty. Only synchronous drops from this owned block replacement are retired.
                 for (var drop : world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds)) drop.discard();
@@ -1442,7 +1447,8 @@ public final class ClientAnimationReviewProbe {
         resetTicks++;
         boolean clean = mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
                 && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
-                && mc.level.getBlockState(pos).is(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
+                && mc.level.getBlockState(pos).is(materialBatch() && resetAfterCase ? Blocks.CAULDRON
+                        : BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
                 && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
         var animation = nativeFwaAnimation(pos);
         clean &= fwaRetired(animation);
@@ -1492,6 +1498,10 @@ public final class ClientAnimationReviewProbe {
         resetStarted = false;
         if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
         else cleanReady = true;
+    }
+
+    private boolean materialBatch() {
+        return marker.has("cauldronMaterialBatch") && marker.get("cauldronMaterialBatch").getAsBoolean();
     }
 
     @FunctionalInterface private interface ThrowingRunnable { void run() throws Exception; }
