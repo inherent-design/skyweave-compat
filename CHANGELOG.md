@@ -2,6 +2,53 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.50.0
+
+### Features
+
+- **config:** [breaking] Adopt canonical settings roles
+- **fishing:** Share eligible native catch populations
+- **fishing:** Model separate physical measurements
+- **rendering:** Adapt selected renderer and shader updates
+- **fishing:** Calibrate specimens and qualify updated integrations
+
+### Fixes
+
+- **config:** Localize the Wayfinder controls row
+- **recovery:** Synchronize restored grave slots with IPN
+- **flight:** Preserve canopy movement ownership
+- **recovery:** Retain native headless restoration
+- **fishing:** Recognize species across native catch paths
+- **fishing:** Reject malformed population profiles
+- **fishing:** Honor Tide void-fishing height
+- **settings:** Group fishing with harvesting
+
+### Documentation
+
+- **config:** Record public provider checks
+- Clarify player paths and verification
+
+### Build and CI
+
+- **reform:** Adopt qualified dev.41
+- Adopt shared mod workflows
+- **reform:** Adopt public 0.7.0
+- **reform:** Adopt the reviewed 0.8 development provider
+- **reform:** Adopt the exact dev.5 successor
+- **ci:** Adopt shared workflow maintenance
+- **reform:** Qualify corrected dev.6 settings
+- **reform:** Qualify public 0.8 adoption
+
+### Tests
+
+- **config:** Align translated fact fixtures
+- **flight:** Admit the explicit public re:form cohort
+- **recovery:** Verify native construct grave claim
+- **recovery:** Account for native grave overflow
+- **fishing:** Verify landing and profile reload
+- **fishing:** Qualify native catch consumers
+- **gameplay:** Verify source loss and legacy rod custody
+
 ## 0.49.1
 
 ### Fixes
