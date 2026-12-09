@@ -102,6 +102,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray nativeArmMeshes = new JsonArray();
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
+    private final JsonArray jukeboxItemMeshes = new JsonArray();
+    private final java.util.Set<String> jukeboxSamples = new java.util.HashSet<>();
     private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
     private String meshObservationFailure;
@@ -188,6 +190,10 @@ public final class ClientAnimationReviewProbe {
                     || !Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")
                     || Boolean.getBoolean("skyweave_compat.probe.heldReview")))
                 throw new IllegalStateException("Packet held-item evidence requires its independent property and arm evidence, without the legacy held-review controller");
+            if (marker.has("jukeboxMeshEvidence") && marker.get("jukeboxMeshEvidence").getAsBoolean()
+                    && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationJukeboxMesh")
+                    || !Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")))
+                throw new IllegalStateException("Jukebox item evidence requires its independent property and native item encoder observation");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
@@ -288,6 +294,7 @@ public final class ClientAnimationReviewProbe {
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
+            report.add("jukeboxItemMeshes", jukeboxItemMeshes);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -372,11 +379,40 @@ public final class ClientAnimationReviewProbe {
     static void attachmentCompleted(JsonObject row) {
         var s = active;
         if (s == null || s.done || !row.has("animationPacket") || !row.get("animationPacket").getAsBoolean()) return;
-        if (s.heldItemMeshes.size() >= 512) {
+        var destination = row.has("jukeboxPacket") ? s.jukeboxItemMeshes : s.heldItemMeshes;
+        if (destination.size() >= 512) {
             if (s.meshObservationFailure == null) s.meshObservationFailure = "Packet held-item sample bound exceeded";
             return;
         }
-        s.heldItemMeshes.add(row);
+        destination.add(row);
+    }
+
+    public static JsonObject jukeboxHeader(net.minecraft.world.level.block.entity.JukeboxBlockEntity tile) {
+        var s = active;
+        if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.pending != null
+                || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
+                || !s.marker.has("jukeboxMeshEvidence") || !s.marker.get("jukeboxMeshEvidence").getAsBoolean()
+                || tile.getLevel() != s.mc.level || !tile.getBlockPos().equals(s.target(s.scene.get(s.index)))
+                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age)
+                || !s.jukeboxSamples.add(s.index + ":" + s.age)) return null;
+        var row = new JsonObject(); row.addProperty("animationPacket", true); row.addProperty("jukeboxPacket", true);
+        row.addProperty("caseOrdinal", s.index); row.addProperty("subject", s.scene.get(s.index).name);
+        row.addProperty("age", s.age); row.addProperty("frameOrdinal", s.frameOrdinal);
+        row.addProperty("tileIdentity", System.identityHashCode(tile)); row.addProperty("tileClass", tile.getClass().getName());
+        row.addProperty("position", tile.getBlockPos().toShortString()); row.addProperty("state", tile.getBlockState().toString());
+        row.addProperty("deliveredStack", tile.getTheItem().toString());
+        row.addProperty("deliveredItem", BuiltInRegistries.ITEM.getKey(tile.getTheItem().getItem()).toString());
+        row.addProperty("occupied", tile.getBlockState().getValue(BlockStateProperties.HAS_RECORD));
+        boolean decodedRequired = s.marker.getAsJsonObject("expectedAdapters").get("fwa.amendments_jukeboxes").getAsBoolean();
+        row.addProperty("adapterDecodedStackRequired", decodedRequired);
+        var decoded = tile instanceof design.inherent.skyweavecompat.client.fwa.JukeboxContents contents
+                ? contents.skyweave$recordSource() : null;
+        row.addProperty("decodedSourceAvailable", decoded != null);
+        row.addProperty("decodedStackPresent", decoded != null && !decoded.isEmpty());
+        row.addProperty("decodedStackMatchesNative", decoded != null && ItemStack.isSameItemSameComponents(decoded, tile.getTheItem()));
+        row.addProperty("nativeRenderer", "net.mehvahdjukaar.amendments.client.renderers.JukeboxTileRenderer");
+        row.addProperty("fwaPreparedThisFrame", s.fwaPreparedFrame == s.frameOrdinal);
+        return row;
     }
 
     /** Exact native getters use a read-only map lookup and their own 200 ms freshness clock. */
@@ -689,6 +725,7 @@ public final class ClientAnimationReviewProbe {
             if (age >= 52) {
                 verifyNativeArmMesh(subject);
                 verifyNativeHeldItems(subject);
+                verifyNativeJukebox(subject);
                 try { validateAction(subject); }
                 catch (IllegalStateException failure) {
                     if (!packetMode || outcomes.isEmpty() || outcomes.get(outcomes.size() - 1).getAsJsonObject().get("accepted").getAsBoolean()) throw failure;
@@ -874,6 +911,26 @@ public final class ClientAnimationReviewProbe {
             for (var value : row.getAsJsonArray("nativeEncodedSubmissions"))
                 if (!value.getAsJsonObject().get("originalNativePushReturned").getAsBoolean())
                     throw new IllegalStateException("Native held-item buffer push did not return");
+        }
+    }
+
+    private void verifyNativeJukebox(Subject subject) {
+        if (!subject.action.equals("disc") || !marker.has("jukeboxMeshEvidence") || !marker.get("jukeboxMeshEvidence").getAsBoolean()) return;
+        var rows = jukeboxItemMeshes.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(row -> row.get("caseOrdinal").getAsInt() == index).toList();
+        if (rows.stream().noneMatch(row -> row.get("age").getAsInt() > 30))
+            throw new IllegalStateException("Missing actual occupied jukebox renderer consumer");
+        for (var row : rows) {
+            if (!row.get("nativeBlockRendererReturned").getAsBoolean()) throw new IllegalStateException("Jukebox renderer did not return");
+            if (!row.get("occupied").getAsBoolean()) continue;
+            if (row.get("adapterDecodedStackRequired").getAsBoolean()
+                    && (!row.get("decodedStackPresent").getAsBoolean() || !row.get("decodedStackMatchesNative").getAsBoolean())
+                    || row.has("nativeEncodedSubmissionsTruncated") || !row.has("nativeEncodedSubmissions")
+                    || row.getAsJsonArray("nativeEncodedSubmissions").isEmpty() || meshIntegrityFailure(row.get("nativeEncodedSubmissions")))
+                throw new IllegalStateException("Jukebox disc native consumer missing, partial, nonfinite, or unsupported");
+            for (var value : row.getAsJsonArray("nativeEncodedSubmissions"))
+                if (!value.getAsJsonObject().get("originalNativePushReturned").getAsBoolean())
+                    throw new IllegalStateException("Jukebox disc native buffer push did not return");
         }
     }
 

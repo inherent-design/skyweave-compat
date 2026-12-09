@@ -13,6 +13,8 @@
     "AnimationReviewHeldItemWitnessMixin",
     "AnimationReviewItemBufferWitnessMixin",
 
+    "AnimationReviewJukeboxWitnessMixin",
+
     "AnimationReviewFwaFrameWitnessMixin",
     "AnimationReviewRippleVertexWitnessMixin",
 

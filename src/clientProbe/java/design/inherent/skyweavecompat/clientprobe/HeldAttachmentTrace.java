@@ -44,12 +44,21 @@ public final class HeldAttachmentTrace {
         var scope = ACTIVE.get();
         if (scope != null) scope.row.add("nativeHandOperationMatrix", matrix(pose.last().pose()));
     }
+    public static Object beginBlockItem(JsonObject row, PoseStack pose) {
+        var previous = ACTIVE.get(); Scope current = null;
+        if (row != null) {
+            row.add("extensionEntryMatrix", matrix(pose.last().pose()));
+            var emissions = new JsonArray(); row.add("quadEmissions", emissions); current = new Scope(row, emissions);
+        }
+        ACTIVE.set(current); return new Token(previous, current);
+    }
     public static void end(Object token, boolean returned) {
         var value = (Token) token;
         try {
             if (value.current != null) {
                 value.current.row.addProperty("nativeExtensionReturned", returned);
-                if (value.current.row.has("animationPacket")) value.current.row.addProperty("nativeItemLayerReturned", returned);
+                if (value.current.row.has("jukeboxPacket")) value.current.row.addProperty("nativeBlockRendererReturned", returned);
+                else if (value.current.row.has("animationPacket")) value.current.row.addProperty("nativeItemLayerReturned", returned);
                 value.current.row.addProperty("handOperationObserved", value.current.row.has("nativeHandOperationMatrix"));
                 value.current.row.addProperty("emitterCallsObserved", value.current.emissions.size());
                 ClientHeldReviewProbe.attachmentCompleted(value.current.row);
