@@ -576,9 +576,16 @@ public final class ClientAnimationReviewProbe {
 
     private void inspectSettings() throws Exception {
         var settings = new JsonObject();
-        Class<?> fwa = Class.forName("fr.madu59.fwa.config.SettingsManager");
-        Object toggle = fwa.getField("MOD_TOGGLE").get(null);
-        boolean enabled = (boolean) toggle.getClass().getMethod("getValue").invoke(toggle);
+        boolean fwaPresent = net.neoforged.fml.ModList.get().isLoaded("fwa");
+        boolean expectedFwaPresent = !marker.has("expectedFwaPresent") || marker.get("expectedFwaPresent").getAsBoolean();
+        if (fwaPresent != expectedFwaPresent) throw new IllegalStateException("Unexpected FWA provider presence");
+        settings.addProperty("fwaPresent", fwaPresent);
+        boolean enabled = false;
+        if (fwaPresent) {
+            Class<?> fwa = Class.forName("fr.madu59.fwa.config.SettingsManager");
+            Object toggle = fwa.getField("MOD_TOGGLE").get(null);
+            enabled = (boolean) toggle.getClass().getMethod("getValue").invoke(toggle);
+        }
         if (enabled != marker.get("expectedFwa").getAsBoolean()) throw new IllegalStateException("Native FWA toggle differs from epoch");
         settings.addProperty("fwaEnabled", enabled);
         boolean subtlePresent = net.neoforged.fml.ModList.get().isLoaded("subtle_effects");
@@ -930,6 +937,16 @@ public final class ClientAnimationReviewProbe {
 
     private JsonObject hostCase() { return hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(index).getAsJsonObject(); }
 
+    private Object nativeFwaAnimation(BlockPos pos) throws ReflectiveOperationException {
+        if (!net.neoforged.fml.ModList.get().isLoaded("fwa")) return null;
+        var collection = Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient").getField("animations").get(null);
+        return collection.getClass().getMethod("getAt", BlockPos.class).invoke(collection, pos);
+    }
+
+    private static boolean fwaRetired(Object animation) throws ReflectiveOperationException {
+        return animation == null || (Boolean) animation.getClass().getMethod("isForRemoval").invoke(animation);
+    }
+
     private boolean fixtureFault(String name) {
         return packetMode && hostCase().has("fixtureFault") && name.equals(hostCase().get("fixtureFault").getAsString());
     }
@@ -958,8 +975,8 @@ public final class ClientAnimationReviewProbe {
         state.addProperty("using", mc.player.isUsingItem()); state.addProperty("swinging", mc.player.swinging);
         state.addProperty("stationParticles", nearbyParticles(pos).size());
         state.addProperty("veilParticles", veilParticleCount());
-        var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
-        state.addProperty("fwaRetired", animation == null || animation.isForRemoval());
+        var animation = nativeFwaAnimation(pos);
+        state.addProperty("fwaRetired", fwaRetired(animation));
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
         state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
         return state;
@@ -1061,8 +1078,8 @@ public final class ClientAnimationReviewProbe {
                 && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
                 && mc.level.getBlockState(pos).is(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
                 && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
-        var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
-        clean &= animation == null || animation.isForRemoval();
+        var animation = nativeFwaAnimation(pos);
+        clean &= fwaRetired(animation);
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
@@ -1075,9 +1092,9 @@ public final class ClientAnimationReviewProbe {
             sample.addProperty("station", pos.toShortString()); sample.addProperty("player", mc.player.position().toString());
             sample.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
             if (animation != null) {
-                double now = fr.madu59.fwa.FancyWorldAnimationsClient.getPartialTick();
-                sample.addProperty("fwaNow", now); sample.addProperty("fwaProgress", animation.getProgress(now));
-                sample.addProperty("fwaFinished", animation.isFinished(now));
+                double now = ((Number) Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient").getMethod("getPartialTick").invoke(null)).doubleValue();
+                sample.addProperty("fwaNow", now); sample.addProperty("fwaProgress", (Number) animation.getClass().getMethod("getProgress", double.class).invoke(animation, now));
+                sample.addProperty("fwaFinished", (Boolean) animation.getClass().getMethod("isFinished", double.class).invoke(animation, now));
             }
             sample.addProperty("clean", clean); resetObservations.add(sample);
         }
@@ -1105,7 +1122,7 @@ public final class ClientAnimationReviewProbe {
         row.addProperty("phase", resetAfterCase ? "teardown" : "setup"); row.addProperty("ticks", resetTicks);
         row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("globalParticles", particleCount());
         row.addProperty("stationParticles", nearbyParticles(pos).size()); row.addProperty("veilParticles", veilParticleCount());
-        row.addProperty("fwaRetired", animation == null || animation.isForRemoval()); row.addProperty("clean", true); resets.add(row);
+        row.addProperty("fwaRetired", fwaRetired(animation)); row.addProperty("clean", true); resets.add(row);
         resetStarted = false;
         if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
         else cleanReady = true;
