@@ -90,6 +90,7 @@ public final class ClientAnimationReviewProbe {
     private JsonObject currentPacketCase;
     private final Path outputRoot;
     private final JsonArray resets = new JsonArray();
+    private final JsonArray resetObservations = new JsonArray();
     private boolean cleanReady, resetStarted, resetAfterCase;
     private int resetTicks, quietTicks, captureCount;
     private long captureBytes;
@@ -186,6 +187,7 @@ public final class ClientAnimationReviewProbe {
                 }
                 selectedScene = List.copyOf(sequence);
                 report.add("resets", resets);
+                report.add("resetObservations", resetObservations);
                 report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero particle count and item entities in the isolated station. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
             }
             scene = selectedScene;
@@ -445,8 +447,14 @@ public final class ClientAnimationReviewProbe {
     private Class<?> movesCamera() throws ReflectiveOperationException {
         if (movesCamera == null) {
             var mod = net.neoforged.fml.ModList.get().getModContainerById("punchy_moves").orElseThrow();
-            if (!"1.0.9b".equals(mod.getModInfo().getVersion().toString())) throw new IllegalStateException("Unsupported review camera provider");
+            String version = mod.getModInfo().getVersion().toString();
+            if (!List.of("1.0.9b", "1.1").contains(version)) throw new IllegalStateException("Unsupported review camera provider: " + version);
             movesCamera = Class.forName("punchymoves.client.camera.ShoulderCameraController");
+            if (movesCamera.getMethod("turnFreeCamera", double.class, double.class).getReturnType() != boolean.class
+                    || movesCamera.getMethod("freeCameraYaw").getReturnType() != float.class
+                    || movesCamera.getMethod("freeCameraPitch").getReturnType() != float.class)
+                throw new IllegalStateException("Review camera API differs from its admitted contract");
+            report.addProperty("nativeCameraProvider", version);
         }
         return movesCamera;
     }
@@ -1021,8 +1029,17 @@ public final class ClientAnimationReviewProbe {
                 && "0".equals(mc.particleEngine.countParticles());
         var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
         clean &= animation == null || animation.isForRemoval();
+        if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
+            var sample = new JsonObject(); sample.addProperty("caseIndex", index);
+            sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
+            sample.add("state", packetState(subject)); sample.addProperty("useKey", mc.options.keyUse.isDown());
+            sample.addProperty("attackKey", mc.options.keyAttack.isDown());
+            sample.addProperty("fwaClass", animation == null ? "absent" : animation.getClass().getName());
+            sample.addProperty("clean", clean); resetObservations.add(sample);
+        }
         if (clean) quietTicks++; else quietTicks = 0;
-        if (resetTicks > 240) throw new IllegalStateException("Packet reset did not settle; stop downstream cases: " + subject.name);
+        if (resetTicks > 240) throw new IllegalStateException("Packet reset did not settle; stop downstream cases: " + subject.name
+                + " / " + resetObservations.get(resetObservations.size() - 1));
         if (quietTicks < 3) return;
         var measured = packetState(subject);
         if (hostRequest != null && !resetAfterCase) {
