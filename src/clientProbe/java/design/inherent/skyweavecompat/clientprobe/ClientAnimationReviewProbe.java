@@ -232,6 +232,30 @@ public final class ClientAnimationReviewProbe {
                     }
                 selectedScene = List.copyOf(batch);
             }
+            if (marker.has("cauldronMaterialBatch") && marker.get("cauldronMaterialBatch").getAsBoolean()) {
+                if (!contactReview || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()
+                        || marker.has("cauldronPotionBatch") && marker.get("cauldronPotionBatch").getAsBoolean())
+                    throw new IllegalStateException("Material batch requires the contact scene without another batch roster");
+                var batch = new java.util.ArrayList<Subject>();
+                batch.add(CONTACT_SUBJECTS.getFirst());
+                for (String action : List.of("lava_fill", "lava_drain", "snow_fill", "snow_drain", "milk_fill", "dye_water"))
+                    for (var hand : InteractionHand.values())
+                        for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK)) {
+                            int slot = batch.size();
+                            String block = switch (action) {
+                                case "lava_drain" -> "minecraft:lava_cauldron";
+                                case "snow_drain" -> "minecraft:powder_snow_cauldron";
+                                case "dye_water" -> "minecraft:water_cauldron";
+                                default -> "minecraft:cauldron";
+                            };
+                            batch.add(new Subject("material-" + action + "-" + hand.name().toLowerCase(java.util.Locale.ROOT)
+                                    + "-" + view.name().toLowerCase(java.util.Locale.ROOT), block,
+                                    slot % 3 * 5, slot / 3 * 9, action, view,
+                                    action.equals("snow_drain") || action.equals("dye_water") ? 3 : 0, hand));
+                        }
+                batch.add(CONTACT_SUBJECTS.getFirst());
+                selectedScene = List.copyOf(batch);
+            }
             if (packetMode) {
                 if (!contactReview) throw new IllegalStateException("Packet sessions require native contact cases");
                 var ids = marker.getAsJsonObject("packetSession").getAsJsonArray("caseIds");
@@ -241,7 +265,7 @@ public final class ClientAnimationReviewProbe {
                 for (var id : ids) {
                     var subject = available.stream().filter(candidate -> candidate.name.equals(id.getAsString())).findFirst()
                             .orElseThrow(() -> new IllegalStateException("Unknown packet case: " + id));
-                    if (!List.of("water", "potion", "disc").contains(subject.action))
+                    if (!List.of("water", "potion", "disc", "lava_fill", "lava_drain", "snow_fill", "snow_drain", "milk_fill", "dye_water").contains(subject.action))
                         throw new IllegalStateException("Case has no qualified packet reset adapter yet: " + subject.name);
                     sequence.add(subject);
                 }
@@ -675,10 +699,18 @@ public final class ClientAnimationReviewProbe {
                         var actual = mc.getSingleplayerServer().overworld().getBlockState(target(subject));
                         outcome.addProperty("serverFinalState", actual.toString());
                         outcome.addProperty("clientServerStateMatch", actual == expectedState);
+                        boolean fluidEqual = true;
+                        if (outcome.has("nativeFluid")) {
+                            var serverFluid = nativeSoftFluid(mc.getSingleplayerServer().overworld(), target(subject));
+                            outcome.add("serverNativeFluid", serverFluid);
+                            fluidEqual = outcome.get("nativeFluid").equals(serverFluid);
+                            outcome.addProperty("clientServerFluidMatch", fluidEqual);
+                        }
                         if (currentPacketCase != null) {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
-                            if (actual != expectedState) report.addProperty("productFailure", true);
+                            if (outcome.has("nativeFluid")) checks.addProperty("clientServerFluid", fluidEqual);
+                            if (actual != expectedState || !fluidEqual) report.addProperty("productFailure", true);
                         }
                         if (!packetMode && actual != expectedState) throw new IllegalStateException("Native server/client state mismatch: " + subject.name);
                     });
@@ -798,6 +830,11 @@ public final class ClientAnimationReviewProbe {
             case "eye" -> new ItemStack(Items.ENDER_EYE);
             case "disc" -> new ItemStack(Items.MUSIC_DISC_11);
             case "water" -> new ItemStack(subject.initialWaterLevel > 0 ? Items.GLASS_BOTTLE : Items.WATER_BUCKET);
+            case "lava_fill" -> new ItemStack(Items.LAVA_BUCKET);
+            case "snow_fill" -> new ItemStack(Items.POWDER_SNOW_BUCKET);
+            case "lava_drain", "snow_drain" -> new ItemStack(Items.BUCKET);
+            case "milk_fill" -> new ItemStack(Items.MILK_BUCKET);
+            case "dye_water" -> new ItemStack(Items.RED_DYE);
             case "potion" -> {
                 var stack = new ItemStack(Items.POTION); stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.HEALING)); yield stack;
             }
@@ -846,12 +883,42 @@ public final class ClientAnimationReviewProbe {
             case "water" -> subject.initialWaterLevel == 1 ? state.is(Blocks.CAULDRON)
                     : state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON)
                             == (subject.initialWaterLevel == 0 ? 3 : subject.initialWaterLevel - 1);
+            case "lava_fill" -> state.is(Blocks.LAVA_CAULDRON);
+            case "snow_fill" -> state.is(Blocks.POWDER_SNOW_CAULDRON)
+                    && state.getValue(BlockStateProperties.LEVEL_CAULDRON) == 3;
+            case "lava_drain", "snow_drain" -> state.is(Blocks.CAULDRON);
+            case "milk_fill" -> nativePotionLevel(state) == 4;
+            case "dye_water" -> BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:dye_cauldron"))
+                    && state.getValue(BlockStateProperties.LEVEL_CAULDRON) == 3;
             default -> true;
         };
         if (subject.name.equals("portal-activation")) accepted &= mc.level.getBlockState(position(subject)).is(Blocks.END_PORTAL);
         var row = new JsonObject(); row.addProperty("subject", subject.name); row.addProperty("finalState", state.toString());
         row.addProperty("accepted", accepted); outcomes.add(row);
+        if (subject.action.equals("milk_fill") || subject.action.equals("dye_water")) {
+            var fluid = nativeSoftFluid(mc.level, target(subject)); row.add("nativeFluid", fluid);
+            boolean fluidMatches = fluid.has("fluid") && fluid.has("count")
+                    && fluid.get("fluid").getAsString().equals(subject.action.equals("milk_fill") ? "moonlight:milk" : "amendments:dye")
+                    && fluid.get("count").getAsInt() == (subject.action.equals("milk_fill") ? 4 : 3);
+            row.addProperty("nativeFluidMatches", fluidMatches); accepted &= fluidMatches; row.addProperty("accepted", accepted);
+        }
         if (!accepted) throw new IllegalStateException("Native action did not reach its expected state: " + subject.name);
+    }
+
+    /** Read initialized native state without creating a lazy tank or changing its contents. */
+    private JsonObject nativeSoftFluid(net.minecraft.world.level.Level level, BlockPos pos) throws ReflectiveOperationException {
+        var row = new JsonObject(); var tile = level.getBlockEntity(pos);
+        row.addProperty("tilePresent", tile != null);
+        if (tile == null) return row;
+        if (!tile.getClass().getName().equals("net.mehvahdjukaar.amendments.common.tile.LiquidCauldronBlockTile"))
+            throw new IllegalStateException("Unsupported material observation tile");
+        var tank = readField(tile.getClass(), tile, "fluidTank"); row.addProperty("initializedTankPresent", tank != null);
+        if (tank == null) return row;
+        var fluid = tank.getClass().getMethod("getFluid").invoke(tank);
+        var key = (net.minecraft.resources.ResourceKey<?>) fluid.getClass().getMethod("fluidKey").invoke(fluid);
+        row.addProperty("fluid", key.location().toString());
+        row.addProperty("count", (Number) fluid.getClass().getMethod("getCount").invoke(fluid));
+        return row;
     }
 
     private static int nativePotionLevel(net.minecraft.world.level.block.state.BlockState state) throws ReflectiveOperationException {
