@@ -1035,6 +1035,13 @@ public final class ClientAnimationReviewProbe {
             sample.add("state", packetState(subject)); sample.addProperty("useKey", mc.options.keyUse.isDown());
             sample.addProperty("attackKey", mc.options.keyAttack.isDown());
             sample.addProperty("fwaClass", animation == null ? "absent" : animation.getClass().getName());
+            sample.addProperty("station", pos.toShortString()); sample.addProperty("player", mc.player.position().toString());
+            sample.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
+            if (animation != null) {
+                double now = fr.madu59.fwa.FancyWorldAnimationsClient.getPartialTick();
+                sample.addProperty("fwaNow", now); sample.addProperty("fwaProgress", animation.getProgress(now));
+                sample.addProperty("fwaFinished", animation.isFinished(now));
+            }
             sample.addProperty("clean", clean); resetObservations.add(sample);
         }
         if (clean) quietTicks++; else quietTicks = 0;
