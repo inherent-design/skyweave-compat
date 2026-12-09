@@ -27,7 +27,7 @@ final class ClientFixtureProfile {
             if (enabled || !disabled) throw new IllegalStateException("Native Dynamic FPS baseline must be disabled");
         }
         if (versions.containsKey("veil")) {
-            requireVersion(versions, "veil", "4.4.0");
+            requireVersion(versions, "veil", "4.4.0", "4.5.2");
             result.addProperty("veilClassOrigin", Class.forName("foundry.veil.impl.client.render.shader.program.ShaderProgramImpl",
                     false, ClientFixtureProfile.class.getClassLoader()).getProtectionDomain().getCodeSource().getLocation().toExternalForm());
         }
@@ -39,7 +39,9 @@ final class ClientFixtureProfile {
         return result;
     }
 
-    private static void requireVersion(java.util.Map<String, String> versions, String id, String expected) {
-        if (!expected.equals(versions.get(id))) throw new IllegalStateException("Unsupported fixture profile provider: " + id);
+    private static void requireVersion(java.util.Map<String, String> versions, String id, String... expected) {
+        if (!java.util.List.of(expected).contains(versions.get(id)))
+            throw new IllegalStateException("Unsupported fixture profile provider: " + id + "=" + versions.get(id)
+                    + "; expected " + java.util.List.of(expected));
     }
 }

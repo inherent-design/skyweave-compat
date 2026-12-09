@@ -569,6 +569,13 @@ public final class ClientAnimationReviewProbe {
         if (subtlePresent != marker.get("expectedSubtlePresent").getAsBoolean())
             throw new IllegalStateException("Unexpected Subtle provider presence");
         if (subtlePresent) {
+          if (packetMode) {
+              Object general = Class.forName("einstein.subtle_effects.init.ModConfigs").getField("GENERAL").get(null);
+              Object easter = general.getClass().getField("enableEasterEggs").get(general);
+              if (!(easter instanceof Boolean)) easter = easter.getClass().getMethod("get").invoke(easter);
+              settings.addProperty("subtleDevelopmentEasterEggs", Boolean.TRUE.equals(easter));
+              if (!Boolean.FALSE.equals(easter)) throw new IllegalStateException("Packet refuses Subtle development Easter-egg geometry");
+          }
           Object subtle = Class.forName("einstein.subtle_effects.init.ModConfigs").getField("BLOCKS").get(null);
           for (String field : List.of("enderEyePlacedRings", "enderEyePlacedParticlesDisplayType", "endPortalFrameParticlesDisplayType", "endPortalParticles", "replaceEndPortalSmoke")) {
             Object value = subtle.getClass().getField(field).get(subtle);
@@ -926,6 +933,12 @@ public final class ClientAnimationReviewProbe {
             }
         }
         var planned = hostRequest.getAsJsonObject("plan").getAsJsonArray("cases");
+        if (error != null && currentPacketCase == null && packetCases.size() < planned.size()) {
+            int ordinal = packetCases.size(); var row = new JsonObject(); row.addProperty("ordinal", ordinal);
+            row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
+            row.addProperty("status", "blocked"); row.addProperty("actionStarted", false);
+            row.addProperty("preflightFailure", error.toString()); packetCases.add(row);
+        }
         while (packetCases.size() < planned.size()) {
             int ordinal = packetCases.size(); var row = new JsonObject(); row.addProperty("ordinal", ordinal);
             row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
