@@ -124,6 +124,11 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray subjects = new JsonArray();
     private final JsonArray outcomes = new JsonArray();
     private final JsonArray aimSteps = new JsonArray();
+    private final JsonArray aimReadiness = new JsonArray();
+    private Vec3 lastAimCamera;
+    private long lastAimFrame = -1;
+    private float lastAimYaw, lastAimPitch;
+    private int quietAimFrames;
     private final JsonArray angleChanges = new JsonArray();
     private final JsonArray resourceStages = new JsonArray();
     private final java.util.Set<String> reloadedSubjects = new java.util.HashSet<>();
@@ -306,6 +311,7 @@ public final class ClientAnimationReviewProbe {
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
             report.add("jukeboxLiftCalls", jukeboxLiftCalls);
             report.add("aimSteps", aimSteps);
+            report.add("aimReadiness", aimReadiness);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
             if (marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean())
@@ -657,6 +663,7 @@ public final class ClientAnimationReviewProbe {
             }
             if (!positioned) {
                 positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
+                lastAimCamera = null; lastAimFrame = -1; quietAimFrames = 0;
                 rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double approach = packetMode && hostCase().has("approachDistance") ? hostCase().get("approachDistance").getAsDouble() : 1.0;
@@ -687,8 +694,29 @@ public final class ClientAnimationReviewProbe {
             if (contactReview && !aimed) {
                 aimTicks++;
                 boolean stableRay = marker.has("stableNativeRay") && marker.get("stableNativeRay").getAsBoolean();
+                if (stableRay && lastAimFrame != frameOrdinal) {
+                    var camera = mc.gameRenderer.getMainCamera(); var point = camera.getPosition();
+                    double positionDelta = lastAimCamera == null ? Double.MAX_VALUE : point.distanceTo(lastAimCamera);
+                    float yawDelta = Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.getYRot() - lastAimYaw));
+                    float pitchDelta = Math.abs(camera.getXRot() - lastAimPitch);
+                    if (!Double.isFinite(positionDelta) || !Float.isFinite(yawDelta) || !Float.isFinite(pitchDelta))
+                        throw new IllegalStateException("Nonfinite native camera readiness measurement");
+                    quietAimFrames = lastAimCamera != null && positionDelta <= .02 && yawDelta <= .2 && pitchDelta <= .2
+                            ? quietAimFrames + 1 : 0;
+                    if (aimReadiness.size() >= 2048) throw new IllegalStateException("Native camera readiness observation bound exceeded");
+                    var sample = new JsonObject(); sample.addProperty("caseOrdinal", index); sample.addProperty("aimTick", aimTicks);
+                    sample.addProperty("frameOrdinal", frameOrdinal); sample.addProperty("camera", point.toString());
+                    sample.addProperty("previousFramePresent", lastAimCamera != null);
+                    if (lastAimCamera != null) {
+                        sample.addProperty("positionDelta", positionDelta); sample.addProperty("yawDelta", yawDelta);
+                        sample.addProperty("pitchDelta", pitchDelta);
+                    }
+                    sample.addProperty("quietFrames", quietAimFrames); sample.addProperty("nativeHit", nativeHit(subject));
+                    aimReadiness.add(sample); lastAimCamera = point; lastAimFrame = frameOrdinal;
+                    lastAimYaw = camera.getYRot(); lastAimPitch = camera.getXRot();
+                }
                 if (stableRay && aimTicks % 3 == 0) stableAimTicks = nativeHit(subject) ? stableAimTicks + 3 : 0;
-                if (aimTicks <= (stableRay ? 60 : 24) && aimTicks % 3 == 0 && (!stableRay || stableAimTicks == 0)) {
+                if (aimTicks <= (stableRay ? 120 : 24) && aimTicks % 3 == 0 && (!stableRay || stableAimTicks == 0)) {
                     var camera = mc.gameRenderer.getMainCamera().getPosition();
                     var delta = Vec3.atCenterOf(target(subject)).subtract(camera);
                     float desiredYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -705,12 +733,12 @@ public final class ClientAnimationReviewProbe {
                     row.addProperty("route", freeAim ? "native Moves turnFreeCamera" : "native player.turn");
                     row.addProperty("inputYaw", yaw); row.addProperty("inputPitch", pitch); aimSteps.add(row);
                 }
-                if (aimTicks >= 30 && (!stableRay || stableAimTicks >= 6)) {
+                if (aimTicks >= 30 && (!stableRay || stableAimTicks >= 6 && quietAimFrames >= 3)) {
                     requireHit(subject); aimed = true;
                     yaw = inputYaw(); pitch = inputPitch();
                     heldMouseX = mc.mouseHandler.xpos(); heldMouseY = mc.mouseHandler.ypos(); heldPosition = mc.player.position();
                 }
-                if (stableRay && aimTicks > 60) throw new IllegalStateException("Native review ray did not settle: " + subject.name + " / " + hitDetails());
+                if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
             // Native creative container return can fill the empty main-hand inventory slot.
