@@ -674,6 +674,34 @@ public final class ClientAnimationReviewProbe {
                 if (!Float.isFinite(grip.x) || !Float.isFinite(grip.y) || !Float.isFinite(grip.z))
                     throw new IllegalStateException("Nonfinite native grip observation");
                 var values = new JsonArray(); values.add(grip.x); values.add(grip.y); values.add(grip.z); b.add("nativeGripUninterpreted", values);
+                // Body.model uses IKFrame.relativeToJoint; use that same frame's native inverse,
+                // on a copy, instead of treating model pixels as world coordinates.
+                if (frame != null) {
+                    if (!frame.getClass().getName().equals("strm.emfcompat.core.ik.IKFrame"))
+                        throw new IllegalStateException("Unexpected native Touch contact frame");
+                    var matrix = (org.joml.Matrix4f) frame.getClass().getMethod("modelToWorld").invoke(frame);
+                    var before = new org.joml.Matrix4f(matrix);
+                    var camera = (Vec3) frame.getClass().getMethod("camera").invoke(frame);
+                    var worldGrip = (Vec3) frame.getClass().getMethod("jointWorld", org.joml.Vector3f.class)
+                            .invoke(frame, new org.joml.Vector3f(grip));
+                    if (!Double.isFinite(worldGrip.x) || !Double.isFinite(worldGrip.y) || !Double.isFinite(worldGrip.z)
+                            || !matrix.equals(before))
+                        throw new IllegalStateException("Native contact frame conversion is nonfinite or mutated its matrix");
+                    var coordinates = new JsonObject();
+                    coordinates.addProperty("nativeFrameIdentity", System.identityHashCode(frame));
+                    coordinates.add("camera", vector(camera));
+                    var transform = new JsonArray();
+                    for (float value : before.get(new float[16])) {
+                        if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite native contact frame matrix");
+                        transform.add(value);
+                    }
+                    coordinates.add("modelToWorld", transform);
+                    coordinates.add("nativeJointWorldGrip", vector(worldGrip));
+                    coordinates.addProperty("nativeMatrixUnchanged", true);
+                    coordinates.addProperty("sameFreshRuntimeFrame", runtime.getMethod("frame", java.util.UUID.class).invoke(null, id) == frame);
+                    coordinates.addProperty("boundary", "Read-only IKFrame.jointWorld on copied grip; native joint target, not an anatomical fingertip or final fit verdict");
+                    b.add("nativeGripCoordinates", coordinates);
+                }
             }
             b.addProperty("nativeShown", (Boolean) readField(block.getClass(), block, "shown"));
             b.addProperty("nativeRight", (Boolean) readField(block.getClass(), block, "right")); blockStates.add(b);
