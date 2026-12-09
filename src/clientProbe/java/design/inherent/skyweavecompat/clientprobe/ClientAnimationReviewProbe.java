@@ -125,6 +125,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray outcomes = new JsonArray();
     private final JsonArray aimSteps = new JsonArray();
     private final JsonArray aimReadiness = new JsonArray();
+    private final java.util.Set<Integer> activeReloadCases = new java.util.HashSet<>();
+    private Object pendingReloadAnimation;
     private Vec3 lastAimCamera;
     private long lastAimFrame = -1;
     private float lastAimYaw, lastAimPitch;
@@ -176,6 +178,14 @@ public final class ClientAnimationReviewProbe {
                     }
                     var required = new java.util.HashSet<>(java.util.Set.of("nativeAction", "clientServerState"));
                     String id = item.get("id").getAsString();
+                    if (item.has("reloadDuringEffect")) {
+                        if (!item.get("reloadDuringEffect").isJsonPrimitive()
+                                || !item.get("reloadDuringEffect").getAsJsonPrimitive().isBoolean()
+                                || !item.get("reloadDuringEffect").getAsBoolean()
+                                || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id))
+                            throw new IllegalStateException("Active reload requires a supported ordinary water or jukebox case");
+                        required.add("activeResourceReload");
+                    }
                     if (id.startsWith("material-milk_fill-") || id.startsWith("material-dye_water-")) required.add("clientServerFluid");
                     if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet()).equals(required))
                         throw new IllegalStateException("Animation packet check contract differs for " + id + ": " + required);
@@ -438,7 +448,8 @@ public final class ClientAnimationReviewProbe {
         var s = active;
         if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.pending != null
                 || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
-                || !s.marker.has("jukeboxSingleProducerEvidence") || !s.marker.get("jukeboxSingleProducerEvidence").getAsBoolean()
+                || !(s.marker.has("jukeboxSingleProducerEvidence") && s.marker.get("jukeboxSingleProducerEvidence").getAsBoolean()
+                     || s.hostRequest != null && s.hostCase().has("reloadDuringEffect"))
                 || !List.of(26, 32, 36, 42).contains(s.age)) return;
         try {
             var type = animation.getClass();
@@ -639,6 +650,25 @@ public final class ClientAnimationReviewProbe {
                     pendingResourceStage.addProperty("afterResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
                     var selected = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(selected::add);
                     pendingResourceStage.add("afterSelectedPacks", selected);
+                    if (pendingReloadAnimation != null) {
+                        var pos = target(scene.get(index));
+                        double now = nativeFwaNow();
+                        var old = animationState(pendingReloadAnimation, now);
+                        pendingResourceStage.addProperty("afterNativeNow", now);
+                        pendingResourceStage.add("oldAnimationAfterReload", old);
+                        var current = nativeFwaAnimation(pos);
+                        pendingResourceStage.add("currentAnimationAfterReload", animationState(current, now));
+                        pendingResourceStage.addProperty("sameObjectStillCurrent", current == pendingReloadAnimation);
+                        pendingResourceStage.addProperty("afterBlockState", mc.level.getBlockState(pos).toString());
+                        boolean passed = pendingResourceStage.get("afterResourceRevision").getAsLong()
+                                > pendingResourceStage.get("beforeResourceRevision").getAsLong()
+                                && pendingResourceStage.get("beforeSelectedPacks").equals(selected)
+                                && pendingResourceStage.get("beforeBlockState").getAsString().equals(mc.level.getBlockState(pos).toString())
+                                && (!pendingReloadAnimation.getClass().getSimpleName().equals("CauldronAnimation")
+                                    || !old.get("valid").getAsBoolean());
+                        pendingResourceStage.addProperty("passed", passed); pendingReloadAnimation = null;
+                        if (!passed) throw new IllegalStateException("Resource reload changed state or retained a valid old cauldron resource snapshot");
+                    }
                     pendingResourceStage.addProperty("completed", true); pendingResourceStage = null;
                 }
             }
@@ -741,6 +771,7 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
+            if (requestActiveReload(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
             // Only this explicit fixture option removes that recorded bottle between pours;
             // the natural two-use control retains ordinary main-hand priority unchanged.
@@ -814,6 +845,11 @@ public final class ClientAnimationReviewProbe {
                         if (currentPacketCase != null) {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
+                            if (hostCase().has("reloadDuringEffect")) checks.addProperty("activeResourceReload",
+                                    resourceStages.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                                            .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
+                                                    && stage.has("completed") && stage.get("completed").getAsBoolean()
+                                                    && stage.has("passed") && stage.get("passed").getAsBoolean()));
                             if (outcome.has("nativeFluid")) checks.addProperty("clientServerFluid", fluidEqual);
                             if (actual != expectedState || !fluidEqual) report.addProperty("productFailure", true);
                         }
@@ -832,6 +868,56 @@ public final class ClientAnimationReviewProbe {
                 || !hit.getBlockPos().equals(target(subject)))
             throw new IllegalStateException("Native camera ray missed review subject: " + subject.name + " / " + hitDetails());
         return hit;
+    }
+
+    private static double nativeFwaNow() throws ReflectiveOperationException {
+        double now = ((Number) Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient").getMethod("getPartialTick").invoke(null)).doubleValue();
+        if (!Double.isFinite(now)) throw new IllegalStateException("Nonfinite native FWA clock observation");
+        return now;
+    }
+
+    private static JsonObject animationState(Object animation, double now) throws ReflectiveOperationException {
+        var row = new JsonObject(); row.addProperty("present", animation != null);
+        if (animation == null) return row;
+        var type = animation.getClass(); row.addProperty("class", type.getName());
+        row.addProperty("identity", System.identityHashCode(animation));
+        double progress = ((Number) type.getMethod("getProgress", double.class).invoke(animation, now)).doubleValue();
+        if (!Double.isFinite(progress)) throw new IllegalStateException("Nonfinite observed native effect progress");
+        row.addProperty("progress", progress);
+        row.addProperty("finished", (Boolean) type.getMethod("isFinished", double.class).invoke(animation, now));
+        row.addProperty("forRemoval", (Boolean) type.getMethod("isForRemoval").invoke(animation));
+        try { row.addProperty("valid", (Boolean) type.getMethod("valid").invoke(animation)); }
+        catch (NoSuchMethodException nativeFallback) { row.addProperty("validAvailable", false); }
+        return row;
+    }
+
+    private boolean requestActiveReload(Subject subject) throws Exception {
+        if (!packetMode || !hostCase().has("reloadDuringEffect") || !acted || activeReloadCases.contains(index)) return false;
+        var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("actionIssued").getAsBoolean()
+                        && image.has("fwaPreparedThisFrame") && image.get("fwaPreparedThisFrame").getAsBoolean()).toList();
+        var animation = nativeFwaAnimation(target(subject));
+        double now = nativeFwaNow();
+        var before = animationState(animation, now);
+        boolean activeNow = before.get("present").getAsBoolean() && before.has("valid") && before.get("valid").getAsBoolean()
+                && !before.get("forRemoval").getAsBoolean() && !before.get("finished").getAsBoolean()
+                && before.get("progress").getAsDouble() > 0 && before.get("progress").getAsDouble() < 1;
+        if (rendered.isEmpty() || !activeNow) {
+            if (age >= 50) throw new IllegalStateException("No rendered active native effect available for requested reload: " + subject.name);
+            return false;
+        }
+        var row = new JsonObject(); row.addProperty("caseOrdinal", index); row.addProperty("subject", subject.name);
+        row.addProperty("route", "Original Minecraft.reloadResourcePacks after an observed native render and active native object; no clock or resource selection change");
+        row.addProperty("beforeNativeNow", now); row.add("beforeAnimation", before);
+        row.addProperty("afterObservedFrameOrdinal", rendered.getLast().get("frameOrdinal").getAsLong());
+        row.addProperty("beforeResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+        row.addProperty("beforeBlockState", mc.level.getBlockState(target(subject)).toString());
+        var selected = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(selected::add);
+        row.add("beforeSelectedPacks", selected); row.addProperty("completed", false);
+        resourceStages.add(row); pendingResourceStage = row; pendingReloadAnimation = animation;
+        activeReloadCases.add(index); pendingResumeAge = age;
+        pending = mc.reloadResourcePacks();
+        return true;
     }
 
     private boolean nativeHit(Subject subject) {
