@@ -98,6 +98,8 @@ public final class ClientAnimationReviewProbe {
     private final Path outputRoot;
     private final JsonArray resets = new JsonArray();
     private final JsonArray resetObservations = new JsonArray();
+    private final JsonArray inventorySetups = new JsonArray();
+    private int pendingResumeAge = -1, rearmAge = -1, rearmTicks;
     private boolean cleanReady, resetStarted, resetAfterCase;
     private int resetTicks, quietTicks, captureCount;
     private long captureBytes;
@@ -191,6 +193,10 @@ public final class ClientAnimationReviewProbe {
                 if (!contactReview || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean())
                     throw new IllegalStateException("Potion batch requires the contact scene without the water batch");
                 var batch = new java.util.ArrayList<Subject>(CONTACT_SUBJECTS);
+                for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK))
+                    batch.add(new Subject("potion-natural-2-off_hand-" + view.name().toLowerCase(java.util.Locale.ROOT),
+                            "minecraft:cauldron", (batch.size() % 3) * 5, (batch.size() / 3) * 9,
+                            "potion", view, 0, InteractionHand.OFF_HAND, 2));
                 for (int level = 1; level <= 4; level++) for (var hand : InteractionHand.values())
                     for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK)) {
                         int slot = batch.size();
@@ -226,6 +232,7 @@ public final class ClientAnimationReviewProbe {
             report.add("marker", marker.deepCopy());
             report.add("images", images); report.add("actions", actions); report.add("subjects", subjects);
             report.add("outcomes", outcomes);
+            report.add("fixtureInventorySetups", inventorySetups);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -334,7 +341,8 @@ public final class ClientAnimationReviewProbe {
             if (contactReview) mc.getToasts().clear();
             if (pending != null) {
                 if (!pending.isDone()) return;
-                pending.join(); pending = null; age = 0;
+                pending.join(); pending = null; age = pendingResumeAge < 0 ? 0 : pendingResumeAge;
+                pendingResumeAge = -1;
                 if (pendingResourceStage != null) {
                     pendingResourceStage.addProperty("afterResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
                     var selected = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(selected::add);
@@ -362,7 +370,8 @@ public final class ClientAnimationReviewProbe {
                 pending = mc.reloadResourcePacks(); return;
             }
             if (!positioned) {
-                positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false; var pos = target(subject);
+                positioned = true; acted = false; aimed = false; aimTicks = 0; stableAimTicks = 0; freeAim = false;
+                rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double z = pos.getZ() - (contactReview ? 1.0 : 3.5);
                 Vec3 eye = new Vec3(pos.getX() + 0.5, floor + 2.62, z);
@@ -410,6 +419,37 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 60) throw new IllegalStateException("Native review ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
+            // Native creative container return can fill the empty main-hand inventory slot.
+            // Only this explicit fixture option removes that recorded bottle between pours;
+            // the natural two-use control retains ordinary main-hand priority unchanged.
+            if (packetMode && subject.action.equals("potion") && subject.hand == InteractionHand.OFF_HAND
+                    && !subject.name.startsWith("potion-natural-")
+                    && marker.has("rearmPotionOffhand") && marker.get("rearmPotionOffhand").getAsBoolean()
+                    && potionUseAge(subject.potionUses, age + 1) && !mc.player.getMainHandItem().isEmpty()) {
+                if (!mc.player.getMainHandItem().is(Items.GLASS_BOTTLE) || mc.player.getMainHandItem().getCount() != 1
+                        || !mc.player.getOffhandItem().is(Items.POTION))
+                    throw new IllegalStateException("Unexpected inventory before explicit offhand potion fixture setup");
+                if (++rearmTicks > 40) throw new IllegalStateException("Offhand potion inventory setup did not synchronize");
+                if (rearmAge != age + 1) {
+                    rearmAge = age + 1; pendingResumeAge = age;
+                    var expected = mc.player.getOffhandItem().copy();
+                    var row = new JsonObject(); row.addProperty("subject", subject.name); row.addProperty("nextUseAge", rearmAge);
+                    row.addProperty("mainBefore", mc.player.getMainHandItem().toString());
+                    row.addProperty("offhandBefore", expected.toString()); row.addProperty("serverCompleted", false);
+                    inventorySetups.add(row);
+                    pending = onServer(() -> {
+                        var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        if (player == null || !player.isCreative() || !player.getMainHandItem().is(Items.GLASS_BOTTLE)
+                                || player.getMainHandItem().getCount() != 1 || !ItemStack.matches(player.getOffhandItem(), expected))
+                            throw new IllegalStateException("Server inventory differs before explicit potion fixture setup");
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                        player.inventoryMenu.broadcastChanges(); row.addProperty("serverCompleted", true);
+                    });
+                }
+                return;
+            }
+            if (rearmAge == age + 1 && !inventorySetups.isEmpty())
+                inventorySetups.get(inventorySetups.size() - 1).getAsJsonObject().addProperty("clientMainEmptyBeforeUse", mc.player.getMainHandItem().isEmpty());
             age++;
             if ((age == 30 || contactReview && subject.action.equals("potion") && potionUseAge(subject.potionUses, age))
                     && !subject.action.equals("none")) {
@@ -548,7 +588,7 @@ public final class ClientAnimationReviewProbe {
         row.addProperty("view", subject.view.name());
         row.addProperty("initialWaterLevel", subject.initialWaterLevel);
         row.addProperty("configuredActionHand", subject.hand.name());
-        if (subject.action.equals("potion")) row.addProperty("expectedPotionLevel", contactReview ? subject.potionUses : 1);
+        if (subject.action.equals("potion")) row.addProperty("expectedPotionLevel", subject.name.startsWith("potion-natural-2-") ? 0 : contactReview ? subject.potionUses : 1);
     }
 
     private static void portalFrame(net.minecraft.server.level.ServerLevel world, BlockPos pos, Direction facing, boolean eye) {
@@ -574,7 +614,8 @@ public final class ClientAnimationReviewProbe {
             case "eye" -> state.hasProperty(BlockStateProperties.EYE) && state.getValue(BlockStateProperties.EYE);
             case "use" -> state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
             case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD) && state.getValue(BlockStateProperties.HAS_RECORD);
-            case "potion" -> !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == subject.potionUses);
+            case "potion" -> subject.name.startsWith("potion-natural-2-") ? state.is(Blocks.CAULDRON)
+                    : !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == subject.potionUses);
             case "water" -> subject.initialWaterLevel == 1 ? state.is(Blocks.CAULDRON)
                     : state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON)
                             == (subject.initialWaterLevel == 0 ? 3 : subject.initialWaterLevel - 1);
