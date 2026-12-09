@@ -282,7 +282,9 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("camera", s.mc.gameRenderer.getMainCamera().getPosition().toString());
             row.addProperty("actorPosition", actor.position().toString());
             row.addProperty("physicalMainArm", s.mc.player.getMainArm().name());
-            row.addProperty("nativeSwingingArm", s.mc.player.swingingArm.name());
+            row.addProperty("nativeSwingingArm", s.mc.player.swingingArm == null ? null : s.mc.player.swingingArm.name());
+            row.addProperty("nativeSwingingArmPresent", s.mc.player.swingingArm != null);
+            row.addProperty("nativeSwinging", s.mc.player.swinging);
             row.addProperty("configuredActionHand", s.scene.get(s.index).hand.name());
             row.addProperty("target", s.target(s.scene.get(s.index)).toShortString());
             row.addProperty("targetState", s.mc.level.getBlockState(s.target(s.scene.get(s.index))).toString());
