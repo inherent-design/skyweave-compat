@@ -435,7 +435,9 @@ public final class ClientAnimationReviewProbe {
                 || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
                 || !s.marker.has("jukeboxMeshEvidence") || !s.marker.get("jukeboxMeshEvidence").getAsBoolean()
                 || tile.getLevel() != s.mc.level || !tile.getBlockPos().equals(s.target(s.scene.get(s.index)))
-                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age)) return null;
+                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age) && !s.awaitingEjectionRender()) return null;
+        if (s.awaitingEjectionRender() && (!tile.getBlockState().getValue(BlockStateProperties.HAS_RECORD)
+                || tile.getTheItem().isEmpty())) return null;
         // Count every native invocation before the existing compact mesh-sample filter.
         s.jukeboxRendererCallsThisFrame++;
         if (!s.jukeboxSamples.add(s.index + ":" + s.age)) return null;
@@ -946,14 +948,22 @@ public final class ClientAnimationReviewProbe {
     }
 
     /** A second real Use withdraws the active source; never clear the record or pose to simulate ejection. */
+    private boolean awaitingEjectionRender() {
+        return packetMode && hostRequest != null && index < scene.size() && age == 31 && ejectionPhase == 0
+                && hostCase().has("ejectDuringEffect");
+    }
+
     private boolean requestActiveEjection(Subject subject) throws Exception {
-        if (!packetMode || !hostCase().has("ejectDuringEffect") || !acted || age < 35 || ejectionPhase == 4) return false;
+        if (!packetMode || !hostCase().has("ejectDuringEffect") || !acted || age < 31 || ejectionPhase == 4) return false;
         var pos = target(subject);
         if (ejectionPhase == 0) {
             var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
                     .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 30
                             && image.get("actionIssued").getAsBoolean() && image.get("fwaPreparedThisFrame").getAsBoolean()).toList();
-            if (rendered.isEmpty()) throw new IllegalStateException("No actual insertion render before active ejection");
+            if (rendered.isEmpty()) {
+                if (++ejectionWaitTicks > 10) throw new IllegalStateException("No actual insertion render within bounded ejection readiness");
+                return true; // Freeze only this observer's age, never the native animation clock.
+            }
             ejectionOldAnimation = nativeFwaAnimation(pos);
             var before = animationState(ejectionOldAnimation, nativeFwaNow());
             if (!before.has("valid") || !before.get("valid").getAsBoolean() || before.get("forRemoval").getAsBoolean()
@@ -967,7 +977,7 @@ public final class ClientAnimationReviewProbe {
             ejectionRow.addProperty("subject", subject.name); ejectionRow.addProperty("completed", false);
             ejectionRow.add("beforeAnimation", before); ejectionRow.addProperty("source", ejectionStack.save(mc.level.registryAccess()).toString());
             ejectionRow.addProperty("route", "Second original Minecraft.startUseItem with actual camera hit; native JukeboxBlock ejection; UUID-scoped fixture drop custody");
-            jukeboxEjections.add(ejectionRow); ejectionPhase = 1; pendingResumeAge = age;
+            jukeboxEjections.add(ejectionRow); ejectionPhase = 1; ejectionWaitTicks = 0; pendingResumeAge = age;
             pending = onServer(() -> {
                 var world = mc.getSingleplayerServer().overworld();
                 var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
@@ -984,6 +994,12 @@ public final class ClientAnimationReviewProbe {
             return true;
         }
         if (ejectionPhase == 1) {
+            int delay = ((Number) readField(Minecraft.class, mc, "rightClickDelay")).intValue();
+            if (delay > 0) {
+                if (++ejectionWaitTicks > 10) throw new IllegalStateException("Native Use cooldown did not settle before ejection");
+                return true;
+            }
+            ejectionRow.addProperty("nativeUseCooldown", delay); ejectionWaitTicks = 0;
             var now = nativeFwaNow(); var active = animationState(ejectionOldAnimation, now);
             ejectionRow.addProperty("useNativeNow", now); ejectionRow.add("atSecondUse", active);
             if (!active.get("valid").getAsBoolean() || active.get("finished").getAsBoolean()
@@ -1359,7 +1375,9 @@ public final class ClientAnimationReviewProbe {
 
     private void frame(RenderFrameEvent.Post event) {
         if (done || !positioned || contactReview && !aimed || pending != null || index >= scene.size() || mc.level == null || mc.player == null
-                || mc.screen != null || mc.getOverlay() != null || !List.of(26, 32, 36, 42).contains(age)) return;
+                || mc.screen != null || mc.getOverlay() != null
+                || !List.of(26, 32, 36, 42).contains(age) && !awaitingEjectionRender()) return;
+        if (awaitingEjectionRender() && (fwaPreparedFrame != frameOrdinal || jukeboxRendererCallsThisFrame == 0)) return;
         try {
             authorized();
             float actualYaw = contactReview ? inputYaw() : mc.player.getYRot();
