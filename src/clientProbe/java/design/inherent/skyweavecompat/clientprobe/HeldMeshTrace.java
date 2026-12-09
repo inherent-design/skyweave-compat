@@ -27,6 +27,7 @@ public final class HeldMeshTrace {
     public static Object beginPlayer(LivingEntity actor, Object model) {
         var previous = FRAME.get();
         int ordinal = ClientHeldReviewProbe.meshFrame(actor);
+        if (ordinal < 0) ordinal = ClientAnimationReviewProbe.meshFrame(actor);
         Frame current = null;
         if (ordinal >= 0 && model instanceof HumanoidModel<?> humanoid) {
             current = new Frame(actor, model, ordinal, new IdentityHashMap<>(), new JsonArray());
@@ -54,9 +55,13 @@ public final class HeldMeshTrace {
         }
         FRAME.set(current); return new PlayerToken(previous);
     }
-    public static void endPlayer(Object token) {
+    public static void endPlayer(Object token, boolean returned) {
         var previous = ((PlayerToken) token).previous;
-        if (previous == null) FRAME.remove(); else FRAME.set(previous);
+        try {
+            var frame = FRAME.get();
+            if (frame != null) ClientAnimationReviewProbe.nativePlayerMesh(frame.actor, frame.model,
+                    frame.ordinal, frame.meshes, returned);
+        } finally { if (previous == null) FRAME.remove(); else FRAME.set(previous); }
     }
     public static Object beginCube(ModelPart.Cube cube) {
         var previous = CUBE.get(); var frame = FRAME.get(); Cube current = null;

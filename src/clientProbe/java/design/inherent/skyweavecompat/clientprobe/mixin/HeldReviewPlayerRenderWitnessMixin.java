@@ -19,7 +19,8 @@ abstract class HeldReviewPlayerRenderWitnessMixin {
     private void player(LivingEntity actor, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
             int light, Operation<Void> original) {
         Object token = HeldMeshTrace.beginPlayer(actor, model);
-        try { original.call(actor, yaw, partial, pose, buffers, light); }
-        finally { HeldMeshTrace.endPlayer(token); }
+        boolean returned = false;
+        try { original.call(actor, yaw, partial, pose, buffers, light); returned = true; }
+        finally { HeldMeshTrace.endPlayer(token, returned); }
     }
 }

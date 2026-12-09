@@ -99,6 +99,9 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray resets = new JsonArray();
     private final JsonArray resetObservations = new JsonArray();
     private final JsonArray inventorySetups = new JsonArray();
+    private final JsonArray nativeArmMeshes = new JsonArray();
+    private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
+    private String meshObservationFailure;
     private int pendingResumeAge = -1, rearmAge = -1, rearmTicks;
     private boolean cleanReady, resetStarted, resetAfterCase;
     private int resetTicks, quietTicks, captureCount;
@@ -160,6 +163,8 @@ public final class ClientAnimationReviewProbe {
             }
             if (hostRequest == null && marker.has("packetSession")) throw new IllegalStateException("Packet mode requires the admitted host request");
             packetMode = hostRequest != null;
+            if (!packetMode && marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean())
+                throw new IllegalStateException("Native cauldron arm mesh observation requires an admitted packet");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
@@ -233,6 +238,7 @@ public final class ClientAnimationReviewProbe {
             report.add("images", images); report.add("actions", actions); report.add("subjects", subjects);
             report.add("outcomes", outcomes);
             report.add("fixtureInventorySetups", inventorySetups);
+            report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -248,6 +254,57 @@ public final class ClientAnimationReviewProbe {
 
     private void beginFrame(RenderFrameEvent.Pre event) {
         frameOrdinal++; rippleVertices.asList().clear();
+    }
+
+    static int meshFrame(net.minecraft.world.entity.LivingEntity actor) {
+        var s = active;
+        if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.pending != null
+                || s.mc.player != actor || s.index >= s.scene.size() || s.frameOrdinal > Integer.MAX_VALUE
+                || s.scene.get(s.index).view != CameraType.THIRD_PERSON_BACK
+                || !s.marker.has("cauldronHandMeshEvidence") || !s.marker.get("cauldronHandMeshEvidence").getAsBoolean()
+                || !List.of(26, 32, 36, 42).contains(s.age) || s.meshSamples.contains(s.index + ":" + s.age)) return -1;
+        return (int) s.frameOrdinal;
+    }
+
+    static void nativePlayerMesh(net.minecraft.world.entity.LivingEntity actor, Object model,
+            int ordinal, JsonArray meshes, boolean returned) {
+        var s = active;
+        if (s == null || meshFrame(actor) != ordinal) return;
+        try {
+            if (s.nativeArmMeshes.size() >= 256) throw new IllegalStateException("Native arm mesh sample bound exceeded");
+            s.meshSamples.add(s.index + ":" + s.age);
+            var row = new JsonObject(); row.addProperty("caseOrdinal", s.index);
+            row.addProperty("subject", s.scene.get(s.index).name); row.addProperty("age", s.age);
+            row.addProperty("frameOrdinal", ordinal); row.addProperty("clientGameTime", s.mc.level.getGameTime());
+            row.addProperty("actorIdentity", System.identityHashCode(actor)); row.addProperty("modelIdentity", System.identityHashCode(model));
+            row.addProperty("modelClass", model.getClass().getName()); row.addProperty("rendererReturned", returned);
+            row.addProperty("camera", s.mc.gameRenderer.getMainCamera().getPosition().toString());
+            row.addProperty("actorPosition", actor.position().toString());
+            row.addProperty("physicalMainArm", s.mc.player.getMainArm().name());
+            row.addProperty("nativeSwingingArm", s.mc.player.swingingArm.name());
+            row.addProperty("configuredActionHand", s.scene.get(s.index).hand.name());
+            row.addProperty("target", s.target(s.scene.get(s.index)).toShortString());
+            row.addProperty("targetState", s.mc.level.getBlockState(s.target(s.scene.get(s.index))).toString());
+            row.add("completedArmCubeConsumers", meshes.deepCopy()); s.nativeArmMeshes.add(row);
+            if (!returned || meshes.isEmpty() || meshIntegrityFailure(meshes))
+                throw new IllegalStateException("Native arm mesh consumer missing, partial, nonfinite, or unsupported");
+        } catch (Exception error) { if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString(); }
+    }
+
+    private static boolean meshIntegrityFailure(com.google.gson.JsonElement value) {
+        if (value.isJsonObject()) {
+            var object = value.getAsJsonObject();
+            if (object.has("observerError")) return true;
+            if (object.has("originalCubeCompileReturned") && !object.get("originalCubeCompileReturned").getAsBoolean()) return true;
+            if (object.has("originalCuboidRenderReturned") && !object.get("originalCuboidRenderReturned").getAsBoolean()) return true;
+            if (object.has("cuboidConsumers") && object.getAsJsonArray("cuboidConsumers").isEmpty()) return true;
+            if (object.has("originalCuboidRenderReturned") && (!object.has("actualEncodedPositions")
+                    || object.getAsJsonArray("actualEncodedPositions").isEmpty())) return true;
+            return object.entrySet().stream().anyMatch(entry -> meshIntegrityFailure(entry.getValue()));
+        }
+        if (value.isJsonArray()) for (var item : value.getAsJsonArray()) if (meshIntegrityFailure(item)) return true;
+        return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+                && List.of("NaN", "Infinity", "-Infinity").contains(value.getAsString());
     }
 
     public static void nativeFwaPrepared() {
@@ -466,6 +523,7 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
             if (age >= 52) {
+                verifyNativeArmMesh(subject);
                 try { validateAction(subject); }
                 catch (IllegalStateException failure) {
                     if (!packetMode || outcomes.isEmpty() || outcomes.get(outcomes.size() - 1).getAsJsonObject().get("accepted").getAsBoolean()) throw failure;
@@ -608,6 +666,15 @@ public final class ClientAnimationReviewProbe {
         };
     }
 
+    private void verifyNativeArmMesh(Subject subject) {
+        if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()
+                && subject.view == CameraType.THIRD_PERSON_BACK) {
+            if (meshObservationFailure != null) throw new IllegalStateException(meshObservationFailure);
+            if (nativeArmMeshes.asList().stream().noneMatch(row -> row.getAsJsonObject().get("caseOrdinal").getAsInt() == index))
+                throw new IllegalStateException("Missing actual third-person arm mesh consumer");
+        }
+    }
+
     private void validateAction(Subject subject) throws ReflectiveOperationException {
         var state = mc.level.getBlockState(target(subject));
         boolean accepted = switch (subject.action) {
@@ -730,6 +797,7 @@ public final class ClientAnimationReviewProbe {
             var row = new JsonObject(); row.addProperty("file", file.getFileName().toString()); row.addProperty("subject", subject.name);
             if (packetMode) row.addProperty("caseOrdinal", index);
             row.addProperty("age", age); row.addProperty("actionIssued", acted); row.addProperty("clientGameTime", mc.level.getGameTime());
+            row.addProperty("frameOrdinal", frameOrdinal);
             row.addProperty("state", mc.level.getBlockState(pos).toString()); row.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
             row.addProperty("yaw", mc.player.getYRot()); row.addProperty("pitch", mc.player.getXRot());
             row.addProperty("view", mc.options.getCameraType().name()); row.addProperty("hideGui", mc.options.hideGui);
@@ -742,6 +810,10 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
+            if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()) {
+                row.addProperty("fwaPreparedThisFrame", fwaPreparedFrame == frameOrdinal);
+                row.add("submittedFwaQuads", fwaPreparedFrame == frameOrdinal ? submittedFwaQuads(pos) : new JsonArray());
+            }
             if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
                 if (subject.action.equals("water")) row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
                 else if (subject.name.equals("table-occlusion")) row.add("tableOcclusionEvidence", tableOcclusionEvidence(pos));
