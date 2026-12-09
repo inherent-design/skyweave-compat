@@ -101,6 +101,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray inventorySetups = new JsonArray();
     private final JsonArray nativeArmMeshes = new JsonArray();
     private final JsonArray positionSetups = new JsonArray();
+    private final JsonArray heldItemMeshes = new JsonArray();
+    private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
     private String meshObservationFailure;
     private int pendingResumeAge = -1, rearmAge = -1, rearmTicks;
@@ -179,6 +181,11 @@ public final class ClientAnimationReviewProbe {
                                 .getModInfo().getVersion().toString().equals("1.0.5"))
                     throw new IllegalStateException("Native Touch observation requires arm evidence and exact Touch 1.0.5");
             }
+            if (marker.has("heldItemMeshEvidence") && marker.get("heldItemMeshEvidence").getAsBoolean()
+                    && (!marker.has("cauldronHandMeshEvidence") || !marker.get("cauldronHandMeshEvidence").getAsBoolean()
+                    || !Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")
+                    || Boolean.getBoolean("skyweave_compat.probe.heldReview")))
+                throw new IllegalStateException("Packet held-item evidence requires its independent property and arm evidence, without the legacy held-review controller");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
@@ -254,6 +261,7 @@ public final class ClientAnimationReviewProbe {
             report.add("fixtureInventorySetups", inventorySetups);
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("positionSetups", positionSetups);
+            report.add("heldItemMeshes", heldItemMeshes);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -316,6 +324,35 @@ public final class ClientAnimationReviewProbe {
         } catch (Exception error) { if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString(); }
     }
 
+    static JsonObject attachmentHeader(net.minecraft.world.entity.LivingEntity actor, ItemStack stack,
+            net.minecraft.world.entity.HumanoidArm arm) {
+        var s = active;
+        if (s == null || meshFrame(actor) < 0 || stack.isEmpty() || !s.marker.has("heldItemMeshEvidence")
+                || !s.marker.get("heldItemMeshEvidence").getAsBoolean()
+                || !s.heldSamples.add(s.index + ":" + s.age + ":" + arm.name())) return null;
+        var hand = arm == s.mc.player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        var inventory = s.mc.player.getItemInHand(hand); var row = new JsonObject();
+        row.addProperty("animationPacket", true); row.addProperty("caseOrdinal", s.index);
+        row.addProperty("subject", s.scene.get(s.index).name); row.addProperty("age", s.age);
+        row.addProperty("frameOrdinal", s.frameOrdinal); row.addProperty("actorIdentity", System.identityHashCode(actor));
+        row.addProperty("nativeItemScope", "ItemInHandLayer.renderArmWithItem");
+        row.addProperty("physicalArm", arm.name()); row.addProperty("logicalHand", hand.name());
+        row.addProperty("deliveredItem", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        row.addProperty("inventoryItem", BuiltInRegistries.ITEM.getKey(inventory.getItem()).toString());
+        row.addProperty("deliveredStackMatchesInventory", ItemStack.matches(stack, inventory));
+        return row;
+    }
+
+    static void attachmentCompleted(JsonObject row) {
+        var s = active;
+        if (s == null || s.done || !row.has("animationPacket") || !row.get("animationPacket").getAsBoolean()) return;
+        if (s.heldItemMeshes.size() >= 512) {
+            if (s.meshObservationFailure == null) s.meshObservationFailure = "Packet held-item sample bound exceeded";
+            return;
+        }
+        s.heldItemMeshes.add(row);
+    }
+
     /** Exact native getters use a read-only map lookup and their own 200 ms freshness clock. */
     private JsonObject nativeTouchSnapshot() throws Exception {
         var mod = net.neoforged.fml.ModList.get().getModContainerById("touch_n_motion").orElseThrow();
@@ -336,8 +373,7 @@ public final class ClientAnimationReviewProbe {
         var bodyOwner = (String) readField(state.getClass(), state, "bodyOwner");
         row.addProperty("bodyOwnerPresent", bodyOwner != null); row.addProperty("bodyOwner", bodyOwner);
         var decisions = (java.util.Map<?, ?>) readField(state.getClass(), state, "decided");
-        var data = (java.util.Map<?, ?>) readField(state.getClass(), state, "data");
-        if (decisions.size() > 64 || data.size() > 64) throw new IllegalStateException("Native Touch provider observation bound exceeded");
+        if (decisions.size() > 64) throw new IllegalStateException("Native Touch provider observation bound exceeded");
         var nativeDecisions = new JsonObject(); var decisionPresence = new JsonObject();
         for (var entry : decisions.entrySet()) {
             if (!(entry.getKey() instanceof String key) || entry.getValue() != null && !(entry.getValue() instanceof String))
@@ -346,10 +382,13 @@ public final class ClientAnimationReviewProbe {
         }
         row.add("nativeDecisions", nativeDecisions); row.add("nativeDecisionPresence", decisionPresence);
         var blockStates = new JsonArray();
-        for (var entry : data.entrySet()) {
-            var block = entry.getValue();
-            if (block == null || !block.getClass().getName().equals("strm.touchnmotion.blockuse.BlockUse$State")) continue;
-            var b = new JsonObject(); b.addProperty("provider", entry.getKey().toString());
+        var blockStore = readField(Class.forName("strm.touchnmotion.blockuse.BlockUse"), null, "STATES");
+        var block = blockStore.getClass().getMethod("fresh", java.util.UUID.class).invoke(blockStore, id);
+        row.addProperty("blockUseFreshStatePresent", block != null);
+        if (block != null) {
+            if (!block.getClass().getName().equals("strm.touchnmotion.blockuse.BlockUse$State"))
+                throw new IllegalStateException("Unexpected native BlockUse state class");
+            var b = new JsonObject(); b.addProperty("provider", "BlockUse");
             var pos = (BlockPos) readField(block.getClass(), block, "pos");
             var target = readField(block.getClass(), block, "target");
             b.addProperty("positionPresent", pos != null); if (pos != null) b.addProperty("nativePosition", pos.toShortString());
@@ -623,6 +662,7 @@ public final class ClientAnimationReviewProbe {
             }
             if (age >= 52) {
                 verifyNativeArmMesh(subject);
+                verifyNativeHeldItems(subject);
                 try { validateAction(subject); }
                 catch (IllegalStateException failure) {
                     if (!packetMode || outcomes.isEmpty() || outcomes.get(outcomes.size() - 1).getAsJsonObject().get("accepted").getAsBoolean()) throw failure;
@@ -771,6 +811,27 @@ public final class ClientAnimationReviewProbe {
             if (meshObservationFailure != null) throw new IllegalStateException(meshObservationFailure);
             if (nativeArmMeshes.asList().stream().noneMatch(row -> row.getAsJsonObject().get("caseOrdinal").getAsInt() == index))
                 throw new IllegalStateException("Missing actual third-person arm mesh consumer");
+        }
+    }
+
+    private void verifyNativeHeldItems(Subject subject) {
+        if (!marker.has("heldItemMeshEvidence") || !marker.get("heldItemMeshEvidence").getAsBoolean()
+                || subject.view != CameraType.THIRD_PERSON_BACK || fixtureFault("empty_hand")) return;
+        var rows = heldItemMeshes.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(row -> row.get("caseOrdinal").getAsInt() == index).toList();
+        if (rows.isEmpty()) throw new IllegalStateException("Missing actual held-item layer consumer");
+        for (var row : rows) {
+            if (!row.get("nativeItemLayerReturned").getAsBoolean() || !row.get("handOperationObserved").getAsBoolean()
+                    || !row.getAsJsonObject("actualArmMesh").get("actorModelFrameMatches").getAsBoolean()
+                    || row.getAsJsonObject("actualArmMesh").getAsJsonArray("completedArmCubeConsumersBeforeItem").isEmpty()
+                    || meshIntegrityFailure(row.get("actualArmMesh"))
+                    || row.has("nativeEncodedSubmissionsTruncated") || !row.has("nativeEncodedSubmissions")
+                    || row.getAsJsonArray("nativeEncodedSubmissions").isEmpty()
+                    || meshIntegrityFailure(row.get("nativeEncodedSubmissions")))
+                throw new IllegalStateException("Held-item native consumer missing, partial, nonfinite, or unsupported");
+            for (var value : row.getAsJsonArray("nativeEncodedSubmissions"))
+                if (!value.getAsJsonObject().get("originalNativePushReturned").getAsBoolean())
+                    throw new IllegalStateException("Native held-item buffer push did not return");
         }
     }
 

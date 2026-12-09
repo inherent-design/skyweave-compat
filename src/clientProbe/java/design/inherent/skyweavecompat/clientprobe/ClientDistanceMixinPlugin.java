@@ -28,6 +28,11 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".AccessoriesPreviewErrorWitnessMixin") || mixin.endsWith(".AccessoriesPreviewVertexWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
         if (Boolean.getBoolean("skyweave_compat.probe.animationReview")
+                && Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")
+                && List.of("AnimationReviewHeldItemWitnessMixin", "AnimationReviewItemBufferWitnessMixin", "HeldReviewItemWitnessMixin")
+                        .contains(mixin.substring(mixin.lastIndexOf('.') + 1)))
+            return configProvider("sodium", "0.8.14+mc1.21.1");
+        if (Boolean.getBoolean("skyweave_compat.probe.animationReview")
                 && Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")
                 && List.of("HeldReviewPlayerRenderWitnessMixin", "HeldReviewCubeWitnessMixin", "HeldReviewSodiumCuboidWitnessMixin")
                         .contains(mixin.substring(mixin.lastIndexOf('.') + 1)))

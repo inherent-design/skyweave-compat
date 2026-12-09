@@ -16,10 +16,12 @@ public final class HeldAttachmentTrace {
     private record Scope(JsonObject row, JsonArray emissions) { }
     private record Token(Scope previous, Scope current) { }
     private static final ThreadLocal<Scope> ACTIVE = new ThreadLocal<>();
+    private static final ThreadLocal<Object> ENCODER_QUAD = new ThreadLocal<>();
     private HeldAttachmentTrace() { }
 
     public static Object begin(Object model, LivingEntity actor, ItemStack stack, HumanoidArm arm, PoseStack pose) {
         var previous = ACTIVE.get(); var row = ClientHeldReviewProbe.attachmentHeader(actor, stack, arm);
+        if (row == null) row = ClientAnimationReviewProbe.attachmentHeader(actor, stack, arm);
         Scope current = null;
         if (row != null) {
             row.add("extensionEntryMatrix", matrix(pose.last().pose()));
@@ -47,9 +49,11 @@ public final class HeldAttachmentTrace {
         try {
             if (value.current != null) {
                 value.current.row.addProperty("nativeExtensionReturned", returned);
+                if (value.current.row.has("animationPacket")) value.current.row.addProperty("nativeItemLayerReturned", returned);
                 value.current.row.addProperty("handOperationObserved", value.current.row.has("nativeHandOperationMatrix"));
                 value.current.row.addProperty("emitterCallsObserved", value.current.emissions.size());
                 ClientHeldReviewProbe.attachmentCompleted(value.current.row);
+                ClientAnimationReviewProbe.attachmentCompleted(value.current.row);
             }
         } finally {
             if (value.previous == null) ACTIVE.remove(); else ACTIVE.set(value.previous);
@@ -73,6 +77,43 @@ public final class HeldAttachmentTrace {
     }
     public static Matrix4f beforeEncoder(PoseStack.Pose pose) {
         return ACTIVE.get() == null ? null : new Matrix4f(pose.pose());
+    }
+    public static Object beginEncoder(Object quad) {
+        var previous = ENCODER_QUAD.get(); ENCODER_QUAD.set(quad); return previous;
+    }
+    public static void endEncoder(Object previous) {
+        if (previous == null) ENCODER_QUAD.remove(); else ENCODER_QUAD.set(previous);
+    }
+    public static Object beforeNativePush(Object writer, long address, int count,
+            com.mojang.blaze3d.vertex.VertexFormat format) {
+        var scope = ACTIVE.get();
+        if (scope == null || !scope.row.has("animationPacket")) return null;
+        var rows = scope.row.has("nativeEncodedSubmissions") ? scope.row.getAsJsonArray("nativeEncodedSubmissions") : new JsonArray();
+        scope.row.add("nativeEncodedSubmissions", rows);
+        if (rows.size() >= 512) { scope.row.addProperty("nativeEncodedSubmissionsTruncated", true); return null; }
+        var row = new JsonObject(); rows.add(row); row.addProperty("originalNativePushReturned", false);
+        try {
+            row.addProperty("writerClass", writer.getClass().getName());
+            row.addProperty("actualVertexCount", count); row.addProperty("actualStrideBytes", format.getVertexSize());
+            var quad = ENCODER_QUAD.get(); row.addProperty("quadIdentity", System.identityHashCode(quad));
+            row.addProperty("quadClass", quad == null ? "null" : quad.getClass().getName());
+            if (quad instanceof BakedQuad baked) row.addProperty("sprite", baked.getSprite().contents().name().toString());
+            // Exact stable encoder allocates 144 bytes, fills four EntityVertex records,
+            // then invokes this push before closing its own MemoryStack. Never retain the address.
+            if (address == 0 || count != 4 || format.getVertexSize() != 36)
+                throw new IllegalStateException("Unsupported native item buffer layout/count");
+            var positions = new JsonArray();
+            for (int i = 0; i < count; i++) {
+                long vertex = address + (long) i * 36;
+                positions.add(numbers(new float[]{org.lwjgl.system.MemoryUtil.memGetFloat(vertex),
+                        org.lwjgl.system.MemoryUtil.memGetFloat(vertex + 4), org.lwjgl.system.MemoryUtil.memGetFloat(vertex + 8)}));
+            }
+            row.add("actualEncodedPositions", positions);
+        } catch (Exception error) { row.addProperty("observerError", error.toString()); }
+        return row;
+    }
+    public static void nativePushReturned(Object token) {
+        if (token instanceof JsonObject row) row.addProperty("originalNativePushReturned", true);
     }
     public static void modelDispatch(Object model, String route) {
         var scope = ACTIVE.get();
