@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import design.inherent.skyweavecompat.clientprobe.StaticCauldronMeshTrace;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +37,7 @@ abstract class AnimationReviewStaticCauldronWitnessMixin {
     }
 
     @WrapOperation(method = "bufferQuad", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/builder/ChunkMeshBufferBuilder;push([Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexEncoder$Vertex;I)V"), require = 1, allow = 1)
-    private void push(@Coerce Object builder, @Coerce Object vertices, int materialBits, Operation<Void> original) {
+    private void push(@Coerce Object builder, ChunkVertexEncoder.Vertex[] vertices, int materialBits, Operation<Void> original) {
         var token = StaticCauldronMeshTrace.beforePush(builder, vertices, materialBits);
         original.call(builder, vertices, materialBits); StaticCauldronMeshTrace.pushed(token);
     }
