@@ -46,7 +46,14 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Marked disposable comparison scene, not an animation repair or gameplay qualification. */
 public final class ClientAnimationReviewProbe {
     private record Subject(String name, String block, int x, int z, String action, CameraType view,
-                           int initialWaterLevel, InteractionHand hand) {
+                           int initialWaterLevel, InteractionHand hand, int potionUses) {
+        Subject {
+            if (potionUses < 1 || potionUses > 4) throw new IllegalArgumentException("Potion use count must be 1..4");
+        }
+        Subject(String name, String block, int x, int z, String action, CameraType view,
+                int initialWaterLevel, InteractionHand hand) {
+            this(name, block, x, z, action, view, initialWaterLevel, hand, 3);
+        }
         Subject(String name, String block, int x, int z, String action) {
             this(name, block, x, z, action, CameraType.FIRST_PERSON, 0, InteractionHand.MAIN_HAND);
         }
@@ -180,6 +187,19 @@ public final class ClientAnimationReviewProbe {
                 batch.add(new Subject("model-restored", "minecraft:cauldron", 10, 36, "water"));
                 selectedScene = List.copyOf(batch);
             }
+            if (marker.has("cauldronPotionBatch") && marker.get("cauldronPotionBatch").getAsBoolean()) {
+                if (!contactReview || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean())
+                    throw new IllegalStateException("Potion batch requires the contact scene without the water batch");
+                var batch = new java.util.ArrayList<Subject>(CONTACT_SUBJECTS);
+                for (int level = 1; level <= 4; level++) for (var hand : InteractionHand.values())
+                    for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK)) {
+                        int slot = batch.size();
+                        batch.add(new Subject("potion-level-" + level + "-" + hand.name().toLowerCase(java.util.Locale.ROOT)
+                                + "-" + view.name().toLowerCase(java.util.Locale.ROOT), "minecraft:cauldron",
+                                slot % 3 * 5, slot / 3 * 9, "potion", view, 0, hand, level));
+                    }
+                selectedScene = List.copyOf(batch);
+            }
             if (packetMode) {
                 if (!contactReview) throw new IllegalStateException("Packet sessions require native contact cases");
                 var ids = marker.getAsJsonObject("packetSession").getAsJsonArray("caseIds");
@@ -200,7 +220,7 @@ public final class ClientAnimationReviewProbe {
             }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
-            if (contactReview) report.addProperty("captureBoundary", "Potion subjects use native potions at ages 10, 20 and 30; capture 26 is before the final use, after two setup uses. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
+            if (contactReview) report.addProperty("captureBoundary", "Potion subjects use 1..4 native potions, ending at age 30: one at 30; two at 20/30; three at 10/20/30; four at 6/14/22/30. Capture 26 precedes the final use. Water and jukebox subjects act once at 30. HUD and hands are visible. Camera modes are native first-person and third-person back; no physical contact or timing acceptance.");
             if (contactReview) report.addProperty("displayControls", "Owned comparison only: native chat display is hidden and native toast queue is cleared each tick. Quest/events remain native; these images do not qualify notifications or UI behavior.");
             if (contactReview) report.addProperty("aimControl", "Before action ages, bounded aim steps use the actual rendered camera and the original Moves turnFreeCamera input API, or native player.turn when it delegates. Never replace hitResult or modify provider transforms/clocks. Input angles, actual camera and target hits are retained separately; this is not OS mouse delivery.");
             report.add("marker", marker.deepCopy());
@@ -391,7 +411,7 @@ public final class ClientAnimationReviewProbe {
                 return;
             }
             age++;
-            if ((age == 30 || contactReview && subject.action.equals("potion") && (age == 10 || age == 20))
+            if ((age == 30 || contactReview && subject.action.equals("potion") && potionUseAge(subject.potionUses, age))
                     && !subject.action.equals("none")) {
                 acted = true;
                 var hit = requireHit(subject);
@@ -528,6 +548,7 @@ public final class ClientAnimationReviewProbe {
         row.addProperty("view", subject.view.name());
         row.addProperty("initialWaterLevel", subject.initialWaterLevel);
         row.addProperty("configuredActionHand", subject.hand.name());
+        if (subject.action.equals("potion")) row.addProperty("expectedPotionLevel", contactReview ? subject.potionUses : 1);
     }
 
     private static void portalFrame(net.minecraft.server.level.ServerLevel world, BlockPos pos, Direction facing, boolean eye) {
@@ -553,7 +574,7 @@ public final class ClientAnimationReviewProbe {
             case "eye" -> state.hasProperty(BlockStateProperties.EYE) && state.getValue(BlockStateProperties.EYE);
             case "use" -> state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN);
             case "disc" -> state.hasProperty(BlockStateProperties.HAS_RECORD) && state.getValue(BlockStateProperties.HAS_RECORD);
-            case "potion" -> !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == 3);
+            case "potion" -> !state.is(Blocks.CAULDRON) && (!contactReview || nativePotionLevel(state) == subject.potionUses);
             case "water" -> subject.initialWaterLevel == 1 ? state.is(Blocks.CAULDRON)
                     : state.is(Blocks.WATER_CAULDRON) && state.getValue(BlockStateProperties.LEVEL_CAULDRON)
                             == (subject.initialWaterLevel == 0 ? 3 : subject.initialWaterLevel - 1);
@@ -572,6 +593,11 @@ public final class ClientAnimationReviewProbe {
         if (!java.util.Set.copyOf(property.getPossibleValues()).equals(java.util.Set.of(1, 2, 3, 4)) || !state.hasProperty(property))
             throw new IllegalStateException("Unexpected native enhanced-cauldron level contract");
         return state.getValue(property);
+    }
+
+    private static boolean potionUseAge(int uses, int age) {
+        int spacing = uses == 4 ? 8 : 10;
+        return age >= 30 - (uses - 1) * spacing && age <= 30 && (30 - age) % spacing == 0;
     }
 
     private void inspectSettings() throws Exception {
