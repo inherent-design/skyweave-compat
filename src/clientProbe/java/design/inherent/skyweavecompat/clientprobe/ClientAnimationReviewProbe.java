@@ -163,8 +163,9 @@ public final class ClientAnimationReviewProbe {
             }
             if (hostRequest == null && marker.has("packetSession")) throw new IllegalStateException("Packet mode requires the admitted host request");
             packetMode = hostRequest != null;
-            if (!packetMode && marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean())
-                throw new IllegalStateException("Native cauldron arm mesh observation requires an admitted packet");
+            if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()
+                    && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")))
+                throw new IllegalStateException("Native cauldron arm mesh observation requires an admitted packet and animationHandMesh property");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
