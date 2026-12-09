@@ -45,6 +45,28 @@ class CauldronModelLayersTest {
         assertEquals(faces.getAsJsonObject("up").get("texture"), top.get("texture"));
     }
 
+    @Test void opaqueSurfaceKeepsAllAttributesWithoutIntroducingWaterTint() {
+        var original = example();
+        var surface = original.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces").getAsJsonObject("up");
+        surface.remove("tintindex"); surface.addProperty("cullface", "up");
+        var before = original.deepCopy(); var result = CauldronModelLayers.split(original, false).orElseThrow();
+        assertEquals(before, original); assertFalse(result.get("translucent").getAsBoolean());
+        var fluid = result.getAsJsonObject("fluid");
+        assertEquals(surface, fluid.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces").get("up"));
+        assertEquals(original.get("textures"), fluid.get("textures"));
+        assertEquals(original.get("ambientocclusion"), fluid.get("ambientocclusion"));
+        var vesselFace = original.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces").get("north");
+        assertEquals(vesselFace, result.getAsJsonObject("cauldron").getAsJsonArray("elements").get(0)
+                .getAsJsonObject().getAsJsonObject("faces").get("north"));
+    }
+
+    @Test void opaqueAndWaterTintPoliciesRefuseEachOthersSurfaceContracts() {
+        assertTrue(CauldronModelLayers.split(example(), false).isEmpty());
+        var untinted = example(); untinted.getAsJsonArray("elements").get(0).getAsJsonObject()
+                .getAsJsonObject("faces").getAsJsonObject("up").remove("tintindex");
+        assertTrue(CauldronModelLayers.split(untinted, true).isEmpty());
+    }
+
     @Test void refusesMissingMultipleOrForeignLoaderSurfaceContracts() {
         var model = example(); model.addProperty("loader", "foreign:loader");
         assertTrue(CauldronModelLayers.split(model).isEmpty());
@@ -65,7 +87,8 @@ class CauldronModelLayersTest {
             @Override public void close() { throw new AssertionError("Native reader owner was replaced"); }
         };
         for (var id : new String[]{"minecraft:models/block/stone.json", "other:models/block/cauldron/water_1.json",
-                "minecraft:models/block/cauldron/water_4.json"})
+                "minecraft:models/block/cauldron/water_4.json", "minecraft:models/block/cauldron/powder_snow_4.json",
+                "other:models/block/cauldron/lava.json"})
             assertSame(untouched, CauldronModelLayers.prepare(ResourceLocation.parse(id), "example", untouched));
     }
 
@@ -75,6 +98,15 @@ class CauldronModelLayersTest {
             var prepared = CauldronModelLayers.prepare(ResourceLocation.parse("minecraft:models/block/cauldron/water_1.json"),
                     "changed resource", original);
             assertEquals(text, read(prepared));
+        }
+    }
+
+    @Test void changedOpaqueResourceBytesRemainExactlyNative() throws Exception {
+        for (var model : new String[]{"lava", "powder_snow_1", "powder_snow_2", "powder_snow_3"}) {
+            String bytes = "unrecognized untinted model\r\n";
+            var prepared = CauldronModelLayers.prepare(ResourceLocation.parse("minecraft:models/block/cauldron/" + model + ".json"),
+                    "changed opaque resource", new StringReader(bytes));
+            assertEquals(bytes, read(prepared));
         }
     }
 

@@ -153,6 +153,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray actions = new JsonArray();
     private final JsonArray subjects = new JsonArray();
     private final JsonArray outcomes = new JsonArray();
+    private final JsonArray authorityObservations = new JsonArray();
+    private int outcomeAuthorityOrdinal = -1;
     private final JsonArray aimSteps = new JsonArray();
     private final JsonArray aimReadiness = new JsonArray();
     private final java.util.Set<Integer> activeReloadCases = new java.util.HashSet<>();
@@ -230,6 +232,11 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native option withdrawal requires a matching ordinary first-view case without another lifecycle operation");
                         required.add("nativeOptionWithdrawal"); required.add("nativeOptionRestored");
                     }
+                    if (item.has("recoverContactLava36") && (ids.size() != 1 || !id.equals("water-third")
+                            || !item.get("recoverContactLava36").isJsonPrimitive()
+                            || !item.get("recoverContactLava36").getAsJsonPrimitive().isBoolean()
+                            || !item.get("recoverContactLava36").getAsBoolean()))
+                        throw new IllegalStateException("Prior contact lava recovery requires the exact first water-third case");
                     if (item.has("recoverContactDye35") && (ids.size() != 1 || !id.equals("water-third")
                             || !item.get("recoverContactDye35").isJsonPrimitive()
                             || !item.get("recoverContactDye35").getAsJsonPrimitive().isBoolean()
@@ -414,7 +421,7 @@ public final class ClientAnimationReviewProbe {
             if (contactReview) report.addProperty("aimControl", "Before action ages, bounded aim steps use the actual rendered camera and the original Moves turnFreeCamera input API, or native player.turn when it delegates. Never replace hitResult or modify provider transforms/clocks. Input angles, actual camera and target hits are retained separately; this is not OS mouse delivery.");
             report.add("marker", marker.deepCopy());
             report.add("images", images); report.add("actions", actions); report.add("subjects", subjects);
-            report.add("outcomes", outcomes);
+            report.add("outcomes", outcomes); report.add("authorityObservations", authorityObservations);
             report.add("fixtureInventorySetups", inventorySetups);
             report.add("stationRecoveries", stationRecoveries);
             report.add("nativeArmMeshes", nativeArmMeshes);
@@ -801,6 +808,8 @@ public final class ClientAnimationReviewProbe {
                 }
                 report.add("profile", ClientFixtureProfile.capture());
                 inspectSettings();
+                if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean())
+                    report.add("cauldronModelInventoryBeforeActions", cauldronModelInventory(mc.player.blockPosition()));
                 mc.options.hideGui = !contactReview; mc.options.setCameraType(CameraType.FIRST_PERSON);
                 if (contactReview) mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                 mc.options.bobView().set(false); mc.options.fov().set(70);
@@ -1009,6 +1018,26 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
             if (age >= 52) {
+                if (outcomeAuthorityOrdinal != index) {
+                    outcomeAuthorityOrdinal = index; pendingResumeAge = age;
+                    var sample = new JsonObject(); sample.addProperty("caseOrdinal", index);
+                    sample.addProperty("boundary", "Read-only authority before post-action mesh/oracle checks; no action acceptance inferred");
+                    sample.addProperty("clientState", mc.level.getBlockState(target(subject)).toString());
+                    sample.addProperty("clientInventory", mc.player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    authorityObservations.add(sample);
+                    pending = onServer(() -> {
+                        var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                        if (actor == null) throw new IllegalStateException("Missing authority observation actor");
+                        var level = actor.serverLevel();
+                        sample.addProperty("serverState", level.getBlockState(target(subject)).toString());
+                        sample.addProperty("serverInventory", actor.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                        sample.addProperty("serverSelected", actor.getInventory().selected);
+                        sample.addProperty("serverGameMode", actor.gameMode.getGameModeForPlayer().getName());
+                        sample.add("serverNativeFluid", nativeSoftFluid(level, target(subject)));
+                        sample.addProperty("serverCompleted", true);
+                    });
+                    return;
+                }
                 if (fixtureFault("observer_error")) throw new IllegalStateException("Deliberate packet observer error before outcome measurements");
                 verifyNativeArmMesh(subject);
                 verifyContactFrame(subject);
@@ -2042,7 +2071,8 @@ public final class ClientAnimationReviewProbe {
                     row.add("nativeFwaCallerBasis", fwaCallerBasis.deepCopy());
             }
             if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
-                if (subject.action.equals("water")) row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
+                if (subject.action.equals("water") || subject.action.equals("potion") || materialBatch())
+                    row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
                 else if (subject.name.equals("table-occlusion")) row.add("tableOcclusionEvidence", tableOcclusionEvidence(pos));
             }
             if (packetMode) {
@@ -2093,18 +2123,8 @@ public final class ClientAnimationReviewProbe {
         for (int i = 0; i <= 2; i++) colors.add(mc.getBlockColors().getColor(state, mc.level, pos, i));
         row.add("blockColorsByTintIndex", colors);
         if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean()) {
-            var variants = new JsonArray();
-            for (var variant : Blocks.WATER_CAULDRON.getStateDefinition().getPossibleStates()) {
-                var nativeModel = mc.getBlockRenderer().getBlockModel(variant);
-                var v = new JsonObject(); v.addProperty("state", variant.toString());
-                v.addProperty("modelClass", nativeModel.getClass().getName());
-                v.addProperty("semanticVesselBoundary", OptionalIntegrations.enabled(Feature.FWA_CAULDRONS) && nativeModel instanceof
-                        design.inherent.skyweavecompat.mixin.client.fwa.CauldronModelAccess);
-                v.addProperty("nativeTint1", mc.getBlockColors().getColor(variant, mc.level, pos, 1));
-                variants.add(v);
-            }
-            row.add("nativeWaterStateModels", variants);
-            row.addProperty("variantQueryBoundary", "Native cached model/color queries; not six rendered states or six interaction tests");
+            row.add("nativeCauldronStateModels", cauldronStateModels(pos));
+            row.addProperty("variantQueryBoundary", "Native cached model/color/layer queries, not rendered states or interaction tests");
         }
         var tile = mc.level.getBlockEntity(pos);
         var data = model.getModelData(mc.level, pos, state, tile == null
@@ -2125,18 +2145,7 @@ public final class ClientAnimationReviewProbe {
             }
         }
         row.add("originalModelQuads", quads);
-        var resources = new JsonArray();
-        for (String name : List.of("blockstates/water_cauldron.json", "models/block/cauldron/water_1.json",
-                "models/block/cauldron/water_2.json", "models/block/cauldron/water_3.json", "textures/block/water_still.png")) {
-            var id = ResourceLocation.withDefaultNamespace(name);
-            var resource = mc.getResourceManager().getResource(id).orElseThrow();
-            var r = new JsonObject(); r.addProperty("id", id.toString()); r.addProperty("sourcePackId", resource.sourcePackId());
-            try (var in = resource.open()) {
-                r.addProperty("sha256", java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(in.readAllBytes())));
-            }
-            resources.add(r);
-        }
-        row.add("winningResources", resources);
+        // Winning resources are bound once before any fixture action, not reopened for every image.
         if (marker.has("cauldronRenderEvidence") && marker.get("cauldronRenderEvidence").getAsBoolean()) {
             if (renderObservationFailure != null) throw new IllegalStateException(renderObservationFailure);
             row.add("nearbyLiveParticles", nearbyParticles(pos));
@@ -2148,6 +2157,61 @@ public final class ClientAnimationReviewProbe {
         }
         row.addProperty("boundary", "Original CPU model/color query at the actual image sample; no claim of GPU vertex color or final pixel attribution alone");
         return row;
+    }
+
+    /** Read all affected cached states and winning inputs before discovering support one action at a time. */
+    private JsonObject cauldronModelInventory(BlockPos pos) throws Exception {
+        var row = new JsonObject(); row.add("stateModels", cauldronStateModels(pos));
+        var resources = new JsonArray();
+        for (String name : List.of("blockstates/water_cauldron.json", "blockstates/lava_cauldron.json",
+                "blockstates/powder_snow_cauldron.json", "models/block/cauldron/water_1.json",
+                "models/block/cauldron/water_2.json", "models/block/cauldron/water_3.json",
+                "models/block/cauldron/lava.json", "models/block/cauldron/powder_snow_1.json",
+                "models/block/cauldron/powder_snow_2.json", "models/block/cauldron/powder_snow_3.json")) {
+            var id = ResourceLocation.withDefaultNamespace(name);
+            var resource = mc.getResourceManager().getResource(id).orElseThrow();
+            var r = new JsonObject(); r.addProperty("id", id.toString()); r.addProperty("sourcePackId", resource.sourcePackId());
+            try (var in = resource.open()) {
+                byte[] bytes = in.readNBytes(64 * 1024 + 1);
+                if (bytes.length > 64 * 1024) throw new IllegalStateException("Cauldron resource observation bound exceeded: " + id);
+                r.addProperty("sha256", java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
+            }
+            resources.add(r);
+        }
+        row.add("winningResources", resources);
+        row.addProperty("boundary", "Read-only cached native models and winning resources; no state placement, future-state snapshot, draw or action acceptance");
+        return row;
+    }
+
+    private JsonArray cauldronStateModels(BlockPos pos) {
+        var variants = new JsonArray();
+        for (var block : List.of(Blocks.WATER_CAULDRON, Blocks.LAVA_CAULDRON, Blocks.POWDER_SNOW_CAULDRON)) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                var model = mc.getBlockRenderer().getBlockModel(state);
+                var v = new JsonObject(); v.addProperty("state", state.toString());
+                v.addProperty("modelClass", model.getClass().getName());
+                boolean semantic = OptionalIntegrations.enabled(Feature.FWA_CAULDRONS)
+                        && model instanceof design.inherent.skyweavecompat.mixin.client.fwa.CauldronModelAccess;
+                v.addProperty("semanticVesselBoundary", semantic);
+                if (semantic) v.addProperty("semanticTranslucent", ((design.inherent.skyweavecompat.mixin.client.fwa.CauldronModelAccess) model).skyweave$translucent());
+                var quads = new JsonArray();
+                var data = net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
+                for (var layer : model.getRenderTypes(state, net.minecraft.util.RandomSource.create(state.getSeed(pos)), data)) {
+                    for (int face = -1; face < Direction.values().length; face++) {
+                        var side = face < 0 ? null : Direction.values()[face];
+                        for (var q : model.getQuads(state, side, net.minecraft.util.RandomSource.create(state.getSeed(pos)), data, layer)) {
+                            var quad = new JsonObject(); quad.addProperty("layer", layer.toString());
+                            quad.addProperty("querySide", side == null ? "unculled" : side.name());
+                            quad.addProperty("face", q.getDirection().name());
+                            quad.addProperty("sprite", q.getSprite().contents().name().toString());
+                            quad.addProperty("tintIndex", q.getTintIndex()); quads.add(quad);
+                        }
+                    }
+                }
+                v.add("nativeQuads", quads); variants.add(v);
+            }
+        }
+        return variants;
     }
 
     private JsonObject tableOcclusionEvidence(BlockPos pos) throws Exception {
@@ -2486,6 +2550,28 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
                     recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
+                }
+                if (!resetAfterCase && hostCase().has("recoverContactLava36")) {
+                    var priorPos = new BlockPos(10, floor + 1, 0); var prior = server.overworld();
+                    var before = prior.getBlockState(priorPos);
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("prior", "native36 case2 lava fill before mesh observer error; authority inventory was not measured then");
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    recovery.addProperty("serverStateBefore", before.toString()); recovery.addProperty("position", priorPos.toShortString());
+                    stationRecoveries.add(recovery);
+                    boolean exact = player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && player.isAlive()
+                            && player.getInventory().selected == 0 && mc.gameMode.getPlayerMode() == GameType.CREATIVE
+                            && mc.player.getInventory().selected == 0 && before.is(Blocks.LAVA_CAULDRON)
+                            && prior.getBlockEntity(priorPos) == null
+                            && prior.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                    new net.minecraft.world.phys.AABB(priorPos).inflate(4)).isEmpty();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                        var expected = slot == 0 ? new ItemStack(Items.LAVA_BUCKET) : slot == 1 ? new ItemStack(Items.BUCKET) : ItemStack.EMPTY;
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), expected);
+                    }
+                    recovery.addProperty("guardPassed", exact);
+                    if (!exact) throw new IllegalStateException("Prior native36 lava fixture differs from strict declared source/custody pattern; no station/inventory reset");
+                    prior.setBlock(priorPos, Blocks.CAULDRON.defaultBlockState(), 3);
                 }
                 if (!resetAfterCase && hostCase().has("recoverContactDye35")) {
                     var priorPos = new BlockPos(5, floor + 1, 63); var prior = server.overworld();
