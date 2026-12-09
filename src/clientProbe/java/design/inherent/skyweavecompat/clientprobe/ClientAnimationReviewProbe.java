@@ -16,6 +16,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -218,6 +219,16 @@ public final class ClientAnimationReviewProbe {
                             || !marker.has("staticCauldronMeshEvidence") || !marker.get("staticCauldronMeshEvidence").getAsBoolean()
                             || !marker.has("contactFrameEvidence") || !marker.get("contactFrameEvidence").getAsBoolean()))
                         throw new IllegalStateException("Static contact requires a named dye case and the actual native mesh observer");
+                    if (item.has("observeSettledContact")) {
+                        if (!item.get("observeSettledContact").isJsonPrimitive()
+                                || !item.get("observeSettledContact").getAsJsonPrimitive().isBoolean()
+                                || !item.get("observeSettledContact").getAsBoolean() || !staticContact
+                                || !id.endsWith("third_person_back")
+                                || !net.neoforged.fml.ModList.get().getModContainerById("punchy_moves")
+                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.1")).orElse(false))
+                            throw new IllegalStateException("Settled contact requires a static third-view dye case and exact Moves 1.1");
+                        required.add("settledNativeContactFrame");
+                    }
                     if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                         required.add(staticContact ? "staticContactFrameJoin" : "contactFrameJoin");
                     if (item.has("reloadDuringEffect")) {
@@ -486,7 +497,7 @@ public final class ClientAnimationReviewProbe {
                 || s.mc.player != actor || s.index >= s.scene.size() || s.frameOrdinal > Integer.MAX_VALUE
                 || s.scene.get(s.index).view != CameraType.THIRD_PERSON_BACK
                 || !s.marker.has("cauldronHandMeshEvidence") || !s.marker.get("cauldronHandMeshEvidence").getAsBoolean()
-                || !List.of(26, 32, 36, 42).contains(s.age) || s.meshSamples.contains(s.index + ":" + s.age)) return -1;
+                || !s.contactSampleAge() || s.meshSamples.contains(s.index + ":" + s.age)) return -1;
         return (int) s.frameOrdinal;
     }
 
@@ -633,6 +644,20 @@ public final class ClientAnimationReviewProbe {
         if (!state.getClass().getName().equals("strm.touchnmotion.interaction.InteractionRuntime$PlayerState"))
             throw new IllegalStateException("Unexpected native Touch state class");
         row.addProperty("nativePaused", (Boolean) readField(state.getClass(), state, "paused"));
+        if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
+            row.addProperty("nativeCapturedFrame", (Number) readField(state.getClass(), state, "capturedFrame"));
+            var moves = net.neoforged.fml.ModList.get().getModContainerById("punchy_moves");
+            row.addProperty("nativeMovesPresent", moves.isPresent());
+            if (moves.isPresent()) {
+                String version = moves.get().getModInfo().getVersion().toString();
+                if (!version.equals("1.1")) throw new IllegalStateException("Unsupported native Moves arm-protection observer");
+                int mask = ((Number) Class.forName("punchymoves.client.PlayerAnimationEngine")
+                        .getMethod("touchMotionProtectedArms", AbstractClientPlayer.class).invoke(null, mc.player)).intValue();
+                if ((mask & ~3) != 0) throw new IllegalStateException("Unknown native Moves protected-arm mask");
+                row.addProperty("nativeMovesProtectedArmMask", mask);
+                row.addProperty("nativeMovesProtectionBoundary", "Original native getter: bit 1 left, bit 2 right; protected action arms can be restored after native Touch application");
+            }
+        }
         var frame = runtime.getMethod("frame", java.util.UUID.class).invoke(null, id);
         row.addProperty("freshFramePresent", frame != null);
         if (frame != null) row.addProperty("nativeFrameIdentity", System.identityHashCode(frame));
@@ -714,6 +739,16 @@ public final class ClientAnimationReviewProbe {
             float weight = ((Number) runtime.getMethod("weight", java.util.UUID.class, effector).invoke(null, id, value)).floatValue();
             if (!Float.isFinite(weight)) throw new IllegalStateException("Nonfinite native arm owner weight");
             a.addProperty("ownerPresent", owner != null); a.addProperty("owner", owner); a.addProperty("weight", weight);
+            if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
+                var slots = (java.util.Map<?, ?>) readField(state.getClass(), state, "slots");
+                var slot = slots.get(value); a.addProperty("nativeSlotPresent", slot != null);
+                if (slot != null) {
+                    double handoff = ((Number) readField(slot.getClass(), slot, "poseHandoff")).doubleValue();
+                    if (!Double.isFinite(handoff)) throw new IllegalStateException("Nonfinite native Touch handoff clock");
+                    a.addProperty("nativePoseHandoff", handoff);
+                    a.addProperty("nativeReleasing", (Boolean) readField(slot.getClass(), slot, "releasing"));
+                }
+            }
             var aim = (float[]) runtime.getMethod("aim", java.util.UUID.class, effector).invoke(null, id, value);
             a.addProperty("aimPresent", aim != null);
             if (aim != null) {
@@ -1109,6 +1144,10 @@ public final class ClientAnimationReviewProbe {
                     return;
                 }
                 if (fixtureFault("observer_error")) throw new IllegalStateException("Deliberate packet observer error before outcome measurements");
+                if (observesSettledContact() && !hasSettledContactFrame()) {
+                    if (age > 210) throw new IllegalStateException("Native Moves/Touch contact ownership did not settle within 180 post-action ticks; preserve original action frames and native state");
+                    return;
+                }
                 verifyNativeArmMesh(subject);
                 verifyContactFrame(subject);
                 verifyNativeHeldItems(subject);
@@ -1137,6 +1176,7 @@ public final class ClientAnimationReviewProbe {
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
                             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                                 checks.addProperty(staticContactCase() ? "staticContactFrameJoin" : "contactFrameJoin", true); // Verified before this outcome task.
+                            if (observesSettledContact()) checks.addProperty("settledNativeContactFrame", true);
                             if (hostCase().has("reloadDuringEffect")) checks.addProperty("activeResourceReload",
                                     resourceStages.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
@@ -1910,6 +1950,41 @@ public final class ClientAnimationReviewProbe {
         if (!joined) throw new IllegalStateException("No actual same-frame native arm/root/FWA caller/managed-surface-quad observation; contact geometry is unavailable");
     }
 
+    private boolean observesSettledContact() {
+        return packetMode && hostRequest != null && index < scene.size() && hostCase().has("observeSettledContact");
+    }
+
+    private boolean contactSampleAge() {
+        return List.of(26, 32, 36, 42).contains(age)
+                || observesSettledContact() && List.of(56, 76, 116, 196).contains(age);
+    }
+
+    /** A measured native ownership boundary, not a hand-to-surface distance or fitting verdict. */
+    private boolean hasSettledContactFrame() {
+        for (var item : nativeArmMeshes) {
+            var arm = item.getAsJsonObject();
+            if (arm.get("caseOrdinal").getAsInt() != index || arm.get("age").getAsInt() < 56) continue;
+            var touch = arm.getAsJsonObject("nativeTouch");
+            if (!touch.get("freshIdentityStillMatches").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
+                    || !touch.has("nativeMovesProtectedArmMask") || touch.get("nativeMovesProtectedArmMask").getAsInt() != 0) continue;
+            var subject = scene.get(index);
+            boolean right = (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == (subject.hand == InteractionHand.MAIN_HAND);
+            boolean hover = touch.getAsJsonArray("nativeBlockUseStates").asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .anyMatch(b -> b.get("positionMatchesStation").getAsBoolean() && b.get("nativeShown").getAsBoolean()
+                            && !b.get("gesturePresent").getAsBoolean() && b.get("nativeRight").getAsBoolean() == right
+                            && b.has("nativeGripCoordinates") && b.getAsJsonObject("nativeGripCoordinates").get("sameFreshRuntimeFrame").getAsBoolean());
+            boolean owner = touch.getAsJsonArray("nativeArmOwners").asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .anyMatch(a -> a.get("effector").getAsString().equals(right ? "RIGHT_ARM" : "LEFT_ARM")
+                            && a.get("ownerPresent").getAsBoolean() && a.get("owner").getAsString().equals("BlockUse")
+                            && a.get("weight").getAsFloat() > 0.99f && a.get("nativeSlotPresent").getAsBoolean()
+                            && !a.get("nativeReleasing").getAsBoolean() && a.get("nativePoseHandoff").getAsDouble() <= 0);
+            boolean image = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .anyMatch(i -> i.get("caseOrdinal").getAsInt() == index && i.get("frameOrdinal").getAsLong() == arm.get("frameOrdinal").getAsLong());
+            if (hover && owner && image && arm.get("rendererReturned").getAsBoolean()) return true;
+        }
+        return false;
+    }
+
     private void verifyStaticContactFrame(Subject subject) {
         var compiles = StaticCauldronMeshTrace.snapshot(); boolean joined = false;
         for (var value : nativeArmMeshes) {
@@ -2141,7 +2216,7 @@ public final class ClientAnimationReviewProbe {
     private void frame(RenderFrameEvent.Post event) {
         if (done || !positioned || contactReview && !aimed || pending != null || index >= scene.size() || mc.level == null || mc.player == null
                 || mc.screen != null || mc.getOverlay() != null
-                || !List.of(26, 32, 36, 42).contains(age) && !awaitingActiveRender()) return;
+                || !contactSampleAge() && !awaitingActiveRender()) return;
         if (awaitingActiveRender() && (fwaPreparedFrame != frameOrdinal
                 || scene.get(index).action.equals("disc") && jukeboxRendererCallsThisFrame == 0)) return;
         try {
