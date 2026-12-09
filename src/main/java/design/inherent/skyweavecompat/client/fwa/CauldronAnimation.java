@@ -65,8 +65,11 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
                 && frame.resourceRevision() == ClientResourceRevision.revision();
     }
     @Override public boolean isEnabled(BlockState state) { return valid() && SettingsManager.CAULDRON_STATE.getValue(); }
-    @Override public boolean hideOriginalBlock() { return valid(); }
-    @Override public boolean hideOriginalBlockEntity() { return valid(); }
+    private boolean presenting() {
+        return valid() && SettingsManager.MOD_TOGGLE.getValue() && SettingsManager.CAULDRON_STATE.getValue();
+    }
+    @Override public boolean hideOriginalBlock() { return presenting(); }
+    @Override public boolean hideOriginalBlockEntity() { return presenting(); }
     public boolean matches(CauldronSnapshot current) { return valid() && frame.samePresentation(current); }
 
     CauldronSnapshot rippleSnapshot() { return frame; }
@@ -76,7 +79,7 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
     }
 
     @Override public void render(AnimationRenderingContext context) {
-        if (!valid()) return;
+        if (!presenting()) return;
         double offset = visibleHeight(context.getNowTick()) - frame.contentHeight();
         var poses = context.getPoseStack();
         int light = getLight();
