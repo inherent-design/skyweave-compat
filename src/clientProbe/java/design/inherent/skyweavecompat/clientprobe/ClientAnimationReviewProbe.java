@@ -86,6 +86,7 @@ public final class ClientAnimationReviewProbe {
             new Subject("jukebox-third", "minecraft:jukebox", 10, 9, "disc", CameraType.THIRD_PERSON_BACK));
     private static ClientAnimationReviewProbe active;
     private long frameOrdinal, fwaPreparedFrame = -1;
+    private JsonObject fwaCallerBasis;
     private int jukeboxRendererCallsThisFrame;
     private final JsonArray rippleVertices = new JsonArray();
     private String renderObservationFailure;
@@ -203,6 +204,8 @@ public final class ClientAnimationReviewProbe {
                     }
                     var required = new java.util.HashSet<>(java.util.Set.of("nativeAction", "clientServerState"));
                     String id = item.get("id").getAsString();
+                    if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
+                        required.add("contactFrameJoin");
                     if (item.has("reloadDuringEffect")) {
                         if (!item.get("reloadDuringEffect").isJsonPrimitive()
                                 || !item.get("reloadDuringEffect").getAsJsonPrimitive().isBoolean()
@@ -301,6 +304,11 @@ public final class ClientAnimationReviewProbe {
                 throw new IllegalStateException("Jukebox item evidence requires its independent native writer property");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
+            if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()
+                    && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationContactFrame")
+                    || !marker.has("nativeTouchEvidence") || !marker.get("nativeTouchEvidence").getAsBoolean()
+                    || !marker.has("cauldronRenderEvidence") || !marker.get("cauldronRenderEvidence").getAsBoolean()))
+                throw new IllegalStateException("Contact frame observation requires the admitted native Touch/arm/FWA packet observers");
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
             if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
                 if (!contactReview) throw new IllegalStateException("Tint observation requires the native contact scene");
@@ -367,6 +375,9 @@ public final class ClientAnimationReviewProbe {
                                     action.equals("snow_drain") || action.equals("dye_water") ? 3 : 0, hand));
                         }
                 batch.add(CONTACT_SUBJECTS.getFirst());
+                if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
+                    batch.add(CONTACT_SUBJECTS.get(3)); batch.add(CONTACT_SUBJECTS.get(4));
+                }
                 selectedScene = List.copyOf(batch);
             }
             if (packetMode) {
@@ -435,7 +446,7 @@ public final class ClientAnimationReviewProbe {
     }
 
     static void nativePlayerMesh(net.minecraft.world.entity.LivingEntity actor, Object model,
-            int ordinal, JsonArray meshes, boolean returned) {
+            int ordinal, JsonArray meshes, boolean returned, JsonObject callerBasis) {
         var s = active;
         if (s == null || meshFrame(actor) != ordinal) return;
         try {
@@ -459,6 +470,12 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("configuredActionHand", s.scene.get(s.index).hand.name());
             row.addProperty("target", s.target(s.scene.get(s.index)).toShortString());
             row.addProperty("targetState", s.mc.level.getBlockState(s.target(s.scene.get(s.index))).toString());
+            if (s.marker.has("contactFrameEvidence") && s.marker.get("contactFrameEvidence").getAsBoolean()) {
+                if (callerBasis == null || callerBasis.get("frameOrdinal").getAsInt() != ordinal
+                        || callerBasis.get("actorIdentity").getAsInt() != System.identityHashCode(actor))
+                    throw new IllegalStateException("Actual native dispatcher basis is unavailable or belongs to another actor/frame");
+                row.add("nativeDispatcherBasis", callerBasis); // Outer original-return witness completes this shared bounded row.
+            }
             row.add("completedArmCubeConsumers", meshes.deepCopy()); s.nativeArmMeshes.add(row);
             if (s.marker.has("nativeTouchEvidence") && s.marker.get("nativeTouchEvidence").getAsBoolean()) {
                 try { row.add("nativeTouch", s.nativeTouchSnapshot()); }
@@ -598,7 +615,21 @@ public final class ClientAnimationReviewProbe {
             b.addProperty("positionPresent", pos != null); if (pos != null) b.addProperty("nativePosition", pos.toShortString());
             b.addProperty("positionMatchesStation", target(scene.get(index)).equals(pos));
             b.addProperty("targetPresent", target != null); if (target != null) b.addProperty("targetClass", target.getClass().getName());
-            b.addProperty("gesturePresent", readField(block.getClass(), block, "gesture") != null);
+            Object gesture = readField(block.getClass(), block, "gesture");
+            b.addProperty("gesturePresent", gesture != null);
+            if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
+                if (gesture != null) {
+                    var spot = gesture.getClass().getMethod("spot").invoke(gesture);
+                    b.addProperty("nativeGestureMotion", gesture.getClass().getMethod("motion").invoke(gesture).toString());
+                    var point = (Vec3) spot.getClass().getMethod("point").invoke(spot);
+                    var out = (Vec3) spot.getClass().getMethod("out").invoke(spot);
+                    b.add("nativeGesturePoint", vector(point)); b.add("nativeGestureOut", vector(out));
+                }
+                var grip = (org.joml.Vector3f) readField(block.getClass(), block, "grip");
+                if (!Float.isFinite(grip.x) || !Float.isFinite(grip.y) || !Float.isFinite(grip.z))
+                    throw new IllegalStateException("Nonfinite native grip observation");
+                var values = new JsonArray(); values.add(grip.x); values.add(grip.y); values.add(grip.z); b.add("nativeGripUninterpreted", values);
+            }
             b.addProperty("nativeShown", (Boolean) readField(block.getClass(), block, "shown"));
             b.addProperty("nativeRight", (Boolean) readField(block.getClass(), block, "right")); blockStates.add(b);
         }
@@ -641,8 +672,27 @@ public final class ClientAnimationReviewProbe {
                 && List.of("NaN", "Infinity", "-Infinity").contains(value.getAsString());
     }
 
-    public static void nativeFwaPrepared() {
-        if (active != null && !active.done) active.fwaPreparedFrame = active.frameOrdinal;
+    private static JsonArray vector(Vec3 point) {
+        if (!Double.isFinite(point.x) || !Double.isFinite(point.y) || !Double.isFinite(point.z))
+            throw new IllegalStateException("Nonfinite native contact/camera point");
+        var row = new JsonArray(); row.add(point.x); row.add(point.y); row.add(point.z); return row;
+    }
+    public static void nativeFwaPrepared(Object context) {
+        var s = active;
+        if (s == null || s.done) return;
+        s.fwaPreparedFrame = s.frameOrdinal;
+        if (!s.marker.has("contactFrameEvidence") || !s.marker.get("contactFrameEvidence").getAsBoolean()) return;
+        try {
+            boolean shadow = (Boolean) context.getClass().getMethod("isShadow").invoke(context);
+            if (shadow) return;
+            var pose = (com.mojang.blaze3d.vertex.PoseStack) context.getClass().getMethod("getPoseStack").invoke(context);
+            var camera = (Vec3) context.getClass().getMethod("getCameraPos").invoke(context);
+            var row = new JsonObject(); row.addProperty("frameOrdinal", s.frameOrdinal); row.addProperty("shadow", false);
+            var matrix = new JsonArray(); for (float value : pose.last().pose().get(new float[16])) {
+                if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite native FWA caller matrix"); matrix.add(value);
+            }
+            row.add("callerPose", matrix); row.add("camera", vector(camera)); s.fwaCallerBasis = row;
+        } catch (Exception error) { if (s.renderObservationFailure == null) s.renderObservationFailure = error.toString(); }
     }
 
     /** Original FlatPlaneParticle vertex chain has returned; never render a second particle. */
@@ -934,6 +984,7 @@ public final class ClientAnimationReviewProbe {
             if (age >= 52) {
                 if (fixtureFault("observer_error")) throw new IllegalStateException("Deliberate packet observer error before outcome measurements");
                 verifyNativeArmMesh(subject);
+                verifyContactFrame(subject);
                 verifyNativeHeldItems(subject);
                 verifyNativeJukebox(subject);
                 try { validateAction(subject); }
@@ -958,6 +1009,8 @@ public final class ClientAnimationReviewProbe {
                         if (currentPacketCase != null) {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
+                            if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
+                                checks.addProperty("contactFrameJoin", true); // verifyContactFrame completed before this outcome task.
                             if (hostCase().has("reloadDuringEffect")) checks.addProperty("activeResourceReload",
                                     resourceStages.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
@@ -1683,6 +1736,49 @@ public final class ClientAnimationReviewProbe {
         }
     }
 
+    private static void requireContactBasis(JsonObject basis) {
+        var values = basis.getAsJsonArray("callerPose");
+        if (values == null || values.size() != 16) throw new IllegalStateException("Missing native caller matrix");
+        float[] matrix = new float[16];
+        for (int i = 0; i < 16; i++) {
+            if (!values.get(i).isJsonPrimitive() || !values.get(i).getAsJsonPrimitive().isNumber()
+                    || !Float.isFinite(matrix[i] = values.get(i).getAsFloat()))
+                throw new IllegalStateException("Unsupported native caller matrix value");
+        }
+        float determinant = new org.joml.Matrix4f().set(matrix).determinant();
+        if (!Float.isFinite(determinant) || Math.abs(determinant) < 1e-8f
+                || Math.abs(matrix[3]) > 1e-6f || Math.abs(matrix[7]) > 1e-6f
+                || Math.abs(matrix[11]) > 1e-6f || Math.abs(matrix[15] - 1) > 1e-6f)
+            throw new IllegalStateException("Native caller is not an invertible affine world basis");
+    }
+
+    private void verifyContactFrame(Subject subject) {
+        if (!marker.has("contactFrameEvidence") || !marker.get("contactFrameEvidence").getAsBoolean()) return;
+        if (subject.view != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Contact frame packet requires an actual third-person arm consumer");
+        boolean joined = false;
+        for (var value : nativeArmMeshes) {
+            var mesh = value.getAsJsonObject();
+            if (mesh.get("caseOrdinal").getAsInt() != index || mesh.get("age").getAsInt() <= 30) continue;
+            var basis = mesh.getAsJsonObject("nativeDispatcherBasis");
+            if (basis == null || !basis.get("originalDispatcherReturned").getAsBoolean() || !basis.get("actorCameraArgumentsMatch").getAsBoolean())
+                throw new IllegalStateException("Native dispatcher world/camera basis did not qualify");
+            requireContactBasis(basis);
+            for (var image : images) {
+                var row = image.getAsJsonObject();
+                if (row.get("caseOrdinal").getAsInt() == index && row.get("frameOrdinal").getAsLong() == mesh.get("frameOrdinal").getAsLong()
+                        && row.has("nativeFwaCallerBasis") && !row.getAsJsonArray("submittedFwaQuads").isEmpty()) {
+                    var fwaBasis = row.getAsJsonObject("nativeFwaCallerBasis"); requireContactBasis(fwaBasis);
+                    if (fwaBasis.get("shadow").getAsBoolean() || fwaBasis.get("frameOrdinal").getAsLong() != mesh.get("frameOrdinal").getAsLong())
+                        throw new IllegalStateException("FWA caller belongs to another render pass/frame");
+                    joined |= row.getAsJsonArray("submittedFwaQuads").asList().stream()
+                            .map(com.google.gson.JsonElement::getAsJsonObject)
+                            .anyMatch(quad -> quad.get("managedSurfaceQuad").getAsBoolean() && quad.get("nativeFace").getAsString().equals("UP"));
+                }
+            }
+        }
+        if (!joined) throw new IllegalStateException("No actual same-frame native arm/root/FWA caller/managed-surface-quad observation; contact geometry is unavailable");
+    }
+
     private void verifyNativeHeldItems(Subject subject) {
         if (!marker.has("heldItemMeshEvidence") || !marker.get("heldItemMeshEvidence").getAsBoolean()
                 || subject.view != CameraType.THIRD_PERSON_BACK || fixtureFault("empty_hand")) return;
@@ -1913,6 +2009,9 @@ public final class ClientAnimationReviewProbe {
             if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()) {
                 row.addProperty("fwaPreparedThisFrame", fwaPreparedFrame == frameOrdinal);
                 row.add("submittedFwaQuads", fwaPreparedFrame == frameOrdinal ? submittedFwaQuads(pos) : new JsonArray());
+                if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()
+                        && fwaCallerBasis != null && fwaCallerBasis.get("frameOrdinal").getAsLong() == frameOrdinal)
+                    row.add("nativeFwaCallerBasis", fwaCallerBasis.deepCopy());
             }
             if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
                 if (subject.action.equals("water")) row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
@@ -2099,6 +2198,13 @@ public final class ClientAnimationReviewProbe {
 
     private JsonArray submittedFwaQuads(BlockPos pos) throws Exception {
         var result = new JsonArray();
+        var surface = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<net.minecraft.client.renderer.block.model.BakedQuad, Boolean>());
+        boolean contact = marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean();
+        if (contact && nativeFwaAnimation(pos) instanceof design.inherent.skyweavecompat.client.fwa.CauldronAnimation owned) {
+            var snapshot = (design.inherent.skyweavecompat.client.fwa.CauldronSnapshot) readField(owned.getClass(), owned, "frame");
+            for (var layer : snapshot.layers()) for (var quad : layer.surface()) surface.add(quad.nativeQuad());
+            if (surface.size() > 256) throw new IllegalStateException("Managed surface identity observation bound exceeded");
+        }
         var renderer = Class.forName("fr.madu59.fwa.rendering.AnimationRenderer");
         var buffers = (java.util.Map<?, ?>) readField(renderer, null, "buffers");
         var batchClass = Class.forName("fr.madu59.fwa.rendering.QuadBatch");
@@ -2117,6 +2223,10 @@ public final class ClientAnimationReviewProbe {
                 var row = new JsonObject(); row.addProperty("layer", entry.getKey().toString());
                 row.addProperty("sprite", quad.getSprite().contents().name().toString()); row.addProperty("tintIndex", quad.getTintIndex());
                 row.addProperty("submittedArgb", (int) batchClass.getMethod("color", int.class).invoke(batch, i));
+                if (contact) {
+                    row.addProperty("nativeQuadIdentity", System.identityHashCode(quad));
+                    row.addProperty("nativeFace", quad.getDirection().name()); row.addProperty("managedSurfaceQuad", surface.contains(quad));
+                }
                 var matrix = new JsonArray(); for (float f : pose.pose().get(new float[16])) matrix.add(f); row.add("actualPose", matrix);
                 var vertices = quad.getVertices(); if (vertices.length != 32) throw new IllegalStateException("Unsupported observed FWA quad layout");
                 var points = new JsonArray();

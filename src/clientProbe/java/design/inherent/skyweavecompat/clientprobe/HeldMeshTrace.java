@@ -14,8 +14,10 @@ import org.lwjgl.system.MemoryUtil;
 public final class HeldMeshTrace {
     private record Part(String arm, int identity) { }
     private record Frame(LivingEntity actor, Object model, int ordinal,
-            IdentityHashMap<ModelPart.Cube, Part> cubes, JsonArray meshes) { }
+            IdentityHashMap<ModelPart.Cube, Part> cubes, JsonArray meshes, JsonObject callerBasis) { }
     private record PlayerToken(Frame previous) { }
+    private record EntityToken(JsonObject previous, JsonObject current) { }
+    private static final ThreadLocal<JsonObject> ENTITY = new ThreadLocal<>();
     private record Cube(Frame frame, JsonObject row) { }
     private record CubeToken(Cube previous, Cube current) { }
     private record CuboidToken(JsonObject previous, JsonObject current) { }
@@ -24,13 +26,38 @@ public final class HeldMeshTrace {
     private static final ThreadLocal<JsonObject> CUBOID = new ThreadLocal<>();
     private HeldMeshTrace() { }
 
+    public static Object beginEntity(LivingEntity actor, double x, double y, double z, float partial, PoseStack pose) {
+        var previous = ENTITY.get(); JsonObject current = null;
+        int ordinal = ClientAnimationReviewProbe.meshFrame(actor);
+        if (ordinal >= 0) {
+            var mc = net.minecraft.client.Minecraft.getInstance(); var camera = mc.gameRenderer.getMainCamera().getPosition();
+            current = new JsonObject(); current.addProperty("actorIdentity", System.identityHashCode(actor));
+            current.addProperty("frameOrdinal", ordinal); current.addProperty("partial", partial);
+            current.add("callerPose", numbers(pose.last().pose().get(new float[16])));
+            current.add("actualRelativeArguments", numbers(new double[]{x, y, z}));
+            current.add("camera", numbers(new double[]{camera.x, camera.y, camera.z}));
+            var interpolated = new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, actor.xOld, actor.getX()),
+                    net.minecraft.util.Mth.lerp(partial, actor.yOld, actor.getY()), net.minecraft.util.Mth.lerp(partial, actor.zOld, actor.getZ()));
+            double delta = interpolated.distanceTo(new net.minecraft.world.phys.Vec3(x + camera.x, y + camera.y, z + camera.z));
+            current.addProperty("actorCameraArgumentDelta", delta);
+            current.addProperty("actorCameraArgumentsMatch", Double.isFinite(delta) && delta <= 1e-4);
+            current.addProperty("originalDispatcherReturned", false);
+        }
+        ENTITY.set(current); return new EntityToken(previous, current);
+    }
+    public static void endEntity(Object token, boolean returned) {
+        var value = (EntityToken) token;
+        try { if (value.current != null) value.current.addProperty("originalDispatcherReturned", returned); }
+        finally { if (value.previous == null) ENTITY.remove(); else ENTITY.set(value.previous); }
+    }
+
     public static Object beginPlayer(LivingEntity actor, Object model) {
         var previous = FRAME.get();
         int ordinal = ClientHeldReviewProbe.meshFrame(actor);
         if (ordinal < 0) ordinal = ClientAnimationReviewProbe.meshFrame(actor);
         Frame current = null;
         if (ordinal >= 0 && model instanceof HumanoidModel<?> humanoid) {
-            current = new Frame(actor, model, ordinal, new IdentityHashMap<>(), new JsonArray());
+            current = new Frame(actor, model, ordinal, new IdentityHashMap<>(), new JsonArray(), ENTITY.get());
             try {
                 var cubes = ModelPart.class.getDeclaredField("cubes"); cubes.setAccessible(true);
                 for (var arm : List.of(Map.entry("LEFT", humanoid.leftArm), Map.entry("RIGHT", humanoid.rightArm))) {
@@ -60,7 +87,7 @@ public final class HeldMeshTrace {
         try {
             var frame = FRAME.get();
             if (frame != null) ClientAnimationReviewProbe.nativePlayerMesh(frame.actor, frame.model,
-                    frame.ordinal, frame.meshes, returned);
+                    frame.ordinal, frame.meshes, returned, frame.callerBasis);
         } finally { if (previous == null) FRAME.remove(); else FRAME.set(previous); }
     }
     public static Object beginCube(ModelPart.Cube cube) {
@@ -141,6 +168,11 @@ public final class HeldMeshTrace {
             row.addProperty("modelIdentity", System.identityHashCode(model)); row.addProperty("frameOrdinal", ordinal);
             row.add("completedArmCubeConsumersBeforeItem", frame.meshes.deepCopy());
         }
+        return row;
+    }
+    private static JsonArray numbers(double[] values) {
+        var row = new JsonArray();
+        for (double value : values) { if (Double.isFinite(value)) row.add(value); else row.add(Double.toString(value)); }
         return row;
     }
     private static JsonArray numbers(float[] values) {

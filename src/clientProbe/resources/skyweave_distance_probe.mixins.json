@@ -23,6 +23,7 @@
     "AnimationReviewJukeboxLiftWitnessMixin",
 
     "AnimationReviewFwaFrameWitnessMixin",
+    "AnimationReviewEntityBasisWitnessMixin",
     "AnimationReviewRippleVertexWitnessMixin",
 
     "HeldReviewExtensionWitnessMixin",
