@@ -112,6 +112,12 @@ public final class ClientAnimationReviewProbe {
     private ItemStack ejectionStack;
     private java.util.UUID ejectedDisc;
     private int ejectionPhase, ejectionWaitTicks;
+    private final JsonArray chunkStages = new JsonArray();
+    private JsonObject chunkStage;
+    private Object chunkOldAnimation;
+    private net.minecraft.client.multiplayer.ClientLevel chunkBeforeLevel;
+    private net.minecraft.world.level.block.state.BlockState chunkBeforeState;
+    private int chunkPhase, chunkWaitTicks;
     private final java.util.Set<String> jukeboxSamples = new java.util.HashSet<>();
     private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
@@ -191,6 +197,15 @@ public final class ClientAnimationReviewProbe {
                                 || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id))
                             throw new IllegalStateException("Active reload requires a supported ordinary water or jukebox case");
                         required.add("activeResourceReload");
+                    }
+                    if (item.has("reloadChunkDuringEffect")) {
+                        if (!item.get("reloadChunkDuringEffect").isJsonPrimitive()
+                                || !item.get("reloadChunkDuringEffect").getAsJsonPrimitive().isBoolean()
+                                || !item.get("reloadChunkDuringEffect").getAsBoolean()
+                                || !List.of("water-first", "jukebox-first").contains(id)
+                                || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
+                            throw new IllegalStateException("Chunk lifetime case requires ordinary first-view water/jukebox without another lifecycle operation");
+                        required.add("chunkWithdrawal"); required.add("nativeChunkRestore");
                     }
                     if (item.has("ejectDuringEffect")) {
                         if (!item.get("ejectDuringEffect").isJsonPrimitive()
@@ -336,6 +351,7 @@ public final class ClientAnimationReviewProbe {
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
             report.add("jukeboxLiftCalls", jukeboxLiftCalls);
             report.add("jukeboxEjections", jukeboxEjections);
+            report.add("chunkStages", chunkStages);
             report.add("aimSteps", aimSteps);
             report.add("aimReadiness", aimReadiness);
             report.add("angleChanges", angleChanges);
@@ -435,8 +451,8 @@ public final class ClientAnimationReviewProbe {
                 || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
                 || !s.marker.has("jukeboxMeshEvidence") || !s.marker.get("jukeboxMeshEvidence").getAsBoolean()
                 || tile.getLevel() != s.mc.level || !tile.getBlockPos().equals(s.target(s.scene.get(s.index)))
-                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age) && !s.awaitingEjectionRender()) return null;
-        if (s.awaitingEjectionRender() && (!tile.getBlockState().getValue(BlockStateProperties.HAS_RECORD)
+                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age) && !s.awaitingActiveRender()) return null;
+        if (s.awaitingActiveRender() && (!tile.getBlockState().getValue(BlockStateProperties.HAS_RECORD)
                 || tile.getTheItem().isEmpty())) return null;
         // Count every native invocation before the existing compact mesh-sample filter.
         s.jukeboxRendererCallsThisFrame++;
@@ -714,6 +730,7 @@ public final class ClientAnimationReviewProbe {
                 lastAimCamera = null; lastAimFrame = -1; quietAimFrames = 0;
                 ejectionPhase = ejectionWaitTicks = 0; ejectionRow = null;
                 ejectionOldAnimation = null; ejectionStack = null; ejectedDisc = null;
+                chunkPhase = chunkWaitTicks = 0; chunkStage = null; chunkOldAnimation = null; chunkBeforeLevel = null; chunkBeforeState = null;
                 rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double approach = packetMode && hostCase().has("approachDistance") ? hostCase().get("approachDistance").getAsDouble() : 1.0;
@@ -791,7 +808,7 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
-            if (requestActiveReload(subject) || requestActiveEjection(subject)) return;
+            if (requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
             // Only this explicit fixture option removes that recorded bottle between pours;
             // the natural two-use control retains ordinary main-hand priority unchanged.
@@ -870,6 +887,12 @@ public final class ClientAnimationReviewProbe {
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
                                                     && stage.has("completed") && stage.get("completed").getAsBoolean()
                                                     && stage.has("passed") && stage.get("passed").getAsBoolean()));
+                            if (hostCase().has("reloadChunkDuringEffect")) {
+                                checks.addProperty("chunkWithdrawal", chunkStage != null && chunkStage.has("withdrawn")
+                                        && chunkStage.get("withdrawn").getAsBoolean());
+                                checks.addProperty("nativeChunkRestore", chunkStage != null && chunkStage.has("restored")
+                                        && chunkStage.get("restored").getAsBoolean());
+                            }
                             if (hostCase().has("ejectDuringEffect")) {
                                 checks.addProperty("activeSourceWithdrawal", ejectionRow != null
                                         && ejectionRow.has("completed") && ejectionRow.get("completed").getAsBoolean()
@@ -947,10 +970,11 @@ public final class ClientAnimationReviewProbe {
         return true;
     }
 
-    /** A second real Use withdraws the active source; never clear the record or pose to simulate ejection. */
-    private boolean awaitingEjectionRender() {
-        return packetMode && hostRequest != null && index < scene.size() && age == 31 && ejectionPhase == 0
-                && hostCase().has("ejectDuringEffect");
+    /** Hold only the observer age until the selected lifecycle operation has an actual native render. */
+    private boolean awaitingActiveRender() {
+        return packetMode && hostRequest != null && index < scene.size() && age == 31
+                && (ejectionPhase == 0 && hostCase().has("ejectDuringEffect")
+                    || chunkPhase == 0 && hostCase().has("reloadChunkDuringEffect"));
     }
 
     private boolean requestActiveEjection(Subject subject) throws Exception {
@@ -1080,6 +1104,107 @@ public final class ClientAnimationReviewProbe {
             ejectionRow.addProperty("settlement", "Tracked disc absent and two matching discs observed in native inventory; pickup inferred, event writer not observed");
         }
         ejectionRow.addProperty("custodySettled", true);
+    }
+
+    private boolean actualChunkLoaded(BlockPos pos) {
+        return mc.level.getChunkSource().getChunk(pos.getX() >> 4, pos.getZ() >> 4,
+                net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) != null;
+    }
+
+    /** Arranged native server packets exercise cache withdrawal/decoding, not natural tracking-distance or remote acceptance. */
+    private boolean requestActiveChunkReload(Subject subject) throws Exception {
+        if (!packetMode || !hostCase().has("reloadChunkDuringEffect") || !acted || age < 31 || chunkPhase == 4) return false;
+        var pos = target(subject); var chunk = new net.minecraft.world.level.ChunkPos(pos);
+        if (chunkPhase == 0) {
+            var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                    .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 30
+                            && image.get("actionIssued").getAsBoolean() && image.get("fwaPreparedThisFrame").getAsBoolean()
+                            && (subject.action.equals("disc") ? image.get("nativeJukeboxRendererCalls").getAsInt() > 0
+                                    : !image.getAsJsonArray("submittedFwaQuads").isEmpty())).toList();
+            if (rendered.isEmpty()) {
+                if (++chunkWaitTicks > 10) throw new IllegalStateException("No actual active target render before chunk withdrawal");
+                return true;
+            }
+            chunkOldAnimation = nativeFwaAnimation(pos);
+            double now = nativeFwaNow(); var before = animationState(chunkOldAnimation, now);
+            if (!before.has("valid") || !before.get("valid").getAsBoolean() || before.get("forRemoval").getAsBoolean()
+                    || before.get("finished").getAsBoolean() || before.get("progress").getAsDouble() <= 0
+                    || before.get("progress").getAsDouble() >= 1 || !actualChunkLoaded(pos)
+                    || new net.minecraft.world.level.ChunkPos(mc.player.blockPosition()).equals(chunk))
+                throw new IllegalStateException("Native active chunk prestate or actor-outside-chunk guard refused");
+            chunkBeforeLevel = mc.level; chunkBeforeState = mc.level.getBlockState(pos);
+            chunkStage = new JsonObject(); chunkStage.addProperty("caseOrdinal", index); chunkStage.addProperty("subject", subject.name);
+            chunkStage.addProperty("chunk", chunk.toString()); chunkStage.addProperty("beforeNativeNow", now);
+            chunkStage.addProperty("route", "Integrated server sends original ForgetLevelChunk then current loaded LevelChunkWithLight; native client handlers/cache/BE decoder only");
+            chunkStage.add("beforeAnimation", before); chunkStage.addProperty("beforeState", chunkBeforeState.toString());
+            chunkStage.addProperty("levelIdentity", System.identityHashCode(mc.level));
+            chunkStage.addProperty("beforeResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+            chunkStages.add(chunkStage); chunkPhase = 1; chunkWaitTicks = 0; pendingResumeAge = age;
+            pending = onServer(() -> {
+                var world = mc.getSingleplayerServer().overworld();
+                var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                if (actor == null || actor.serverLevel() != world || new net.minecraft.world.level.ChunkPos(actor.blockPosition()).equals(chunk)
+                        || world.getChunkSource().getChunk(chunk.x, chunk.z, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) == null
+                        || world.getBlockState(pos) != chunkBeforeState)
+                    throw new IllegalStateException("Server chunk forget prestate refused; no native packet sent");
+                if (subject.action.equals("disc") && (!(world.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity tile)
+                        || !ItemStack.matches(tile.getTheItem(), held(subject))))
+                    throw new IllegalStateException("Server disc source changed before chunk forget");
+                actor.connection.send(new net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket(chunk));
+                chunkStage.addProperty("forgetPacketSent", true);
+            });
+            return true;
+        }
+        if (chunkPhase == 1) {
+            if (++chunkWaitTicks > 40) throw new IllegalStateException("Native client chunk never became absent after forget packet");
+            if (actualChunkLoaded(pos)) return true;
+            var now = nativeFwaNow(); var old = animationState(chunkOldAnimation, now);
+            chunkStage.addProperty("absentNativeNow", now); chunkStage.add("oldWhileChunkAbsent", old);
+            var current = nativeFwaAnimation(pos); chunkStage.add("currentWhileChunkAbsent", animationState(current, now));
+            if (old.get("valid").getAsBoolean() || old.get("progress").getAsDouble() >= 1
+                    || current != null || !actualChunkLoaded(mc.player.blockPosition()))
+                throw new IllegalStateException("Absent target chunk retained managed presentation or also withdrew actor's chunk");
+            chunkStage.addProperty("withdrawn", true); chunkPhase = 2; chunkWaitTicks = 0; pendingResumeAge = age;
+            pending = onServer(() -> {
+                var world = mc.getSingleplayerServer().overworld();
+                var actor = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                var loaded = world.getChunkSource().getChunk(chunk.x, chunk.z, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+                if (actor == null || actor.serverLevel() != world || !(loaded instanceof net.minecraft.world.level.chunk.LevelChunk actual)
+                        || world.getBlockState(pos) != chunkBeforeState)
+                    throw new IllegalStateException("Original server chunk unavailable or changed; refuse synthetic restoration");
+                var tile = world.getBlockEntity(pos);
+                if (subject.action.equals("disc")) {
+                    if (!(tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox)
+                            || !ItemStack.matches(jukebox.getTheItem(), held(subject)))
+                        throw new IllegalStateException("Authoritative disc changed before native chunk payload creation");
+                    chunkStage.addProperty("serverUpdateTag", tile.getUpdateTag(world.registryAccess()).toString());
+                }
+                actor.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(actual, world.getLightEngine(), null, null));
+                chunkStage.addProperty("restorePacketSent", true);
+            });
+            return true;
+        }
+        if (++chunkWaitTicks > 80) throw new IllegalStateException("Native chunk payload/source did not restore within 80 ticks: " + chunkStage);
+        if (!actualChunkLoaded(pos) || mc.level.getBlockState(pos) != chunkBeforeState) return true;
+        var current = nativeFwaAnimation(pos);
+        if (subject.action.equals("disc")) {
+            var source = design.inherent.skyweavecompat.client.fwa.JukeboxTransitions.source(pos);
+            if (source == null || !ItemStack.matches(source.stack(), held(subject)) || current == null) return true;
+            var decoded = animationState(current, nativeFwaNow());
+            if (!decoded.has("valid")) throw new IllegalStateException("Decoded native jukebox has an unsupported presentation owner: " + decoded);
+            if (!decoded.get("valid").getAsBoolean()) return true;
+            chunkStage.addProperty("decodedNativeDisc", source.stack().save(mc.level.registryAccess()).toString());
+        }
+        if (current == chunkOldAnimation || mc.level != chunkBeforeLevel
+                || design.inherent.skyweavecompat.client.ClientResourceRevision.revision() != chunkStage.get("beforeResourceRevision").getAsLong()
+                || !actualChunkLoaded(mc.player.blockPosition()))
+            throw new IllegalStateException("Chunk restoration reused old active object or changed level/resource/actor context");
+        double now = nativeFwaNow(); chunkStage.addProperty("restoredNativeNow", now);
+        chunkStage.add("oldAfterRestore", animationState(chunkOldAnimation, now));
+        chunkStage.add("currentAfterRestore", animationState(current, now));
+        chunkStage.addProperty("restoredState", mc.level.getBlockState(pos).toString());
+        chunkStage.addProperty("oldStillCurrent", false); chunkStage.addProperty("restored", true);
+        chunkPhase = 4; return false;
     }
 
     private boolean nativeHit(Subject subject) {
@@ -1379,8 +1504,9 @@ public final class ClientAnimationReviewProbe {
     private void frame(RenderFrameEvent.Post event) {
         if (done || !positioned || contactReview && !aimed || pending != null || index >= scene.size() || mc.level == null || mc.player == null
                 || mc.screen != null || mc.getOverlay() != null
-                || !List.of(26, 32, 36, 42).contains(age) && !awaitingEjectionRender()) return;
-        if (awaitingEjectionRender() && (fwaPreparedFrame != frameOrdinal || jukeboxRendererCallsThisFrame == 0)) return;
+                || !List.of(26, 32, 36, 42).contains(age) && !awaitingActiveRender()) return;
+        if (awaitingActiveRender() && (fwaPreparedFrame != frameOrdinal
+                || scene.get(index).action.equals("disc") && jukeboxRendererCallsThisFrame == 0)) return;
         try {
             authorized();
             float actualYaw = contactReview ? inputYaw() : mc.player.getYRot();
