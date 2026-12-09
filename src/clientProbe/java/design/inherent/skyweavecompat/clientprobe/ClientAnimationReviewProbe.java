@@ -158,9 +158,11 @@ public final class ClientAnimationReviewProbe {
                                 || !Double.isFinite(distance.getAsDouble()) || distance.getAsDouble() < 0.35 || distance.getAsDouble() > 1.0)
                             throw new IllegalStateException("Packet approachDistance must be a finite 0.35..1.0 block offset");
                     }
-                    if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet())
-                            .equals(java.util.Set.of("nativeAction", "clientServerState")))
-                        throw new IllegalStateException("Animation packet requires nativeAction and clientServerState checks");
+                    var required = new java.util.HashSet<>(java.util.Set.of("nativeAction", "clientServerState"));
+                    String id = item.get("id").getAsString();
+                    if (id.startsWith("material-milk_fill-") || id.startsWith("material-dye_water-")) required.add("clientServerFluid");
+                    if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet()).equals(required))
+                        throw new IllegalStateException("Animation packet check contract differs for " + id + ": " + required);
                 }
                 config.add("caseIds", ids); marker.add("packetSession", config);
                 var plan = hostRequest.getAsJsonObject("plan");
