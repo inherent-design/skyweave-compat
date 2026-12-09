@@ -153,12 +153,12 @@ public final class ClientAnimationReviewProbe {
                 var ids = new JsonArray();
                 for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
-                    if (item.has("recoverOccupiedJukebox") && (ids.size() != 1
-                            || !item.get("recoverOccupiedJukebox").isJsonPrimitive()
-                            || !item.get("recoverOccupiedJukebox").getAsJsonPrimitive().isBoolean()
-                            || !item.get("recoverOccupiedJukebox").getAsBoolean()
-                            || !item.get("id").getAsString().startsWith("jukebox-")))
-                        throw new IllegalStateException("Occupied jukebox recovery must name the first jukebox case explicitly");
+                    for (String recovery : List.of("recoverOccupiedJukebox", "recoverPreparedJukebox"))
+                        if (item.has(recovery) && (ids.size() != 1
+                                || !item.get(recovery).isJsonPrimitive() || !item.get(recovery).getAsJsonPrimitive().isBoolean()
+                                || !item.get(recovery).getAsBoolean() || !item.get("id").getAsString().startsWith("jukebox-")
+                                || item.has("recoverOccupiedJukebox") && item.has("recoverPreparedJukebox")))
+                            throw new IllegalStateException("Name one exact first-case jukebox recovery mode");
                     if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station").contains(item.get("fixtureFault").getAsString()))
                         throw new IllegalStateException("Unknown packet fixture fault");
                     if (item.has("approachDistance")) {
@@ -832,9 +832,10 @@ public final class ClientAnimationReviewProbe {
             world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
         for (var subject : scene) {
             if (subject.name.equals("portal-activation")) continue;
-            // Material packets admit only the current station. Preplacing every lava
-            // fixture would keep unrelated ambient effects alive across reset barriers.
-            if (packetMode && materialBatch()) continue;
+            // The guarded per-case reset owns packet station preparation. Preplacing
+            // stations would mutate prior state before recovery admission and emit
+            // unrelated ambient effects during other cases.
+            if (packetMode) continue;
             var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(subject.block)).orElseThrow();
             var state = block.defaultBlockState(); var pos = position(subject);
             if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
@@ -1496,16 +1497,21 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
-                if (!resetAfterCase && hostCase().has("recoverOccupiedJukebox")) {
+                if (!resetAfterCase && (hostCase().has("recoverOccupiedJukebox") || hostCase().has("recoverPreparedJukebox"))) {
                     var world = server.overworld(); var before = world.getBlockState(pos); var tile = world.getBlockEntity(pos);
-                    if (!before.is(Blocks.JUKEBOX) || !before.getValue(BlockStateProperties.HAS_RECORD)
+                    boolean occupied = !hostCase().has("recoverPreparedJukebox");
+                    if (!before.is(Blocks.JUKEBOX) || before.getValue(BlockStateProperties.HAS_RECORD) != occupied
                             || !(tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox)
                             || tile.getClass() != net.minecraft.world.level.block.entity.JukeboxBlockEntity.class
                             || !ItemStack.matches(jukebox.getTheItem(), new ItemStack(Items.MUSIC_DISC_11)))
-                        throw new IllegalStateException("Prior owned jukebox state drifted; recovery refused before setup");
+                        throw new IllegalStateException("Prior owned jukebox recovery refused: expected has_record=" + occupied
+                                + "/one original disc 11; observed state=" + before + ", tile="
+                                + (tile == null ? "absent" : tile.getClass().getName()) + ", item="
+                                + (tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity j ? j.getTheItem() : "unavailable"));
                     var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
                     recovery.addProperty("position", pos.toShortString()); recovery.addProperty("beforeState", before.toString());
                     recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
+                    recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
                 }
                 player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
@@ -1518,7 +1524,7 @@ public final class ClientAnimationReviewProbe {
                 if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
                 if (materialBatch() && resetAfterCase) state = Blocks.CAULDRON.defaultBlockState();
                 world.setBlock(pos, state, 3);
-                if (materialBatch() && !resetAfterCase) recordSubject(world, subject, pos);
+                if (!resetAfterCase) recordSubject(world, subject, pos);
                 if (!resetAfterCase && fixtureFault("dirty_station")) world.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
                 // The pre-replacement region was empty. Only synchronous drops from this owned block replacement are retired.
                 for (var drop : world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds)) drop.discard();
