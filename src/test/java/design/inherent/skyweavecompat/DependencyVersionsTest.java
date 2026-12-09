@@ -127,6 +127,7 @@ class DependencyVersionsTest {
             assertTrue(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion(version)), version);
         for (var version : List.of("0.3.99", "0.4.0", "0.4.2", "0.4.99", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.7.0", "0.7.99", "0.9.0"))
             assertFalse(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion(version)), version);
+        assertFalse(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.8.0-rc.2")), "An unselected RC remains below the stable family");
         assertTrue(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.8.0-dev.3")),
                 "Maven admits this qualifier; the early guard must narrow it before adapters");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.2"));
@@ -135,10 +136,11 @@ class DependencyVersionsTest {
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.3"), "The prior private tuple keeps its separate frozen consumer");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.4"), "Private footer candidates retain their separately frozen consumers");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.5"));
-        assertEquals(java.util.Set.of("0.8.0-dev.5"), DependencyVersions.base().get("reform").exactVersions(), "Only the reviewed private provider is admitted");
+        assertEquals(java.util.Set.of("0.8.0-dev.6"), DependencyVersions.base().get("reform").exactVersions(), "Only the reviewed private provider is admitted");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.8.0-dev.3"));
         assertFalse(DependencyVersions.base().get("reform").accepts("0.8.0-dev.4"));
-        assertFalse(DependencyVersions.base().get("reform").accepts("0.8.0-dev.6"));
+        assertFalse(DependencyVersions.base().get("reform").accepts("0.8.0-dev.5"));
+        assertFalse(DependencyVersions.base().get("reform").accepts("0.8.0-dev.7"));
         assertFalse(DependencyVersions.base().get("reform").accepts("0.7.0-dev.33"));
         assertFalse(DependencyVersions.base().get("reform").accepts("0.7.0-dev.35"));
         for (var priorOrFuture : List.of("0.7.0-dev.34", "0.7.0-dev.40", "0.7.0-dev.41", "0.7.0-dev.42"))
@@ -156,7 +158,7 @@ class DependencyVersionsTest {
         installed.put("javafml", "4.0.99");
         assertDoesNotThrow(() -> DependencyVersions.requireBase(installed));
         for (var entry : Map.of(
-                "reform", List.of("0.1.99", "0.2.0", "0.2.99", "0.3.0", "0.3.99", "0.3.0-dev.8", "0.3.0-dev.10", "0.4.0", "0.4.1", "0.4.2", "0.4.99", "0.4.2-dev.2", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.6.0-dev.2", "0.7.0", "0.7.99", "0.9.0", "0.8.0-rc.1", "0.8.7-SNAPSHOT", "0.8.7+dev", "0.7.0-rc.1", "0.7.7-SNAPSHOT", "0.7.7+dev", "0.6.0-rc.1", "0.6.7-SNAPSHOT", "0.6.7+dev", "0.5.0-rc.1", "0.5.7-SNAPSHOT", "0.5.7+dev", "0.4.0-rc.1", "0.4.7-SNAPSHOT", "0.4.7+dev", "0.4.0-dev.unselected",
+                "reform", List.of("0.1.99", "0.2.0", "0.2.99", "0.3.0", "0.3.99", "0.3.0-dev.8", "0.3.0-dev.10", "0.4.0", "0.4.1", "0.4.2", "0.4.99", "0.4.2-dev.2", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.6.0-dev.2", "0.7.0", "0.7.99", "0.9.0", "0.8.0-rc.1", "0.8.0-rc.2", "0.8.0-dev.5", "0.8.7-SNAPSHOT", "0.8.7+dev", "0.7.0-rc.1", "0.7.7-SNAPSHOT", "0.7.7+dev", "0.6.0-rc.1", "0.6.7-SNAPSHOT", "0.6.7+dev", "0.5.0-rc.1", "0.5.7-SNAPSHOT", "0.5.7+dev", "0.4.0-rc.1", "0.4.7-SNAPSHOT", "0.4.7+dev", "0.4.0-dev.unselected",
                         DependencyVersions.base().get("reform").developedAgainst() + ".unselected"),
                 "neoforge", List.of("21.1.264", "21.2.0", "21.2.0-beta.1", "22.1.1"),
                 "javafml", List.of("3.0.99", "5.0.0", "5.0.0-rc.1"),

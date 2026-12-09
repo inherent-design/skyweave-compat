@@ -4,6 +4,20 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Corrected private 0.8 dev.6
+
+The fishing/playtest dev.26 successor uses actual re:form `0.8.0-dev.6`, not an alias for its earlier RC. The provider changes only `SettingsView` from that RC, restoring explicit field reveal while retained focus keeps its scroll bookmark. Compat adds no caller workaround. All 1,348 shipping class bodies and the source JAR match dev.24; the temporary RC-only admission code is removed from Main after its frozen source, products, and negative are retained. Required checks pass 793 Java and 43 tool tests.
+
+The same original Configure observer that failed on the RC now passes explicit physical-measurement focus and Information, Save with `SAVED`/`STAGED` outcomes, and actual fresh-JVM readback of the same saved file. Three documents retain focus, caret, drafts, and source bytes across nine wide/narrow/high-GUI captures. Original Home/history, loaded-choice, missing-file refusal, and operation checks also pass. Both native JVMs exit zero; exact processes and the fixture retire before desktop release and readback. Two original captures were inspected. Dedicated startup succeeds with dev.6, and the actual dev.5 binary is rejected by the early private guard before adapters, exiting one with no successful startup or active adaptations. Public0.8 adoption and the final matching consumer cohort remain separate gates; this is not whole-pack or universal preview acceptance.
+
+## RC admission and explicit-focus negative
+
+The fishing/playtest dev.25 diagnostic uses the actual re:form `0.8.0-rc.1` coordinate. Its exact private exception and disjoint lower-floor Maven singleton pass the loader parser and packaged-metadata checks, with the stable `[0.8.0,0.9)` family unchanged. Required checks pass 793 Java and 43 tool tests; only Compat’s private-version metadata validator changes among 1,348 shipping classes. All 83 directly consumed provider classes remain byte-identical to dev.5. Two of the twelve original contract tests failed before the RC metadata correction; those failures remain distinct from the native UI result.
+
+Dedicated startup with the actual RC succeeds. The original client workspace check then fails when explicitly focusing the physical-measurement setting: navigation reports “revealed,” but its focused control and matched Information button remain outside the viewport, and the native click guard refuses the action. No scrolling or focus-clearing workaround is substituted. The failed first JVM retires and its fixture is removed before desktop release; save/fresh-JVM acceptance is not established. The first preparation attempt had stopped before Java because of an incorrect observer path; it is not a native negative.
+
+re:form’s owner corroborated a missed explicit `focusField` reveal call after the retained-scroll correction. A separately frozen corrected successor and the unchanged original caller assertions are required before final cohort acceptance. The RC source and products, original failure, and earlier qualified fallbacks remain retained; this record does not qualify the full RC cohort or a public release.
+
 ## Private 0.8 dev.5 followup
 
 The fishing/playtest dev.24 successor targets exactly re:form `0.8.0-dev.5` within the same stable 0.8 runtime family. Required checks pass 793 Java and 43 tool tests. All 1,348 Compat shipping classes match dev.23; all 83 referenced provider classes and the 230 compared core storage/owner/schema/edit classes match dev.4. The new optional preview-section APIs are unused by this caller, so no data converter or duplicate owner is introduced.
