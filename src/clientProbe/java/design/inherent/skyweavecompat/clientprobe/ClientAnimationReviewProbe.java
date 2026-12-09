@@ -168,11 +168,11 @@ public final class ClientAnimationReviewProbe {
                 var ids = new JsonArray();
                 for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
-                    for (String recovery : List.of("recoverOccupiedJukebox", "recoverPreparedJukebox"))
+                    for (String recovery : List.of("recoverOccupiedJukebox", "recoverPreparedJukebox", "recoverEjectedJukebox"))
                         if (item.has(recovery) && (ids.size() != 1
                                 || !item.get(recovery).isJsonPrimitive() || !item.get(recovery).getAsJsonPrimitive().isBoolean()
                                 || !item.get(recovery).getAsBoolean() || !item.get("id").getAsString().startsWith("jukebox-")
-                                || item.has("recoverOccupiedJukebox") && item.has("recoverPreparedJukebox")))
+                                || java.util.stream.Stream.of("recoverOccupiedJukebox", "recoverPreparedJukebox", "recoverEjectedJukebox").filter(item::has).count() > 1))
                             throw new IllegalStateException("Name one exact first-case jukebox recovery mode");
                     if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station", "observer_error").contains(item.get("fixtureFault").getAsString()))
                         throw new IllegalStateException("Unknown packet fixture fault");
@@ -1018,7 +1018,10 @@ public final class ClientAnimationReviewProbe {
             if (!mc.level.getBlockState(pos).is(Blocks.JUKEBOX)
                     || mc.level.getBlockState(pos).getValue(BlockStateProperties.HAS_RECORD)) return true;
             var tile = (net.minecraft.world.level.block.entity.JukeboxBlockEntity) mc.level.getBlockEntity(pos);
-            if (tile == null || !tile.getTheItem().isEmpty()) return true;
+            if (tile == null) throw new IllegalStateException("Unoccupied jukebox has no native client tile");
+            // An absent RecordItem tag does not clear vanilla's cached item field; record it, never rewrite it.
+            ejectionRow.addProperty("clientNativeCachedItem", tile.getTheItem().toString());
+            ejectionRow.addProperty("clientNativeCachedItemEmpty", tile.getTheItem().isEmpty());
             double now = nativeFwaNow();
             var old = animationState(ejectionOldAnimation, now);
             ejectionRow.addProperty("withdrawalNativeNow", now); ejectionRow.add("oldAfterWithdrawal", old);
@@ -1831,6 +1834,25 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (!resetAfterCase && hostCase().has("recoverEjectedJukebox")) {
+                    var prior = player.serverLevel(); var tile = prior.getBlockEntity(pos);
+                    ejectionStack = new ItemStack(Items.MUSIC_DISC_11);
+                    int inventory = discInventoryCount(player);
+                    var drops = prior.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                            new net.minecraft.world.phys.AABB(pos).inflate(4));
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("route", "Exact prior29 unoccupied native jukebox and full two-disc inventory setup recovery; not gameplay recovery");
+                    recovery.addProperty("position", pos.toShortString()); recovery.addProperty("state", prior.getBlockState(pos).toString());
+                    recovery.addProperty("matchingInventoryCount", inventory); recovery.addProperty("nearbyDrops", drops.size());
+                    recovery.addProperty("nativeRecordEmpty", tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity j && j.getTheItem().isEmpty());
+                    stationRecoveries.add(recovery);
+                    if (!prior.getBlockState(pos).is(Blocks.JUKEBOX)
+                            || prior.getBlockState(pos).getValue(BlockStateProperties.HAS_RECORD)
+                            || tile == null || tile.getClass() != net.minecraft.world.level.block.entity.JukeboxBlockEntity.class
+                            || !recovery.get("nativeRecordEmpty").getAsBoolean() || inventory != 2 || !drops.isEmpty())
+                        throw new IllegalStateException("Prior29 native ejection custody recovery refused: " + recovery);
+                    recovery.addProperty("passedBeforeReset", true);
+                }
                 if (!resetAfterCase && (hostCase().has("recoverOccupiedJukebox") || hostCase().has("recoverPreparedJukebox"))) {
                     var world = server.overworld(); var before = world.getBlockState(pos); var tile = world.getBlockEntity(pos);
                     boolean occupied = !hostCase().has("recoverPreparedJukebox");
