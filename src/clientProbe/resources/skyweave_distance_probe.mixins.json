@@ -17,6 +17,8 @@
 
     "AnimationReviewJukeboxBufferWitnessMixin",
 
+    "AnimationReviewJukeboxLiftWitnessMixin",
+
     "AnimationReviewFwaFrameWitnessMixin",
     "AnimationReviewRippleVertexWitnessMixin",
 

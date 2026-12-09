@@ -86,6 +86,7 @@ public final class ClientAnimationReviewProbe {
             new Subject("jukebox-third", "minecraft:jukebox", 10, 9, "disc", CameraType.THIRD_PERSON_BACK));
     private static ClientAnimationReviewProbe active;
     private long frameOrdinal, fwaPreparedFrame = -1;
+    private int jukeboxRendererCallsThisFrame;
     private final JsonArray rippleVertices = new JsonArray();
     private String renderObservationFailure;
     private final Minecraft mc = Minecraft.getInstance();
@@ -104,6 +105,7 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
     private final JsonArray jukeboxItemMeshes = new JsonArray();
+    private final JsonArray jukeboxLiftCalls = new JsonArray();
     private final java.util.Set<String> jukeboxSamples = new java.util.HashSet<>();
     private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
@@ -302,6 +304,7 @@ public final class ClientAnimationReviewProbe {
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
+            report.add("jukeboxLiftCalls", jukeboxLiftCalls);
             report.add("aimSteps", aimSteps);
             report.add("angleChanges", angleChanges);
             report.add("resourceStages", resourceStages);
@@ -316,7 +319,7 @@ public final class ClientAnimationReviewProbe {
     }
 
     private void beginFrame(RenderFrameEvent.Pre event) {
-        frameOrdinal++; rippleVertices.asList().clear();
+        frameOrdinal++; rippleVertices.asList().clear(); jukeboxRendererCallsThisFrame = 0;
     }
 
     static int meshFrame(net.minecraft.world.entity.LivingEntity actor) {
@@ -400,8 +403,10 @@ public final class ClientAnimationReviewProbe {
                 || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
                 || !s.marker.has("jukeboxMeshEvidence") || !s.marker.get("jukeboxMeshEvidence").getAsBoolean()
                 || tile.getLevel() != s.mc.level || !tile.getBlockPos().equals(s.target(s.scene.get(s.index)))
-                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age)
-                || !s.jukeboxSamples.add(s.index + ":" + s.age)) return null;
+                || s.mc.level.getBlockEntity(tile.getBlockPos()) != tile || !List.of(26, 32, 36, 42).contains(s.age)) return null;
+        // Count every native invocation before the existing compact mesh-sample filter.
+        s.jukeboxRendererCallsThisFrame++;
+        if (!s.jukeboxSamples.add(s.index + ":" + s.age)) return null;
         var row = new JsonObject(); row.addProperty("animationPacket", true); row.addProperty("jukeboxPacket", true);
         row.addProperty("caseOrdinal", s.index); row.addProperty("subject", s.scene.get(s.index).name);
         row.addProperty("age", s.age); row.addProperty("frameOrdinal", s.frameOrdinal);
@@ -420,6 +425,31 @@ public final class ClientAnimationReviewProbe {
         row.addProperty("nativeRenderer", "net.mehvahdjukaar.amendments.client.renderers.JukeboxTileRenderer");
         row.addProperty("fwaPreparedThisFrame", s.fwaPreparedFrame == s.frameOrdinal);
         return row;
+    }
+
+    /** Observe the original adapter call's native clock argument and returned lift, without calling it again. */
+    public static void nativeJukeboxLift(Object animation, double now, double lift) {
+        var s = active;
+        if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.pending != null
+                || s.index >= s.scene.size() || !s.scene.get(s.index).action.equals("disc")
+                || !s.marker.has("jukeboxSingleProducerEvidence") || !s.marker.get("jukeboxSingleProducerEvidence").getAsBoolean()
+                || !List.of(26, 32, 36, 42).contains(s.age)) return;
+        try {
+            var type = animation.getClass();
+            if (!s.target(s.scene.get(s.index)).equals(type.getMethod("getPos").invoke(animation))) return;
+            if (s.jukeboxLiftCalls.size() >= 256 || !Double.isFinite(now) || !Double.isFinite(lift))
+                throw new IllegalStateException("Invalid or excessive native jukebox lift observations");
+            double progress = ((Number) type.getMethod("getProgress", double.class).invoke(animation, now)).doubleValue();
+            double duration = ((Number) type.getMethod("getAnimDuration").invoke(animation)).doubleValue();
+            if (!Double.isFinite(progress) || !Double.isFinite(duration)) throw new IllegalStateException("Nonfinite native jukebox timing");
+            var row = new JsonObject(); row.addProperty("caseOrdinal", s.index); row.addProperty("age", s.age);
+            row.addProperty("frameOrdinal", s.frameOrdinal); row.addProperty("animationIdentity", System.identityHashCode(animation));
+            row.addProperty("nativeNowArgument", now); row.addProperty("originalReturnedLift", lift);
+            row.addProperty("nativeProgressAtArgument", progress); row.addProperty("nativeDuration", duration);
+            row.addProperty("nativeFinishedAtArgument", (Boolean) type.getMethod("isFinished", double.class).invoke(animation, now));
+            row.addProperty("nativeForRemoval", (Boolean) type.getMethod("isForRemoval").invoke(animation));
+            s.jukeboxLiftCalls.add(row);
+        } catch (Exception error) { if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString(); }
     }
 
     /** Exact native getters use a read-only map lookup and their own 200 ms freshness clock. */
@@ -932,6 +962,19 @@ public final class ClientAnimationReviewProbe {
         for (var row : rows) {
             if (!row.get("nativeBlockRendererReturned").getAsBoolean()) throw new IllegalStateException("Jukebox renderer did not return");
             if (!row.get("occupied").getAsBoolean()) continue;
+            if (marker.has("jukeboxSingleProducerEvidence") && marker.get("jukeboxSingleProducerEvidence").getAsBoolean()) {
+                var joined = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                        .filter(image -> image.get("caseOrdinal").getAsInt() == index
+                                && image.get("frameOrdinal").getAsLong() == row.get("frameOrdinal").getAsLong()).toList();
+                if (joined.size() != 1 || joined.getFirst().get("nativeJukeboxRendererCalls").getAsInt() != 1
+                        || !joined.getFirst().get("fwaPreparedThisFrame").getAsBoolean()
+                        || !joined.getFirst().getAsJsonArray("submittedFwaQuads").isEmpty())
+                    throw new IllegalStateException("Jukebox sampled frame does not prove one native renderer and zero target FWA quad submissions");
+                long calls = jukeboxLiftCalls.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                        .filter(call -> call.get("caseOrdinal").getAsInt() == index
+                                && call.get("frameOrdinal").getAsLong() == row.get("frameOrdinal").getAsLong()).count();
+                if (calls != 1) throw new IllegalStateException("Jukebox sampled frame lacks its unique original lift call");
+            }
             if (row.get("adapterDecodedStackRequired").getAsBoolean()
                     && (!row.get("decodedStackPresent").getAsBoolean() || !row.get("decodedStackMatchesNative").getAsBoolean())
                     || row.has("nativeDirectVerticesTruncated") || !row.has("nativeDirectVertexWrites")
@@ -1108,6 +1151,7 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("mainHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
             row.addProperty("offHandItem", BuiltInRegistries.ITEM.getKey(mc.player.getOffhandItem().getItem()).toString());
             row.addProperty("resourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+            if (subject.action.equals("disc")) row.addProperty("nativeJukeboxRendererCalls", jukeboxRendererCallsThisFrame);
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
