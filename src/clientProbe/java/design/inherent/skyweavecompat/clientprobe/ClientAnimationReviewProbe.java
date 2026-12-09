@@ -240,6 +240,12 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native option withdrawal requires a matching ordinary first-view case without another lifecycle operation");
                         required.add("nativeOptionWithdrawal"); required.add("nativeOptionRestored");
                     }
+                    if (item.has("resumeStaticDyeMain") && (ids.size() != 1 || !id.equals("water-third")
+                            || !item.get("resumeStaticDyeMain").isJsonPrimitive()
+                            || !item.get("resumeStaticDyeMain").getAsJsonPrimitive().isBoolean()
+                            || !item.get("resumeStaticDyeMain").getAsBoolean()
+                            || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()))
+                        throw new IllegalStateException("Known static dye main-hand fixture resume requires the first shared-station water case");
                     if (item.has("recoverContactLava36") && (ids.size() != 1 || !id.equals("water-third")
                             || !item.get("recoverContactLava36").isJsonPrimitive()
                             || !item.get("recoverContactLava36").getAsJsonPrimitive().isBoolean()
@@ -1899,7 +1905,7 @@ public final class ClientAnimationReviewProbe {
                 if (!cpu.get("snapshotStatus").getAsString().equals("READY")) continue;
                 for (var q : cpu.getAsJsonArray("originalModelQuads")) {
                     var quad = q.getAsJsonObject();
-                    if (!quad.get("face").getAsString().equals("UP") || !quad.get("sprite").getAsString().equals("minecraft:block/water_still")) continue;
+                    if (!quad.get("face").getAsString().equals("UP") || !quad.has("semanticSurface") || !quad.get("semanticSurface").getAsBoolean()) continue;
                     for (var pass : compiles) {
                         var compile = pass.getAsJsonObject();
                         if (compile.get("caseOrdinal").getAsInt() != index || !compile.get("state").getAsString().equals(row.get("state").getAsString())
@@ -2208,11 +2214,16 @@ public final class ClientAnimationReviewProbe {
         var state = mc.level.getBlockState(pos);
         var model = mc.getBlockRenderer().getBlockModel(state);
         row.addProperty("modelClass", model.getClass().getName());
+        var semanticSurfaces = new java.util.ArrayList<design.inherent.skyweavecompat.client.fwa.CauldronSnapshot.Quad>();
         if (OptionalIntegrations.enabled(Feature.FWA_CAULDRONS)) {
             var snapshotClass = Class.forName("design.inherent.skyweavecompat.client.fwa.CauldronSnapshot");
             var capture = snapshotClass.getMethod("capture", net.minecraft.client.multiplayer.ClientLevel.class,
                     BlockPos.class, net.minecraft.world.level.block.state.BlockState.class).invoke(null, mc.level, pos, state);
             row.addProperty("snapshotStatus", capture.getClass().getMethod("status").invoke(capture).toString());
+            if (staticMeshEvidence() && row.get("snapshotStatus").getAsString().equals("READY")) {
+                var snapshot = (design.inherent.skyweavecompat.client.fwa.CauldronSnapshot) capture.getClass().getMethod("snapshot").invoke(capture);
+                snapshot.layers().forEach(layer -> semanticSurfaces.addAll(layer.surface()));
+            }
             var collection = Class.forName("fr.madu59.fwa.FancyWorldAnimationsClient").getField("animations").get(null);
             var animation = collection.getClass().getMethod("getAt", BlockPos.class).invoke(collection, pos);
             row.addProperty("activeAnimationClass", animation == null ? "none" : animation.getClass().getName());
@@ -2244,8 +2255,16 @@ public final class ClientAnimationReviewProbe {
                             } points.add(point);
                         } q.add("localVertices", points);
                     }
-                    q.addProperty("resolvedColor", quad.isTinted()
-                            ? mc.getBlockColors().getColor(state, mc.level, pos, quad.getTintIndex()) : -1);
+                    int resolvedColor = quad.isTinted() ? mc.getBlockColors().getColor(state, mc.level, pos, quad.getTintIndex()) : -1;
+                    q.addProperty("resolvedColor", resolvedColor);
+                    if (staticMeshEvidence() && row.has("snapshotStatus") && row.get("snapshotStatus").getAsString().equals("READY"))
+                        q.addProperty("semanticSurface", semanticSurfaces.stream().anyMatch(part -> {
+                            var nativeQuad = part.nativeQuad();
+                            return nativeQuad.getSprite() == quad.getSprite() && nativeQuad.getDirection() == quad.getDirection()
+                                    && nativeQuad.getTintIndex() == quad.getTintIndex() && nativeQuad.isTinted() == quad.isTinted()
+                                    && nativeQuad.isShade() == quad.isShade() && part.tint() == resolvedColor
+                                    && java.util.Arrays.equals(nativeQuad.getVertices(), quad.getVertices());
+                        }));
                     quads.add(q);
                 }
             }
@@ -2623,6 +2642,12 @@ public final class ClientAnimationReviewProbe {
             mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(false);
             mc.options.keyLeft.setDown(false); mc.options.keyRight.setDown(false);
             mc.options.keyJump.setDown(false); mc.options.keyShift.setDown(false);
+            var resumeClientState = !resetAfterCase && hostCase().has("resumeStaticDyeMain") ? mc.level.getBlockState(pos) : null;
+            var resumeClientFluid = resumeClientState == null ? null : nativeSoftFluid(mc.level, pos);
+            int resumeClientColor = resumeClientFluid != null && resumeClientFluid.has("fluid")
+                    && resumeClientFluid.get("fluid").getAsString().equals("amendments:dye")
+                    && resumeClientFluid.get("count").getAsInt() == 3
+                    ? mc.getBlockColors().getColor(resumeClientState, mc.level, pos, 1) : Integer.MIN_VALUE;
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
@@ -2661,6 +2686,27 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
                     recovery.addProperty("expectedHasRecord", occupied);
                     recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
+                }
+                if (!resetAfterCase && hostCase().has("resumeStaticDyeMain")) {
+                    var world = server.overworld(); var before = world.getBlockState(pos); var fluid = nativeSoftFluid(world, pos);
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("route", "Known static DYE main-hand observation failure: actual40 authority captured before oracle; strict native-state/custody guard before owned fixture reset");
+                    recovery.addProperty("serverStateBefore", before.toString()); recovery.add("serverFluidBefore", fluid);
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    recovery.addProperty("position", pos.toShortString()); recovery.addProperty("clientColorBefore", resumeClientColor);
+                    recovery.add("clientFluidBefore", resumeClientFluid); stationRecoveries.add(recovery);
+                    boolean exact = pos.equals(new BlockPos(0, floor + 1, 9)) && player.isAlive()
+                            && player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && mc.gameMode.getPlayerMode() == GameType.CREATIVE
+                            && player.getInventory().selected == 0 && mc.player.getInventory().selected == 0
+                            && before.toString().equals("Block{amendments:dye_cauldron}[boiling=false,level=3]")
+                            && fluid.has("fluid") && fluid.get("fluid").getAsString().equals("amendments:dye") && fluid.get("count").getAsInt() == 3
+                            && resumeClientState != null && resumeClientState.toString().equals(before.toString())
+                            && resumeClientColor == -5231066
+                            && world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), slot == 0 ? new ItemStack(Items.RED_DYE) : ItemStack.EMPTY);
+                    recovery.addProperty("guardPassed", exact);
+                    if (!exact) throw new IllegalStateException("Known static DYE main fixture differs; no inventory/station reset");
                 }
                 if (!resetAfterCase && hostCase().has("recoverContactLava36")) {
                     var priorPos = new BlockPos(10, floor + 1, 0); var prior = server.overworld();
