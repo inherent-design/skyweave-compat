@@ -118,6 +118,16 @@ public final class ClientAnimationReviewProbe {
     private net.minecraft.client.multiplayer.ClientLevel chunkBeforeLevel;
     private net.minecraft.world.level.block.state.BlockState chunkBeforeState;
     private int chunkPhase, chunkWaitTicks;
+    private final JsonArray levelStages = new JsonArray();
+    private JsonObject levelStage;
+    private Object levelOldAnimation;
+    private net.minecraft.client.multiplayer.ClientLevel levelOldLevel;
+    private net.minecraft.client.server.IntegratedServer levelOldServer;
+    private java.util.UUID levelActor;
+    private net.minecraft.nbt.ListTag levelBeforeInventory;
+    private net.minecraft.world.level.block.state.BlockState levelBeforeState;
+    private int levelPhase, levelWaitTicks;
+    private boolean levelTeardownBusy, levelOpenReturned;
     private final java.util.Set<String> jukeboxSamples = new java.util.HashSet<>();
     private final java.util.Set<String> heldSamples = new java.util.HashSet<>();
     private final java.util.Set<String> meshSamples = new java.util.HashSet<>();
@@ -197,6 +207,15 @@ public final class ClientAnimationReviewProbe {
                                 || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id))
                             throw new IllegalStateException("Active reload requires a supported ordinary water or jukebox case");
                         required.add("activeResourceReload");
+                    }
+                    if (item.has("reopenWorldDuringEffect")) {
+                        if (!item.get("reopenWorldDuringEffect").isJsonPrimitive()
+                                || !item.get("reopenWorldDuringEffect").getAsJsonPrimitive().isBoolean()
+                                || !item.get("reopenWorldDuringEffect").getAsBoolean()
+                                || !List.of("water-first", "jukebox-first").contains(id)
+                                || item.has("reloadDuringEffect") || item.has("ejectDuringEffect") || item.has("reloadChunkDuringEffect"))
+                            throw new IllegalStateException("Saved rejoin requires an ordinary first-view water/jukebox without another lifecycle operation");
+                        required.add("nativeLevelWithdrawal"); required.add("nativeSavedRejoin");
                     }
                     if (item.has("reloadChunkDuringEffect")) {
                         if (!item.get("reloadChunkDuringEffect").isJsonPrimitive()
@@ -352,6 +371,7 @@ public final class ClientAnimationReviewProbe {
             report.add("jukeboxLiftCalls", jukeboxLiftCalls);
             report.add("jukeboxEjections", jukeboxEjections);
             report.add("chunkStages", chunkStages);
+            report.add("levelStages", levelStages);
             report.add("aimSteps", aimSteps);
             report.add("aimReadiness", aimReadiness);
             report.add("angleChanges", angleChanges);
@@ -637,10 +657,11 @@ public final class ClientAnimationReviewProbe {
     private BlockPos target(Subject subject) { return subject.name.equals("portal-activation") ? position(subject).offset(0, 0, -2) : position(subject); }
 
     private void tick(ClientTickEvent.Post event) {
-        if (done) return;
+        if (done || levelTeardownBusy) return;
         try {
             authorized();
             if (++ticks > (packetMode ? 12000 : 3600)) throw new IllegalStateException("Comparison tick bound exceeded");
+            if (driveLevelReopen()) return;
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;
                 String name = packetMode ? PACKET_WORLD : "animation-review-flat";
@@ -731,6 +752,8 @@ public final class ClientAnimationReviewProbe {
                 ejectionPhase = ejectionWaitTicks = 0; ejectionRow = null;
                 ejectionOldAnimation = null; ejectionStack = null; ejectedDisc = null;
                 chunkPhase = chunkWaitTicks = 0; chunkStage = null; chunkOldAnimation = null; chunkBeforeLevel = null; chunkBeforeState = null;
+                levelPhase = levelWaitTicks = 0; levelStage = null; levelOldAnimation = null;
+                levelOldLevel = null; levelOldServer = null; levelActor = null; levelBeforeInventory = null; levelBeforeState = null; levelOpenReturned = false;
                 rearmAge = -1; rearmTicks = 0; var pos = target(subject);
                 mc.options.setCameraType(subject.view);
                 double approach = packetMode && hostCase().has("approachDistance") ? hostCase().get("approachDistance").getAsDouble() : 1.0;
@@ -808,7 +831,7 @@ public final class ClientAnimationReviewProbe {
                 if (stableRay && aimTicks > 120) throw new IllegalStateException("Native review camera and ray did not settle: " + subject.name + " / " + hitDetails());
                 return;
             }
-            if (requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject)) return;
+            if (requestActiveReload(subject) || requestActiveEjection(subject) || requestActiveChunkReload(subject) || requestActiveLevelReopen(subject)) return;
             // Native creative container return can fill the empty main-hand inventory slot.
             // Only this explicit fixture option removes that recorded bottle between pours;
             // the natural two-use control retains ordinary main-hand priority unchanged.
@@ -887,6 +910,12 @@ public final class ClientAnimationReviewProbe {
                                             .anyMatch(stage -> stage.has("caseOrdinal") && stage.get("caseOrdinal").getAsInt() == index
                                                     && stage.has("completed") && stage.get("completed").getAsBoolean()
                                                     && stage.has("passed") && stage.get("passed").getAsBoolean()));
+                            if (hostCase().has("reopenWorldDuringEffect")) {
+                                checks.addProperty("nativeLevelWithdrawal", levelStage != null && levelStage.has("withdrawn")
+                                        && levelStage.get("withdrawn").getAsBoolean());
+                                checks.addProperty("nativeSavedRejoin", levelStage != null && levelStage.has("restored")
+                                        && levelStage.get("restored").getAsBoolean());
+                            }
                             if (hostCase().has("reloadChunkDuringEffect")) {
                                 checks.addProperty("chunkWithdrawal", chunkStage != null && chunkStage.has("withdrawn")
                                         && chunkStage.get("withdrawn").getAsBoolean());
@@ -974,7 +1003,8 @@ public final class ClientAnimationReviewProbe {
     private boolean awaitingActiveRender() {
         return packetMode && hostRequest != null && index < scene.size() && age == 31
                 && (ejectionPhase == 0 && hostCase().has("ejectDuringEffect")
-                    || chunkPhase == 0 && hostCase().has("reloadChunkDuringEffect"));
+                    || chunkPhase == 0 && hostCase().has("reloadChunkDuringEffect")
+                    || levelPhase == 0 && hostCase().has("reopenWorldDuringEffect"));
     }
 
     private boolean requestActiveEjection(Subject subject) throws Exception {
@@ -1205,6 +1235,148 @@ public final class ClientAnimationReviewProbe {
         chunkStage.addProperty("restoredState", mc.level.getBlockState(pos).toString());
         chunkStage.addProperty("oldStillCurrent", false); chunkStage.addProperty("restored", true);
         chunkPhase = 4; return false;
+    }
+
+    private boolean requestActiveLevelReopen(Subject subject) throws Exception {
+        if (!packetMode || !hostCase().has("reopenWorldDuringEffect") || !acted || age < 31 || levelPhase == 7) return false;
+        if (levelPhase == 6) {
+            if (!levelStage.has("serverSavedStateMatches") || !levelStage.get("serverSavedStateMatches").getAsBoolean())
+                throw new IllegalStateException("Saved-world server validation did not complete");
+            levelStage.addProperty("reaimedWithActualNativeRay", nativeHit(subject));
+            requireHit(subject); levelStage.addProperty("restored", true); levelPhase = 7; return false;
+        }
+        if (levelPhase == 1) {
+            levelPhase = 2; levelWaitTicks = 0; mc.pauseGame(false); return true;
+        }
+        if (levelPhase != 0) return true;
+        var rendered = images.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(image -> image.get("caseOrdinal").getAsInt() == index && image.get("age").getAsInt() > 30
+                        && image.get("actionIssued").getAsBoolean() && image.get("fwaPreparedThisFrame").getAsBoolean()
+                        && (subject.action.equals("disc") ? image.get("nativeJukeboxRendererCalls").getAsInt() > 0
+                                : !image.getAsJsonArray("submittedFwaQuads").isEmpty())).toList();
+        if (rendered.isEmpty()) {
+            if (++levelWaitTicks > 10) throw new IllegalStateException("No actual active render before saved-world lifecycle");
+            return true;
+        }
+        levelOldAnimation = nativeFwaAnimation(target(subject));
+        double now = nativeFwaNow(); var before = animationState(levelOldAnimation, now);
+        if (!before.has("valid") || !before.get("valid").getAsBoolean() || before.get("forRemoval").getAsBoolean()
+                || before.get("finished").getAsBoolean() || before.get("progress").getAsDouble() <= 0 || before.get("progress").getAsDouble() >= 1)
+            throw new IllegalStateException("No native active managed presentation before saved rejoin");
+        levelOldLevel = mc.level; levelOldServer = mc.getSingleplayerServer(); levelActor = mc.player.getUUID();
+        levelBeforeState = mc.level.getBlockState(target(subject));
+        levelStage = new JsonObject(); levelStage.addProperty("caseOrdinal", index); levelStage.addProperty("subject", subject.name);
+        levelStage.addProperty("route", "Native PauseScreen disconnect button (ClientLevel.disconnect before Minecraft.disconnect), then native openWorld on the same owned saved world; no source/pose/clock clearing");
+        levelStage.addProperty("beforeNativeNow", now); levelStage.add("beforeAnimation", before);
+        levelStage.addProperty("oldLevelIdentity", System.identityHashCode(levelOldLevel));
+        levelStage.addProperty("oldServerIdentity", System.identityHashCode(levelOldServer));
+        levelStage.addProperty("actorUUID", levelActor.toString()); levelStage.addProperty("beforeState", levelBeforeState.toString());
+        levelStage.addProperty("beforeResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+        var packs = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(packs::add); levelStage.add("beforeSelectedPacks", packs);
+        levelStage.add("beforeSettings", report.getAsJsonObject("effectiveSettings").deepCopy()); levelStages.add(levelStage);
+        levelPhase = 1; levelWaitTicks = 0; pendingResumeAge = age;
+        pending = onServer(() -> {
+            var actor = levelOldServer.getPlayerList().getPlayer(levelActor); var world = levelOldServer.overworld();
+            if (actor == null || !actor.isCreative() || actor.serverLevel() != world || world.getBlockState(target(subject)) != levelBeforeState
+                    || !ItemStack.matches(actor.getItemInHand(subject.hand), held(subject)))
+                throw new IllegalStateException("Authoritative pre-save actor/station/held state differs");
+            if (subject.action.equals("disc") && (!(world.getBlockEntity(target(subject)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity tile)
+                    || !ItemStack.matches(tile.getTheItem(), held(subject))))
+                throw new IllegalStateException("Native record differs before saving");
+            levelBeforeInventory = actor.getInventory().save(new net.minecraft.nbt.ListTag()).copy();
+            levelStage.addProperty("serverBeforeInventory", levelBeforeInventory.toString());
+            levelStage.addProperty("serverBeforeSelectedSlot", actor.getInventory().selected);
+        });
+        return true;
+    }
+
+    /** The native disconnect handler runs nested ticks while waiting for server shutdown; never reenter this driver there. */
+    private boolean driveLevelReopen() throws Exception {
+        if (levelPhase < 2 || levelPhase >= 6) return false;
+        var subject = scene.get(index); var pos = target(subject);
+        if (levelPhase == 2) {
+            if (++levelWaitTicks > 60) throw new IllegalStateException("Native PauseScreen disconnect entry did not become ready");
+            if (!(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) || mc.getOverlay() != null) return true;
+            var button = readField(net.minecraft.client.gui.screens.PauseScreen.class, mc.screen, "disconnectButton");
+            if (!(button instanceof net.minecraft.client.gui.components.Button disconnect) || !disconnect.active || !disconnect.visible) return true;
+            var now = nativeFwaNow(); var active = animationState(levelOldAnimation, now);
+            levelStage.addProperty("disconnectNativeNow", now); levelStage.add("atDisconnect", active);
+            if (!active.get("valid").getAsBoolean() || active.get("finished").getAsBoolean() || active.get("progress").getAsDouble() >= 1)
+                throw new IllegalStateException("Native presentation ceased being active before disconnect");
+            levelStage.addProperty("disconnectScreenClass", mc.screen.getClass().getName());
+            levelStage.addProperty("disconnectButtonMessage", disconnect.getMessage().getString());
+            levelPhase = 3; levelTeardownBusy = true;
+            try { disconnect.onPress(); } finally { levelTeardownBusy = false; }
+            levelStage.addProperty("nativeDisconnectReturned", true); levelPhase = 4; levelWaitTicks = 0; return true;
+        }
+        if (levelPhase == 4) {
+            if (++levelWaitTicks > 60) throw new IllegalStateException("Native disconnect did not reach the empty Title context");
+            if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return true;
+            boolean oldValid = (Boolean) levelOldAnimation.getClass().getMethod("valid").invoke(levelOldAnimation);
+            levelStage.addProperty("oldValidAtTitle", oldValid);
+            levelStage.addProperty("oldServerShutdown", levelOldServer.isShutdown());
+            levelStage.addProperty("currentAnimationPresentAtTitle", nativeFwaAnimation(pos) != null);
+            for (var type : List.of("CauldronTransitions", "JukeboxTransitions")) {
+                var clazz = Class.forName("design.inherent.skyweavecompat.client.fwa." + type);
+                var pendingMap = (java.util.Map<?, ?>) readField(clazz, null, "PENDING");
+                boolean ownerAbsent = readField(clazz, null, "owner") == null;
+                levelStage.addProperty(type + "PendingAtTitle", pendingMap.size());
+                levelStage.addProperty(type + "OwnerAbsentAtTitle", ownerAbsent);
+                if (!pendingMap.isEmpty() || !ownerAbsent) throw new IllegalStateException("Owned presentation pending/context survived native level unload: " + type);
+            }
+            if (mc.level != null || mc.player != null || mc.getSingleplayerServer() != null || !levelOldServer.isShutdown()
+                    || oldValid || nativeFwaAnimation(pos) != null)
+                throw new IllegalStateException("Native disconnect retained a live level/managed presentation");
+            levelStage.addProperty("withdrawn", true); admitPacketWorld(); levelPhase = 5; levelWaitTicks = 0;
+            mc.createWorldOpenFlows().openWorld(PACKET_WORLD, () -> { levelOpenReturned = true; mc.setScreen(new TitleScreen()); });
+            return true;
+        }
+        if (++levelWaitTicks > 1200 || levelOpenReturned) throw new IllegalStateException("Native saved-world opening failed or exceeded its readiness bound: " + levelStage);
+        if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null || mc.screen != null || mc.getOverlay() != null) return true;
+        if (mc.level == levelOldLevel || mc.getSingleplayerServer() == levelOldServer || !mc.player.getUUID().equals(levelActor))
+            throw new IllegalStateException("Rejoin did not create distinct native level/server with the owned actor");
+        if (!actualChunkLoaded(pos) || mc.level.getBlockState(pos) != levelBeforeState) return true;
+        var current = nativeFwaAnimation(pos);
+        if (subject.action.equals("disc")) {
+            var source = design.inherent.skyweavecompat.client.fwa.JukeboxTransitions.source(pos);
+            if (source == null || !ItemStack.matches(source.stack(), held(subject)) || current == null) return true;
+            var decoded = animationState(current, nativeFwaNow());
+            if (!decoded.has("valid")) throw new IllegalStateException("Saved native jukebox has an unsupported presentation owner: " + decoded);
+            if (!decoded.get("valid").getAsBoolean()) return true;
+            levelStage.addProperty("decodedSavedDisc", source.stack().save(mc.level.registryAccess()).toString());
+        }
+        boolean oldValid = (Boolean) levelOldAnimation.getClass().getMethod("valid").invoke(levelOldAnimation);
+        if (current == levelOldAnimation || oldValid || mc.options.getCameraType() != subject.view)
+            throw new IllegalStateException("Saved rejoin reused old valid presentation or changed camera mode");
+        var packs = new JsonArray(); mc.getResourcePackRepository().getSelectedIds().forEach(packs::add);
+        levelStage.add("afterSelectedPacks", packs); inspectSettings(); levelStage.add("afterSettings", report.getAsJsonObject("effectiveSettings").deepCopy());
+        if (!packs.equals(levelStage.getAsJsonArray("beforeSelectedPacks"))
+                || !levelStage.get("beforeSettings").equals(levelStage.get("afterSettings")))
+            throw new IllegalStateException("Saved rejoin changed selected resources or effective adapters");
+        levelStage.addProperty("newLevelIdentity", System.identityHashCode(mc.level));
+        levelStage.addProperty("newServerIdentity", System.identityHashCode(mc.getSingleplayerServer()));
+        levelStage.addProperty("afterResourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
+        double now = nativeFwaNow(); levelStage.addProperty("rejoinedNativeNow", now);
+        levelStage.add("oldAfterRejoin", animationState(levelOldAnimation, now)); levelStage.add("currentAfterRejoin", animationState(current, now));
+        levelStage.addProperty("rejoinedState", mc.level.getBlockState(pos).toString());
+        levelPhase = 6; pendingResumeAge = age;
+        pending = onServer(() -> {
+            var server = mc.getSingleplayerServer(); var actor = server.getPlayerList().getPlayer(levelActor); var world = server.overworld();
+            if (actor == null || !actor.isCreative() || actor.serverLevel() != world || world.getBlockState(pos) != levelBeforeState
+                    || !ItemStack.matches(actor.getItemInHand(subject.hand), held(subject))
+                    || actor.getInventory().selected != levelStage.get("serverBeforeSelectedSlot").getAsInt())
+                throw new IllegalStateException("Saved authoritative actor/station/held state changed on native rejoin");
+            var inventory = actor.getInventory().save(new net.minecraft.nbt.ListTag());
+            levelStage.addProperty("serverAfterInventory", inventory.toString());
+            if (!inventory.equals(levelBeforeInventory))
+                throw new IllegalStateException("Native saved inventory differs on rejoin");
+            if (subject.action.equals("disc") && (!(world.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity tile)
+                    || !ItemStack.matches(tile.getTheItem(), held(subject))))
+                throw new IllegalStateException("Native saved authoritative record differs");
+            levelStage.addProperty("serverSavedStateMatches", true);
+        });
+        aimed = false; aimTicks = stableAimTicks = quietAimFrames = 0; lastAimFrame = -1; lastAimCamera = null; freeAim = false;
+        return true;
     }
 
     private boolean nativeHit(Subject subject) {
