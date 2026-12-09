@@ -84,6 +84,17 @@ public final class ClientAnimationReviewProbe {
     private final Minecraft mc = Minecraft.getInstance();
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker;
+    private final boolean packetMode;
+    private final JsonObject hostRequest;
+    private final JsonArray packetCases = new JsonArray();
+    private JsonObject currentPacketCase;
+    private final Path outputRoot;
+    private final JsonArray resets = new JsonArray();
+    private boolean cleanReady, resetStarted, resetAfterCase;
+    private int resetTicks, quietTicks, captureCount;
+    private long captureBytes;
+    private int maxCaptureBytes, maxCaptures;
+    private static final String PACKET_WORLD = "animation-packet-flat";
     private final boolean contactReview;
     private final List<Subject> scene;
     private final JsonObject report = new JsonObject();
@@ -116,11 +127,27 @@ public final class ClientAnimationReviewProbe {
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
             if (marker.has("scene") && !List.of("inventory", "contacts").contains(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Unknown review scene");
+            hostRequest = packetRequest();
+            if (hostRequest != null) {
+                var config = new JsonObject(); config.addProperty("schema", 1);
+                config.addProperty("outputDirectory", root.toAbsolutePath().normalize().relativize(Path.of(hostRequest.get("sessionDirectory").getAsString()).toAbsolutePath().normalize()).toString());
+                var ids = new JsonArray();
+                for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
+                    var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
+                    if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet())
+                            .equals(java.util.Set.of("nativeAction", "clientServerState")))
+                        throw new IllegalStateException("Animation packet requires nativeAction and clientServerState checks");
+                }
+                config.add("caseIds", ids); marker.add("packetSession", config);
+            }
+            if (hostRequest == null && marker.has("packetSession")) throw new IllegalStateException("Packet mode requires the admitted host request");
+            packetMode = hostRequest != null;
+            outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
             if (marker.has("cauldronTintEvidence") && marker.get("cauldronTintEvidence").getAsBoolean()) {
                 if (!contactReview) throw new IllegalStateException("Tint observation requires the native contact scene");
-                selectedScene = selectedScene.stream().filter(subject -> subject.action.equals("water") && subject.view == CameraType.FIRST_PERSON).toList();
+                if (!packetMode) selectedScene = selectedScene.stream().filter(subject -> subject.action.equals("water") && subject.view == CameraType.FIRST_PERSON).toList();
             }
             if (marker.has("tableOcclusionEvidence") && marker.get("tableOcclusionEvidence").getAsBoolean()) {
                 if (!contactReview || !marker.has("cauldronTintEvidence") || !marker.get("cauldronTintEvidence").getAsBoolean())
@@ -143,6 +170,23 @@ public final class ClientAnimationReviewProbe {
                 batch.add(new Subject("model-override", "minecraft:cauldron", 5, 36, "water"));
                 batch.add(new Subject("model-restored", "minecraft:cauldron", 10, 36, "water"));
                 selectedScene = List.copyOf(batch);
+            }
+            if (packetMode) {
+                if (!contactReview) throw new IllegalStateException("Packet sessions require native contact cases");
+                var ids = marker.getAsJsonObject("packetSession").getAsJsonArray("caseIds");
+                if (ids == null || ids.isEmpty() || ids.size() > 64) throw new IllegalStateException("Packet requires 1..64 explicit cases");
+                var available = selectedScene;
+                var sequence = new java.util.ArrayList<Subject>();
+                for (var id : ids) {
+                    var subject = available.stream().filter(candidate -> candidate.name.equals(id.getAsString())).findFirst()
+                            .orElseThrow(() -> new IllegalStateException("Unknown packet case: " + id));
+                    if (!List.of("water", "potion", "disc").contains(subject.action))
+                        throw new IllegalStateException("Case has no qualified packet reset adapter yet: " + subject.name);
+                    sequence.add(subject);
+                }
+                selectedScene = List.copyOf(sequence);
+                report.add("resets", resets);
+                report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero particle count and item entities in the isolated station. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
             }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
@@ -222,20 +266,33 @@ public final class ClientAnimationReviewProbe {
         if (done) return;
         try {
             authorized();
-            if (++ticks > 3600) throw new IllegalStateException("Comparison tick bound exceeded");
+            if (++ticks > (packetMode ? 12000 : 3600)) throw new IllegalStateException("Comparison tick bound exceeded");
             if (!opened && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 opened = true;
-                mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel("animation-review-flat",
-                        new LevelSettings("Animation comparison", GameType.CREATIVE, false, Difficulty.PEACEFUL,
-                                true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(1527L, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET)
-                                .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen));
+                String name = packetMode ? PACKET_WORLD : "animation-review-flat";
+                if (packetMode) admitPacketWorld();
+                if (packetMode && Files.isDirectory(root.resolve("saves").resolve(name))) {
+                    report.addProperty("worldReopened", true);
+                    mc.tell(() -> mc.createWorldOpenFlows().openWorld(name, () -> mc.setScreen(new TitleScreen())));
+                } else {
+                    report.addProperty("worldReopened", false);
+                    mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel(name,
+                            new LevelSettings("Animation comparison", GameType.CREATIVE, false, Difficulty.PEACEFUL,
+                                    true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(1527L, false, false),
+                            access -> access.registryOrThrow(Registries.WORLD_PRESET)
+                                    .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen));
+                }
                 return;
             }
             if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null
                     || mc.screen != null || mc.getOverlay() != null || ++readyTicks < 60) return;
             if (!setup) {
                 setup = true; floor = mc.player.blockPosition().getY() - 1;
+                if (packetMode) {
+                    var ownership = JsonParser.parseString(Files.readString(root.resolve("animation-packet-world.json"))).getAsJsonObject();
+                    if (ownership.has("floor")) floor = ownership.get("floor").getAsInt();
+                    else { ownership.addProperty("floor", floor); Files.writeString(root.resolve("animation-packet-world.json"), ownership.toString()); }
+                }
                 report.add("profile", ClientFixtureProfile.capture());
                 inspectSettings();
                 mc.options.hideGui = !contactReview; mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -257,6 +314,7 @@ public final class ClientAnimationReviewProbe {
             }
             if (index >= scene.size()) { finish(null); return; }
             var subject = scene.get(index);
+            if (packetMode && !cleanReady) { resetPacketCase(subject); return; }
             if (!positioned && (subject.name.equals("model-override") || subject.name.equals("model-restored"))
                     && reloadedSubjects.add(subject.name)) {
                 String guard = "file/skyweave-cauldron-guard.zip";
@@ -326,7 +384,9 @@ public final class ClientAnimationReviewProbe {
                     && !subject.action.equals("none")) {
                 acted = true;
                 var hit = requireHit(subject);
-                var method = Minecraft.class.getDeclaredMethod("startUseItem"); method.setAccessible(true); method.invoke(mc);
+                var method = Minecraft.class.getDeclaredMethod("startUseItem"); method.setAccessible(true);
+                if (currentPacketCase != null) currentPacketCase.addProperty("actionStarted", true);
+                method.invoke(mc);
                 var row = new JsonObject(); row.addProperty("subject", subject.name);
                 row.addProperty("age", age); row.addProperty("view", subject.view.name());
                 row.addProperty("route", "native startUseItem with actual camera hitResult");
@@ -335,18 +395,29 @@ public final class ClientAnimationReviewProbe {
                 row.addProperty("clientGameTime", mc.level.getGameTime()); actions.add(row);
             }
             if (age >= 52) {
-                validateAction(subject);
-                if (marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
+                try { validateAction(subject); }
+                catch (IllegalStateException failure) {
+                    if (!packetMode || outcomes.isEmpty() || outcomes.get(outcomes.size() - 1).getAsJsonObject().get("accepted").getAsBoolean()) throw failure;
+                    report.addProperty("productFailure", true);
+                }
+                if (packetMode || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
                     var expectedState = mc.level.getBlockState(target(subject));
                     var outcome = outcomes.get(outcomes.size() - 1).getAsJsonObject();
                     pending = onServer(() -> {
                         var actual = mc.getSingleplayerServer().overworld().getBlockState(target(subject));
                         outcome.addProperty("serverFinalState", actual.toString());
                         outcome.addProperty("clientServerStateMatch", actual == expectedState);
-                        if (actual != expectedState) throw new IllegalStateException("Native server/client state mismatch: " + subject.name);
+                        if (currentPacketCase != null) {
+                            var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
+                            checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
+                            if (actual != expectedState) report.addProperty("productFailure", true);
+                        }
+                        if (!packetMode && actual != expectedState) throw new IllegalStateException("Native server/client state mismatch: " + subject.name);
                     });
                 }
-                index++; positioned = false; age = 0;
+                if (packetMode) { resetAfterCase = true; cleanReady = false; }
+                else index++;
+                positioned = false; age = 0;
             }
         } catch (Throwable error) { finish(error); }
     }
@@ -551,9 +622,15 @@ public final class ClientAnimationReviewProbe {
                 throw new IllegalStateException("Nonfinite native review camera");
             var subject = scene.get(index);
             var pos = target(subject);
-            Path directory = root.resolve("animation-review-images"); Files.createDirectories(directory);
-            Path file = directory.resolve(subject.name + "-" + age + ".png"); if (Files.exists(file)) return;
+            Path directory = packetMode ? outputRoot.resolve("cases").resolve(String.format(java.util.Locale.ROOT, "%04d", index)).resolve("images")
+                    : outputRoot.resolve("animation-review-images"); Files.createDirectories(directory);
+            Path file = directory.resolve((packetMode ? String.format(java.util.Locale.ROOT, "%03d-", index) : "") + subject.name + "-" + age + (packetMode ? ".jpg" : ".png"));
+            if (Files.exists(file)) {
+                if (!packetMode || images.asList().stream().anyMatch(value -> value.getAsJsonObject().get("file").getAsString().equals(file.getFileName().toString()))) return;
+                throw new IllegalStateException("Capture already exists outside current observation: " + file);
+            }
             var row = new JsonObject(); row.addProperty("file", file.getFileName().toString()); row.addProperty("subject", subject.name);
+            if (packetMode) row.addProperty("caseOrdinal", index);
             row.addProperty("age", age); row.addProperty("actionIssued", acted); row.addProperty("clientGameTime", mc.level.getGameTime());
             row.addProperty("state", mc.level.getBlockState(pos).toString()); row.addProperty("camera", mc.gameRenderer.getMainCamera().getPosition().toString());
             row.addProperty("yaw", mc.player.getYRot()); row.addProperty("pitch", mc.player.getXRot());
@@ -571,7 +648,28 @@ public final class ClientAnimationReviewProbe {
                 if (subject.action.equals("water")) row.add("cauldronTintEvidence", cauldronTintEvidence(pos));
                 else if (subject.name.equals("table-occlusion")) row.add("tableOcclusionEvidence", tableOcclusionEvidence(pos));
             }
-            try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
+            if (packetMode) {
+                if (++captureCount > maxCaptures) throw new IllegalStateException("Packet capture count exhausted");
+                try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                    int width = Math.min(640, image.getWidth());
+                    int height = Math.max(1, image.getHeight() * width / image.getWidth());
+                    var small = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+                        int abgr = image.getPixelRGBA(x * image.getWidth() / width, y * image.getHeight() / height);
+                        small.setRGB(x, y, (abgr & 0xff00ff00) | ((abgr & 255) << 16) | ((abgr >>> 16) & 255));
+                    }
+                    var bytes = new java.io.ByteArrayOutputStream();
+                    if (!javax.imageio.ImageIO.write(small, "jpeg", bytes)) throw new IllegalStateException("No JPEG encoder");
+                    byte[] payload = bytes.toByteArray();
+                    if (payload.length > maxCaptureBytes - captureBytes) throw new IllegalStateException("Packet image budget exhausted");
+                    Files.write(file, payload, java.nio.file.StandardOpenOption.CREATE_NEW);
+                    captureBytes += payload.length;
+                    row.addProperty("encoding", "jpeg"); row.addProperty("width", width); row.addProperty("height", height);
+                    row.addProperty("sourceWidth", image.getWidth()); row.addProperty("sourceHeight", image.getHeight());
+                    row.addProperty("resampling", "nearest-neighbor; discovery only, not pixel/fitting equivalence");
+                    row.addProperty("bytes", payload.length);
+                }
+            } else try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(file); }
             images.add(row);
         } catch (Throwable error) { finish(error); }
     }
@@ -768,10 +866,174 @@ public final class ClientAnimationReviewProbe {
     private void finish(Throwable error) {
         if (done) return; done = true;
         report.addProperty("completed", error == null);
+        if (packetMode) {
+            report.addProperty("status", error == null && !report.has("productFailure") ? "PASS" : "FAIL");
+            report.addProperty("captureBytes", captureBytes);
+            report.addProperty("casesCompleted", index);
+            report.addProperty("qualification", "Packet lifecycle/component evidence only; broader required #6 coverage remains open");
+        }
         if (error != null) report.addProperty("failure", error.toString());
-        try { Files.writeString(root.resolve("animation-review-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
+        try { Files.writeString(outputRoot.resolve("animation-review-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report), packetMode ? new java.nio.file.OpenOption[]{java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE} : new java.nio.file.OpenOption[]{java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE}); }
         catch (Exception writeError) { throw new IllegalStateException(writeError); }
-        finally { mc.stop(); }
+        finally {
+            try { if (hostRequest != null) writePacketResult(error); }
+            catch (Exception writeError) { throw new IllegalStateException("Native packet report write failed", writeError); }
+            finally { mc.stop(); }
+        }
+    }
+
+    private JsonObject packetRequest() throws Exception {
+        String selected = System.getenv("SKYWEAVE_PACKET_REQUEST");
+        if (selected == null) return null;
+        Path actualRoot = root.toAbsolutePath().normalize(), request = Path.of(selected).toAbsolutePath().normalize();
+        if (!request.startsWith(actualRoot.resolve("packet-sessions")) || !request.getFileName().toString().equals("request.json")
+                || !Files.isRegularFile(request, LinkOption.NOFOLLOW_LINKS) || Files.size(request) > 65536)
+            throw new IllegalStateException("Invalid animation host request path");
+        for (Path next = request; !next.equals(actualRoot); next = next.getParent())
+            if (Files.isSymbolicLink(next)) throw new IllegalStateException("Symlink in packet request");
+        var value = JsonParser.parseString(Files.readString(request)).getAsJsonObject();
+        if (value.get("schemaVersion").getAsInt() != 1 || !value.get("sessionId").getAsString().matches("[a-f0-9]{32}")
+                || !Path.of(value.get("sessionDirectory").getAsString()).toAbsolutePath().normalize().equals(request.getParent()))
+            throw new IllegalStateException("Packet request identity mismatch");
+        byte[] plan = Files.readAllBytes(actualRoot.resolve("packet-plan.json"));
+        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(plan));
+        if (!digest.equals(value.get("planSha256").getAsString())
+                || !JsonParser.parseString(new String(plan, java.nio.charset.StandardCharsets.UTF_8)).equals(value.get("plan")))
+            throw new IllegalStateException("Packet plan changed after host admission");
+        return value;
+    }
+
+    private JsonObject hostCase() { return hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(index).getAsJsonObject(); }
+
+    private JsonObject packetState(Subject subject) {
+        var state = new JsonObject(); var pos = target(subject);
+        state.addProperty("emptyHands", mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty());
+        state.addProperty("using", mc.player.isUsingItem()); state.addProperty("swinging", mc.player.swinging);
+        state.addProperty("particles", Integer.parseInt(mc.particleEngine.countParticles()));
+        var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
+        state.addProperty("fwaRetired", animation == null || animation.isForRemoval());
+        state.addProperty("blockState", mc.level.getBlockState(pos).toString());
+        state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
+        return state;
+    }
+
+    private void writePacketResult(Throwable error) throws Exception {
+        if (error != null && currentPacketCase != null) {
+            if (!currentPacketCase.get("actionStarted").getAsBoolean()) currentPacketCase.addProperty("status", "blocked");
+            else {
+                if (mc.player != null && mc.level != null) currentPacketCase.add("reset", packetState(scene.get(index)));
+                if (!currentPacketCase.has("status")) currentPacketCase.addProperty("status", "fail");
+            }
+        }
+        var planned = hostRequest.getAsJsonObject("plan").getAsJsonArray("cases");
+        while (packetCases.size() < planned.size()) {
+            int ordinal = packetCases.size(); var row = new JsonObject(); row.addProperty("ordinal", ordinal);
+            row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
+            row.addProperty("status", "not_run"); row.addProperty("actionStarted", false); packetCases.add(row);
+        }
+        var result = new JsonObject(); result.addProperty("schemaVersion", 1);
+        result.add("sessionId", hostRequest.get("sessionId")); result.add("planSha256", hostRequest.get("planSha256"));
+        result.addProperty("pid", ProcessHandle.current().pid()); result.add("cases", packetCases);
+        if (error != null) result.addProperty("failure", error.toString());
+        Files.writeString(outputRoot.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result), java.nio.file.StandardOpenOption.CREATE_NEW);
+    }
+
+    private Path packetOutput(JsonObject packet) throws Exception {
+        if (packet.get("schema").getAsInt() != 1) throw new IllegalStateException("Unknown animation packet schema");
+        Path relative = Path.of(packet.get("outputDirectory").getAsString());
+        if (relative.isAbsolute() || relative.getNameCount() > 5 || relative.getNameCount() < 2)
+            throw new IllegalStateException("Packet output must be a bounded session-relative directory");
+        Path current = root;
+        for (Path component : relative) {
+            if (!component.toString().matches("[A-Za-z0-9_-]{1,80}")) throw new IllegalStateException("Unsafe packet output component");
+            current = current.resolve(component);
+            if (Files.isSymbolicLink(current) || Files.exists(current) && !Files.isDirectory(current, LinkOption.NOFOLLOW_LINKS))
+                throw new IllegalStateException("Packet output has a foreign path component");
+            if (!Files.exists(current)) Files.createDirectory(current);
+        }
+        if (Files.exists(current.resolve("animation-review-result.json"))) throw new IllegalStateException("Packet session already has a result");
+        maxCaptureBytes = packet.has("maxCaptureBytes") ? packet.get("maxCaptureBytes").getAsInt() : 16 * 1024 * 1024;
+        maxCaptures = packet.has("maxCaptures") ? packet.get("maxCaptures").getAsInt() : 64;
+        if (maxCaptureBytes < 1024 || maxCaptureBytes > 128 * 1024 * 1024 || maxCaptures < 1 || maxCaptures > 256)
+            throw new IllegalStateException("Packet capture limits out of bounds");
+        return current;
+    }
+
+    private void admitPacketWorld() throws Exception {
+        Path file = root.resolve("animation-packet-world.json");
+        if (Files.isSymbolicLink(file) || Files.isSymbolicLink(root.resolve("saves")) || Files.isSymbolicLink(root.resolve("saves").resolve(PACKET_WORLD)))
+            throw new IllegalStateException("Packet world path is a symlink");
+        if (Files.exists(file)) {
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 4096)
+                throw new IllegalStateException("Invalid packet world ownership marker");
+            var owner = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            if (!"skyweave-animation-review".equals(owner.get("owner").getAsString()) || !PACKET_WORLD.equals(owner.get("world").getAsString()))
+                throw new IllegalStateException("Foreign packet world ownership");
+        } else {
+            if (Files.exists(root.resolve("saves").resolve(PACKET_WORLD))) throw new IllegalStateException("Unowned existing packet world");
+            var owner = new JsonObject(); owner.addProperty("owner", "skyweave-animation-review"); owner.addProperty("world", PACKET_WORLD);
+            Files.writeString(file, owner.toString(), java.nio.file.StandardOpenOption.CREATE_NEW);
+        }
+    }
+
+    private void resetPacketCase(Subject subject) throws Exception {
+        var pos = target(subject);
+        if (!resetStarted) {
+            resetStarted = true; resetTicks = quietTicks = 0;
+            mc.options.keyUse.setDown(false); mc.options.keyAttack.setDown(false);
+            mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(false);
+            mc.options.keyLeft.setDown(false); mc.options.keyRight.setDown(false);
+            mc.options.keyJump.setDown(false); mc.options.keyShift.setDown(false);
+            pending = onServer(() -> {
+                var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+                if (player == null) throw new IllegalStateException("Missing packet actor");
+                player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
+                var world = server.overworld();
+                var bounds = new net.minecraft.world.phys.AABB(pos).inflate(2);
+                if (!world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds).isEmpty())
+                    throw new IllegalStateException("Unclassified pre-existing station drops; no cleanup performed");
+                world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                var state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)).defaultBlockState();
+                if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
+                world.setBlock(pos, state, 3);
+                // The pre-replacement region was empty. Only synchronous drops from this owned block replacement are retired.
+                for (var drop : world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds)) drop.discard();
+            });
+            return;
+        }
+        resetTicks++;
+        boolean clean = mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
+                && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
+                && mc.level.getBlockState(pos).is(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
+                && "0".equals(mc.particleEngine.countParticles());
+        var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
+        clean &= animation == null || animation.isForRemoval();
+        if (clean) quietTicks++; else quietTicks = 0;
+        if (resetTicks > 240) throw new IllegalStateException("Packet reset did not settle; stop downstream cases: " + subject.name);
+        if (quietTicks < 3) return;
+        var measured = packetState(subject);
+        if (hostRequest != null && !resetAfterCase) {
+            currentPacketCase = new JsonObject(); currentPacketCase.addProperty("ordinal", index);
+            currentPacketCase.addProperty("id", subject.name); currentPacketCase.addProperty("actionStarted", false);
+            currentPacketCase.add("baseline", measured); packetCases.add(currentPacketCase);
+            if (!measured.equals(hostCase().getAsJsonObject("baseline"))) {
+                currentPacketCase.addProperty("status", "blocked");
+                throw new IllegalStateException("Dirty packet baseline; native action refused");
+            }
+        }
+        if (hostRequest != null && resetAfterCase) {
+            currentPacketCase.add("reset", measured);
+            boolean good = currentPacketCase.getAsJsonObject("checks").entrySet().stream().allMatch(e -> e.getValue().getAsBoolean());
+            currentPacketCase.addProperty("status", good ? "pass" : "fail");
+            if (!measured.equals(hostCase().getAsJsonObject("reset"))) throw new IllegalStateException("Packet reset differs; later cases blocked");
+        }
+        var row = new JsonObject(); row.addProperty("caseIndex", index); row.addProperty("subject", subject.name);
+        row.addProperty("phase", resetAfterCase ? "teardown" : "setup"); row.addProperty("ticks", resetTicks);
+        row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("particles", mc.particleEngine.countParticles());
+        row.addProperty("fwaRetired", animation == null || animation.isForRemoval()); row.addProperty("clean", true); resets.add(row);
+        resetStarted = false;
+        if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
+        else cleanReady = true;
     }
 
     @FunctionalInterface private interface ThrowingRunnable { void run() throws Exception; }
