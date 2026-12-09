@@ -103,6 +103,7 @@ public final class StaticCauldronMeshTrace {
             }
             row.add("worldPositionsBeforeEncoder", positions); row.add("nativeVertexAttributes", attributes);
             int count = ((Number) field(builder, "vertexCount")).intValue();
+            row.addProperty("originalPushReturned", false); scope.quads.add(row);
             return new Push(builder, count, row, scope);
         } catch (Throwable error) { failure = error.toString(); return null; }
     }
@@ -110,6 +111,7 @@ public final class StaticCauldronMeshTrace {
     public static void pushed(Object token) {
         if (!(token instanceof Push push)) return;
         try {
+            push.row.addProperty("originalPushReturned", true);
             int after = ((Number) field(push.builder, "vertexCount")).intValue();
             int stride = ((Number) field(push.builder, "stride")).intValue();
             if (after != push.count + 4 || stride <= 0 || stride > 128) throw new IllegalStateException("Unsupported native encoded static quad layout");
@@ -119,8 +121,30 @@ public final class StaticCauldronMeshTrace {
             push.row.addProperty("nativeCountAfter", after);
             push.row.addProperty("nativeEncoderClass", field(push.builder, "encoder").getClass().getName());
             push.row.addProperty("nativeEncodedBytesBase64", Base64.getEncoder().encodeToString(bytes));
-            push.row.addProperty("originalPushReturned", true); push.scope.quads.add(push.row);
-        } catch (Throwable error) { failure = error.toString(); }
+            String encoder = push.row.get("nativeEncoderClass").getAsString();
+            boolean veil452 = net.neoforged.fml.ModList.get().getModContainerById("veil")
+                    .map(mod -> mod.getModInfo().getVersion().toString().equals("4.5.2")).orElse(false);
+            if (stride == 24 && veil452 && encoder.startsWith("foundry.veil.forge.compat.sodium.VeilChunkVertex$$Lambda")) {
+                var packed = ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.nativeOrder());
+                var points = new JsonArray(); var colors = new JsonArray();
+                int[] origin = {push.scope.sectionOrigin.getX(), push.scope.sectionOrigin.getY(), push.scope.sectionOrigin.getZ()};
+                for (int i = 0; i < 4; i++) {
+                    int hi = packed.getInt(i * stride), lo = packed.getInt(i * stride + 4); var point = new JsonArray();
+                    for (int axis = 0; axis < 3; axis++) {
+                        int quantized = ((hi >>> (10 * axis) & 1023) << 10) | (lo >>> (10 * axis) & 1023);
+                        double world = quantized * (32.0 / 1048576) - 8 + origin[axis];
+                        double input = push.row.getAsJsonArray("worldPositionsBeforeEncoder").get(i).getAsJsonArray().get(axis).getAsDouble();
+                        if (Math.abs(world - input) > 32.0 / 1048576 + 2e-6)
+                            throw new IllegalStateException("Native packed static coordinate disagrees with admitted codec/input");
+                        point.add(world);
+                    }
+                    points.add(point); colors.add(packed.getInt(i * stride + 8));
+                }
+                push.row.add("decodedWorldPositions", points); push.row.add("packedColorsABGR", colors);
+                push.row.addProperty("coordinateQuantum", 32.0 / 1048576);
+                push.row.addProperty("coordinateCodec", "Veil4.5.2/Sodium0.8.14 native24byte; source-traced20bit position; packed normals retained, not decoded");
+            } else push.row.addProperty("coordinateDecodeUnavailable", "Unqualified encoder/stride; raw bytes and native inputs retained");
+        } catch (Throwable error) { push.row.addProperty("observationError", error.toString()); failure = error.toString(); }
     }
 
     public static String failure() { return failure; }

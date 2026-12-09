@@ -87,6 +87,7 @@ public final class ClientAnimationReviewProbe {
     private static ClientAnimationReviewProbe active;
     private long frameOrdinal, fwaPreparedFrame = -1;
     private JsonObject fwaCallerBasis;
+    private JsonObject currentFwaSectionFrustum;
     private final java.util.Set<net.minecraft.client.renderer.block.model.BakedQuad> contactSurfaceQuads =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private long contactSurfaceFrame = -1;
@@ -414,9 +415,24 @@ public final class ClientAnimationReviewProbe {
                             .orElseThrow(() -> new IllegalStateException("Unknown packet case: " + id));
                     if (!List.of("water", "potion", "disc", "lava_fill", "lava_drain", "snow_fill", "snow_drain", "milk_fill", "dye_water").contains(subject.action))
                         throw new IllegalStateException("Case has no qualified packet reset adapter yet: " + subject.name);
+                    if (marker.has("sharedCauldronStation")) {
+                        var plannedCase = hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(sequence.size()).getAsJsonObject();
+                        var shared = marker.get("sharedCauldronStation");
+                        if (!shared.isJsonPrimitive() || !shared.getAsJsonPrimitive().isBoolean())
+                            throw new IllegalStateException("Shared cauldron station must be an explicit boolean");
+                        if (shared.getAsBoolean()) {
+                            if (!staticMeshEvidence() || !List.of("water", "dye_water").contains(subject.action)
+                                    || plannedCase.has("gameMode") || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
+                                throw new IllegalStateException("Shared cauldron station currently supports only the water/dye static-mesh packet without recovery or mode changes");
+                            subject = new Subject(subject.name, subject.block, 0, 9, subject.action, subject.view,
+                                    subject.initialWaterLevel, subject.hand, subject.potionUses);
+                        }
+                    }
                     sequence.add(subject);
                 }
                 selectedScene = List.copyOf(sequence);
+                if (marker.has("sharedCauldronStation") && marker.get("sharedCauldronStation").getAsBoolean())
+                    report.addProperty("fixtureStationPolicy", "All selected water/dye cases reuse owned x0,z9; keep actual native FWA retirement and strict clean barriers. Completed-but-unretired setup39 remains an original observation; this does not change native retirement.");
                 report.add("resets", resets);
                 report.add("resetObservations", resetObservations);
                 report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero vanilla-engine particles within 3 blocks of station center, zero native Veil particles, and zero nearby item entities. Global vanilla particles are observed, not cleared or required absent outside that region. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
@@ -716,6 +732,17 @@ public final class ClientAnimationReviewProbe {
                 if (!Float.isFinite(value)) throw new IllegalStateException("Nonfinite native FWA caller matrix"); matrix.add(value);
             }
             row.add("callerPose", matrix); row.add("camera", vector(camera)); s.fwaCallerBasis = row;
+            if (s.staticMeshEvidence() && s.setup && s.index < s.scene.size()) {
+                var pos = s.target(s.scene.get(s.index));
+                int x = pos.getX() >> 4 << 4, y = pos.getY() >> 4 << 4, z = pos.getZ() >> 4 << 4;
+                var frustum = (net.minecraft.client.renderer.culling.Frustum) context.getClass().getMethod("getFrustum").invoke(context);
+                var diagnostic = new JsonObject(); diagnostic.addProperty("caseOrdinal", s.index);
+                diagnostic.addProperty("frameOrdinal", s.frameOrdinal); diagnostic.addProperty("target", pos.toShortString());
+                diagnostic.addProperty("sectionBox", new net.minecraft.world.phys.AABB(x, y, z, x + 16, y + 16, z + 16).toString());
+                diagnostic.addProperty("frustumPresent", frustum != null);
+                diagnostic.addProperty("sectionAdmittedByNativeFrustum", frustum == null || frustum.isVisible(new net.minecraft.world.phys.AABB(x, y, z, x + 16, y + 16, z + 16)));
+                s.currentFwaSectionFrustum = diagnostic;
+            }
         } catch (Exception error) { if (s.renderObservationFailure == null) s.renderObservationFailure = error.toString(); }
     }
 
@@ -1880,8 +1907,9 @@ public final class ClientAnimationReviewProbe {
                                 || !row.getAsJsonArray("staticNativeMeshCompileIds").contains(compile.get("compileId"))) continue;
                         for (var submission : compile.getAsJsonArray("submissions")) {
                             var actual = submission.getAsJsonObject();
-                            if (actual.get("originalPushReturned").getAsBoolean() && actual.get("sprite").getAsString().equals(quad.get("sprite").getAsString())
-                                    && matchingStaticVertices(quad.getAsJsonArray("localVertices"), actual.getAsJsonArray("worldPositionsBeforeEncoder"), target(subject))) joined = true;
+                            if (actual.get("originalPushReturned").getAsBoolean() && actual.has("decodedWorldPositions")
+                                    && actual.get("sprite").getAsString().equals(quad.get("sprite").getAsString())
+                                    && matchingStaticVertices(quad.getAsJsonArray("localVertices"), actual.getAsJsonArray("decodedWorldPositions"), target(subject))) joined = true;
                         }
                     }
                 }
@@ -1900,7 +1928,7 @@ public final class ClientAnimationReviewProbe {
                 if (used[candidate]) continue;
                 boolean equal = true;
                 for (int axis = 0; axis < 3; axis++) equal &= Math.abs(item.getAsJsonArray().get(axis).getAsDouble() + offset[axis]
-                        - world.get(candidate).getAsJsonArray().get(axis).getAsDouble()) <= 1e-5;
+                        - world.get(candidate).getAsJsonArray().get(axis).getAsDouble()) <= 32.0 / 1048576 + 2e-6;
                 if (equal) { used[candidate] = true; found = true; break; }
             }
             if (!found) return false;
@@ -2739,6 +2767,8 @@ public final class ClientAnimationReviewProbe {
                 sample.addProperty("fwaNow", now); sample.addProperty("fwaProgress", (Number) animation.getClass().getMethod("getProgress", double.class).invoke(animation, now));
                 sample.addProperty("fwaFinished", (Boolean) animation.getClass().getMethod("isFinished", double.class).invoke(animation, now));
             }
+            if (currentFwaSectionFrustum != null && currentFwaSectionFrustum.get("caseOrdinal").getAsInt() == index)
+                sample.add("nativeFwaSectionFrustum", currentFwaSectionFrustum.deepCopy());
             sample.addProperty("clean", clean); resetObservations.add(sample);
         }
         if (clean) quietTicks++; else quietTicks = 0;
