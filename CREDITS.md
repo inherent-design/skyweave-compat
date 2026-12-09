@@ -1,5 +1,7 @@
 # Credits
 
+The independently implemented cauldron-model adaptation interoperates with Amendments by MehVahdJukaar and Plantkillable, Moonlight by MehVahdJukaar, and Redstone Tweaks by RexxStone. Redstone Tweaks also credits KikuGie for its RPO settings. Their native loaders and resource-pack models remain upstream-owned; this adapter bundles none of their code or assets.
+
 The optional canopy recipe presentation uses the public [EMI](https://modrinth.com/mod/emi) API by Emi (MIT). The adapter is independently implemented; EMI remains a compile-only and optional client integration.
 
 Maintained by [mannie-exe](https://github.com/mannie-exe). The upstream authors below provide the mods, APIs, and content that these adaptations work with. Credits follow release metadata and project maintainer listings; linked projects retain their full contributor credits. Supported versions and activation requirements remain in [mod compatibility](docs/compatibility.md) and the [startup-switch reference](docs/configuration/features.md#adaptation-switches).
