@@ -188,7 +188,7 @@ public final class ClientAnimationReviewProbe {
                 selectedScene = List.copyOf(sequence);
                 report.add("resets", resets);
                 report.add("resetObservations", resetObservations);
-                report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero particle count and item entities in the isolated station. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
+                report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero vanilla-engine particles within 3 blocks of station center, zero native Veil particles, and zero nearby item entities. Global vanilla particles are observed, not cleared or required absent outside that region. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
             }
             scene = selectedScene;
             report.addProperty("scene", contactReview ? "contacts" : "inventory");
@@ -924,21 +924,26 @@ public final class ClientAnimationReviewProbe {
         var queues = (java.util.Map<?, ?>) readField(net.minecraft.client.particle.ParticleEngine.class, mc.particleEngine, "particles");
         int count = 0;
         for (var queue : queues.values()) count = Math.addExact(count, ((java.util.Collection<?>) queue).size());
+        return Math.addExact(count, veilParticleCount());
+    }
+
+    private int veilParticleCount() throws ReflectiveOperationException {
         if (net.neoforged.fml.ModList.get().isLoaded("veil")) {
             Object renderer = Class.forName("foundry.veil.api.client.render.VeilRenderSystem").getMethod("renderer").invoke(null);
             Object manager = renderer.getClass().getMethod("getParticleManager").invoke(renderer);
             int veilCount = ((Number) manager.getClass().getMethod("getParticleCount").invoke(manager)).intValue();
             if (veilCount < 0) throw new IllegalStateException("Invalid native Veil particle count");
-            count = Math.addExact(count, veilCount);
+            return veilCount;
         }
-        return count;
+        return 0;
     }
 
     private JsonObject packetState(Subject subject) throws Exception {
         var state = new JsonObject(); var pos = target(subject);
         state.addProperty("emptyHands", mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty());
         state.addProperty("using", mc.player.isUsingItem()); state.addProperty("swinging", mc.player.swinging);
-        state.addProperty("particles", particleCount());
+        state.addProperty("stationParticles", nearbyParticles(pos).size());
+        state.addProperty("veilParticles", veilParticleCount());
         var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
         state.addProperty("fwaRetired", animation == null || animation.isForRemoval());
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
@@ -1040,13 +1045,14 @@ public final class ClientAnimationReviewProbe {
         boolean clean = mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
                 && !mc.player.isUsingItem() && !mc.player.swinging && !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown()
                 && mc.level.getBlockState(pos).is(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
-                && particleCount() == 0;
+                && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
         var animation = fr.madu59.fwa.FancyWorldAnimationsClient.animations.getAt(pos);
         clean &= animation == null || animation.isForRemoval();
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
             sample.add("state", packetState(subject)); sample.addProperty("useKey", mc.options.keyUse.isDown());
+            sample.addProperty("globalParticles", particleCount());
             sample.addProperty("particleDebug", mc.particleEngine.countParticles());
             if (resetTicks == 1 || resetTicks > 240) sample.add("nearbyParticles", nearbyParticles(pos));
             sample.addProperty("attackKey", mc.options.keyAttack.isDown());
@@ -1082,7 +1088,8 @@ public final class ClientAnimationReviewProbe {
         }
         var row = new JsonObject(); row.addProperty("caseIndex", index); row.addProperty("subject", subject.name);
         row.addProperty("phase", resetAfterCase ? "teardown" : "setup"); row.addProperty("ticks", resetTicks);
-        row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("particles", particleCount());
+        row.addProperty("nativeUseReleased", !mc.player.isUsingItem()); row.addProperty("globalParticles", particleCount());
+        row.addProperty("stationParticles", nearbyParticles(pos).size()); row.addProperty("veilParticles", veilParticleCount());
         row.addProperty("fwaRetired", animation == null || animation.isForRemoval()); row.addProperty("clean", true); resets.add(row);
         resetStarted = false;
         if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
