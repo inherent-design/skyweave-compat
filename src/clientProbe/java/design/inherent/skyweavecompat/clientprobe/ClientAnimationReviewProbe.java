@@ -99,6 +99,7 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray resets = new JsonArray();
     private final JsonArray resetObservations = new JsonArray();
     private final JsonArray inventorySetups = new JsonArray();
+    private final JsonArray stationRecoveries = new JsonArray();
     private final JsonArray nativeArmMeshes = new JsonArray();
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
@@ -152,6 +153,12 @@ public final class ClientAnimationReviewProbe {
                 var ids = new JsonArray();
                 for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
+                    if (item.has("recoverOccupiedJukebox") && (ids.size() != 1
+                            || !item.get("recoverOccupiedJukebox").isJsonPrimitive()
+                            || !item.get("recoverOccupiedJukebox").getAsJsonPrimitive().isBoolean()
+                            || !item.get("recoverOccupiedJukebox").getAsBoolean()
+                            || !item.get("id").getAsString().startsWith("jukebox-")))
+                        throw new IllegalStateException("Occupied jukebox recovery must name the first jukebox case explicitly");
                     if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station").contains(item.get("fixtureFault").getAsString()))
                         throw new IllegalStateException("Unknown packet fixture fault");
                     if (item.has("approachDistance")) {
@@ -191,9 +198,8 @@ public final class ClientAnimationReviewProbe {
                     || Boolean.getBoolean("skyweave_compat.probe.heldReview")))
                 throw new IllegalStateException("Packet held-item evidence requires its independent property and arm evidence, without the legacy held-review controller");
             if (marker.has("jukeboxMeshEvidence") && marker.get("jukeboxMeshEvidence").getAsBoolean()
-                    && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationJukeboxMesh")
-                    || !Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")))
-                throw new IllegalStateException("Jukebox item evidence requires its independent property and native item encoder observation");
+                    && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationJukeboxMesh")))
+                throw new IllegalStateException("Jukebox item evidence requires its independent native writer property");
             outputRoot = packetMode ? packetOutput(marker.getAsJsonObject("packetSession")) : root;
             contactReview = marker.has("scene") && "contacts".equals(marker.get("scene").getAsString());
             var selectedScene = contactReview ? CONTACT_SUBJECTS : SUBJECTS;
@@ -291,6 +297,7 @@ public final class ClientAnimationReviewProbe {
             report.add("images", images); report.add("actions", actions); report.add("subjects", subjects);
             report.add("outcomes", outcomes);
             report.add("fixtureInventorySetups", inventorySetups);
+            report.add("stationRecoveries", stationRecoveries);
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
@@ -925,12 +932,15 @@ public final class ClientAnimationReviewProbe {
             if (!row.get("occupied").getAsBoolean()) continue;
             if (row.get("adapterDecodedStackRequired").getAsBoolean()
                     && (!row.get("decodedStackPresent").getAsBoolean() || !row.get("decodedStackMatchesNative").getAsBoolean())
-                    || row.has("nativeEncodedSubmissionsTruncated") || !row.has("nativeEncodedSubmissions")
-                    || row.getAsJsonArray("nativeEncodedSubmissions").isEmpty() || meshIntegrityFailure(row.get("nativeEncodedSubmissions")))
+                    || row.has("nativeDirectVerticesTruncated") || !row.has("nativeDirectVertexWrites")
+                    || row.getAsJsonArray("nativeDirectVertexWrites").size() != 4 || meshIntegrityFailure(row.get("nativeDirectVertexWrites")))
                 throw new IllegalStateException("Jukebox disc native consumer missing, partial, nonfinite, or unsupported");
-            for (var value : row.getAsJsonArray("nativeEncodedSubmissions"))
-                if (!value.getAsJsonObject().get("originalNativePushReturned").getAsBoolean())
-                    throw new IllegalStateException("Jukebox disc native buffer push did not return");
+            for (var value : row.getAsJsonArray("nativeDirectVertexWrites")) {
+                var vertex = value.getAsJsonObject();
+                if (!vertex.get("originalAddVertexReturnedSelf").getAsBoolean()
+                        || !vertex.get("actualArgumentPosition").equals(vertex.get("actualEncodedPosition")))
+                    throw new IllegalStateException("Jukebox original vertex write differs from delivered position");
+            }
         }
     }
 
@@ -1486,6 +1496,18 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (!resetAfterCase && hostCase().has("recoverOccupiedJukebox")) {
+                    var world = server.overworld(); var before = world.getBlockState(pos); var tile = world.getBlockEntity(pos);
+                    if (!before.is(Blocks.JUKEBOX) || !before.getValue(BlockStateProperties.HAS_RECORD)
+                            || !(tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox)
+                            || tile.getClass() != net.minecraft.world.level.block.entity.JukeboxBlockEntity.class
+                            || !ItemStack.matches(jukebox.getTheItem(), new ItemStack(Items.MUSIC_DISC_11)))
+                        throw new IllegalStateException("Prior owned jukebox state drifted; recovery refused before setup");
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("position", pos.toShortString()); recovery.addProperty("beforeState", before.toString());
+                    recovery.addProperty("beforeItem", jukebox.getTheItem().toString());
+                    recovery.addProperty("nativeItemAndComponentsMatch", true); stationRecoveries.add(recovery);
+                }
                 player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
                 var world = server.overworld();
                 var bounds = new net.minecraft.world.phys.AABB(pos).inflate(2);

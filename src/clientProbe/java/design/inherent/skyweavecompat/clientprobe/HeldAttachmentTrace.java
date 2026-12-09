@@ -124,6 +124,26 @@ public final class HeldAttachmentTrace {
     public static void nativePushReturned(Object token) {
         if (token instanceof JsonObject row) row.addProperty("originalNativePushReturned", true);
     }
+    public static boolean jukeboxVertexActive() {
+        var scope = ACTIVE.get(); return scope != null && scope.row.has("jukeboxPacket");
+    }
+    public static void jukeboxVertexWritten(Object writer, long address, int stride, int positionOffset,
+            float x, float y, float z, boolean returnedSelf) {
+        var scope = ACTIVE.get(); if (!jukeboxVertexActive()) return;
+        var rows = scope.row.has("nativeDirectVertexWrites") ? scope.row.getAsJsonArray("nativeDirectVertexWrites") : new JsonArray();
+        scope.row.add("nativeDirectVertexWrites", rows);
+        if (rows.size() >= 128) { scope.row.addProperty("nativeDirectVerticesTruncated", true); return; }
+        var row = new JsonObject(); rows.add(row);
+        row.addProperty("writerClass", writer.getClass().getName()); row.addProperty("originalAddVertexReturnedSelf", returnedSelf);
+        row.addProperty("strideBytes", stride); row.addProperty("positionOffset", positionOffset);
+        try {
+            if (address == 0 || stride != 36 || positionOffset < 0 || positionOffset + 12 > stride)
+                throw new IllegalStateException("Unsupported native jukebox vertex layout");
+            row.add("actualArgumentPosition", numbers(new float[]{x, y, z}));
+            row.add("actualEncodedPosition", numbers(new float[]{org.lwjgl.system.MemoryUtil.memGetFloat(address + positionOffset),
+                    org.lwjgl.system.MemoryUtil.memGetFloat(address + positionOffset + 4), org.lwjgl.system.MemoryUtil.memGetFloat(address + positionOffset + 8)}));
+        } catch (Exception error) { row.addProperty("observerError", error.toString()); }
+    }
     public static void modelDispatch(Object model, String route) {
         var scope = ACTIVE.get();
         if (scope == null) return;
