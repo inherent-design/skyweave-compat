@@ -135,11 +135,19 @@ public final class ClientAnimationReviewProbe {
                 var ids = new JsonArray();
                 for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
+                    if (item.has("fixtureFault") && !List.of("empty_hand", "dirty_station").contains(item.get("fixtureFault").getAsString()))
+                        throw new IllegalStateException("Unknown packet fixture fault");
                     if (!item.getAsJsonArray("checks").asList().stream().map(v -> v.getAsString()).collect(java.util.stream.Collectors.toSet())
                             .equals(java.util.Set.of("nativeAction", "clientServerState")))
                         throw new IllegalStateException("Animation packet requires nativeAction and clientServerState checks");
                 }
                 config.add("caseIds", ids); marker.add("packetSession", config);
+                var plan = hostRequest.getAsJsonObject("plan");
+                if (plan.has("captureLimits")) {
+                    var limits = plan.getAsJsonObject("captureLimits");
+                    for (var key : List.of("maxCaptures", "maxCaptureBytes"))
+                        if (limits.has(key)) config.add(key, limits.get(key));
+                }
             }
             if (hostRequest == null && marker.has("packetSession")) throw new IllegalStateException("Packet mode requires the admitted host request");
             packetMode = hostRequest != null;
@@ -345,8 +353,9 @@ public final class ClientAnimationReviewProbe {
                     var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
                     if (player == null) throw new IllegalStateException("Missing owned integrated player");
                     player.setYRot(yaw); player.setXRot(pitch); player.teleportTo(eye.x, floor + 1, z);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, subject.hand == InteractionHand.MAIN_HAND ? held(subject) : ItemStack.EMPTY);
-                    player.setItemInHand(InteractionHand.OFF_HAND, subject.hand == InteractionHand.OFF_HAND ? held(subject) : ItemStack.EMPTY);
+                    var stack = fixtureFault("empty_hand") ? ItemStack.EMPTY : held(subject);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, subject.hand == InteractionHand.MAIN_HAND ? stack : ItemStack.EMPTY);
+                    player.setItemInHand(InteractionHand.OFF_HAND, subject.hand == InteractionHand.OFF_HAND ? stack : ItemStack.EMPTY);
                     player.inventoryMenu.broadcastChanges();
                 });
                 mc.player.setYRot(yaw); mc.player.setXRot(pitch); mc.getToasts().clear();
@@ -400,7 +409,7 @@ public final class ClientAnimationReviewProbe {
                 try { validateAction(subject); }
                 catch (IllegalStateException failure) {
                     if (!packetMode || outcomes.isEmpty() || outcomes.get(outcomes.size() - 1).getAsJsonObject().get("accepted").getAsBoolean()) throw failure;
-                    report.addProperty("productFailure", true);
+                    report.addProperty(fixtureFault("empty_hand") ? "fixtureNegative" : "productFailure", true);
                 }
                 if (packetMode || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
                     var expectedState = mc.level.getBlockState(target(subject));
@@ -882,8 +891,9 @@ public final class ClientAnimationReviewProbe {
         if (done) return; done = true;
         report.addProperty("completed", error == null);
         if (packetMode) {
-            report.addProperty("status", error == null && !report.has("productFailure") ? "PASS" : "FAIL");
+            report.addProperty("status", error == null && !report.has("productFailure") && !report.has("fixtureNegative") ? "PASS" : "FAIL");
             report.addProperty("captureBytes", captureBytes);
+            report.addProperty("captureAttempts", captureCount); report.addProperty("capturesWritten", images.size());
             report.addProperty("casesCompleted", index);
             report.addProperty("qualification", "Packet lifecycle/component evidence only; broader required #6 coverage remains open");
         }
@@ -919,6 +929,10 @@ public final class ClientAnimationReviewProbe {
     }
 
     private JsonObject hostCase() { return hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(index).getAsJsonObject(); }
+
+    private boolean fixtureFault(String name) {
+        return packetMode && hostCase().has("fixtureFault") && name.equals(hostCase().get("fixtureFault").getAsString());
+    }
 
     private int particleCount() throws ReflectiveOperationException {
         var queues = (java.util.Map<?, ?>) readField(net.minecraft.client.particle.ParticleEngine.class, mc.particleEngine, "particles");
@@ -1036,6 +1050,7 @@ public final class ClientAnimationReviewProbe {
                 var state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)).defaultBlockState();
                 if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
                 world.setBlock(pos, state, 3);
+                if (!resetAfterCase && fixtureFault("dirty_station")) world.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
                 // The pre-replacement region was empty. Only synchronous drops from this owned block replacement are retired.
                 for (var drop : world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds)) drop.discard();
             });
