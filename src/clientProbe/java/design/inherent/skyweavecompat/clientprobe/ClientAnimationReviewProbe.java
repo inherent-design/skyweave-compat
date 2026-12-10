@@ -2481,7 +2481,9 @@ public final class ClientAnimationReviewProbe {
                     var bytes = new java.io.ByteArrayOutputStream();
                     if (!javax.imageio.ImageIO.write(small, "jpeg", bytes)) throw new IllegalStateException("No JPEG encoder");
                     byte[] payload = bytes.toByteArray();
-                    if (payload.length > maxCaptureBytes - captureBytes) throw new IllegalStateException("Packet image budget exhausted");
+                    if (payload.length > maxCaptureBytes - captureBytes)
+                        throw new IllegalStateException("Packet total image-byte budget exhausted: " + captureBytes + "/" + maxCaptureBytes
+                                + " bytes retained; next image needs " + payload.length + ". Keep completed cases and reduce the remaining capture plan.");
                     Files.write(file, payload, java.nio.file.StandardOpenOption.CREATE_NEW);
                     captureBytes += payload.length;
                     row.addProperty("encoding", "jpeg"); row.addProperty("width", width); row.addProperty("height", height);
