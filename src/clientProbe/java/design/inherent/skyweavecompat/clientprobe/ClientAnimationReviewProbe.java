@@ -1965,10 +1965,11 @@ public final class ClientAnimationReviewProbe {
             var arm = item.getAsJsonObject();
             if (arm.get("caseOrdinal").getAsInt() != index || arm.get("age").getAsInt() < 56) continue;
             var touch = arm.getAsJsonObject("nativeTouch");
-            if (!touch.get("freshIdentityStillMatches").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
-                    || !touch.has("nativeMovesProtectedArmMask") || touch.get("nativeMovesProtectedArmMask").getAsInt() != 0) continue;
             var subject = scene.get(index);
             boolean right = (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == (subject.hand == InteractionHand.MAIN_HAND);
+            if (!touch.get("freshIdentityStillMatches").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
+                    || !touch.has("nativeMovesProtectedArmMask")
+                    || (touch.get("nativeMovesProtectedArmMask").getAsInt() & (right ? 2 : 1)) != 0) continue;
             boolean hover = touch.getAsJsonArray("nativeBlockUseStates").asList().stream().map(com.google.gson.JsonElement::getAsJsonObject)
                     .anyMatch(b -> b.get("positionMatchesStation").getAsBoolean() && b.get("nativeShown").getAsBoolean()
                             && !b.get("gesturePresent").getAsBoolean() && b.get("nativeRight").getAsBoolean() == right
