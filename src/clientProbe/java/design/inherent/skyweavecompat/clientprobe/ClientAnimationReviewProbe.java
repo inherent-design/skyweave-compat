@@ -329,6 +329,12 @@ public final class ClientAnimationReviewProbe {
                                 || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
                             throw new IllegalStateException("Chunk lifetime requires ordinary first-view water/jukebox or shared boundary water-third without another lifecycle operation");
                         required.add("chunkWithdrawal"); required.add("nativeChunkRestore");
+                        if (id.equals("water-third")) {
+                            if (!marker.has("nativeTouchEvidence") || !marker.get("nativeTouchEvidence").getAsBoolean()
+                                    || !marker.has("nativeReachEvidence") || !marker.get("nativeReachEvidence").getAsBoolean())
+                                throw new IllegalStateException("Third-view chunk case requires native Touch/reach consumer observations");
+                            required.add("nativeTouchChunkRecollected");
+                        }
                     }
                     if (item.has("ejectDuringEffect")) {
                         if (!item.get("ejectDuringEffect").isJsonPrimitive()
@@ -414,6 +420,7 @@ public final class ClientAnimationReviewProbe {
                     }
                 batch.add(new Subject("model-override", "minecraft:cauldron", 5, 36, "water"));
                 batch.add(new Subject("model-restored", "minecraft:cauldron", 10, 36, "water"));
+                if (packetMode) batch.add(CONTACT_SUBJECTS.get(3));
                 selectedScene = List.copyOf(batch);
             }
             if (marker.has("cauldronPotionBatch") && marker.get("cauldronPotionBatch").getAsBoolean()) {
@@ -740,8 +747,8 @@ public final class ClientAnimationReviewProbe {
         if (!state.getClass().getName().equals("strm.touchnmotion.interaction.InteractionRuntime$PlayerState"))
             throw new IllegalStateException("Unexpected native Touch state class");
         row.addProperty("nativePaused", (Boolean) readField(state.getClass(), state, "paused"));
+        row.addProperty("nativeCapturedFrame", (Number) readField(state.getClass(), state, "capturedFrame"));
         if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
-            row.addProperty("nativeCapturedFrame", (Number) readField(state.getClass(), state, "capturedFrame"));
             var moves = net.neoforged.fml.ModList.get().getModContainerById("punchy_moves");
             row.addProperty("nativeMovesPresent", moves.isPresent());
             if (moves.isPresent()) {
@@ -1331,6 +1338,10 @@ public final class ClientAnimationReviewProbe {
                                         && chunkStage.get("withdrawn").getAsBoolean());
                                 checks.addProperty("nativeChunkRestore", chunkStage != null && chunkStage.has("restored")
                                         && chunkStage.get("restored").getAsBoolean());
+                                if (subject.view == CameraType.THIRD_PERSON_BACK)
+                                    checks.addProperty("nativeTouchChunkRecollected", chunkStage != null
+                                            && chunkStage.has("nativeTouchRecollectedWhileAbsent")
+                                            && chunkStage.get("nativeTouchRecollectedWhileAbsent").getAsBoolean());
                             }
                             if (hostCase().has("ejectDuringEffect")) {
                                 checks.addProperty("activeSourceWithdrawal", ejectionRow != null
@@ -1693,8 +1704,32 @@ public final class ClientAnimationReviewProbe {
             if (actualChunkLoaded(pos)) return true;
             var now = nativeFwaNow(); var old = animationState(chunkOldAnimation, now);
             chunkStage.addProperty("absentNativeNow", now); chunkStage.add("oldWhileChunkAbsent", old);
-            if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean())
-                chunkStage.add("nativeTouchWhileChunkAbsent", nativeTouchSnapshot());
+            if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean()) {
+                var touch = nativeTouchSnapshot();
+                if (!chunkStage.has("nativeTouchWhileChunkAbsent")) chunkStage.add("nativeTouchWhileChunkAbsent", touch);
+                if (subject.view == CameraType.THIRD_PERSON_BACK) {
+                    // The first absence sample can still describe the preceding render. Wait for
+                    // the original native arm-capture boundary to advance before judging reach.
+                    if (!touch.get("freshStatePresent").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
+                            || !touch.get("freshFramePresent").getAsBoolean()
+                            || !touch.has("nativeCapturedFrame") || !Float.isFinite(touch.get("nativeCapturedFrame").getAsFloat()))
+                        return true;
+                    if (!chunkStage.has("nativeTouchCaptureBaseline")) {
+                        chunkStage.add("nativeTouchCaptureBaseline", touch); return true;
+                    }
+                    var initial = chunkStage.getAsJsonObject("nativeTouchCaptureBaseline");
+                    if (touch.get("nativeCapturedFrame").getAsFloat() == initial.get("nativeCapturedFrame").getAsFloat())
+                        return true;
+                    chunkStage.add("nativeTouchAfterFreshCaptureWhileAbsent", touch);
+                    for (var entry : touch.getAsJsonArray("nativeBlockUseStates")) {
+                        var state = entry.getAsJsonObject();
+                        if (state.has("nativeGroundReach") && state.get("nativeGroundReach").getAsBoolean())
+                            throw new IllegalStateException("Fresh native capture still requests ground reach while the target chunk is absent");
+                    }
+                    // Native LowReach may fade from its prior pose; never clear or zero it.
+                    chunkStage.addProperty("nativeTouchRecollectedWhileAbsent", true);
+                }
+            }
             var current = nativeFwaAnimation(pos); chunkStage.add("currentWhileChunkAbsent", animationState(current, now));
             if (old.get("valid").getAsBoolean() || old.get("progress").getAsDouble() >= 1
                     || current != null || !actualChunkLoaded(mc.player.blockPosition()))
