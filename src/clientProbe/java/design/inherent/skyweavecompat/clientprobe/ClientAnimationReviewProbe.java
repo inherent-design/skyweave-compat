@@ -245,6 +245,12 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native material heat requires an exact Amendments milk, dye, lava, or snow fill without another lifecycle/recovery operation");
                         required.add("nativeHeatMaterialOutcome");
                     }
+                    if (item.has("resumeHeatedLava62") && (hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(0) != item
+                            || !id.equals("water-third") || !item.get("resumeHeatedLava62").isJsonPrimitive()
+                            || !item.get("resumeHeatedLava62").getAsJsonPrimitive().isString()
+                            || !item.get("resumeHeatedLava62").getAsString().equals("380df991-f603-344c-a090-369bad2a924a")
+                            || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()))
+                        throw new IllegalStateException("Heated lava fixture62 resume requires its exact actor and first shared water-third case");
                     boolean staticContact = item.has("contactSurface") && item.get("contactSurface").isJsonPrimitive()
                             && item.get("contactSurface").getAsJsonPrimitive().isString()
                             && item.get("contactSurface").getAsString().equals("static");
@@ -528,6 +534,9 @@ public final class ClientAnimationReviewProbe {
                     sequence.add(subject);
                 }
                 selectedScene = List.copyOf(sequence);
+                if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()
+                        && selectedScene.stream().anyMatch(subject -> subject.view != CameraType.THIRD_PERSON_BACK))
+                    throw new IllegalStateException("Contact frame observations require third-person cases; first-person hands have a separate native consumer");
                 if (marker.has("sharedCauldronStation") && marker.get("sharedCauldronStation").getAsBoolean())
                     report.addProperty("fixtureStationPolicy", "Selected cauldron material cases reuse owned x0,z9; chunk lifetime uses boundary x0,z0 with actor outside that chunk. Keep native retirement and strict clean barriers; original setup39 and54 failures remain observations.");
                 report.add("resets", resets);
@@ -2067,8 +2076,11 @@ public final class ClientAnimationReviewProbe {
         world.setDayTime(6000); world.setWeatherParameters(6000, 0, false, false);
         int maxX = Math.max(35, scene.stream().mapToInt(Subject::x).max().orElse(0) + 5);
         int maxZ = Math.max(25, scene.stream().mapToInt(Subject::z).max().orElse(0) + 5);
+        boolean retainHeatedSupport = packetMode && hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(0)
+                .getAsJsonObject().has("resumeHeatedLava62");
         for (int x = -5; x <= maxX; x++) for (int z = -8; z <= maxZ; z++)
-            world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
+            if (!retainHeatedSupport || x != 0 || z != 9)
+                world.setBlock(new BlockPos(x, floor, z), Blocks.STONE.defaultBlockState(), 3);
         for (var subject : scene) {
             if (subject.name.equals("portal-activation")) continue;
             // The guarded per-case reset owns packet station preparation. Preplacing
@@ -3042,6 +3054,16 @@ public final class ClientAnimationReviewProbe {
                     && mc.player.getUUID().toString().equals(hostCase().get(resumeWaterKey).getAsString())
                     && mc.gameMode.getPlayerMode() == GameType.CREATIVE && mc.player.getInventory().selected == 0
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty();
+            boolean resumeLava = !resetAfterCase && hostCase().has("resumeHeatedLava62");
+            var lavaClientInventory = new java.util.ArrayList<ItemStack>();
+            if (resumeLava) for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++)
+                lavaClientInventory.add(mc.player.getInventory().getItem(slot).copy());
+            var lavaClientState = resumeLava ? mc.level.getBlockState(pos) : null;
+            var lavaClientSupport = resumeLava ? mc.level.getBlockState(pos.below()) : null;
+            boolean lavaClientAdmission = resumeLava && mc.player.isAlive()
+                    && mc.player.getUUID().toString().equals(hostCase().get("resumeHeatedLava62").getAsString())
+                    && mc.gameMode.getPlayerMode() == GameType.CREATIVE && mc.player.getInventory().selected == 0
+                    && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty();
             var resumeClientFluid = resumeClientState == null ? null : nativeSoftFluid(mc.level, pos);
             int resumeClientColor = resumeClientFluid != null && resumeClientFluid.has("fluid")
                     && resumeClientFluid.get("fluid").getAsString().equals("amendments:dye")
@@ -3050,6 +3072,34 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (resumeLava) {
+                    var world = server.overworld(); var before = world.getBlockState(pos); var below = world.getBlockState(pos.below());
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("route", "Exact failed62 Lava-over-Magma fixture; fresh typed client/server custody before owned station reset, not gameplay recovery");
+                    recovery.addProperty("actor", player.getUUID().toString()); recovery.addProperty("position", pos.toShortString());
+                    recovery.addProperty("serverStateBefore", before.toString()); recovery.addProperty("supportBefore", below.toString());
+                    recovery.addProperty("clientStateBefore", String.valueOf(lavaClientState));
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    stationRecoveries.add(recovery);
+                    boolean exact = lavaClientAdmission && player.isAlive() && player.serverLevel() == world
+                            && player.getUUID().toString().equals(hostCase().get("resumeHeatedLava62").getAsString())
+                            && player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && player.getInventory().selected == 0
+                            && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty()
+                            && pos.equals(new BlockPos(0, floor + 1, 9)) && before.is(Blocks.LAVA_CAULDRON) && below.is(Blocks.MAGMA_BLOCK)
+                            && before == lavaClientState && below == lavaClientSupport
+                            && world.getBlockEntity(pos) == null && world.getBlockEntity(pos.below()) == null
+                            && world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty()
+                            && lavaClientInventory.size() == player.getInventory().getContainerSize();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                        var expected = slot == 0 ? new ItemStack(Items.LAVA_BUCKET) : slot == 1 ? new ItemStack(Items.BUCKET) : ItemStack.EMPTY;
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), expected)
+                                && slot < lavaClientInventory.size() && ItemStack.matches(lavaClientInventory.get(slot), expected);
+                    }
+                    recovery.addProperty("guardPassed", exact);
+                    if (!exact) throw new IllegalStateException("Stopped heated lava fixture62 differs; no heat/station/inventory reset");
+                    world.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+                    recovery.addProperty("supportAfter", world.getBlockState(pos.below()).toString());
+                }
                 if (resumeWater) {
                     var world = server.overworld(); var before = world.getBlockState(pos);
                     var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
