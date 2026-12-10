@@ -141,7 +141,7 @@ dependencies {
     compileOnly('maven.modrinth:chalk-mod:KaChwzyu') { transitive = false }
     constructionSource('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:yigd:Axk4bfXT') { transitive = false }
-    compileOnly('curse.maven:hands-on-fishing-1845118:10068461') { transitive = false }
+    compileOnly('curse.maven:hands-on-fishing-1845118:10181763') { transitive = false }
     compileOnly('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
     starcatcherSource('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
     compileOnly('maven.modrinth:tide:1ki6UyqV') { transitive = false }
@@ -392,7 +392,7 @@ tasks.register('verifyUpstream') {
             throw new GradleException('Unexpected Jade compile-only dependency')
         }
 
-        ['hands-on-fishing-1845118': '9a9f6dd151f1ab84cb133b6e06cba539a3434f8c6a3dd4ef19f5956d1f10cb48',
+        ['hands-on-fishing-1845118': 'c645b050dc228904126a878c4062fc3e71dd44ef35e60cfd79b9b47d43285367',
          'starcatcher': '79661e512611d5220e36f7da1869f882e871e40e164a39967727ef8be59673fc',
          'tide': 'f7c4592c593901cf14de8fc24e9252fd1a959e6559964ce128bc8e2c8660c8ca'].each { name, expected ->
             def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find { it.name == name }?.file

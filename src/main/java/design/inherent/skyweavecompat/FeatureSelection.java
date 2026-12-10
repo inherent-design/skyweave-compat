@@ -179,6 +179,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (switch (feature) {
+            case FISHING_SPECIES, FISHING_POPULATIONS, FISHING_TIDE_VOID, FISHING_MEASUREMENTS -> true;
+            default -> false;
+        }) {
+            if (id.equals("handson_fishing") && baseline.equals("1.1.3"))
+                return DependencyVersions.exact(baseline, "1.1.1");
+            return DependencyVersions.exact(baseline);
+        }
         if (feature == Feature.FUSION_BACKFACES && id.equals("fusion") && baseline.equals("1.3.16"))
             return DependencyVersions.exact(baseline, "1.3.17");
         if ((feature == Feature.LINKAGE_JADE || feature == Feature.LINEAR_JADE)
@@ -310,10 +318,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
-            case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
-            case FISHING_POPULATIONS -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
-            case FISHING_TIDE_VOID -> Map.of("handson_fishing", "1.1.1", "tide", "2.1.1");
-            case FISHING_MEASUREMENTS -> Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
+            case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.3", "starcatcher", "4.4-NEOFORGE-1.21.1");
+            case FISHING_POPULATIONS -> Map.of("handson_fishing", "1.1.3", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
+            case FISHING_TIDE_VOID -> Map.of("handson_fishing", "1.1.3", "tide", "2.1.1");
+            case FISHING_MEASUREMENTS -> Map.of("handson_fishing", "1.1.3", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1");
             case GRAVE_INVENTORY_SYNC -> Map.of("yigd", "2.0.13");
             case SABLE_GRAVES -> Map.of("sable", "2.0.6", "yigd", "2.0.13");
             case AUDIO_TIMELINE -> Map.of("analogaudio", "0.1.6", "analoglib", "0.1.1");

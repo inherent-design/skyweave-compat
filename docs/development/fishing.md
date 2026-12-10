@@ -2,6 +2,8 @@
 
 `fishing.local_populations` combines the eligible Hands-On Fishing catch pools from Tide and Starcatcher. It requires all three providers and defaults on when their exact private contracts qualify. It does not replace rods, tackle, fish identities, native restrictions, or landing ledgers.
 
+The four fishing units admit only the reviewed Hands-On Fishing 1.1.3 and retained 1.1.1 contracts, with the existing exact Starcatcher/Tide providers. Build pins use 1.1.3; neither neighboring versions nor unknown releases are implicitly admitted. The 1.1.3 provider adds native first-person rod/unhook camera handling and preserves its own optional-provider routes. Source admission and compiled hooks do not qualify visible fishing, landing custody, remote players, or the new Diegesis station behavior; run the affected native checks before claiming those outcomes.
+
 ## Species recognition
 
 `fishing.species_recognition` independently recognizes Starcatcher’s declared fish in Hands-On Fishing. Starcatcher leaves some eels, crabs, and shrimp out of Minecraft’s fish tag; the original Hands-On weight bridge therefore excluded them too. The adaptation broadens that bridge’s recognition, retaining its existing weight table. Hands-On’s own `Catches.isFish` then supplies its local approach, reroll, nearby-fish, and journal predicates. Native level, strength, habitat, and journal-representation restrictions still apply. Global item tags remain unchanged, and trash, non-fish entries, and summoned entities are excluded. Tide and population selection are not prerequisites.

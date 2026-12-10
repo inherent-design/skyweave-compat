@@ -13,6 +13,30 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void fishingUpdateAdmitsOnlyReviewedNativeVersionsAndRetainsIndependentOptOutAndSides() {
+        for (var feature : new Feature[]{Feature.FISHING_SPECIES, Feature.FISHING_POPULATIONS,
+                Feature.FISHING_TIDE_VOID, Feature.FISHING_MEASUREMENTS}) {
+            for (boolean client : new boolean[]{false, true}) {
+                var versions = new HashMap<>(FeatureSelection.dependencies(feature));
+                assertEquals("1.1.3", versions.get("handson_fishing"));
+                assertTrue(FeatureSelection.select(only(feature), versions, client).enabled(feature));
+                versions.put("handson_fishing", "1.1.1");
+                assertTrue(FeatureSelection.select(only(feature), versions, client).enabled(feature));
+                for (String unreviewed : List.of("1.1.2", "1.1.4", "future")) {
+                    versions.put("handson_fishing", unreviewed);
+                    assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), versions, client));
+                    assertTrue(FeatureSelection.select(only(), versions, client).mixins(client).isEmpty());
+                }
+                versions.remove("handson_fishing");
+                assertTrue(FeatureSelection.select(only(feature), versions, client).mixins(client).isEmpty());
+                if (!client) {
+                    versions.put("handson_fishing", "1.1.3");
+                    assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false)
+                            .stream().noneMatch(name -> name.startsWith("client.")));
+                }
+            }
+        }
+    }
     @Test void kilnOutputGuardIsCommonOptionalAndBoundToReviewedProvider() {
         var feature = Feature.ULTRAMARINE_KILN_OUTPUT;
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));
