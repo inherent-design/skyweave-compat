@@ -2478,7 +2478,7 @@ public final class ClientAnimationReviewProbe {
             throw new IllegalStateException("Native Subtle placement settings differ from epoch: " + settings);
         }
         var configuredAdapters = new JsonObject(); var defaultedAdapters = new JsonObject();
-        for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
+        for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
                 Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES)) {
             settings.addProperty(feature.key, OptionalIntegrations.enabled(feature));
             configuredAdapters.addProperty(feature.key, OptionalIntegrations.configured(feature));
