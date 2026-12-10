@@ -20,6 +20,8 @@ public enum Feature {
     VEIL_KEY_MODIFIERS("veil.keybinding_modifiers"),
     AMENDMENTS_CAULDRON_MODELS("amendments.redstone_tweaks_cauldrons", false),
 
+    AMENDMENTS_DYE_HEAT("amendments.dye_cauldron_heat", false),
+
     FWA_CAULDRONS("fwa.amendments_cauldrons", false),
     FWA_JUKEBOXES("fwa.amendments_jukeboxes", false),
     SUBTLE_CAULDRON_PARTICLES("subtle_effects.fwa_cauldron_particles", false),

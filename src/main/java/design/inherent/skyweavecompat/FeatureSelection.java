@@ -196,7 +196,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         // Private model/context and merged callback contracts: a future shared API
         // range must not silently widen these experimental units' admission.
         if (switch (feature) {
-            case AMENDMENTS_CAULDRON_MODELS, FWA_CAULDRONS, FWA_JUKEBOXES,
+            case AMENDMENTS_CAULDRON_MODELS, AMENDMENTS_DYE_HEAT, FWA_CAULDRONS, FWA_JUKEBOXES,
                     SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS -> true;
             default -> false;
         }) return DependencyVersions.exact(baseline);
@@ -245,7 +245,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.1");
             case TOUCH_CAULDRONS -> Map.of("touch_n_motion", "1.0.5", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
             case SUBTLE_CAULDRON_PARTICLES -> Map.of("subtle_effects", "1.15.3", "fwa", "1.3.10", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
-            case AMENDMENTS_CAULDRON_MODELS -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265",
+            case AMENDMENTS_CAULDRON_MODELS, AMENDMENTS_DYE_HEAT -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265",
                     "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
             case FWA_CAULDRONS, FWA_JUKEBOXES -> Map.of("fwa", "1.3.10", "amendments", "1.21-2.3.1", "moonlight", "1.21.1-3.8.3");
             case MAIN_MENU_IDENTITY -> Map.of();
@@ -383,6 +383,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         : List.of("inventory.RchHoeFootprintsMixin", "inventory.RchHarvestAccess");
                 case RCH_EXPANDED_CROPS -> List.of("inventory.RchExpandedCropsMixin", "inventory.RchHarvestAccess");
                 case AMENDMENTS_CAULDRON_MODELS -> List.of("client.fwa.CauldronModelLoadingMixin");
+
+                case AMENDMENTS_DYE_HEAT -> List.of("amendments.DyeCauldronHeatMixin");
 
                 case TOUCH_CAULDRONS -> List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronStateAccess",
                         "client.touch.TouchBlockUseStatesAccess", "client.touch.TouchCauldronMixin",

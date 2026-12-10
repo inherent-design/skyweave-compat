@@ -3088,6 +3088,28 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (!resetAfterCase && marker.has("preventForeignFlatQuestWork")) {
+                    if (!marker.get("preventForeignFlatQuestWork").isJsonPrimitive()
+                            || !marker.get("preventForeignFlatQuestWork").getAsJsonPrimitive().isBoolean()
+                            || !marker.get("preventForeignFlatQuestWork").getAsBoolean()
+                            || !net.neoforged.fml.ModList.get().getModContainerById("aeronautics_delivery_quests")
+                                .map(mod -> mod.getModInfo().getVersion().toString().equals("1.1.1")).orElse(false))
+                        throw new IllegalStateException("Foreign-flat quest prevention requires its explicit marker and exact native provider");
+                    var world = server.overworld();
+                    var quota = (java.util.function.Supplier<?>) Class.forName("com.ladderstar.adq.ADQConfig").getField("MAX_ACTIVE_QUESTS").get(null);
+                    int maximum = ((Number) quota.get()).intValue();
+                    boolean generating = (Boolean) Class.forName("com.ladderstar.adq.QuestGenerator").getMethod("isGenerating").invoke(null);
+                    var observation = new JsonObject(); observation.addProperty("caseOrdinal", index);
+                    observation.addProperty("nativeGeneratorClass", world.getChunkSource().getGenerator().getClass().getName());
+                    observation.addProperty("nativeAdqMaxActiveQuests", maximum); observation.addProperty("nativeAdqGenerating", generating);
+                    observation.addProperty("taskOnlyControl", true);
+                    boolean safe = world.getChunkSource().getGenerator().getClass() == net.minecraft.world.level.levelgen.FlatLevelSource.class
+                            && world.getSeed() == 1527L && maximum == 0 && !generating;
+                    observation.addProperty("admitted", safe);
+                    if (!report.has("foreignFlatQuestControls")) report.add("foreignFlatQuestControls", new JsonArray());
+                    report.getAsJsonArray("foreignFlatQuestControls").add(observation);
+                    if (!safe) throw new IllegalStateException("Native flat-world quest prevention did not qualify; no next-case state reset");
+                }
                 if (resumeLava) {
                     var world = server.overworld(); var before = world.getBlockState(pos); var below = world.getBlockState(pos.below());
                     var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
