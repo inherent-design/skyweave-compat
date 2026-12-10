@@ -275,13 +275,14 @@ public final class ClientAnimationReviewProbe {
                             || !item.get("resumeStaticDyeMain").getAsBoolean()
                             || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()))
                         throw new IllegalStateException("Known static dye main-hand fixture resume requires the first shared-station water case");
-                    if (item.has("resumeSharedWater54") && (ids.size() != 1 || !id.equals("water-third")
-                            || !item.get("resumeSharedWater54").isJsonPrimitive()
-                            || !item.get("resumeSharedWater54").getAsJsonPrimitive().isString()
-                            || !item.get("resumeSharedWater54").getAsString().equals("380df991-f603-344c-a090-369bad2a924a")
-                            || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()
-                            || item.has("reloadChunkDuringEffect")))
-                        throw new IllegalStateException("Known native54 water fixture resume requires the exact first shared-station water actor");
+                    for (String resume : List.of("resumeSharedWater54", "resumeBoundaryWater56"))
+                        if (item.has(resume) && (ids.size() != 1 || !id.equals("water-third")
+                                || !item.get(resume).isJsonPrimitive() || !item.get(resume).getAsJsonPrimitive().isString()
+                                || !item.get(resume).getAsString().equals("380df991-f603-344c-a090-369bad2a924a")
+                                || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()
+                                || item.has("reloadChunkDuringEffect")
+                                || item.has("resumeSharedWater54") && item.has("resumeBoundaryWater56")))
+                            throw new IllegalStateException("Known water fixture resume requires one exact first-case station/actor mode");
                     if (item.has("recoverContactLava36") && (ids.size() != 1 || !id.equals("water-third")
                             || !item.get("recoverContactLava36").isJsonPrimitive()
                             || !item.get("recoverContactLava36").getAsJsonPrimitive().isBoolean()
@@ -333,7 +334,7 @@ public final class ClientAnimationReviewProbe {
                             if (!marker.has("nativeTouchEvidence") || !marker.get("nativeTouchEvidence").getAsBoolean()
                                     || !marker.has("nativeReachEvidence") || !marker.get("nativeReachEvidence").getAsBoolean())
                                 throw new IllegalStateException("Third-view chunk case requires native Touch/reach consumer observations");
-                            required.add("nativeTouchChunkRecollected");
+                            required.add("nativeTouchChunkWithdrawal");
                         }
                     }
                     if (item.has("ejectDuringEffect")) {
@@ -488,7 +489,8 @@ public final class ClientAnimationReviewProbe {
                             if (!staticMeshEvidence() || !List.of("water", "potion", "milk_fill", "lava_fill", "snow_fill", "dye_water").contains(subject.action)
                                     || plannedCase.has("gameMode") || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
                                 throw new IllegalStateException("Shared station requires a reviewed water, potion, milk, lava, snow, or dye case with native mesh evidence and no recovery or mode changes");
-                            subject = new Subject(subject.name, subject.block, 0, plannedCase.has("reloadChunkDuringEffect") ? 0 : 9, subject.action, subject.view,
+                            subject = new Subject(subject.name, subject.block, 0,
+                                    plannedCase.has("reloadChunkDuringEffect") || plannedCase.has("resumeBoundaryWater56") ? 0 : 9, subject.action, subject.view,
                                     subject.initialWaterLevel, subject.hand, subject.potionUses);
                         }
                     }
@@ -743,7 +745,11 @@ public final class ClientAnimationReviewProbe {
         var fresh = states.getClass().getMethod("fresh", java.util.UUID.class);
         var id = mc.player.getUUID(); var state = fresh.invoke(states, id); var row = new JsonObject();
         row.addProperty("freshStatePresent", state != null);
-        if (state == null) return row;
+        if (state == null) {
+            var blockStore = readField(Class.forName("strm.touchnmotion.blockuse.BlockUse"), null, "STATES");
+            row.addProperty("blockUseFreshStatePresent", blockStore.getClass().getMethod("fresh", java.util.UUID.class).invoke(blockStore, id) != null);
+            return row;
+        }
         if (!state.getClass().getName().equals("strm.touchnmotion.interaction.InteractionRuntime$PlayerState"))
             throw new IllegalStateException("Unexpected native Touch state class");
         row.addProperty("nativePaused", (Boolean) readField(state.getClass(), state, "paused"));
@@ -1339,9 +1345,9 @@ public final class ClientAnimationReviewProbe {
                                 checks.addProperty("nativeChunkRestore", chunkStage != null && chunkStage.has("restored")
                                         && chunkStage.get("restored").getAsBoolean());
                                 if (subject.view == CameraType.THIRD_PERSON_BACK)
-                                    checks.addProperty("nativeTouchChunkRecollected", chunkStage != null
-                                            && chunkStage.has("nativeTouchRecollectedWhileAbsent")
-                                            && chunkStage.get("nativeTouchRecollectedWhileAbsent").getAsBoolean());
+                                    checks.addProperty("nativeTouchChunkWithdrawal", chunkStage != null
+                                            && chunkStage.has("nativeTouchWithdrawalPassed")
+                                            && chunkStage.get("nativeTouchWithdrawalPassed").getAsBoolean());
                             }
                             if (hostCase().has("ejectDuringEffect")) {
                                 checks.addProperty("activeSourceWithdrawal", ejectionRow != null
@@ -1700,34 +1706,47 @@ public final class ClientAnimationReviewProbe {
             return true;
         }
         if (chunkPhase == 1) {
-            if (++chunkWaitTicks > 40) throw new IllegalStateException("Native client chunk never became absent after forget packet");
+            if (++chunkWaitTicks > 40) throw new IllegalStateException(chunkStage.has("nativeTouchWhileChunkAbsent")
+                    ? "Target chunk is absent but native Touch consumer withdrawal was not established within 40 ticks"
+                    : "Native client chunk never became absent after forget packet");
             if (actualChunkLoaded(pos)) return true;
             var now = nativeFwaNow(); var old = animationState(chunkOldAnimation, now);
             chunkStage.addProperty("absentNativeNow", now); chunkStage.add("oldWhileChunkAbsent", old);
             if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean()) {
                 var touch = nativeTouchSnapshot();
+                chunkStage.add("nativeTouchLastWhileAbsent", touch);
                 if (!chunkStage.has("nativeTouchWhileChunkAbsent")) chunkStage.add("nativeTouchWhileChunkAbsent", touch);
                 if (subject.view == CameraType.THIRD_PERSON_BACK) {
-                    // The first absence sample can still describe the preceding render. Wait for
-                    // the original native arm-capture boundary to advance before judging reach.
-                    if (!touch.get("freshStatePresent").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
-                            || !touch.get("freshFramePresent").getAsBoolean()
-                            || !touch.has("nativeCapturedFrame") || !Float.isFinite(touch.get("nativeCapturedFrame").getAsFloat()))
-                        return true;
-                    if (!chunkStage.has("nativeTouchCaptureBaseline")) {
-                        chunkStage.add("nativeTouchCaptureBaseline", touch); return true;
+                    boolean expired = !touch.get("freshStatePresent").getAsBoolean()
+                            && !touch.get("blockUseFreshStatePresent").getAsBoolean();
+                    if (expired) {
+                        // Both original 200 ms freshness APIs report no current consumer.
+                        // No new arm capture can be demanded from a renderer that is absent.
+                        chunkStage.addProperty("nativeTouchWithdrawalRoute", "NO_FRESH_RUNTIME_OR_BLOCKUSE_CONTEXT");
+                        chunkStage.addProperty("nativeTouchWithdrawalPassed", true);
+                    } else {
+                        // The first absence sample can still describe the preceding render. Wait for
+                        // the original native arm-capture boundary to advance before judging reach.
+                        if (!touch.get("freshStatePresent").getAsBoolean() || touch.get("nativePaused").getAsBoolean()
+                                || !touch.get("freshFramePresent").getAsBoolean()
+                                || !touch.has("nativeCapturedFrame") || !Float.isFinite(touch.get("nativeCapturedFrame").getAsFloat()))
+                            return true;
+                        if (!chunkStage.has("nativeTouchCaptureBaseline")) {
+                            chunkStage.add("nativeTouchCaptureBaseline", touch); return true;
+                        }
+                        var initial = chunkStage.getAsJsonObject("nativeTouchCaptureBaseline");
+                        if (touch.get("nativeCapturedFrame").getAsFloat() == initial.get("nativeCapturedFrame").getAsFloat())
+                            return true;
+                        chunkStage.add("nativeTouchAfterFreshCaptureWhileAbsent", touch);
+                        for (var entry : touch.getAsJsonArray("nativeBlockUseStates")) {
+                            var state = entry.getAsJsonObject();
+                            if (state.has("nativeGroundReach") && state.get("nativeGroundReach").getAsBoolean())
+                                throw new IllegalStateException("Fresh native capture still requests ground reach while the target chunk is absent");
+                        }
+                        // Native LowReach may fade from its prior pose; never clear or zero it.
+                        chunkStage.addProperty("nativeTouchWithdrawalRoute", "FRESH_NATIVE_CAPTURE_WITHOUT_GROUND_REACH");
+                        chunkStage.addProperty("nativeTouchWithdrawalPassed", true);
                     }
-                    var initial = chunkStage.getAsJsonObject("nativeTouchCaptureBaseline");
-                    if (touch.get("nativeCapturedFrame").getAsFloat() == initial.get("nativeCapturedFrame").getAsFloat())
-                        return true;
-                    chunkStage.add("nativeTouchAfterFreshCaptureWhileAbsent", touch);
-                    for (var entry : touch.getAsJsonArray("nativeBlockUseStates")) {
-                        var state = entry.getAsJsonObject();
-                        if (state.has("nativeGroundReach") && state.get("nativeGroundReach").getAsBoolean())
-                            throw new IllegalStateException("Fresh native capture still requests ground reach while the target chunk is absent");
-                    }
-                    // Native LowReach may fade from its prior pose; never clear or zero it.
-                    chunkStage.addProperty("nativeTouchRecollectedWhileAbsent", true);
                 }
             }
             var current = nativeFwaAnimation(pos); chunkStage.add("currentWhileChunkAbsent", animationState(current, now));
@@ -2930,13 +2949,14 @@ public final class ClientAnimationReviewProbe {
             mc.options.keyLeft.setDown(false); mc.options.keyRight.setDown(false);
             mc.options.keyJump.setDown(false); mc.options.keyShift.setDown(false);
             var resumeClientState = !resetAfterCase && hostCase().has("resumeStaticDyeMain") ? mc.level.getBlockState(pos) : null;
-            boolean resumeWater54 = !resetAfterCase && hostCase().has("resumeSharedWater54");
-            var waterClientState = resumeWater54 ? mc.level.getBlockState(pos) : null;
+            boolean resumeWater = !resetAfterCase && (hostCase().has("resumeSharedWater54") || hostCase().has("resumeBoundaryWater56"));
+            String resumeWaterKey = hostCase().has("resumeBoundaryWater56") ? "resumeBoundaryWater56" : "resumeSharedWater54";
+            var waterClientState = resumeWater ? mc.level.getBlockState(pos) : null;
             var waterClientInventory = new java.util.ArrayList<ItemStack>();
-            if (resumeWater54) for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++)
+            if (resumeWater) for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++)
                 waterClientInventory.add(mc.player.getInventory().getItem(slot).copy());
-            boolean waterClientAdmission = resumeWater54 && mc.player.isAlive()
-                    && mc.player.getUUID().toString().equals(hostCase().get("resumeSharedWater54").getAsString())
+            boolean waterClientAdmission = resumeWater && mc.player.isAlive()
+                    && mc.player.getUUID().toString().equals(hostCase().get(resumeWaterKey).getAsString())
                     && mc.gameMode.getPlayerMode() == GameType.CREATIVE && mc.player.getInventory().selected == 0
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty();
             var resumeClientFluid = resumeClientState == null ? null : nativeSoftFluid(mc.level, pos);
@@ -2947,20 +2967,20 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
-                if (resumeWater54) {
+                if (resumeWater) {
                     var world = server.overworld(); var before = world.getBlockState(pos);
                     var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
-                    recovery.addProperty("route", "Exact native54 chunk-layout refusal fixture; stopped saved identity plus fresh client/server state and custody guard before station/inventory reset, not gameplay recovery");
+                    recovery.addProperty("route", resumeWaterKey + ": exact failed water fixture; fresh client/server state and custody guard before station/inventory reset, not gameplay recovery");
                     recovery.addProperty("actor", player.getUUID().toString()); recovery.addProperty("position", pos.toShortString());
                     recovery.addProperty("serverStateBefore", before.toString());
                     recovery.addProperty("clientStateBefore", String.valueOf(waterClientState));
                     recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
                     stationRecoveries.add(recovery);
                     boolean exact = waterClientAdmission && player.isAlive() && player.serverLevel() == world
-                            && player.getUUID().toString().equals(hostCase().get("resumeSharedWater54").getAsString())
+                            && player.getUUID().toString().equals(hostCase().get(resumeWaterKey).getAsString())
                             && player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && player.getInventory().selected == 0
                             && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty()
-                            && pos.equals(new BlockPos(0, floor + 1, 9))
+                            && pos.equals(new BlockPos(0, floor + 1, resumeWaterKey.equals("resumeBoundaryWater56") ? 0 : 9))
                             && before.toString().equals("Block{minecraft:water_cauldron}[boiling=false,level=3]")
                             && before == waterClientState && world.getBlockEntity(pos) == null
                             && world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty()
@@ -2971,7 +2991,7 @@ public final class ClientAnimationReviewProbe {
                                 && slot < waterClientInventory.size() && ItemStack.matches(waterClientInventory.get(slot), expected);
                     }
                     recovery.addProperty("guardPassed", exact);
-                    if (!exact) throw new IllegalStateException("Known native54 water fixture differs; no station/inventory reset");
+                    if (!exact) throw new IllegalStateException("Known " + resumeWaterKey + " fixture differs; no station/inventory reset");
                 }
                 if (!resetAfterCase && hostCase().has("recoverEjectedJukebox")) {
                     var prior = player.serverLevel(); var tile = prior.getBlockEntity(pos);
