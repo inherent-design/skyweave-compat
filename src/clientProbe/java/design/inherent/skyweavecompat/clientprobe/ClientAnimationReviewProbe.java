@@ -112,6 +112,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray nativeArmAimCalls = new JsonArray();
     private final JsonArray nativeReachPolicyQueries = new JsonArray();
     private final java.util.Set<String> nativeReachPolicySamples = new java.util.HashSet<>();
+    private final JsonArray nativeTouchStretchStages = new JsonArray();
+    private TouchStretchControl touchStretchControl;
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
     private final JsonArray jukeboxItemMeshes = new JsonArray();
@@ -238,6 +240,13 @@ public final class ClientAnimationReviewProbe {
                             || !item.has("observeSettledContact") || !marker.has("nativeReachPolicyExperiment")
                             || !marker.get("nativeReachPolicyExperiment").getAsBoolean()))
                         throw new IllegalStateException("Native reach experiment requires an explicit settled dye case and experiment marker");
+                    if (item.has("nativeTouchStretch") && (!item.get("nativeTouchStretch").isJsonPrimitive()
+                            || !item.get("nativeTouchStretch").getAsJsonPrimitive().isBoolean()
+                            || !marker.has("nativeTouchOptionControl") || !marker.get("nativeTouchOptionControl").getAsBoolean()
+                            || !marker.has("nativeReachEvidence") || !marker.get("nativeReachEvidence").getAsBoolean()
+                            || !List.of("water-third", "material-dye_water-main_hand-third_person_back",
+                                    "material-dye_water-off_hand-third_person_back").contains(id)))
+                        throw new IllegalStateException("Native stretch control requires a marked water/dye case with native reach observations");
                     if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                         required.add(staticContact ? "staticContactFrameJoin" : "contactFrameJoin");
                     if (item.has("reloadDuringEffect")) {
@@ -476,6 +485,7 @@ public final class ClientAnimationReviewProbe {
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("nativeArmAimCalls", nativeArmAimCalls);
             report.add("nativeReachPolicyQueries", nativeReachPolicyQueries);
+            report.add("nativeTouchStretchStages", nativeTouchStretchStages);
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
@@ -2637,6 +2647,13 @@ public final class ClientAnimationReviewProbe {
 
     private void finish(Throwable error) {
         if (done) return; done = true;
+        if (touchStretchControl != null) {
+            try { touchStretchControl.restore("terminal"); }
+            catch (Exception restoreError) {
+                if (error == null) error = restoreError; else error.addSuppressed(restoreError);
+                report.addProperty("nativeTouchStretchRestorePending", restoreError.toString());
+            }
+        }
         if (staticMeshEvidence()) {
             StaticCauldronMeshTrace.stop(); report.add("staticCauldronMeshCompiles", StaticCauldronMeshTrace.snapshot());
             if (StaticCauldronMeshTrace.failure() != null) report.addProperty("staticMeshObservationFailure", StaticCauldronMeshTrace.failure());
@@ -2730,6 +2747,10 @@ public final class ClientAnimationReviewProbe {
         state.addProperty("fwaRetired", fwaRetired(animation));
         if (marker.has("nativeReachEvidence") && marker.get("nativeReachEvidence").getAsBoolean())
             state.addProperty("nativeLowReachRetired", nativeLowReachRetired());
+        if (marker.has("nativeTouchOptionControl") && marker.get("nativeTouchOptionControl").getAsBoolean()) {
+            if (touchStretchControl == null) throw new IllegalStateException("Native stretch control is not initialized");
+            state.addProperty("nativeTouchStretch", touchStretchControl.effective());
+        }
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
         state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
         return state;
@@ -2818,6 +2839,12 @@ public final class ClientAnimationReviewProbe {
         var pos = target(subject);
         var expectedMode = resetAfterCase ? GameType.CREATIVE : packetGameMode();
         if (!resetStarted) {
+            if (!resetAfterCase && marker.has("nativeTouchOptionControl") && marker.get("nativeTouchOptionControl").getAsBoolean()) {
+                if (!nativeLowReachRetired()) throw new IllegalStateException("Pre-existing native body reach is active; option write refused");
+                if (touchStretchControl == null) touchStretchControl = new TouchStretchControl(root, nativeTouchStretchStages);
+                if (!hostCase().has("nativeTouchStretch")) throw new IllegalStateException("Name the native stretch state for every controlled case");
+                touchStretchControl.request(hostCase().get("nativeTouchStretch").getAsBoolean(), "case" + index + "-setup");
+            }
             resetStarted = true; resetTicks = quietTicks = 0;
             mc.options.keyUse.setDown(false); mc.options.keyAttack.setDown(false);
             mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(false);
