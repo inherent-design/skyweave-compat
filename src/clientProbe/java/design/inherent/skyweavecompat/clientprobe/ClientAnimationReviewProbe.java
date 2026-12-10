@@ -192,6 +192,9 @@ public final class ClientAnimationReviewProbe {
             if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 16384)
                 throw new IllegalStateException("Missing bounded disposable animation-review marker");
             marker = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            if (marker.has("potionSourceIntake") && (!marker.get("potionSourceIntake").isJsonPrimitive()
+                    || !marker.get("potionSourceIntake").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Potion source intake must be an explicit boolean");
             if (!"skyweave-animation-review".equals(marker.get("owner").getAsString())
                     || !List.of("A", "B", "C").contains(marker.get("epoch").getAsString()))
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
@@ -1121,6 +1124,8 @@ public final class ClientAnimationReviewProbe {
                     if (!matches) throw new IllegalStateException("Resource-pack selection differs from the admitted packet; restore its recorded selection before retrying");
                 }
                 inspectSettings();
+                if (marker.has("potionSourceIntake") && marker.get("potionSourceIntake").getAsBoolean())
+                    report.add("potionSourceIntake", PotionSourceIntake.capture(mc));
                 if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean())
                     report.add("cauldronModelInventoryBeforeActions", cauldronModelInventory(mc.player.blockPosition()));
                 mc.options.hideGui = !contactReview; mc.options.setCameraType(CameraType.FIRST_PERSON);
