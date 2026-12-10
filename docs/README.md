@@ -1,20 +1,26 @@
-# Documentation
+# Use Skyweave: Compatibility Patches
 
-## Use and configure
+[Install Compat](../README.md#install), then choose a guide for the task you want to perform. The content mods are optional; each adaptation lists its prerequisites and default.
 
-- [Configuration](configuration.md): open the workspace, choose a settings owner, and understand when changes apply.
-- [Feature switches](configuration/features.md): enable or disable individual adaptations.
-- [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), [fishing](configuration/fishing.md), and [operator tools](configuration/operator-tools.md): common gameplay and administration tasks.
-- [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structures](configuration/structures.md): configure generation without changing an existing world's identity.
-- [Other integrations](configuration/integrations.md) and [upgrading](configuration/upgrading.md): mod-specific controls and saved-data boundaries.
+| Task                                                         | Guide                                                                                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Find supported mod versions and combinations                 | [Mod compatibility](compatibility.md)                                                                                                               |
+| Open settings, edit a draft, and save changes                | [Configuration](configuration.md)                                                                                                                   |
+| Enable or disable a startup adaptation                       | [Feature switches](configuration/features.md)                                                                                                       |
+| Use equipment or adjust harvesting and fishing               | [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), and [fishing](configuration/fishing.md)                         |
+| Configure a journal, map, renderer, or combat integration    | [Integration preferences](configuration/integrations.md)                                                                                            |
+| Configure the island preset                                  | [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structures](configuration/structures.md) |
+| Find terrain, search structures, or administer server policy | [Operator tools](configuration/operator-tools.md)                                                                                                   |
+| Update settings or an existing save                          | [Upgrading](configuration/upgrading.md)                                                                                                             |
 
-## Develop and maintain
+Saving, applying a change, and generating new terrain are different operations. The configuration guide explains their timing and which installation or world owns a setting.
 
-- [Development](development/README.md): build the project and find the owning integration guide.
-- [Integration API guide](development/integration-api.md): source owners, extension workflow, and configuration examples.
-- [Configuration bindings](development/configuration.md) and [interface writing](development/interface.md): definitions, storage, shared controls, and feedback.
-- [Dependency admission](development/dependencies.md): exact build inputs, runtime ranges, and failure behavior.
-- [Testing](development/testing.md): run an affected fixture. [Verification](development/verification.md): read executed results and their limits.
-- [Publishing](publishing.md): prepare checked artifacts, publish an authorized release, and maintain distribution listings.
+## Downloads and support
 
-[Release notes](../RELEASE_NOTES.md) link shipped releases; the [changelog](../CHANGELOG.md) retains generated commit history. [Credits](../CREDITS.md), [LICENSE](../LICENSE), and [NOTICE](../NOTICE) describe attribution and distribution terms.
+Use the [published releases](https://github.com/inherent-design/skyweave-compat/releases) and their [update notes](../RELEASE_NOTES.md) for the version you install. Main may describe later development work. Report problems through the [issue tracker](https://github.com/inherent-design/skyweave-compat/issues) with versions, changed settings, the failed action, and relevant logs.
+
+[Credits](../CREDITS.md), [LICENSE](../LICENSE), and [NOTICE](../NOTICE) identify authorship and distribution terms.
+
+## For contributors
+
+The [developer index](developers/README.md) links contribution, integration APIs, interface conventions, testing, verification, research, and publishing. Developer evidence describes its tested inputs and limits; it does not replace installation instructions.

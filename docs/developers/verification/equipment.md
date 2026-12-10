@@ -17,7 +17,7 @@ The local 0.46 engineering JAR retains all 1,184 class identities from the compl
 
 The separate minimum-client icon pair uses Parachutist 1.1.0, Curios 9.6.0+1.21.1, and public re:form 0.4.0. Both native processes exit normally. With equipment enabled, all seventeen variants plus one painted assembly resolve the authored square, all 256 native color indices, and the effective pack source before and after resource reload. The explicit-false counterpart retains original models and native colors with the bundle still present. Native captures were reviewed. Neither run opens a world or establishes additional gameplay acceptance. An obsolete fixture config location, an original-artifact control, and the initial generated-model-parent failure remain distinct from the corrected pair.
 
-The prior E0 component evidence retains its exact provider/cohort boundaries and historical observer limitations. The release does not establish existing-save provider removal, automatic conversion, safe landing, a new shader matrix, or acceptance of unrelated replay/shader development work. See [Parachutist maintenance](../parachutist.md) and [publishing](../../publishing.md) for the remaining delivery checks.
+The prior E0 component evidence retains its exact provider/cohort boundaries and historical observer limitations. The release does not establish existing-save provider removal, automatic conversion, safe landing, a new shader matrix, or acceptance of unrelated replay/shader development work. See [Parachutist maintenance](../parachutist.md) and [publishing](../publishing.md) for the remaining delivery checks.
 
 ## Curios 9.6.1 and Backpack 10.1.42 candidate
 

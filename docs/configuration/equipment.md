@@ -46,7 +46,7 @@ Instant deployment uses the provider's `deploymentTicks=0`; it is pack tuning. D
 
 The equipment policy refuses ordinary block, item, and entity Use during effective wingsuit flight on both sides. A deployed canopy permits ordinary Use. With the separately enabled shared-grappling adapter, an owned live hook press can proceed as a hook-only action: permission events still run, cancellation or denial wins, and ordinary interaction effects are skipped. Equipping a hook alone grants no exception.
 
-Supported Simulated rope handling validates the actor, connection, rope, endpoints, and request lifetime. Its exact provider combination and remaining canopy/backpack limits are in the [developer contract](../development/parachutist.md). Earlier wing-only rope controls are not proof of every canopy combination.
+Supported Simulated rope handling validates the actor, connection, rope, endpoints, and request lifetime. Its exact provider combination and remaining canopy/backpack limits are in the [developer contract](../developers/parachutist.md). Earlier wing-only rope controls are not proof of every canopy combination.
 
 ### Appearance and recipe viewers
 
@@ -68,13 +68,13 @@ This does not grant fall immunity or remove inflation. Native Parachutist still 
 
 `grapplemod.shared_use` is experimental and defaults off on both sides. Enable it on the server and participating clients to share Use with native interactions. A consumed or cancelled block/item/entity action does not also launch a hook; independent hook bindings and native release remain available.
 
-This adapter permits deliberate gliding and grappling but does not repair automatic deployment or durability under every movement owner. Reconnect, death, dimension changes, and full-pack behavior retain the [Longshot design and qualification boundaries](../development/longshot.md). No retired Reliable Gliders hooks are installed.
+This adapter permits deliberate gliding and grappling but does not repair automatic deployment or durability under every movement owner. Reconnect, death, dimension changes, and full-pack behavior retain the [Longshot design and qualification boundaries](../developers/longshot.md). No retired Reliable Gliders hooks are installed.
 
 ## Retired glider settings
 
 Remove `reliable_gliders.moves_rendering`, `reliable_gliders.punchy_rendering`, `parachutist.wingsuit_only`, and `parachutist.safe_landing` from copied older feature files, even when set false. These keys are retired, not aliases; unknown keys are rejected. Preserve unrelated settings and opt-outs.
 
-Changing switches does not convert saved equipment. An old `reliable_gliders:*` stack remains dependent on its item registry even in ordinary inventory. Keep a matched original save/provider cohort and follow the [existing-save upgrade boundary](../development/parachutist.md#existing-save-upgrade-boundary). Unresolved items, occupied retired slots, unknown storage, or incomplete inventory review block that migration; do not use the only save copy as an implicit conversion.
+Changing switches does not convert saved equipment. An old `reliable_gliders:*` stack remains dependent on its item registry even in ordinary inventory. Keep a matched original save/provider cohort and follow the [existing-save upgrade boundary](../developers/parachutist.md#existing-save-upgrade-boundary). Unresolved items, occupied retired slots, unknown storage, or incomplete inventory review block that migration; do not use the only save copy as an implicit conversion.
 
 ## Equipment previews
 

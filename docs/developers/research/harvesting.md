@@ -1,6 +1,6 @@
 # Harvesting compatibility research
 
-This record preserves the original crop inventory, upstream dispatch audit, automation boundaries, and alternative-mod comparison that informed the sickle-to-RCH change. It is not the current feature specification. Use the [maintained harvesting contract](../development/harvesting.md) and [player configuration](../configuration/harvesting.md) for shipped behavior. Native, source, and survey observations retain their different scopes.
+This record preserves the original crop inventory, upstream dispatch audit, automation boundaries, and alternative-mod comparison that informed the sickle-to-RCH change. It is not the current feature specification. Use the [maintained harvesting contract](../harvesting.md) and [player configuration](../../configuration/harvesting.md) for shipped behavior. Native, source, and survey observations retain their different scopes.
 
 ## Reviewed inputs and evidence levels
 
@@ -108,7 +108,7 @@ Four established projects cover ordinary crops, tree fruit, resource crops, and 
 
 ## Non-tool harvest mod audit
 
-This retained comparison explains the original mod-selection decision. Its proposed pre-addition checks are historical audit findings; the implemented [RCH contract](../development/harvesting.md), owning pack policies, and exact [verification](../development/verification.md) determine present behavior and acceptance.
+This retained comparison explains the original mod-selection decision. Its proposed pre-addition checks are historical audit findings; the implemented [RCH contract](../harvesting.md), owning pack policies, and exact [verification](../verification.md) determine present behavior and acceptance.
 
 The following review targets actual NeoForge 1.21.1 release JARs, not whichever branch is currently the upstream default. Downloaded artifacts were checked against their published SHA-512, metadata, and relevant bytecode; the corresponding source was inspected for dispatch, maturity, drops/replanting, state preservation, permissions, and callback lifetime. This is a source/bytecode audit, not new in-game qualification or proof that a mod is free of every defect. No pack dependency, installed instance, or playing world was changed.
 

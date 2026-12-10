@@ -1,4 +1,4 @@
-# Development
+# Developer documentation
 
 Use Java 21 and the checked-in Gradle wrapper. `build.gradle` and `gradle.properties` own the exact Minecraft, NeoForge, and library build inputs:
 
@@ -6,11 +6,13 @@ Use Java 21 and the checked-in Gradle wrapper. `build.gradle` and `gradle.proper
 ./gradlew --no-daemon check build
 ```
 
-Build outputs are in `build/libs`. Exact compilation inputs belong to `build.gradle` and `gradle.properties`; optional development dependencies are not bundled or mandatory at runtime. [Dependency admission](dependencies.md) specifies runtime contracts. [Publishing](../publishing.md#shared-settings-dependency) covers public resolution and selected private candidates.
+Build outputs are in `build/libs`. Exact compilation inputs belong to `build.gradle` and `gradle.properties`; optional development dependencies are not bundled or mandatory at runtime. [Dependency admission](dependencies.md) specifies runtime contracts. [Publishing](publishing.md#shared-settings-dependency) covers public resolution and selected private candidates.
 
 The [fishing contract](fishing.md) owns catch-pool selection, data-pack locality tuning, native authority, and qualification limits.
 
 ## Start a change
+
+The [contribution guide](contributing.md) covers prerequisites, formatting, commit conventions, and release checks.
 
 1. Read the [integration API guide](integration-api.md) to choose an existing binding and locate its source owner.
 2. Inspect the affected dependency contract and configuration before changing an adapter.
@@ -64,4 +66,6 @@ Linear Bearing scene prose and the bounded workbench are authored through `pytho
 
 ## Read evidence and proposals
 
-[Verification](verification.md) records executed checks and their artifact boundaries. [Harvesting research](../research/harvesting.md) retains the earlier crop and automation survey. [Longshot](longshot.md) is a proposal; its planned keys and behavior are not installed capabilities. A successful startup, a source inspection, and a physical gameplay result establish different facts.
+[Publishing](publishing.md) owns artifact preparation, authorized GitHub delivery, and recovery from interrupted release attempts. [Project description](project-description.md) owns the short public summary. These procedures do not update an installed game.
+
+[Verification](verification.md) records executed checks and their artifact boundaries. [Harvesting research](research/harvesting.md) retains the earlier crop and automation survey. [Longshot](longshot.md) is a proposal; its planned keys and behavior are not installed capabilities. A successful startup, a source inspection, and a physical gameplay result establish different facts.

@@ -19,13 +19,13 @@ Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings 
 
 ## Edit and save settings
 
-Quiet facts show where a setting applies and when a change takes effect. **Information** explains the selected field. A world context is separate from physical side; common files are not automatically synchronized.
+Read the details beneath a setting to see where it applies and when a change takes effect. Open **Information** for its full explanation. Client, server, and world settings have different scopes; a common file is not automatically synchronized between installations.
 
-**Document actions…** affects the entire current document, including hidden fields. Defaults and Restore loaded choices change its draft; Revert restores the observed baseline. **Reload saved** reads the source and retains dirty edits for conflict review. None saves implicitly. External changes or lost authority can refuse a stale save without discarding the draft.
+**Document actions…** affects the entire current document, including fields hidden by search or navigation. **Defaults** puts the declared defaults into the draft. **Restore loaded choices** puts the choices loaded at startup into the draft. **Revert** restores the editor’s observed starting values. **Reload saved** reads the saved file and retains unsaved edits for conflict review. These actions do not save. If a file changes elsewhere or editing permission is lost, a stale save can be refused while the draft remains available.
 
-Save controls name their effect: **Save for restart** writes next-process choices; **Save native settings** uses the upstream owner and callbacks. A write can succeed while application remains pending or fails. Inspect the retained result before retrying an uncertain write.
+Save controls name their effect. **Save for restart** writes choices for the next game/server process. **Save native settings** saves through the selected mod’s settings system. A write can succeed while applying the change remains pending or fails. Read the retained result before retrying an uncertain write.
 
-Opening a page does not create missing files. An OS-open result confirms the request, not another application’s display. Owned startup/profile files must be regular UTF-8 files within their size limit; invalid keys and duplicate JSON fields are rejected.
+Opening a page does not create missing files. Opening a file or folder asks the operating system to display it; the result cannot confirm that another application appeared. Invalid keys, duplicate JSON fields, and oversized or unsupported startup/profile files are rejected rather than replaced with defaults.
 
 ## Local files and world policy
 
@@ -33,7 +33,7 @@ Compat-owned files live under `config/skyweave/`; delegated mods keep their nati
 
 **This world → Edit world policies** requires a running singleplayer world and operator permission. It edits Wayfinder and structure-search policy through the actual server owner; local files do not administer a remote server. A connected server administrator uses the [policy commands](configuration/operator-tools.md#server-policy-reload). Saved generation settings retain their [world-identity checks](configuration/upgrading.md#release-identity-and-existing-saves); saving never converts or regenerates an existing world.
 
-[Developer binding contracts](development/configuration.md) describe shared owners, validation, and persistence. [Interface writing](development/interface.md) owns wording and composition conventions.
+[Developer binding contracts](developers/configuration.md) describe shared owners, validation, and persistence. [Interface writing](developers/interface.md) owns wording and composition conventions.
 
 ## Reference links
 

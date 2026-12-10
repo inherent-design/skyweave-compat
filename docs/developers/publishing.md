@@ -4,8 +4,8 @@ This guide prepares and verifies a release. Commit, push, tag, upload, and publi
 
 ## Prepare the release inputs
 
-1. Select the source revision and `mod_version`. Reconcile installation requirements, defaults, migration notes, metadata, and [credits](../CREDITS.md) with that revision.
-2. Run required build/tool checks and the affected native controls. Record exact artifacts, outcomes, and unrun limits in [verification](development/verification.md). Startup or background tests do not establish GPU output, gameplay, or sustained performance.
+1. Select the source revision and `mod_version`. Reconcile installation requirements, defaults, migration notes, metadata, and [credits](../../CREDITS.md) with that revision.
+2. Run required build/tool checks and the affected native controls. Record exact artifacts, outcomes, and unrun limits in [verification](verification.md). Startup or background tests do not establish GPU output, gameplay, or sustained performance.
 3. Resolve required libraries from their intended public source and verify the actual bytes. Use the [shared dependency procedure](#shared-settings-dependency); local candidate success is not public availability.
 4. Generate the new changelog entry from the content commits, preserving the published suffix:
 
@@ -14,7 +14,7 @@ mise exec -- git-cliff --config cliff.toml --offline --no-exec \
   --tag v<version> v<previous-release>..HEAD --prepend CHANGELOG.md
 ```
 
-Choose the previous published release explicitly; merged histories can make `--unreleased` include an older section. To refresh an unpublished entry, remove only that entry first. Review headings and the unchanged published suffix, then prepare the release commit using the [commit conventions](../CONTRIBUTING.md#commit-messages-and-release-history). Release bodies come from git-cliff's current-tag commits, not a second handwritten history.
+Choose the previous published release explicitly; merged histories can make `--unreleased` include an older section. To refresh an unpublished entry, remove only that entry first. Review headings and the unchanged published suffix, then prepare the release commit using the [commit conventions](contributing.md#commit-messages-and-release-history). Release bodies come from git-cliff's current-tag commits, not a second handwritten history.
 
 ## GitHub checked-artifact promotion
 
@@ -46,7 +46,7 @@ After publication, download all assets anonymously. Check both checksum manifest
 
 ## Shared settings dependency
 
-`gradle.properties` declares the exact re:form build version/hash, stable runtime floor/ceiling, and any explicitly selected development exception. The target module is `design.inherent:reform-neoforge-1.21.1`; its installable file is `reform-<version>-mc1.21.1-neoforge.jar`. The build uses an artifact-only public GitHub Ivy pattern. Do not bundle re:form classes or substitute its development core JAR; the game supplies serialization dependencies. [Dependency admission](development/dependencies.md) owns actual runtime contracts.
+`gradle.properties` declares the exact re:form build version/hash, stable runtime floor/ceiling, and any explicitly selected development exception. The target module is `design.inherent:reform-neoforge-1.21.1`; its installable file is `reform-<version>-mc1.21.1-neoforge.jar`. The build uses an artifact-only public GitHub Ivy pattern. Do not bundle re:form classes or substitute its development core JAR; the game supplies serialization dependencies. [Dependency admission](dependencies.md) owns actual runtime contracts.
 
 A selected immutable private candidate can use `-Preform_repository=<staged-maven-repository>`. Update version/hash from its handoff and keep machine-local paths out of tracked configuration and release CI. `verifyUpstream` checks resolved bytes. A local mirror proves resolver mechanics, not public availability.
 
@@ -88,4 +88,4 @@ Check the provider’s current dependency, file, moderation, and disclosure cont
 
 ## Authorship and disclosures
 
-The project combines AI-assisted code/text, human-authored code, writing, textures/models, and credited upstream work. Preserve those distinctions in any selected listing. Use accurate release-specific disclosures and asset provenance; neither rewriting prose nor preparing metadata changes authorship. [Credits](../CREDITS.md) and [NOTICE](../NOTICE) own attribution and license boundaries.
+The project combines AI-assisted code/text, human-authored code, writing, textures/models, and credited upstream work. Preserve those distinctions in any selected listing. Use accurate release-specific disclosures and asset provenance; neither rewriting prose nor preparing metadata changes authorship. [Credits](../../CREDITS.md) and [NOTICE](../../NOTICE) own attribution and license boundaries.

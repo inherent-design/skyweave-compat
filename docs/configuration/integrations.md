@@ -6,13 +6,13 @@
 
 `interface.main_menu_identity` is a default-on physical-client switch under **Interface and accessibility → Skyweave: Compatibility Patches → Fixes**. It adds one native footer line without replacing Minecraft, NeoForge/count, ModernFix or other mods' lines. Small windows close gaps between menu rows when needed to keep the footer clear of buttons. Changes take effect after restarting the client; no server policy or connection is involved.
 
-The pack version comes from the loaded Resource Patches identity, not its own mod version or filename. Compat always reports its actual loaded version. Missing, foreign, unsupported or malformed pack metadata selects the standalone Compat line. Development packs show `DEV`; released packs retain their installed baseline version even when Compat is updated separately. The pack's [build guide](https://github.com/inherent-design/create-skyweave/blob/main/docs/development/build.md#installed-pack-identity) owns generation and release semantics.
+The pack version comes from the loaded Resource Patches identity, not its own mod version or filename. Compat always reports its actual loaded version. Missing, foreign, unsupported or malformed pack metadata selects the standalone Compat line. Development packs show `DEV`; released packs retain their installed baseline version even when Compat is updated separately. The pack's [build guide](https://github.com/inherent-design/create-skyweave/blob/main/docs/developers/build.md#installed-pack-identity) owns generation and release semantics.
 
 ## Encounter rules
 
 `config/skyweave/skyweave_compat-encounters.json` is server-owned startup tuning under **World → Encounters**. Standalone defaults retain the native 20% patrol roll and `NATIVE_TYPE` V&V spawners. Optional `PER_EMISSION` uses one percentage roll after the first enabled matching rule by ascending priority; its default is 5%. All six native V&V dungeon `*SpawnerChance` values must then be zero, or startup refuses the conflicting modes. The modpack supplies the coherent 15% patrol / 5% emission profile. Names, authored equipment, saved spawner identities and ordinary/trial replacement policies remain separate.
 
-Rules contain an enabled flag, unique per-family priority and bounded biome-tag IDs. Missing/unknown fields, invalid choices and out-of-range percentages are rejected. Apply edits through the existing operator configuration workflow and restart the whole process; no live reload or client-authoritative spawn policy is provided. Murk's local-water correction has its own feature switch and preserves native rarity. See [encounter maintenance](../development/encounters.md) for exact scopes and dependency-update checks.
+Rules contain an enabled flag, unique per-family priority and bounded biome-tag IDs. Missing/unknown fields, invalid choices and out-of-range percentages are rejected. Apply edits through the existing operator configuration workflow and restart the whole process; no live reload or client-authoritative spawn policy is provided. Murk's local-water correction has its own feature switch and preserves native rarity. See [encounter maintenance](../developers/encounters.md) for exact scopes and dependency-update checks.
 
 ## BlueMap viewer
 
@@ -26,15 +26,15 @@ On a dedicated server with BlueMap 5.7, edit `config/skyweave/skyweave_compat-bl
 | `concurrentRequests` | 4       | 1–8 concurrent detailed tile loads                     |
 | `geometryMiB`        | 256     | 32–1024 MiB of retained detailed vertex/index buffers  |
 
-All fields are required. Malformed settings disable the adaptation instead of silently changing values. Run `bluemap reload` after edits; open browsers refresh the adapter settings every 30 seconds. Empty `maps` restores the stock renderer. These settings do not change saved generation identity or require a new world. They do not change BlueMap's map boundaries, tile generation, resource consent or network binding. Keep full-height rendering and cave culling disabled in BlueMap when underside geometry is required. See [implementation and limits](../development/bluemap.md).
+All fields are required. Malformed settings disable the adaptation instead of silently changing values. Run `bluemap reload` after edits; open browsers refresh the adapter settings every 30 seconds. Empty `maps` restores the stock renderer. These settings do not change saved generation identity or require a new world. They do not change BlueMap's map boundaries, tile generation, resource consent or network binding. Keep full-height rendering and cave culling disabled in BlueMap when underside geometry is required. See [implementation and limits](../developers/bluemap.md).
 
 ## Distant Horizons
 
-Compat develops against DH 3.4.0 and admits stable `[3.4.0,3.5.0)` releases. The range permits compatible update attempts; only the recorded tested binaries are qualified. Update client and server together. Native DH updates may reset settings and regenerate old LODs. The pack owns its defaults; Compat does not preserve a downgrade cache.
+Compat develops against DH 3.4.1 and admits stable `[3.4.0,3.5.0)` releases. The range permits compatible update attempts; the [verification records](../developers/verification/rendering.md) identify the tested binaries and limits. Update client and server together. DH updates may reset settings and regenerate old LODs. The pack owns its defaults; Compat does not preserve a downgrade cache.
 
 DH remains responsible for its ordinary generation, delivery, and rendering. The [startup feature reference](features.md#adaptation-switches) owns the independent startup switches. `ssrd.distant_horizons_projection` restores SSRD camera alignment for the admitted DH family; `distant_horizons.generic_rendering` keeps the native macOS restriction on generic effects from disabling terrain rendering. Both default on and can be disabled independently.
 
-`distant_horizons.initialization` remains off by default. Failed repository construction releases acquired storage; client construction also withdraws owned handlers and an atomically owned partial level before resource cleanup. A failed wrapper can retry at most once per second without a terminal deadline or sleeping the caller. Unknown wrappers retain native level publication. Original errors remain visible. This does not shorten paths, change SQLite options, move caches, or repair an inaccessible database itself. See [construction boundaries](../development/lod.md#failed-client-construction) for qualification limits.
+`distant_horizons.initialization` remains off by default. Failed repository construction releases acquired storage; client construction also withdraws owned handlers and an atomically owned partial level before resource cleanup. A failed wrapper can retry at most once per second without a terminal deadline or sleeping the caller. Unknown wrappers retain native level publication. Original errors remain visible. This does not shorten paths, change SQLite options, move caches, or repair an inaccessible database itself. See [construction boundaries](../developers/lod.md#failed-client-construction) for qualification limits.
 
 `flashback.distant_horizons_levels` is a separate experimental opt-in for replacement replay worlds. It notifies DH when Flashback publishes a new server-level instance and when that exact instance retires. Existing registrations are retained without duplicate initialization. It leaves ordinary worlds, recorded LOD paths, replay read-only protection, and shader settings unchanged. Source and focused checks support the lifecycle repair; actual corrected replay rendering remains unverified.
 
@@ -44,7 +44,7 @@ Enable `distant_horizons.world_cache` to use a UUID saved in `create-sky-lod-wor
 
 An explicit false setting selects upstream cache behavior and installs no cache hooks, even if a Skyweave: Compatibility Patches identity marker exists. Enabling selects a different client namespace without moving, deleting, or populating old caches. A retained marker is reused when re-enabling the adapter; keep it with the save. Malformed markers fail when the adapter is active. Server databases are not renamed.
 
-The old per-world `savedWorldIdentity` setting is no longer read. Operators who used it must explicitly enable the startup cache switch on the applicable sides. See [DH implementation](../development/lod.md) for boundaries and update checks.
+The old per-world `savedWorldIdentity` setting is no longer read. Operators who used it must explicitly enable the startup cache switch on the applicable sides. See [DH implementation](../developers/lod.md) for boundaries and update checks.
 
 ## Questlog
 
@@ -60,7 +60,7 @@ The Rewards tab is a preview; it never grants items. Incomplete choices are read
 
 Notifications honor `toast_on_complete` exclusions. First-progress notices use that same flag unless a quest definition explicitly supplies `"skyweave_compat": {"toast_on_progress": false}` (or `true`). This optional metadata is not required by ordinary journals. Keep it in the owning authoring source if used; do not hand-edit generated quest files. With the notification adapter enabled, native unlock popups/toasts are suppressed. There are no notices for each subsequent counter increment.
 
-Full synchronization is silent. Completed-cycle resets may announce a new start; non-monotonic third-party objectives and resets before completion have limits explained in the [implementation contract](../development/questlog.md#notifications). Questlog's own dependencies still apply; its client needs Cloth Config even though its NeoForge metadata does not declare that prerequisite.
+Full synchronization is silent. Completed-cycle resets may announce a new start; non-monotonic third-party objectives and resets before completion have limits explained in the [implementation contract](../developers/questlog.md#notifications). Questlog's own dependencies still apply; its client needs Cloth Config even though its NeoForge metadata does not declare that prerequisite.
 
 ## Map zoom preferences
 
@@ -80,7 +80,7 @@ Under **Machines and signals → Redstone Link GUI**, inline fields provide the 
 
 ## Better Villages configuration writes
 
-`bettervillage.configuration_writes` defaults on when Better Villages 3.3.1 and Library Ferret 4.0.0 are present, on either physical side. It preserves the existing bytes when Better Villages saves an unchanged properties map, avoiding timestamp-only installation conflicts. Changed values, missing files, added defaults and native error handling retain the original writer. Other Library Ferret consumers are unaffected. [Adapter maintenance](../development/adapters.md) covers dependency update checks.
+`bettervillage.configuration_writes` defaults on when Better Villages 3.3.1 and Library Ferret 4.0.0 are present, on either physical side. It preserves the existing bytes when Better Villages saves an unchanged properties map, avoiding timestamp-only installation conflicts. Changed values, missing files, added defaults and native error handling retain the original writer. Other Library Ferret consumers are unaffected. [Adapter maintenance](../developers/adapters.md) covers dependency update checks.
 
 ## Item use after mining with Better Combat
 

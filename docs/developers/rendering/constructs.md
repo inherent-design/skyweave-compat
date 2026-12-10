@@ -38,7 +38,7 @@ On DH updates, recheck generation-step downsampling, explicit void storage, pool
 
 ## Framebuffer state
 
-The modpack's static [Interactive Foliage shader repair](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/patches.md#client-effect-defaults) avoids a GLSL Processor grouping defect in Veil's dynamic recompilation. That source override belongs to Visual Patches; the framebuffer adapter does not rewrite the expression. Keep their update and verification boundaries separate.
+The modpack's static [Interactive Foliage shader repair](https://github.com/mannie-exe/create-skyweave/blob/main/docs/developers/patches.md#client-effect-defaults) avoids a GLSL Processor grouping defect in Veil's dynamic recompilation. That source override belongs to Visual Patches; the framebuffer adapter does not rewrite the expression. Keep their update and verification boundaries separate.
 
 `ShaderWrapperMixin` incorporates Veil Iris Fix 0.1.0. It wraps the complete Veil shader apply/clear methods, retaining the shipped Veil Iris injection inside the wrapper. It saves separate read/draw targets, uses Iris's active world target only when appropriate, and restores prior bindings for offscreen/shadow contexts and on normal or exceptional cleanup. Repeated apply calls retain the first target. The stable Veil 4.3.2 nested artifact comes from Sable 2.0.6; the reviewed Sodium beta alternative uses Veil 4.4.0 with its separate fluid adaptation. The [verification record](../verification.md) covers bounded native world, active-shadow, frame, and reload checks; native exception and broader renderer qualification remain separate. Iris is pinned in `build.gradle`. The standalone patch must not activate alongside this adapter.
 

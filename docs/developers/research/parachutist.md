@@ -1,6 +1,6 @@
 # Earlier Parachutist studies
 
-These studies informed the equipment adapter. Their provider sets, fixture errors, and visual limits remain historical evidence; they are not a current installation checklist. [The maintained contract](../development/parachutist.md) describes the shipped design, and [verification](../development/verification/equipment.md#parachutist-046-release-carry) records artifact and release carry.
+These studies informed the equipment adapter. Their provider sets, fixture errors, and visual limits remain historical evidence; they are not a current installation checklist. [The maintained contract](../parachutist.md) describes the shipped design, and [verification](../verification/equipment.md#parachutist-046-release-carry) records artifact and release carry.
 
 ## Design changes
 
@@ -26,4 +26,4 @@ The original reliable-glider renderer and slot are not evidence for Parachutist.
 
 Several outer verifiers initially omitted declared lazy mixin targets or used an obsolete assertion. Corrected observers retained strict target equality and the original negative reports. Normal process exit did not turn those incomplete attempts into accepted journeys. Focus losses and a missed falling-admission barrier likewise remained fixture failures rather than new product defects.
 
-Exact commands, original hashes, and selected controls belong to the corresponding [verification sections](../development/verification.md) and retained evidence. Preserve those identities when comparing a future candidate; do not relabel an older library or provider cohort as a new execution.
+Exact commands, original hashes, and selected controls belong to the corresponding [verification sections](../verification.md) and retained evidence. Preserve those identities when comparing a future candidate; do not relabel an older library or provider cohort as a new execution.

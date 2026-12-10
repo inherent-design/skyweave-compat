@@ -50,4 +50,4 @@ Summarize current verification coverage and limits before linking original histo
 
 Distinguish implemented behavior, proposed policy, source inspection, automated checks, native execution, visual observations, and user acceptance. A supported version window is an admission attempt, not proof that every binary or feature has been tested. Keep limitations useful and attributable. Remove filler, repeated cautions, implementation-first explanations, and private task vocabulary from routine copy.
 
-These rules share the action, outcome, and recovery conventions in [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/interface.md). They apply to Compat's own semantics; sibling application behavior and release authority remain separate.
+These rules share the action, outcome, and recovery conventions in [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/developers/interface.md). They apply to Compat's own semantics; sibling application behavior and release authority remain separate.

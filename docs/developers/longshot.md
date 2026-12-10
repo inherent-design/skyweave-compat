@@ -138,6 +138,6 @@ Performance acceptance starts with deterministic requirements: zero new load wor
 
 ## Maintenance and handoff
 
-Keep one owner per range, feature, and outcome. The pack's [progression review](https://github.com/mannie-exe/create-skyweave/blob/main/docs/development/progression.md) owns current gameplay defaults; its Longshot index routes related work. This design owns proposed runtime seams. Update native fixtures, supported versions, credits where applicable, and retirement checks together. Inspect released replacement behavior with the adaptation OFF before removing a repair.
+Keep one owner per range, feature, and outcome. The pack's [progression review](https://github.com/mannie-exe/create-skyweave/blob/main/docs/developers/progression.md) owns current gameplay defaults; its Longshot index routes related work. This design owns proposed runtime seams. Update native fixtures, supported versions, credits where applicable, and retirement checks together. Inspect released replacement behavior with the adaptation OFF before removing a repair.
 
 Store exact source identities, commands, compact consequential reports, and remaining qualifications privately; do not commit downloaded JARs, decompiled code, worlds, or logs. Normalize only affected tools/docs and preserve unrelated UI/Atlas work. Publication, personal client/server synchronization, and world changes require their own selected authority. Implementation completion is not implied by reifying this design.

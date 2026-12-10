@@ -14,6 +14,6 @@ Local `./gradlew --offline --no-daemon --max-workers=2 check build` passes 750 J
 
 ## Delivery and limits
 
-[Publishing](../../publishing.md) owns public dependency resolution, clean reproduction, exact-source three-platform checks, artifact promotion, and public-download verification. Those distribution results are separate from the local behavior checks above.
+[Publishing](../publishing.md) owns public dependency resolution, clean reproduction, exact-source three-platform checks, artifact promotion, and public-download verification. Those distribution results are separate from the local behavior checks above.
 
 The docs rewrite preserves published history, attribution, stable configuration identities, and technical contracts. No full world-runtime completion, experimental C9 adoption, sustained performance, new shader matrix, or personal instance update is claimed. LOD regeneration is accepted for this DH update; a downgrade-compatible cache is not promised. Pack configuration, Polygon Fix removal, exports, and installation remain with the pack owner.

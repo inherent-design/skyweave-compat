@@ -4,15 +4,15 @@ Compat adapts selected client rendering boundaries: glass visibility, item model
 
 ## Find the contract
 
-| Change or symptom                                                                        | Reference                                                |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Glass backfaces, CT, Copycat materials, or mixed window boundaries                       | [Glass visibility](rendering/glass.md)                   |
-| Model rotations, item definitions, bottles, hand effects, or Moves/Touch’n Motion        | [Items and animation bridges](rendering/items.md)        |
-| Distant constructs, DH coverage/depth, materials, framebuffers, or Colorwheel            | [Construct rendering](rendering/constructs.md)           |
-| Menu identity, world-text lighting/shadow participation, or balloon overlay              | [Presentation](rendering/presentation.md)                |
-| Recipe assembly, output ownership, Euphoria, or Grassrise generated identities           | [Shader assembly](rendering/shader-assembly.md)          |
-| Moving lights and authoritative server-light isolation                                   | [Lighting](lighting.md)                                  |
-| Proposed teleport presentation, weather/particle diagnosis, or unresolved shadow reports | [Investigations and proposals](../research/rendering.md) |
+| Change or symptom                                                                        | Reference                                             |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Glass backfaces, CT, Copycat materials, or mixed window boundaries                       | [Glass visibility](rendering/glass.md)                |
+| Model rotations, item definitions, bottles, hand effects, or Moves/Touch’n Motion        | [Items and animation bridges](rendering/items.md)     |
+| Distant constructs, DH coverage/depth, materials, framebuffers, or Colorwheel            | [Construct rendering](rendering/constructs.md)        |
+| Menu identity, world-text lighting/shadow participation, or balloon overlay              | [Presentation](rendering/presentation.md)             |
+| Recipe assembly, output ownership, Euphoria, or Grassrise generated identities           | [Shader assembly](rendering/shader-assembly.md)       |
+| Moving lights and authoritative server-light isolation                                   | [Lighting](lighting.md)                               |
+| Proposed teleport presentation, weather/particle diagnosis, or unresolved shadow reports | [Investigations and proposals](research/rendering.md) |
 
 [Feature switches](../configuration/features.md) own activation. [Dependency admission](dependencies.md) explains exact private-hook contracts and failure diagnostics. An Iris public API update does not automatically qualify its hand, material, shader-transform, framebuffer, or lifecycle internals.
 
@@ -71,4 +71,4 @@ Existing fragments remain below. New links should target the owning reference.
 <a id="sky-and-particle-diagnosis"></a>
 <a id="verification-boundary-and-unresolved-shadows"></a>
 
-[Rendering investigations and proposals](../research/rendering.md)
+[Rendering investigations and proposals](research/rendering.md)

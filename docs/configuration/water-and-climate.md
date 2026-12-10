@@ -26,7 +26,7 @@ Dynamic Waters' registered generation values update their owner when saved. The 
 | `ecological_bank_width`                                            | 4                                           | Bank projection width                                                      |
 | `excluded_biomes`                                                  | `[]`                                        | Biomes excluded from native hydrology                                      |
 
-These native controls remain available when the optional Dynamic Waters adaptation is disabled. They do not enable the global ocean or change sea level. Configured frequency is not realized river coverage. When Dynamic Waters owns hydrology, its watershed plans feed the same solid/fluid columns; the two planners must not run together. Native fluid ticks and later features remain authoritative. See [terrain stages and ownership](../development/terrain/water-and-climate.md#local-water).
+These native controls remain available when the optional Dynamic Waters adaptation is disabled. They do not enable the global ocean or change sea level. Configured frequency is not realized river coverage. When Dynamic Waters owns hydrology, its watershed plans feed the same solid/fluid columns; the two planners must not run together. Native fluid ticks and later features remain authoritative. See [terrain stages and ownership](../developers/terrain/water-and-climate.md#local-water).
 
 ## Dynamic Waters
 
@@ -40,7 +40,7 @@ For island hydrology, set `Generation.normalRiverMode` to `VANILLA`, leave `moun
 
 Ship currents appear under **Ships → Dynamic Waters**. They use actual loaded water touching the craft's world bounding envelope, submit one world-space impulse and preserve dry/airborne craft. Contact queries never request chunks and stop after 4096 candidate blocks per craft. This envelope policy is deliberately bounded: sparse or very large bounding boxes can miss contact, and it is not a voxel-accurate hull immersion calculation. Dynamic Waters' flow multipliers remain authoritative. Ordinary block/entity positions on a ship are projected through pinned Sable APIs, avoiding the upstream dedicated-server reflection failure. The same optional adapter gives Dynamic Waters a server-only container reflection surface, so native physics discovery also works outside the marked island dimension. Foreign-world force policy remains upstream-owned; disabling this adapter restores native discovery as well as native currents.
 
-See [terrain stages](../development/terrain/water-and-climate.md#local-water) for placement ownership and [adapter maintenance](../development/adapters.md) for dependency update seams.
+See [terrain stages](../developers/terrain/water-and-climate.md#local-water) for placement ownership and [adapter maintenance](../developers/adapters.md) for dependency update seams.
 
 ## Island climate
 
@@ -55,7 +55,7 @@ The separate Snow! Real Magic! and Snow Under Trees switches scope their world-b
 | `minimumCaveCover` | 16      | Surface cover reserved before ordinary cave-biome selection                                     |
 | `bottomDepth`      | 1.1     | Native multi-noise depth coordinate at the contributor's bottom                                 |
 
-Physical world Y, thermal altitude, underground cover and geological ore reference are distinct. Climate does not cancel mountain cooling by using each column's actual surface as its datum. An owned server generator projects temperature. A remote client keeps physical coordinates until the current level has admitted server climate policy; unavailable columns after admission use reference Y=64. Cold biomes retain their native modifiers. See [climate ownership and tracking](../development/terrain/water-and-climate.md#climate-and-villages).
+Physical world Y, thermal altitude, underground cover and geological ore reference are distinct. Climate does not cancel mountain cooling by using each column's actual surface as its datum. An owned server generator projects temperature. A remote client keeps physical coordinates until the current level has admitted server climate policy; unavailable columns after admission use reference Y=64. Cold biomes retain their native modifiers. See [climate ownership and tracking](../developers/terrain/water-and-climate.md#climate-and-villages).
 
 ## Ocean habitats
 
@@ -74,4 +74,4 @@ Physical world Y, thermal altitude, underground cover and geological ore referen
 
 Open-cove mode lowers a broad arc of the Lagoon shore with graded shoulders, retaining native basin floors and interior islets. Perimeter mode lowers the rim around the wet footprint. All ocean anchors use the normal generation radii and seeded aspect/warp settings. Mixed and Disintegrating dry fragments can surround the native outer footprint; they do not replace water beds and are restricted to the sampled outer silhouette, and the cove mouth stays clear. Broken Reef and other native water types retain their own wet edges. Ocean clusters receive solid spires rather than ordinary land satellites. There is no separate enclosed-basin or underside-outlet generator. Actual fluid ticks and feature generation remain authoritative over realized waterfalls.
 
-All fields enter generation identity. Supply the complete canonical profile; retired schemas, unknown fields and incomplete or malformed profiles are rejected. Startup and opening the editor do not rewrite files. Saving writes the complete validated schema through the existing conflict checks. Explicit false values remain authoritative. [Verification](../development/verification.md) records tested material, flow, persistence, and consumer coverage separately from aquatic progression.
+All fields enter generation identity. Supply the complete canonical profile; retired schemas, unknown fields and incomplete or malformed profiles are rejected. Startup and opening the editor do not rewrite files. Saving writes the complete validated schema through the existing conflict checks. Explicit false values remain authoritative. [Verification](../developers/verification.md) records tested material, flow, persistence, and consumer coverage separately from aquatic progression.

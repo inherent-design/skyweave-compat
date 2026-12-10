@@ -85,7 +85,7 @@ Legacy Parachutist Chest suits and Back canopies remain accessible for explicit 
 
 ## Qualification and updates
 
-[Testing](testing/equipment.md) owns commands and fixture inputs. [Verification](verification/equipment.md#parachutist-046-release-carry) records release carry; [responsive deployment evidence](verification/gameplay.md#responsive-deployment-and-shared-hoe-patterns) covers the later input patch. [Earlier equipment studies](../research/parachutist.md) summarize controls that informed the current contracts.
+[Testing](testing/equipment.md) owns commands and fixture inputs. [Verification](verification/equipment.md#parachutist-046-release-carry) records release carry; [responsive deployment evidence](verification/gameplay.md#responsive-deployment-and-shared-hoe-patterns) covers the later input patch. [Earlier equipment studies](research/parachutist.md) summarize controls that informed the current contracts.
 
 Keep these boundaries separate when changing a hook:
 

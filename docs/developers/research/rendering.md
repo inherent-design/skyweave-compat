@@ -1,6 +1,6 @@
 # Rendering investigations and proposals
 
-[Maintained rendering contracts](../development/rendering.md)
+[Maintained rendering contracts](../rendering.md)
 
 This page separates proposed presentation changes, reported symptoms, and historical rendering observations from installed adaptations. It selects no new behavior, experiment, shader recipe, or release gate. Use each section’s original scope when interpreting the evidence.
 
@@ -26,10 +26,10 @@ Compare the same visible dust producer, weather and lighting inputs with shaders
 
 ## Verification boundary and unresolved shadows
 
-`./gradlew check build` transforms the released Veil and Aeronautics targets, NeoForge ModelBlockRenderer, and Sable's platform class. Controlled execution checks framebuffer restoration and shadow-pass cancellation; material-scope tests exercise recursion and exceptions. These tests require no window or GL context. They do not prove native shader output. [Verification](../development/verification.md) records the tested artifact and current startup checks.
+`./gradlew check build` transforms the released Veil and Aeronautics targets, NeoForge ModelBlockRenderer, and Sable's platform class. Controlled execution checks framebuffer restoration and shadow-pass cancellation; material-scope tests exercise recursion and exceptions. These tests require no window or GL context. They do not prove native shader output. [Verification](../verification.md) records the tested artifact and current startup checks.
 
-Historical checks cover Compat 0.6.0 and its 0.6.1 correction on macOS arm64, with the pack's Complementary Unbound/Euphoria shader selection. Ponder, shader toggling/reload, valid heated balloons, materials, and single-block glass controls are recorded in [verification](../development/verification.md). These are bounded observations, not validation of every driver, shader pack, or special block model.
+Historical checks cover Compat 0.6.0 and its 0.6.1 correction on macOS arm64, with the pack's Complementary Unbound/Euphoria shader selection. Ponder, shader toggling/reload, valid heated balloons, materials, and single-block glass controls are recorded in [verification](../verification.md). These are bounded observations, not validation of every driver, shader pack, or special block model.
 
-Shader-lab's retired DH shadow adapter has a separately reproduced flat-terrain projection defect. The inspected recipes retained upstream shadow behavior without those custom DH programs; independent material, environment and runtime adapters remain. Ownership and correction boundaries belong to [shader-lab](https://github.com/mannie-exe/create-skyweave/blob/main/tools/shader-lab/README.md#dh-shadows); the [flat-plane controls](../development/verification/rendering.md#flat-plane-dh-shadow-projection) distinguish it from dynamic-light behavior. Neither the earlier cavity fixture nor correct material classification establishes coarse-face shadow depth and coverage.
+Shader-lab's retired DH shadow adapter has a separately reproduced flat-terrain projection defect. The inspected recipes retained upstream shadow behavior without those custom DH programs; independent material, environment and runtime adapters remain. Ownership and correction boundaries belong to [shader-lab](https://github.com/mannie-exe/create-skyweave/blob/main/tools/shader-lab/README.md#dh-shadows); the [flat-plane controls](../verification/rendering.md#flat-plane-dh-shadow-projection) distinguish it from dynamic-light behavior. Neither the earlier cavity fixture nor correct material classification establishes coarse-face shadow depth and coverage.
 
 The retained report of flickering or separated airship shadows was not resolved by these controls. There is no source evidence here establishing whether precision/filtering, culling, or moving construct transforms cause that symptom. A future authorized comparison should use ordinary blocks versus special models, balloon inflated/deflated, stationary versus moving ship, and camera movement. Compare shader settings only where they distinguish causes. Neither the material-ID nor balloon guard is claimed to fix geometric shadow continuity. Sable's separate default-off skylight-shadow setting is not Iris's shadow enable switch and is not changed.

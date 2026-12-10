@@ -1,6 +1,6 @@
 # Harvesting adapters
 
-Compat disables Cookery sickle interaction by default and provides independently selectable RightClickHarvest crop and hoe-footprint adapters. [Player configuration](../configuration/harvesting.md) owns supported families, patterns, defaults, and pack tag requirements. The [research record](../research/harvesting.md) retains the original crop inventory and external-mod audit; retired sickle repair results are not current RCH support.
+Compat disables Cookery sickle interaction by default and provides independently selectable RightClickHarvest crop and hoe-footprint adapters. [Player configuration](../configuration/harvesting.md) owns supported families, patterns, defaults, and pack tag requirements. The [research record](research/harvesting.md) retains the original crop inventory and external-mod audit; retired sickle repair results are not current RCH support.
 
 ## Admission and ownership
 

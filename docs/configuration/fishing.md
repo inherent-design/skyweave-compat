@@ -2,7 +2,7 @@
 
 [Configuration overview](../configuration.md)
 
-Compat connects Hands-On Fishing with Tide and Starcatcher while keeping their fish, tackle, progression, and handling rules. Install the [supported versions](../../README.md#compatibility-matrix) on both client and server. Create: Skyweave supplies the pack's fishing configuration and physical profiles; installing Compat alone does not install those pack files.
+Compat connects Hands-On Fishing with Tide and Starcatcher while keeping their fish, tackle, progression, and handling rules. Install the [supported versions](../compatibility.md) on both client and server. Create: Skyweave supplies the pack's fishing configuration and physical profiles; installing Compat alone does not install those pack files.
 
 ## Choose adaptations
 
@@ -25,6 +25,6 @@ Hands-On's journal represents water and lava habitats. An air-only species can r
 
 ## Server profiles and recovery
 
-Data packs can supply `data/skyweave_compat/fishing_populations/default.json` and `data/skyweave_compat/fishing_measurements/default.json`. Without a population file, Compat uses its built-in locality defaults. Without a physical profile, it leaves physical measurements unchanged. The [data contract](../development/fishing.md) specifies fields, units, domains, and model choices for pack authors.
+Data packs can supply `data/skyweave_compat/fishing_populations/default.json` and `data/skyweave_compat/fishing_measurements/default.json`. Without a population file, Compat uses its built-in locality defaults. Without a physical profile, it leaves physical measurements unchanged. The [data contract](../developers/fishing.md) specifies fields, units, domains, and model choices for pack authors.
 
 A malformed or invalid profile rejects data reload and retains the previous complete policy. Correct the file named in the error, then reload server data. Do not reset catches or journals to repair a profile. Initial Create: Skyweave physical values are playtest estimates, not verified balance or biological measurements.

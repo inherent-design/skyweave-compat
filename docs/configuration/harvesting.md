@@ -6,13 +6,13 @@
 
 `kaleidoscope_cookery.disable_sickle` defaults to `true` for Cookery 1.7.0. Restart after changing it. It disables the sickle's native right-click use action on both sides, before its harvest sweep, item drops, durability charge, and cooldown. It does not remove or alter existing item stacks, disable left-click breaking, remove recipes, or change other blocks' or items' interactions. Recipe changes and RightClickHarvest installation/configuration belong to the modpack.
 
-Explicit `false` restores the original upstream sickle behavior. Compat no longer supplies perennial, berry, regrowth, or annual-crop sickle repairs. The retired `kaleidoscope_cookery.perennial_harvest` key is not an alias; remove it from authored configuration before using the new version. When upgrading an older installation, adopt the artifact declaring this key and its configuration together. [Release history](../../RELEASE_NOTES.md) records the migration boundary. See the [harvesting profile](../development/harvesting.md) for the crop inventory and separate RightClickHarvest review.
+Explicit `false` restores the original upstream sickle behavior. Compat no longer supplies perennial, berry, regrowth, or annual-crop sickle repairs. The retired `kaleidoscope_cookery.perennial_harvest` key is not an alias; remove it from authored configuration before using the new version. When upgrading an older installation, adopt the artifact declaring this key and its configuration together. [Release history](../../RELEASE_NOTES.md) records the migration boundary. See the [harvesting profile](../developers/harvesting.md) for the crop inventory and separate RightClickHarvest review.
 
 ## Food processing and containers
 
 Cookery adapters target 1.7.0. Its earlier 1.6.0 artifact is not admitted by enabled adapters; use a matching older Compat cohort or explicitly disable the affected switches. These settings do not convert saved inventories or crops.
 
-`kaleidoscope_cookery.steamer_contents` preserves food already in a lower steamer tier and the contents of containers remaining in a filled stack. It retains native stacking, placement, and container debit. Explicit false restores the upstream path. The repair does not recover food overwritten before it was installed. The [Cookery fixture guide](../development/testing/cookery.md) records the processing and custody controls; [verification](../development/verification.md) retains their executed scope.
+`kaleidoscope_cookery.steamer_contents` preserves food already in a lower steamer tier and the contents of containers remaining in a filled stack. It retains native stacking, placement, and container debit. Explicit false restores the upstream path. The repair does not recover food overwritten before it was installed. The [Cookery fixture guide](../developers/testing/cookery.md) records the processing and custody controls; [verification](../developers/verification.md) retains their executed scope.
 
 ## Consistent RightClickHarvest crops
 
