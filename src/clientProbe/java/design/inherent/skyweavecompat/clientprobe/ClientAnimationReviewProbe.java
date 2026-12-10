@@ -1291,6 +1291,7 @@ public final class ClientAnimationReviewProbe {
                         stage.addProperty("magmaInNativeHeatTag", true); nativeMagmaHeatStages.add(stage);
                         world.setBlock(pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
                         stage.addProperty("supportAfter", world.getBlockState(pos.below()).toString());
+                        stage.addProperty("nativeStateAfterHeatBeforeUse", world.getBlockState(pos).toString());
                         stage.addProperty("route", "Native heat-source block before original Use; native onPlace/neighbor calculation owns boiling. Baseline stayed cold because native Subtle magma smoke is enabled.");
                     });
                     return;
@@ -2407,6 +2408,18 @@ public final class ClientAnimationReviewProbe {
         var key = (net.minecraft.resources.ResourceKey<?>) fluid.getClass().getMethod("fluidKey").invoke(fluid);
         row.addProperty("fluid", key.location().toString());
         row.addProperty("count", (Number) fluid.getClass().getMethod("getCount").invoke(fluid));
+        if (magmaHeatCase()) {
+            // Consult the same initialized stack and native predicate. Do not create
+            // a tank, retag a fluid, notify neighbors, or change the boiling state.
+            var cantBoil = Class.forName("net.mehvahdjukaar.amendments.reg.ModTags").getField("CANT_BOIL").get(null);
+            row.addProperty("nativeCantBoil", (Boolean) fluid.getClass().getMethod("is", net.minecraft.tags.TagKey.class).invoke(fluid, cantBoil));
+            var support = level.getBlockState(pos.below());
+            var policy = Class.forName("net.mehvahdjukaar.amendments.common.block.CommonCauldronCode").getMethod("shouldBoil",
+                    BlockState.class, Class.forName("net.mehvahdjukaar.moonlight.api.fluids.SoftFluidStack"),
+                    net.minecraft.world.level.LevelAccessor.class, BlockPos.class);
+            row.addProperty("nativeShouldBoil", (Boolean) policy.invoke(null, support, fluid, level, pos.below()));
+            row.addProperty("nativeHeatSupport", support.toString());
+        }
         return row;
     }
 
