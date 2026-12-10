@@ -34,6 +34,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -108,6 +109,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray resetObservations = new JsonArray();
     private final JsonArray inventorySetups = new JsonArray();
     private final JsonArray stationRecoveries = new JsonArray();
+    private final JsonArray nativeMagmaHeatStages = new JsonArray();
+    private int magmaHeatPrimedOrdinal = -1, magmaHeatReadyTicks;
     private final JsonArray nativeArmMeshes = new JsonArray();
     private final JsonArray nativeArmAimCalls = new JsonArray();
     private final JsonArray nativeReachPolicyQueries = new JsonArray();
@@ -217,6 +220,18 @@ public final class ClientAnimationReviewProbe {
                     }
                     var required = new java.util.HashSet<>(java.util.Set.of("nativeAction", "clientServerState"));
                     String id = item.get("id").getAsString();
+                    if (item.has("nativeMagmaHeat")) {
+                        if (!item.get("nativeMagmaHeat").isJsonPrimitive() || !item.get("nativeMagmaHeat").getAsJsonPrimitive().isBoolean()
+                                || !item.get("nativeMagmaHeat").getAsBoolean()
+                                || !List.of("water-first", "water-third", "water-fill-off_hand-first_person", "water-fill-off_hand-third_person_back").contains(id)
+                                || item.has("gameMode") || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
+                                || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
+                                || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
+                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                            throw new IllegalStateException("Native magma heat requires an exact Amendments empty-water fill case without another lifecycle/recovery operation");
+                        required.add("nativeMagmaBoiling");
+                    }
                     boolean staticContact = item.has("contactSurface") && item.get("contactSurface").isJsonPrimitive()
                             && item.get("contactSurface").getAsJsonPrimitive().isString()
                             && item.get("contactSurface").getAsString().equals("static");
@@ -422,6 +437,9 @@ public final class ClientAnimationReviewProbe {
                 batch.add(new Subject("model-override", "minecraft:cauldron", 5, 36, "water"));
                 batch.add(new Subject("model-restored", "minecraft:cauldron", 10, 36, "water"));
                 if (packetMode) batch.add(CONTACT_SUBJECTS.get(3));
+                if (packetMode) for (var view : List.of(CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK))
+                    batch.add(new Subject("water-fill-off_hand-" + view.name().toLowerCase(java.util.Locale.ROOT),
+                            "minecraft:cauldron", 0, 9, "water", view, 0, InteractionHand.OFF_HAND));
                 selectedScene = List.copyOf(batch);
             }
             if (marker.has("cauldronPotionBatch") && marker.get("cauldronPotionBatch").getAsBoolean()) {
@@ -513,6 +531,7 @@ public final class ClientAnimationReviewProbe {
             report.add("outcomes", outcomes); report.add("authorityObservations", authorityObservations);
             report.add("fixtureInventorySetups", inventorySetups);
             report.add("stationRecoveries", stationRecoveries);
+            report.add("nativeMagmaHeatStages", nativeMagmaHeatStages);
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("nativeArmAimCalls", nativeArmAimCalls);
             report.add("nativeReachPolicyQueries", nativeReachPolicyQueries);
@@ -1233,6 +1252,30 @@ public final class ClientAnimationReviewProbe {
             }
             if (rearmAge == age + 1 && !inventorySetups.isEmpty())
                 inventorySetups.get(inventorySetups.size() - 1).getAsJsonObject().addProperty("clientMainEmptyBeforeUse", mc.player.getMainHandItem().isEmpty());
+            if (magmaHeatCase() && age == 29) {
+                if (magmaHeatPrimedOrdinal != index) {
+                    magmaHeatPrimedOrdinal = index; magmaHeatReadyTicks = 0; pendingResumeAge = age;
+                    pending = onServer(() -> {
+                        var world = mc.getSingleplayerServer().overworld(); var pos = target(subject);
+                        var support = world.getBlockState(pos.below());
+                        if (!support.is(Blocks.STONE) || world.getBlockEntity(pos.below()) != null
+                                || !world.getBlockState(pos).is(Blocks.CAULDRON)
+                                || !Blocks.MAGMA_BLOCK.defaultBlockState().is(nativeCauldronHeatTag()))
+                            throw new IllegalStateException("Cold magma fixture changed before the native water action; no heat placed");
+                        var stage = new JsonObject(); stage.addProperty("caseOrdinal", index);
+                        stage.addProperty("phase", "beforeUse"); stage.addProperty("supportBefore", support.toString());
+                        stage.addProperty("magmaInNativeHeatTag", true); nativeMagmaHeatStages.add(stage);
+                        world.setBlock(pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
+                        stage.addProperty("supportAfter", world.getBlockState(pos.below()).toString());
+                        stage.addProperty("route", "Native heat-source block before original Use; native onPlace/neighbor calculation owns boiling. Baseline stayed cold because native Subtle magma smoke is enabled.");
+                    });
+                    return;
+                }
+                if (!mc.level.getBlockState(target(subject).below()).is(Blocks.MAGMA_BLOCK)) {
+                    if (++magmaHeatReadyTicks > 40) throw new IllegalStateException("Native client magma support did not arrive before Use");
+                    return;
+                }
+            }
             age++;
             if ((age == 30 || contactReview && subject.action.equals("potion") && potionUseAge(subject.potionUses, age))
                     && !subject.action.equals("none")) {
@@ -1285,6 +1328,7 @@ public final class ClientAnimationReviewProbe {
                 }
                 if (packetMode || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
                     var expectedState = mc.level.getBlockState(target(subject));
+                    var expectedHeatSupport = magmaHeatCase() ? mc.level.getBlockState(target(subject).below()) : null;
                     var outcome = outcomes.get(outcomes.size() - 1).getAsJsonObject();
                     pending = onServer(() -> {
                         var actual = mc.getSingleplayerServer().overworld().getBlockState(target(subject));
@@ -1300,6 +1344,16 @@ public final class ClientAnimationReviewProbe {
                         if (currentPacketCase != null) {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
+                            if (magmaHeatCase()) {
+                                boolean boiled = nativeBoilingWater(expectedState) && nativeBoilingWater(actual)
+                                        && expectedHeatSupport.is(Blocks.MAGMA_BLOCK)
+                                        && mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()) == expectedHeatSupport;
+                                outcome.addProperty("nativeMagmaBoiling", boiled);
+                                outcome.addProperty("clientHeatSupport", expectedHeatSupport.toString());
+                                outcome.addProperty("serverHeatSupport", mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()).toString());
+                                checks.addProperty("nativeMagmaBoiling", boiled);
+                                if (!boiled) report.addProperty("productFailure", true);
+                            }
                             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                                 checks.addProperty(staticContactCase() ? "staticContactFrameJoin" : "contactFrameJoin", true); // Verified before this outcome task.
                             if (observesSettledContact()) checks.addProperty("settledNativeContactFrame", true);
@@ -2852,6 +2906,11 @@ public final class ClientAnimationReviewProbe {
             state.addProperty("nativeTouchStretch", touchStretchControl.effective());
         }
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
+        if (magmaHeatCase()) {
+            var support = mc.level.getBlockState(pos.below());
+            state.addProperty("heatSupport", support.toString());
+            state.addProperty("nativeHeatTag", support.is(nativeCauldronHeatTag()));
+        }
         state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
         return state;
     }
@@ -3113,6 +3172,18 @@ public final class ClientAnimationReviewProbe {
                     recovery.addProperty("guardPassed", true); stationRecoveries.add(recovery);
                 }
                 if (resetAfterCase && hostCase().has("ejectDuringEffect")) retireEjectedDisc(subject);
+                JsonObject heatStage = null;
+                if (magmaHeatCase()) {
+                    var world = server.overworld(); var below = pos.below(); var support = world.getBlockState(below);
+                    heatStage = new JsonObject(); heatStage.addProperty("caseOrdinal", index);
+                    heatStage.addProperty("phase", resetAfterCase ? "teardown" : "setup");
+                    heatStage.addProperty("position", below.toShortString()); heatStage.addProperty("supportBefore", support.toString());
+                    heatStage.addProperty("magmaInNativeHeatTag", Blocks.MAGMA_BLOCK.defaultBlockState().is(nativeCauldronHeatTag()));
+                    nativeMagmaHeatStages.add(heatStage);
+                    if (!support.is(resetAfterCase ? Blocks.MAGMA_BLOCK : Blocks.STONE) || world.getBlockEntity(below) != null
+                            || !heatStage.get("magmaInNativeHeatTag").getAsBoolean())
+                        throw new IllegalStateException("Native magma support/tag guard refused before station/inventory reset: " + heatStage);
+                }
                 player.setGameMode(expectedMode);
                 player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
@@ -3120,6 +3191,13 @@ public final class ClientAnimationReviewProbe {
                 var bounds = new net.minecraft.world.phys.AABB(pos).inflate(2);
                 if (!world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds).isEmpty())
                     throw new IllegalStateException("Unclassified pre-existing station drops; no cleanup performed");
+                if (heatStage != null) {
+                    if (resetAfterCase) world.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+                    heatStage.addProperty("supportAfter", world.getBlockState(pos.below()).toString());
+                    heatStage.addProperty("route", resetAfterCase
+                            ? "Restore only the owned magma support to stone; native neighbor update retires boiling before quiet cleanup"
+                            : "Keep cold stone through baseline; heat is introduced immediately before original Use, never by a BOILING property write");
+                }
                 world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 var state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)).defaultBlockState();
                 if (subject.initialWaterLevel > 0) state = state.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
@@ -3141,6 +3219,7 @@ public final class ClientAnimationReviewProbe {
                 && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
         var animation = nativeFwaAnimation(pos);
         clean &= fwaRetired(animation) && nativeLowReachRetired();
+        if (magmaHeatCase()) clean &= mc.level.getBlockState(pos.below()).is(Blocks.STONE);
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
@@ -3203,6 +3282,21 @@ public final class ClientAnimationReviewProbe {
 
     private boolean materialBatch() {
         return marker.has("cauldronMaterialBatch") && marker.get("cauldronMaterialBatch").getAsBoolean();
+    }
+
+    private boolean magmaHeatCase() { return packetMode && hostCase().has("nativeMagmaHeat"); }
+
+    private static net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> nativeCauldronHeatTag() {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                ResourceLocation.parse("amendments:cauldron_heat_source"));
+    }
+
+    private static boolean nativeBoilingWater(BlockState state) {
+        if (!state.is(Blocks.WATER_CAULDRON)
+                || !state.getBlock().getClass().getName().equals("net.mehvahdjukaar.amendments.common.block.BoilingWaterCauldronBlock")) return false;
+        return state.getValues().entrySet().stream().anyMatch(entry -> entry.getKey().getName().equals("boiling")
+                && entry.getKey() instanceof net.minecraft.world.level.block.state.properties.BooleanProperty
+                && Boolean.TRUE.equals(entry.getValue()));
     }
 
     @FunctionalInterface private interface ThrowingRunnable { void run() throws Exception; }
