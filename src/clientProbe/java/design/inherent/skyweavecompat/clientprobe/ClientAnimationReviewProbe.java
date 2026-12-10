@@ -110,6 +110,8 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray stationRecoveries = new JsonArray();
     private final JsonArray nativeArmMeshes = new JsonArray();
     private final JsonArray nativeArmAimCalls = new JsonArray();
+    private final JsonArray nativeReachPolicyQueries = new JsonArray();
+    private final java.util.Set<String> nativeReachPolicySamples = new java.util.HashSet<>();
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
     private final JsonArray jukeboxItemMeshes = new JsonArray();
@@ -230,6 +232,12 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Settled contact requires a static third-view dye case and exact Moves 1.1");
                         required.add("settledNativeContactFrame");
                     }
+                    if (item.has("probeNativeCauldronReach") && (!item.get("probeNativeCauldronReach").isJsonPrimitive()
+                            || !item.get("probeNativeCauldronReach").getAsJsonPrimitive().isBoolean()
+                            || !item.get("probeNativeCauldronReach").getAsBoolean() || !staticContact
+                            || !item.has("observeSettledContact") || !marker.has("nativeReachPolicyExperiment")
+                            || !marker.get("nativeReachPolicyExperiment").getAsBoolean()))
+                        throw new IllegalStateException("Native reach experiment requires an explicit settled dye case and experiment marker");
                     if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                         required.add(staticContact ? "staticContactFrameJoin" : "contactFrameJoin");
                     if (item.has("reloadDuringEffect")) {
@@ -467,6 +475,7 @@ public final class ClientAnimationReviewProbe {
             report.add("stationRecoveries", stationRecoveries);
             report.add("nativeArmMeshes", nativeArmMeshes);
             report.add("nativeArmAimCalls", nativeArmAimCalls);
+            report.add("nativeReachPolicyQueries", nativeReachPolicyQueries);
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
@@ -501,6 +510,34 @@ public final class ClientAnimationReviewProbe {
                 || !s.marker.has("cauldronHandMeshEvidence") || !s.marker.get("cauldronHandMeshEvidence").getAsBoolean()
                 || !s.contactSampleAge() || s.meshSamples.contains(s.index + ":" + s.age)) return -1;
         return (int) s.frameOrdinal;
+    }
+
+    /** Fixture-only policy experiment: delegate all motion, bounds, and clocks to the native owner. */
+    public static boolean nativeCauldronReachPolicy(Object context, Object target, boolean original, String query) {
+        var s = active;
+        if (s == null || s.done || !s.packetMode || !s.positioned || !s.aimed || s.index >= s.scene.size()
+                || !s.marker.has("nativeReachPolicyExperiment") || !s.marker.get("nativeReachPolicyExperiment").getAsBoolean()
+                || !target.getClass().getName().equals("strm.touchnmotion.blockuse.vanilla.Cauldron")) return original;
+        try {
+            if (context.getClass().getMethod("player").invoke(context) != s.mc.player) return original;
+            boolean rayMatches = s.mc.hitResult instanceof BlockHitResult hit
+                    && hit.getBlockPos().equals(s.target(s.scene.get(s.index)));
+            boolean selected = !s.resetStarted && rayMatches && s.hostCase().has("probeNativeCauldronReach");
+            boolean effective = original || selected;
+            if (s.contactSampleAge() && s.nativeReachPolicySamples.add(s.index + ":" + s.age + ":" + s.frameOrdinal + ":" + query)) {
+                if (s.nativeReachPolicyQueries.size() >= 256) throw new IllegalStateException("Native reach policy observation bound exceeded");
+                var row = new JsonObject(); row.addProperty("caseOrdinal", s.index); row.addProperty("age", s.age);
+                row.addProperty("frameOrdinal", s.frameOrdinal); row.addProperty("query", query);
+                row.addProperty("ownedActorIdentity", System.identityHashCode(s.mc.player));
+                row.addProperty("originalPolicy", original); row.addProperty("effectivePolicy", effective);
+                row.addProperty("nativeRayMatchesStation", rayMatches);
+                row.addProperty("fixtureExperimentSelected", selected); s.nativeReachPolicyQueries.add(row);
+            }
+            return effective;
+        } catch (Exception error) {
+            if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString();
+            return original;
+        }
     }
 
     /** Original native IK receiver and fields; sampled only for the owned actor/capture frame. */
@@ -714,6 +751,17 @@ public final class ClientAnimationReviewProbe {
             b.addProperty("targetPresent", target != null); if (target != null) b.addProperty("targetClass", target.getClass().getName());
             Object gesture = readField(block.getClass(), block, "gesture");
             b.addProperty("gesturePresent", gesture != null);
+            if (marker.has("nativeReachPolicyExperiment") && marker.get("nativeReachPolicyExperiment").getAsBoolean()) {
+                b.addProperty("nativeGroundReach", (Boolean) readField(block.getClass(), block, "groundReach"));
+                b.addProperty("nativeStretch", (Number) readField(block.getClass(), block, "stretch"));
+                var low = readField(block.getClass(), block, "lowReach");
+                b.addProperty("nativeLowReachActive", (Boolean) low.getClass().getMethod("active").invoke(low));
+                var shift = (org.joml.Vector3f) readField(low.getClass(), low, "shift");
+                b.add("nativeLowReachShift", vector(new Vec3(shift.x, shift.y, shift.z)));
+                var turn = (org.joml.Quaternionf) readField(low.getClass(), low, "turn");
+                var q = new JsonArray(); q.add(turn.x); q.add(turn.y); q.add(turn.z); q.add(turn.w);
+                b.add("nativeLowReachTurn", q);
+            }
             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
                 if (gesture != null) {
                     var spot = gesture.getClass().getMethod("spot").invoke(gesture);
@@ -2680,6 +2728,8 @@ public final class ClientAnimationReviewProbe {
         state.addProperty("veilParticles", veilParticleCount());
         var animation = nativeFwaAnimation(pos);
         state.addProperty("fwaRetired", fwaRetired(animation));
+        if (marker.has("nativeReachPolicyExperiment") && marker.get("nativeReachPolicyExperiment").getAsBoolean())
+            state.addProperty("nativeLowReachRetired", nativeLowReachRetired());
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
         state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
         return state;
@@ -2927,7 +2977,7 @@ public final class ClientAnimationReviewProbe {
                         : BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)))
                 && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
         var animation = nativeFwaAnimation(pos);
-        clean &= fwaRetired(animation);
+        clean &= fwaRetired(animation) && nativeLowReachRetired();
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
@@ -2976,6 +3026,16 @@ public final class ClientAnimationReviewProbe {
         resetStarted = false;
         if (resetAfterCase) { index++; currentPacketCase = null; resetAfterCase = false; cleanReady = false; }
         else cleanReady = true;
+    }
+
+    /** Stale native state has no current consumer; never clear or zero the provider's state. */
+    private boolean nativeLowReachRetired() throws ReflectiveOperationException {
+        if (!marker.has("nativeReachPolicyExperiment") || !marker.get("nativeReachPolicyExperiment").getAsBoolean()) return true;
+        var store = readField(Class.forName("strm.touchnmotion.blockuse.BlockUse"), null, "STATES");
+        var state = store.getClass().getMethod("fresh", java.util.UUID.class).invoke(store, mc.player.getUUID());
+        if (state == null) return true;
+        var low = readField(state.getClass(), state, "lowReach");
+        return !(Boolean) low.getClass().getMethod("active").invoke(low);
     }
 
     private boolean materialBatch() {

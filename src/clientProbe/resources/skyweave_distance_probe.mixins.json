@@ -27,6 +27,7 @@
     "AnimationReviewCauldronSurfaceWitnessMixin",
     "AnimationReviewStaticCauldronWitnessMixin",
     "AnimationReviewTouchAimWitnessMixin",
+    "AnimationReviewTouchReachExperimentMixin",
     "AnimationReviewRippleVertexWitnessMixin",
 
     "HeldReviewExtensionWitnessMixin",
