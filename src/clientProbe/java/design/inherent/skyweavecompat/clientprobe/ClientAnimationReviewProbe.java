@@ -237,7 +237,8 @@ public final class ClientAnimationReviewProbe {
                                 || !item.get("nativeMaterialHeat").getAsBoolean() || item.has("nativeMagmaHeat")
                                 || !java.util.stream.Stream.of("material-milk_fill-", "material-dye_water-", "material-lava_fill-", "material-snow_fill-")
                                     .anyMatch(id::startsWith)
-                                || item.has("gameMode") || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("gameMode") && !id.startsWith("material-dye_water-")
+                                || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
                                 || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
                                 || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
                                 || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
@@ -248,7 +249,7 @@ public final class ClientAnimationReviewProbe {
                     if (item.has("nativeColdDye")) {
                         if (!item.get("nativeColdDye").isJsonPrimitive() || !item.get("nativeColdDye").getAsJsonPrimitive().isBoolean()
                                 || !item.get("nativeColdDye").getAsBoolean() || !id.startsWith("material-dye_water-")
-                                || item.has("nativeMaterialHeat") || item.has("nativeMagmaHeat") || item.has("gameMode")
+                                || item.has("nativeMaterialHeat") || item.has("nativeMagmaHeat")
                                 || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
                                 || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
                                 || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
@@ -347,10 +348,11 @@ public final class ClientAnimationReviewProbe {
                     if (item.has("gameMode")) {
                         if (!item.get("gameMode").isJsonPrimitive() || !item.get("gameMode").getAsJsonPrimitive().isString()
                                 || !item.get("gameMode").getAsString().equals("survival")
-                                || !List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id)
+                                || !(List.of("water-first", "water-third", "jukebox-first", "jukebox-third").contains(id)
+                                    || id.startsWith("material-dye_water-"))
                                 || item.has("reopenWorldDuringEffect") || item.has("reloadChunkDuringEffect")
                                 || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
-                            throw new IllegalStateException("Survival custody requires an ordinary water/jukebox case without another lifecycle operation");
+                            throw new IllegalStateException("Survival custody requires an ordinary water, jukebox, or dye case without another lifecycle operation");
                         required.add("survivalCustody");
                     }
                     if (item.has("namedDisc") && (!item.get("namedDisc").isJsonPrimitive()
@@ -536,8 +538,9 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Shared cauldron station must be an explicit boolean");
                         if (shared.getAsBoolean()) {
                             if (!staticMeshEvidence() || !List.of("water", "potion", "milk_fill", "lava_fill", "snow_fill", "dye_water").contains(subject.action)
-                                    || plannedCase.has("gameMode") || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
-                                throw new IllegalStateException("Shared station requires a reviewed water, potion, milk, lava, snow, or dye case with native mesh evidence and no recovery or mode changes");
+                                    || plannedCase.has("gameMode") && !subject.action.equals("dye_water")
+                                    || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
+                                throw new IllegalStateException("Shared station requires native mesh evidence and no recovery; only dye supports an explicit Survival custody case");
                             subject = new Subject(subject.name, subject.block, 0,
                                     plannedCase.has("reloadChunkDuringEffect") || plannedCase.has("resumeBoundaryWater56") ? 0 : 9, subject.action, subject.view,
                                     subject.initialWaterLevel, subject.hand, subject.potionUses);
@@ -1189,6 +1192,17 @@ public final class ClientAnimationReviewProbe {
                         setup.addProperty("route", "Owned one-item seed before original native Use, no post-action refund");
                         setup.addProperty("serverGameMode", player.gameMode.getGameModeForPlayer().getName());
                         setup.addProperty("serverInventory", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                        if (subject.action.equals("dye_water")) {
+                            boolean exact = true;
+                            int heldSlot = subject.hand == InteractionHand.MAIN_HAND ? 0 : 40;
+                            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+                                exact &= ItemStack.matches(player.getInventory().getItem(slot), slot == heldSlot ? stack : ItemStack.EMPTY);
+                            setup.addProperty("declaredDyeInputSlot", heldSlot);
+                            setup.addProperty("declaredDyeInputCount", stack.getCount());
+                            setup.addProperty("exactDeclaredInputInventory", exact);
+                            if (!exact || !fixtureFault("empty_hand") && (!stack.is(Items.RED_DYE) || stack.getCount() != 1))
+                                throw new IllegalStateException("Survival dye input differs from the declared one-item seed");
+                        }
                         inventorySetups.add(setup);
                     }
                 });
@@ -1438,6 +1452,13 @@ public final class ClientAnimationReviewProbe {
                                         && mc.player.getInventory().selected == 0;
                                 for (int slot = 0; slot < actor.getInventory().getContainerSize(); slot++)
                                     custody &= ItemStack.matches(actor.getInventory().getItem(slot), slot == 0 ? expected : ItemStack.EMPTY);
+                                if (subject.action.equals("dye_water")) {
+                                    // The last dye has no remainder. Verify the actual synced client
+                                    // inventory too; never restore an item before measuring it.
+                                    for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++)
+                                        custody &= mc.player.getInventory().getItem(slot).isEmpty();
+                                    outcome.addProperty("clientAfterInventory", mc.player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                                }
                                 if (subject.action.equals("disc")) custody &= mc.getSingleplayerServer().overworld().getBlockEntity(target(subject))
                                         instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity tile
                                         && ItemStack.matches(tile.getTheItem(), held(subject));
