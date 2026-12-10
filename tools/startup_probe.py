@@ -1212,6 +1212,8 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
+            if any('AMENDMENTS_DYE_HEAT' in line for line in report['active_lines']):
+                expected.append('class/net/mehvahdjukaar/amendments/events/behaviors/CauldronDyeWater.class')
             if args.grave_session_root:
                 # This marked kernel explicitly disables terrain, Wayfinder and patrol
                 # adaptations; its separate observer still instruments the seven targets below.
