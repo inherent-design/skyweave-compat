@@ -1360,8 +1360,9 @@ public final class ClientAnimationReviewProbe {
                         outcome.addProperty("serverFinalState", actual.toString());
                         outcome.addProperty("clientServerStateMatch", actual == expectedState);
                         boolean fluidEqual = true;
+                        JsonObject serverFluid = null;
                         if (outcome.has("nativeFluid")) {
-                            var serverFluid = nativeSoftFluid(mc.getSingleplayerServer().overworld(), target(subject));
+                            serverFluid = nativeSoftFluid(mc.getSingleplayerServer().overworld(), target(subject));
                             outcome.add("serverNativeFluid", serverFluid);
                             fluidEqual = outcome.get("nativeFluid").equals(serverFluid);
                             outcome.addProperty("clientServerFluidMatch", fluidEqual);
@@ -1372,7 +1373,8 @@ public final class ClientAnimationReviewProbe {
                             if (magmaHeatCase()) {
                                 boolean material = hostCase().has("nativeMaterialHeat");
                                 var clientBoiling = nativeBoilingProperty(expectedState); var serverBoiling = nativeBoilingProperty(actual);
-                                boolean heatMatches = (material ? materialHeatOutcome(subject, expectedState) && materialHeatOutcome(subject, actual)
+                                boolean heatMatches = (material ? materialHeatOutcome(subject, expectedState, outcome.getAsJsonObject("nativeFluid"))
+                                        && materialHeatOutcome(subject, actual, serverFluid)
                                         : nativeBoilingWater(expectedState) && nativeBoilingWater(actual))
                                         && expectedHeatSupport.is(Blocks.MAGMA_BLOCK)
                                         && mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()) == expectedHeatSupport;
@@ -1380,7 +1382,8 @@ public final class ClientAnimationReviewProbe {
                                 outcome.addProperty(check, heatMatches);
                                 outcome.add("clientBoilingProperty", clientBoiling == null ? com.google.gson.JsonNull.INSTANCE : new com.google.gson.JsonPrimitive(clientBoiling));
                                 outcome.add("serverBoilingProperty", serverBoiling == null ? com.google.gson.JsonNull.INSTANCE : new com.google.gson.JsonPrimitive(serverBoiling));
-                                outcome.addProperty("expectedBoiling", !subject.action.equals("lava_fill") && !subject.action.equals("snow_fill"));
+                                outcome.addProperty("expectedBoiling", !material || outcome.has("nativeFluid")
+                                        && nativeBoilingPolicy(outcome.getAsJsonObject("nativeFluid")));
                                 outcome.addProperty("clientHeatSupport", expectedHeatSupport.toString());
                                 outcome.addProperty("serverHeatSupport", mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()).toString());
                                 checks.addProperty(check, heatMatches);
@@ -3394,13 +3397,20 @@ public final class ClientAnimationReviewProbe {
         return null;
     }
 
-    private static boolean materialHeatOutcome(Subject subject, BlockState state) {
+    private static boolean nativeBoilingPolicy(JsonObject fluid) {
+        if (fluid == null || !fluid.has("nativeShouldBoil") || !fluid.get("nativeShouldBoil").isJsonPrimitive()
+                || !fluid.get("nativeShouldBoil").getAsJsonPrimitive().isBoolean())
+            throw new IllegalStateException("The native fluid heat policy is unavailable; no material heat verdict");
+        return fluid.get("nativeShouldBoil").getAsBoolean();
+    }
+
+    private static boolean materialHeatOutcome(Subject subject, BlockState state, JsonObject fluid) {
         var boiling = nativeBoilingProperty(state);
         return switch (subject.action) {
             case "milk_fill" -> BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:liquid_cauldron"))
-                    && Boolean.TRUE.equals(boiling);
+                    && java.util.Objects.equals(boiling, nativeBoilingPolicy(fluid));
             case "dye_water" -> BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:dye_cauldron"))
-                    && Boolean.TRUE.equals(boiling);
+                    && java.util.Objects.equals(boiling, nativeBoilingPolicy(fluid));
             case "lava_fill" -> state.is(Blocks.LAVA_CAULDRON) && boiling == null;
             case "snow_fill" -> state.is(Blocks.POWDER_SNOW_CAULDRON) && boiling == null;
             default -> throw new IllegalStateException("Unsupported native material heat outcome");
