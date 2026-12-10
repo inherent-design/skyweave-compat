@@ -200,7 +200,7 @@ public final class ClientAnimationReviewProbe {
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
             if (marker.has("scene") && !List.of("inventory", "contacts").contains(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Unknown review scene");
-            hostRequest = packetRequest(root);
+            hostRequest = AnimationPacketIO.read(root, System.getenv("SKYWEAVE_PACKET_REQUEST"));
             if (hostRequest != null) {
                 var config = new JsonObject(); config.addProperty("schema", 1);
                 config.addProperty("outputDirectory", root.toAbsolutePath().normalize().relativize(Path.of(hostRequest.get("sessionDirectory").getAsString()).toAbsolutePath().normalize()).toString());
@@ -600,26 +600,20 @@ public final class ClientAnimationReviewProbe {
             // loader error screen until the host timeout. Preserve the original
             // failure and account for every unstarted case before requesting quit.
             try {
-                var request = packetRequest(root);
+                var request = AnimationPacketIO.read(root, System.getenv("SKYWEAVE_PACKET_REQUEST"));
                 if (request != null) {
-                    var planned = request.getAsJsonObject("plan").getAsJsonArray("cases");
-                    if (planned.isEmpty() || planned.size() > 64) throw new IllegalStateException("Unbounded startup failure case list");
-                    var rows = new JsonArray();
-                    for (int ordinal = 0; ordinal < planned.size(); ordinal++) {
-                        var row = new JsonObject(); row.addProperty("ordinal", ordinal);
-                        row.add("id", planned.get(ordinal).getAsJsonObject().get("id"));
-                        row.addProperty("status", ordinal == 0 ? "blocked" : "not_run");
-                        row.addProperty("actionStarted", false);
-                        if (ordinal == 0) {
-                            row.addProperty("error", error.toString());
-                            row.addProperty("preflightFailure", error.toString());
-                        }
-                        rows.add(row);
-                    }
-                    writePacketResult(Path.of(request.get("sessionDirectory").getAsString()), request, rows, error);
-                    mc.execute(mc::stop);
+                    var rows = AnimationPacketIO.startupFailureCases(request, error);
+                    AnimationPacketIO.write(root, Path.of(request.get("sessionDirectory").getAsString()), request, rows, error);
                 }
             } catch (Exception receiptError) { error.addSuppressed(receiptError); }
+            finally {
+                // An invalid request gets no unsafe output path, but the selected
+                // private packet process must still request retirement.
+                if (System.getenv("SKYWEAVE_PACKET_REQUEST") != null) {
+                    try { mc.execute(mc::stop); }
+                    catch (Exception quitError) { error.addSuppressed(quitError); }
+                }
+            }
             throw new IllegalStateException(error);
         }
     }
@@ -2961,27 +2955,6 @@ public final class ClientAnimationReviewProbe {
         }
     }
 
-    private static JsonObject packetRequest(Path root) throws Exception {
-        String selected = System.getenv("SKYWEAVE_PACKET_REQUEST");
-        if (selected == null) return null;
-        Path actualRoot = root.toAbsolutePath().normalize(), request = Path.of(selected).toAbsolutePath().normalize();
-        if (!request.startsWith(actualRoot.resolve("packet-sessions")) || !request.getFileName().toString().equals("request.json")
-                || !Files.isRegularFile(request, LinkOption.NOFOLLOW_LINKS) || Files.size(request) > 65536)
-            throw new IllegalStateException("Invalid animation host request path");
-        for (Path next = request; !next.equals(actualRoot); next = next.getParent())
-            if (Files.isSymbolicLink(next)) throw new IllegalStateException("Symlink in packet request");
-        var value = JsonParser.parseString(Files.readString(request)).getAsJsonObject();
-        if (value.get("schemaVersion").getAsInt() != 1 || !value.get("sessionId").getAsString().matches("[a-f0-9]{32}")
-                || !Path.of(value.get("sessionDirectory").getAsString()).toAbsolutePath().normalize().equals(request.getParent()))
-            throw new IllegalStateException("Packet request identity mismatch");
-        byte[] plan = Files.readAllBytes(actualRoot.resolve("packet-plan.json"));
-        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(plan));
-        if (!digest.equals(value.get("planSha256").getAsString())
-                || !JsonParser.parseString(new String(plan, java.nio.charset.StandardCharsets.UTF_8)).equals(value.get("plan")))
-            throw new IllegalStateException("Packet plan changed after host admission");
-        return value;
-    }
-
     private JsonObject hostCase() { return hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(index).getAsJsonObject(); }
 
     private Object nativeFwaAnimation(BlockPos pos) throws ReflectiveOperationException {
@@ -3075,15 +3048,7 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
             row.addProperty("status", "not_run"); row.addProperty("actionStarted", false); packetCases.add(row);
         }
-        writePacketResult(outputRoot, hostRequest, packetCases, error);
-    }
-
-    private static void writePacketResult(Path output, JsonObject request, JsonArray cases, Throwable error) throws Exception {
-        var result = new JsonObject(); result.addProperty("schemaVersion", 1);
-        result.add("sessionId", request.get("sessionId")); result.add("planSha256", request.get("planSha256"));
-        result.addProperty("pid", ProcessHandle.current().pid()); result.add("cases", cases);
-        if (error != null) result.addProperty("failure", error.toString());
-        Files.writeString(output.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result), java.nio.file.StandardOpenOption.CREATE_NEW);
+        AnimationPacketIO.write(root, outputRoot, hostRequest, packetCases, error);
     }
 
     private Path packetOutput(JsonObject packet) throws Exception {

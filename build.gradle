@@ -537,6 +537,21 @@ tasks.register('clientProbeJar', Jar) {
     from 'src/clientProbe/resources'
 }
 
+tasks.register('compileAnimationPacketIoTest', JavaCompile) {
+    dependsOn compileClientProbeJava
+    source fileTree('src/clientProbeTest/java') { include '**/AnimationPacketIoTest.java' }
+    classpath = files(layout.buildDirectory.dir('classes/clientProbe')) + sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('classes/clientProbeTest')
+    options.compilerArgs.add('-proc:none')
+}
+tasks.register('animationPacketIoTest', JavaExec) {
+    dependsOn compileAnimationPacketIoTest
+    classpath = files(layout.buildDirectory.dir('classes/clientProbeTest'), layout.buildDirectory.dir('classes/clientProbe')) + sourceSets.main.compileClasspath
+    mainClass = 'design.inherent.skyweavecompat.clientprobe.AnimationPacketIoTest'
+    maxHeapSize = '128m'
+    jvmArgs '-Djava.awt.headless=true'
+}
+
 tasks.register('verifyPackage', Exec) {
     dependsOn jar
     commandLine 'python3', 'tools/verify_package.py', project.version.toString(), reformVersion, reformMinimum, reformSha256, reformMaximum, reformDevelopmentException
