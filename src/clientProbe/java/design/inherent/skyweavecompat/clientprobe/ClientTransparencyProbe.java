@@ -72,6 +72,15 @@ final class ClientTransparencyProbe {
             try {
                 var material = BuiltInRegistries.BLOCK.get(id);
                 var consumed = new net.minecraft.world.item.ItemStack(material);
+                if (type.getName().equals("com.mred231.aeroworks.content.controls.console.ConsoleBlockEntity")) {
+                    var skinType = Class.forName("com.mred231.aeroworks.content.controls.console.DeskSkin");
+                    var zoneType = Class.forName("com.mred231.aeroworks.content.controls.console.DeskSkin$Zone");
+                    var accepted = (BlockState) skinType.getMethod("acceptedState", net.minecraft.world.level.Level.class, BlockPos.class, net.minecraft.world.item.ItemStack.class).invoke(null, level, pos, consumed);
+                    if (accepted == null || accepted.isAir()) throw new IllegalStateException("Native desk rejects selected fixture material");
+                    var skin = type.getMethod("deskSkin").invoke(entity);
+                    for (var zone : zoneType.getEnumConstants()) skinType.getMethod("set", zoneType, BlockState.class, net.minecraft.world.item.ItemStack.class).invoke(skin, zone, accepted, consumed.copy());
+                    type.getMethod("onSkinChanged").invoke(entity);
+                } else {
                 if (command.has("part")) {
                     String part = command.get("part").getAsString();
                     type.getMethod("setMaterial", String.class, BlockState.class).invoke(entity, part, material.defaultBlockState());
@@ -81,6 +90,7 @@ final class ClientTransparencyProbe {
                     type.getMethod("setConsumedItem", net.minecraft.world.item.ItemStack.class).invoke(entity, consumed);
                 }
                 type.getMethod("notifyUpdate").invoke(entity);
+                }
             } catch (ReflectiveOperationException invalid) { throw new IllegalStateException("Native material setter failed", invalid); }
             var result = new JsonObject();
             result.addProperty("entityClass", type.getName()); result.addProperty("position", pos.toShortString());
@@ -140,9 +150,18 @@ final class ClientTransparencyProbe {
                 materials.addProperty(key, BuiltInRegistries.BLOCK.getKey(material.getBlock()).toString());
             }
         }
+        boolean desk = model.getClass().getName().equals("com.mred231.aeroworks.content.controls.console.DeskSkinModel");
+        if (desk) {
+            var zoneType = Class.forName("com.mred231.aeroworks.content.controls.console.DeskSkin$Zone");
+            for (var zone : zoneType.getEnumConstants()) {
+                @SuppressWarnings("unchecked") var property = (net.neoforged.neoforge.client.model.data.ModelProperty<BlockState>) zoneType.getMethod("property").invoke(zone);
+                var delivered = data.get(property);
+                if (delivered != null) materials.addProperty(zone.toString(), BuiltInRegistries.BLOCK.getKey(delivered.getBlock()).toString());
+            }
+        }
         if (command.has("material")) {
             String expected = command.get("material").getAsString();
-            if (incoming == ModelData.EMPTY || materials.entrySet().stream().noneMatch(entry -> expected.equals(entry.getValue().getAsString())))
+            if (incoming == ModelData.EMPTY && !desk || materials.entrySet().stream().noneMatch(entry -> expected.equals(entry.getValue().getAsString())))
                 throw new IllegalStateException("Expected delivered Copycat material " + expected + ", observed " + materials);
         }
         var report = new JsonObject();

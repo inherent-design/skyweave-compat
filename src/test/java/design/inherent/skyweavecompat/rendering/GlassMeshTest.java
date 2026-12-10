@@ -10,6 +10,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GlassMeshTest {
+    @Test void assembledInterfacesKeepNativeFacesWithoutAddingInternalReverseSheets() {
+        for (var direction : Direction.values()) {
+            var a = face(direction, .5f, 0, 0, 1, 1);
+            var b = face(direction.getOpposite(), .5f, 0, 0, 1, 1);
+            var input = List.of(owned(a, "a"), owned(b, "b"));
+            var out = GlassBackfaces.appendExposedMesh(input, null);
+            assertEquals(2, out.size());
+            assertSame(a, out.get(0).quad()); assertSame(b, out.get(1).quad());
+            assertEquals(4, GlassBackfaces.appendMesh(input, null).size(), "Other providers retain their existing policy");
+        }
+    }
+
+    @Test void assembledPartialContactsKeepExposedAreaAndItsOriginalTextureCoordinates() {
+        var a = face(Direction.SOUTH, 1, 0, 0, 1, 1);
+        var sides = new java.util.ArrayList<List<SurfaceRegions.Rect>>();
+        for (var direction : Direction.values()) sides.add(direction == Direction.SOUTH
+                ? List.of(new SurfaceRegions.Rect(0, 0, .5f, 1)) : List.of());
+        var out = GlassBackfaces.appendExposedMesh(List.of(owned(a, "a")), new GlassSurfaceContacts(sides, List.of(), 0));
+        assertEquals(2, out.size()); assertSame(a, out.getFirst().quad());
+        var vertices = out.getLast().quad().getVertices();
+        for (int i = 0; i < 4; i++) {
+            float x = Float.intBitsToFloat(vertices[i * 8]);
+            assertTrue(x >= .5f); assertEquals(1, Float.intBitsToFloat(vertices[i * 8 + 2]));
+            assertEquals(x, Float.intBitsToFloat(vertices[i * 8 + 4]));
+            assertEquals(0xffb08040, vertices[i * 8 + 3]); assertEquals(0x00f00070, vertices[i * 8 + 6]);
+        }
+    }
     private static BakedQuad face(Direction direction, float plane, float u0, float v0, float u1, float v1) {
         int axis = direction.getAxis().ordinal(), u = (axis + 1) % 3, v = (axis + 2) % 3;
         int[] packed = new int[32]; float[][] coords = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};

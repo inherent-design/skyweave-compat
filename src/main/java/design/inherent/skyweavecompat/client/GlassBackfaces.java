@@ -48,6 +48,15 @@ public final class GlassBackfaces {
     }
 
     public static List<GlassMesh.Face> appendMesh(List<GlassMesh.Face> faces, GlassSurfaceContacts contacts) {
+        return appendMesh(faces, contacts, false);
+    }
+
+    /** Assembled parts already contain their native interface faces; add only exposed reverse regions. */
+    public static List<GlassMesh.Face> appendExposedMesh(List<GlassMesh.Face> faces, GlassSurfaceContacts contacts) {
+        return appendMesh(faces, contacts, true);
+    }
+
+    private static List<GlassMesh.Face> appendMesh(List<GlassMesh.Face> faces, GlassSurfaceContacts contacts, boolean exposedOnly) {
         if (GlassSurfaceContacts.sampling() || faces.isEmpty()) return faces;
         if (faces.size() > 1024) { TransparencyDiagnostics.fallback(TransparencyDiagnostics.Reason.FACE_BUDGET); return faces; }
         var polygons = faces.stream().map(f -> GlassSurfaceContacts.polygon(f.quad())).toList();
@@ -97,13 +106,17 @@ public final class GlassBackfaces {
                 if (parts == null) {
                     TransparencyDiagnostics.fallback(TransparencyDiagnostics.Reason.PARTITION_BUDGET);
                     add(result, face, ReverseVertices.copy(quad.getVertices()));
-                } else for (var part : parts) add(result, face, reversePart(quad, surface, part, depth));
+                } else for (var part : parts) {
+                    if (!exposedOnly || !part.shared()) add(result, face, reversePart(quad, surface, part, depth));
+                }
             } else {
                 var parts = polygon.partition(overlaps);
                 if (parts == null) {
                     TransparencyDiagnostics.fallback(TransparencyDiagnostics.Reason.PARTITION_BUDGET);
                     add(result, face, ReverseVertices.copy(quad.getVertices()));
-                } else for (var part : parts) reversePolygon(result, face, polygon, part, depth);
+                } else for (var part : parts) {
+                    if (!exposedOnly || !part.shared()) reversePolygon(result, face, polygon, part, depth);
+                }
             }
             if (result.size() > 4096) {
                 TransparencyDiagnostics.fallback(TransparencyDiagnostics.Reason.FACE_BUDGET); return faces;

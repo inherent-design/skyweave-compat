@@ -1,0 +1,1 @@
+{"required":true,"package":"design.inherent.skyweavecompat.probe.mixin.construction","plugin":"design.inherent.skyweavecompat.probe.ConstructionTcpProbePlugin","compatibilityLevel":"JAVA_21","mixins":["ChalkTcpEntryWitnessMixin","CnmTcpEntryWitnessMixin","EffortlessTcpEntryWitnessMixin"],"injectors":{"defaultRequire":1}}

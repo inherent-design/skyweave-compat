@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import design.inherent.skyweavecompat.client.CopycatsGlass;
+import design.inherent.skyweavecompat.client.CopycatDoorInterfaces;
 import design.inherent.skyweavecompat.client.GlassMesh;
 import design.inherent.skyweavecompat.client.GlassSurfaceContacts;
 import design.inherent.skyweavecompat.client.TransparencyProfiles;
@@ -42,7 +43,7 @@ abstract class CopycatsBackfaceMixin implements GlassMesh.Provider {
         if (state == null) return original.call(state, random, data, layer);
         boolean sampling = GeometryScope.sampling(); List<CopycatBakedQuad> quads;
         try (var scope = GeometryScope.source()) { quads = original.call(state, random, data, layer); }
-        return sampling ? quads : CopycatsGlass.finish(quads, layer, GlassSurfaceContacts.from(data, skyweave$profiles));
+        return sampling ? quads : CopycatsGlass.finish(quads, layer, GlassSurfaceContacts.from(data, skyweave$profiles), CopycatDoorInterfaces.forState(state, data.get(CopycatDoorInterfaces.PROPERTY)));
     }
 
     @WrapMethod(method = "gatherModelData")
@@ -50,11 +51,14 @@ abstract class CopycatsBackfaceMixin implements GlassMesh.Provider {
             BlockState state, ModelData incoming, Operation<ModelData.Builder> original) {
         ModelData.Builder result;
         try (var scope = GeometryScope.source()) { result = original.call(builder, view, pos, state, incoming); }
+        if (result.build().has(CopycatDoorInterfaces.PROPERTY)) result.with(CopycatDoorInterfaces.PROPERTY, null);
         // Single-material BEs deliver MATERIAL; native gathering expands it into MATERIALS.
         if (!GeometryScope.sampling() && CopycatModelNeoForge.getMaterials(result.build()).values().stream()
                 .anyMatch(material -> skyweave$profiles.supports(Provider.MATERIAL, material))) {
             var contacts = GlassSurfaceContacts.capture(view, pos, skyweave$profiles);
             if (contacts != null) result.with(GlassSurfaceContacts.PROPERTY, contacts);
+            var doorPair = CopycatDoorInterfaces.capture(view, pos, state, skyweave$profiles);
+            if (doorPair != null) result.with(CopycatDoorInterfaces.PROPERTY, doorPair);
         }
         return result;
     }

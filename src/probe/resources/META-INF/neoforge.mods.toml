@@ -25,3 +25,6 @@ config="skyweave_wingsuit_session_probe.mixins.json"
 
 [[mixins]]
 config="skyweave_canopy_session_probe.mixins.json"
+
+[[mixins]]
+config="skyweave_construction_tcp_probe.mixins.json"

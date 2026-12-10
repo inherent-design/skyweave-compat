@@ -17,6 +17,8 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (!System.getProperty("neighbors.probe.constructionTcpRoot", "").isEmpty()) { new ClientConstructionTcpSession(); return; }
+        if (System.getenv("SKYWEAVE_PACKET_REQUEST") != null) { new ClientConstructionPacketProbe(); return; }
         if (System.getProperty("skyweave_compat.probe.dependencyUpdate") != null) { new ClientDependencyUpdateProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.graveSession")) { new ClientGraveRecoverySession(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.graveInventory")) { new ClientGraveInventoryProbe(); return; }

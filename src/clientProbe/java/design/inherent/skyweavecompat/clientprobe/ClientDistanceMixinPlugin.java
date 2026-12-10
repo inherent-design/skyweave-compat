@@ -10,6 +10,20 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".ConstructionDoorFilterWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")
+                && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("skyweave_compat", "0.50.0-construction-dev.15");
+        if (mixin.endsWith(".ConstructionDoorMeshWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")
+                && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("sodium", "0.8.14+mc1.21.1") && configProvider("veil", "4.5.2");
+        if (mixin.endsWith(".ConstructionReplayPingWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionReplayConsumer") && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("distanthorizons", "3.4.0");
+        if (java.util.Set.of("DhLifecycleApiFramesMixin", "DhLifecycleGameFramesMixin", "DhLifecycleUploadWitnessMixin", "DhLifecycleGpuWitnessMixin").contains(mixin.substring(mixin.lastIndexOf('.') + 1)) && Boolean.getBoolean("neighbors.probe.constructionReplayConsumer")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("distanthorizons", "3.4.0");
+        if (mixin.endsWith(".ConstructionSableCollisionWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionCollision")
+                && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("sable", "2.0.6");
+        if (mixin.endsWith(".ConstructionStationActionWitnessMixin")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("diegesis", "1.0.0-beta.22");
+        if (mixin.endsWith(".ConstructionFusionCacheWitnessMixin")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null
+                && configProvider("fusion", "1.3.17");
+        if (mixin.endsWith(".ConstructionPaneModelDataWitnessMixin")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null;
+        if (mixin.endsWith(".ConstructionShapePacketWitnessMixin")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null
+                && configProvider("clutternomore", "3.1.5+1.21.1");
         if(mixin.endsWith(".CanopyClientStateWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.canopySession") && configProvider("parachutist","1.1.0");
         if (mixin.endsWith(".AccessoriesPreviewErrorWitnessMixin") || mixin.endsWith(".AccessoriesPreviewVertexWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
@@ -55,7 +69,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".MouseTweaksWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ipn")
                 && net.neoforged.fml.loading.LoadingModList.get().getModFileById("mousetweaks") != null;
         if (mixin.endsWith(".EffortlessHistoryWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.modifiers")
-                && net.neoforged.fml.loading.LoadingModList.get().getModFileById("effortlessbuilding") != null;
+                && configProvider("effortlessbuilding", "4.2");
         if (mixin.endsWith(".MovesPerspectiveWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.modifiers")
                 && net.neoforged.fml.loading.LoadingModList.get().getModFileById("punchy_moves") != null;
         if (mixin.endsWith(".ModifierPollingFixtureMixin")) return Boolean.getBoolean("skyweave_compat.probe.modifiers");

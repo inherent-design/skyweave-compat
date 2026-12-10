@@ -13,6 +13,14 @@ public final class ProbeEntry {
     private MinecraftServer pending;
     public ProbeEntry() {
         SideLoadingProbe.install();
+        if (!System.getProperty("neighbors.probe.constructionTcpRoot", "").isEmpty()) {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer()) new ConstructionTcpSessionProbe();
+            return;
+        }
+        if (System.getenv("SKYWEAVE_PACKET_REQUEST") != null) {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer()) new ConstructionPacketProbe();
+            return;
+        }
         if (!System.getProperty("neighbors.probe.graveRoot", "").isEmpty()) {
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer()) new GraveRecoverySessionProbe();
             return;

@@ -5,6 +5,8 @@
   "plugin": "design.inherent.skyweavecompat.clientprobe.ClientDistanceMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ConstructionPaneModelDataWitnessMixin",
+    "ConstructionShapePacketWitnessMixin",
     "AccessoriesPreviewErrorWitnessMixin",
     "CanopyClientStateWitnessMixin",
     "AccessoriesPreviewVertexWitnessMixin",
@@ -84,6 +86,12 @@
     "CanopyCubeWitnessMixin",
     "CanopyTextureWitnessMixin",
     "CanopyTextureMapAccess",
-    "DhSsrdProjectionWitnessMixin"
+    "DhSsrdProjectionWitnessMixin",
+    "ConstructionFusionCacheWitnessMixin",
+    "ConstructionStationActionWitnessMixin",
+    "ConstructionSableCollisionWitnessMixin",
+    "ConstructionReplayPingWitnessMixin",
+    "ConstructionDoorMeshWitnessMixin",
+    "ConstructionDoorFilterWitnessMixin"
   ]
 }

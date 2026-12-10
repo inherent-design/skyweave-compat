@@ -54,6 +54,8 @@ public final class SettingsCatalog {
         EASY_ANVILS(Category.INVENTORY, "easyanvils"),
         HARVEST(Category.INVENTORY, "rightclickharvest"),
         FISHING(Category.INVENTORY, "fishing"),
+        CONSTRUCTION(Category.INVENTORY, "clutternomore"),
+        OFFGRID(Category.INVENTORY, "offgrid"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
@@ -334,6 +336,8 @@ public final class SettingsCatalog {
             case CREATE_WINDOWS, CREATE_BACKFACES, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES -> Group.CREATE_CLIENT;
             case FUSION_BACKFACES -> Group.FUSION;
             case RECHISELED_GLASS -> Group.RECHISELED;
+            case RECHISELED_CONSTRUCTION_UNITS, CNM_KEY_MODIFIERS, EFFORTLESS_HISTORY_CUSTODY, CHALK_SYMBOL_COMMIT, ULTRAMARINE_KILN_OUTPUT -> Group.CONSTRUCTION;
+            case OFFGRID_CAPTURED_DROPS, OFFGRID_SODIUM_CONNECTIONS, OFFGRID_FUSION_CONNECTIONS -> Group.OFFGRID;
             case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> Group.JOURNAL;
             case AUDIO_TIMELINE -> Group.AUDIO_CLIENT;
             case DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FLASHBACK_DH_LEVELS -> Group.DH_CLIENT;

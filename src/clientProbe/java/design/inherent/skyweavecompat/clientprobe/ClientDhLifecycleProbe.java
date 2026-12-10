@@ -111,6 +111,7 @@ public final class ClientDhLifecycleProbe {
     }
 
     public static void uploaded(IDhClientLevel level, CompletableFuture<LodBufferContainer> future) {
+        ConstructionReplayConsumerWitness.uploaded(level, future);
         var probe = active; if (probe == null || probe.finished || future == null) return;
         var mc = Minecraft.getInstance();
         int epoch = probe.levelEpoch(level, mc); if (epoch == 0) return;
@@ -142,6 +143,7 @@ public final class ClientDhLifecycleProbe {
         long count = 0; if (buffers != null) for (var buffer : buffers) if (buffer != null) count += buffer.getVertexCount(); return count;
     }
     public static void deletedGpuBuffer(int id) {
+        ConstructionReplayConsumerWitness.deleted(id);
         var probe = active;
         if (probe == null || probe.gpu == null) return;
         try { probe.gpu.nativeDeleted(id); }
@@ -221,7 +223,7 @@ public final class ClientDhLifecycleProbe {
     }
     public static void worldClosing() { WORLD_CLOSE_DEPTH.set(WORLD_CLOSE_DEPTH.get()+1); }
     public static void worldClosed() { int depth=WORLD_CLOSE_DEPTH.get()-1; if(depth==0) WORLD_CLOSE_DEPTH.remove(); else WORLD_CLOSE_DEPTH.set(depth); }
-    public static void nativeFrame(String event) { var probe=active; if(probe!=null && probe.runtime!=null)probe.runtime.event(probe.epoch,event); }
+    public static void nativeFrame(String event) { ConstructionReplayConsumerWitness.frame(event); var probe=active; if(probe!=null && probe.runtime!=null)probe.runtime.event(probe.epoch,event); }
     public static void nativeRenderService(long budget) { var probe=active; if(probe!=null && probe.runtime!=null)probe.runtime.nativeService(probe.epoch,budget); }
     public static Object networkClosing(com.seibel.distanthorizons.core.multiplayer.client.AbstractFullDataNetworkRequestQueue queue, CompletableFuture<Void> prior, boolean interrupt) {
         var probe = active; return probe == null ? null : probe.network.closing(queue, prior, interrupt);

@@ -73,6 +73,7 @@ configurations {
     sodiumSource
     sodiumBetaSource
     sodiumReleaseSource
+    constructionSource
     irisSource
     flywheelSource
     analogSource
@@ -135,6 +136,10 @@ dependencies {
     compileOnly('maven.modrinth:cloth-config:izKINKFg') { transitive = false }
     compileOnly('maven.modrinth:fusion-connected-textures:bMsje0Q7') { transitive = false }
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
+    compileOnly('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
+    compileOnly('maven.modrinth:offgrid:LwHREOwC') { transitive = false }
+    compileOnly('maven.modrinth:chalk-mod:KaChwzyu') { transitive = false }
+    constructionSource('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:yigd:Axk4bfXT') { transitive = false }
     compileOnly('curse.maven:hands-on-fishing-1845118:10068461') { transitive = false }
     compileOnly('maven.modrinth:starcatcher:RUmcTvmP') { transitive = false }
@@ -609,8 +614,13 @@ def sodiumReleaseTestJar = pinnedNestedJar('extractSodiumRelease', configuration
         'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.14+mc1.21.1-mod.jar',
         'fe9fbed5eba308a365918ae3edfc332584dbb755aabf5f4d37bf94a9cea5c651',
         '1df6fb077485348baf996fa4048bb1f5c55cb80db44f2c663170ac12e324be65')
+def constructionConfigApi = pinnedNestedJar('extractConstructionConfigApi', configurations.constructionSource,
+        'META-INF/jarjar/kaleido-config-0.3.3+1.3.2.jar',
+        '6a9d40b17bd658faf762f07a9b5a9c244f06bd864b26979d508c70d6f7f2356f',
+        '168b40cde9a066679ce9544169d2be5186d2a8b4cdf84cb3a5fb45782cd2cbc6')
 tasks.named('compileClientProbeJava') { classpath += sodiumTestJar }
 dependencies {
+    compileOnly constructionConfigApi
     compileOnly accessoriesMixinApi
     testRuntimeOnly accessoriesMixinApi
     compileOnly c2meStorageJar

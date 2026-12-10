@@ -4,6 +4,19 @@
 
 ## Adaptation switches
 
+The [construction adapter guide](../development/construction.md) explains material-unit, history, surface, and output-custody boundaries.
+
+| Construction switch                  | Prerequisites and side                                                       |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `clutternomore.rechiseled_units`     | Rechiseled 1.2.6 and CNM 3.1.5+1.21.1; common                                |
+| `clutternomore.key_modifiers`        | CNM 3.1.5+1.21.1; client; EMI, when present, must be 1.1.24+1.21.1+neoforge  |
+| `effortlessbuilding.history_custody` | Effortless Building 4.2; common; Offgrid, when present, must be 1.0.7+1.21.1 |
+| `chalk.symbol_commit`                | Chalk 2.0.4; common                                                          |
+| `ultramarine.kiln_output_components` | Ultramarine 0.7; common                                                      |
+| `offgrid.captured_drops`             | Offgrid 1.0.7+1.21.1; common                                                 |
+| `offgrid.sodium_connections`         | Offgrid 1.0.7+1.21.1 and Sodium 0.8.14+mc1.21.1; client                      |
+| `offgrid.fusion_connections`         | Offgrid 1.0.7+1.21.1 and Fusion 1.3.17; client                               |
+
 `config/skyweave/skyweave_compat-features.properties` is the authoritative startup feature file. It is created when absent; supplied values are preserved. Use literal `true` or `false`. Unknown keys, duplicates, and invalid values fail with an explanation. Missing keys use their documented defaults. Restart the entire game/server after changing switches; applied mixins cannot be unloaded during play.
 
 Switches default to `true` unless stated below. Explicit `false` selections remain authoritative. A true setting makes an adapter eligible. Missing targets, physical-side restrictions, or disabled prerequisites leave it inactive. An active combination validates the versions below. Disabling its switch avoids that validation, its mixins, callbacks, and integration data. No switch enables a disabled prerequisite. Startup logs list active adaptations and base dependency baselines versus installed versions. Debug logs explain inactive selections and admitted adapter contracts. Unsupported-version errors identify the feature, development baseline, accepted versions, and installed version. [Dependency admission](../development/dependencies.md) owns the range and update policy.

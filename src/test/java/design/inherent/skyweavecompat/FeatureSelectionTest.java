@@ -13,6 +13,132 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void kilnOutputGuardIsCommonOptionalAndBoundToReviewedProvider() {
+        var feature = Feature.ULTRAMARINE_KILN_OUTPUT;
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), Map.of("ultramarine", "0.7"), client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("construction.UltramarineKilnOutputMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(), Map.of("ultramarine", "future"), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("ultramarine", "future"), client));
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
+    @Test void chalkCommitIsCommonOptionalAndRejectsUnreviewedHandlers() {
+        var feature = Feature.CHALK_SYMBOL_COMMIT;
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), Map.of("chalk", "2.0.4"), client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("construction.ChalkSymbolCommitMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(), Map.of("chalk", "future"), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("chalk", "future"), client));
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
+    @Test void buildingHistoryIsCommonOptionalAndChecksOnlyPresentProviders() {
+        var feature = Feature.EFFORTLESS_HISTORY_CUSTODY;
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "4.2"), client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("construction.EffortlessHistoryAccess", "construction.EffortlessHistoryEntryAccess",
+                    "construction.EffortlessHistoryChangeAccess", "construction.EffortlessHistoryCustodyMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "future"), client));
+            var both = FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "4.2", "offgrid", "1.0.7+1.21.1"), client);
+            assertTrue(both.enabled(feature));
+            assertTrue(both.describe(feature).contains("offgrid"));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "4.2", "offgrid", "future"), client));
+            assertTrue(FeatureSelection.select(only(), Map.of("effortlessbuilding", "future", "offgrid", "future"), client).mixins(client).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
+    @Test void cnmInputIsClientOnlyOptionalAndAdmitsOnlyReviewedPublicSearchApi() {
+        var feature = Feature.CNM_KEY_MODIFIERS;
+        var cnm = Map.of("clutternomore", "3.1.5+1.21.1");
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(List.of("client.input.CnmShapeInputMixin"), FeatureSelection.select(only(feature), cnm, true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), cnm, false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("clutternomore", "future", "emi", "future"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("clutternomore", "3.1.6"), true));
+        assertTrue(FeatureSelection.select(only(feature), Map.of("clutternomore", "3.1.5+1.21.1", "emi", "1.1.24+1.21.1+neoforge"), true).enabled(feature));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("clutternomore", "3.1.5+1.21.1", "emi", "future"), true));
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
+    @Test void copycatOptOutKeepsOnlyTheNeededSourceBoundaryForWrappedMaterials() {
+        var mods = Map.of("fusion", "1.3.17", "create", "6.0.10", "copycats", "3.0.11+mc.1.21.1-neoforge");
+        var selection = FeatureSelection.select(only(Feature.FUSION_BACKFACES), mods, true);
+        assertFalse(selection.enabled(Feature.COPYCATS_BACKFACES));
+        assertTrue(selection.mixins(true).contains("client.CopycatsBackfaceMixin"));
+        assertTrue(selection.mixins(true).contains("client.CopycatsRenderSessionMixin"));
+        assertFalse(FeatureSelection.select(only(), mods, true).mixins(true).contains("client.CopycatsBackfaceMixin"));
+        assertFalse(FeatureSelection.select(only(Feature.FUSION_BACKFACES), Map.of("fusion", "1.3.17"), true)
+                .mixins(true).contains("client.CopycatsBackfaceMixin"));
+        assertFalse(FeatureSelection.select(only(Feature.FUSION_BACKFACES), Map.of("fusion", "1.3.17", "create", "6.0.10", "copycats", "future"), true)
+                .mixins(true).contains("client.CopycatsBackfaceMixin"));
+        assertTrue(FeatureSelection.select(only(Feature.FUSION_BACKFACES), mods, false).mixins(false).isEmpty());
+    }
+    @Test void lazyFusionLookupIsOptionalAndDoesNotRequireSodium() {
+        var feature = Feature.OFFGRID_FUSION_CONNECTIONS;
+        var mods = Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.17");
+        assertEquals(List.of("construction.OffgridFusionNeighborCacheMixin"), FeatureSelection.select(only(feature), mods, true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1"), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("fusion", "1.3.17"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.18"), true));
+        assertTrue(FeatureSelection.select(only(), Map.of("offgrid", "future", "fusion", "future"), true).mixins(true).isEmpty());
+    }
+
+    @Test void loggedConnectorViewIsClientOnlyAndIndependentlyOptional() {
+        var feature = Feature.OFFGRID_SODIUM_CONNECTIONS;
+        var providers = Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.14+mc1.21.1");
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(List.of("construction.OffgridSodiumModelDataMixin", "construction.OffgridSodiumConnectionViewMixin", "construction.OffgridSodiumFaceViewMixin"),
+                FeatureSelection.select(only(feature), providers, true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), providers, false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1"), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("sodium", "0.8.14+mc1.21.1"), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("offgrid", "future", "sodium", "future"), true).mixins(true).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.15+mc1.21.1"), true));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                Map.of("offgrid", "1.0.8+1.21.1", "sodium", "0.8.14+mc1.21.1"), true));
+    }
+
+    @Test void capturedDropsRemainOptionalAndCommonWithoutRequiringCnm() {
+        var feature = Feature.OFFGRID_CAPTURED_DROPS;
+        for (boolean client : new boolean[]{false, true}) {
+            var selected = FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1"), client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("construction.OffgridCapturedDropsMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.8+1.21.1"), client));
+            assertTrue(FeatureSelection.select(only(), Map.of("offgrid", "future"), client).mixins(client).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.OFFGRID, SettingsCatalog.group(feature));
+    }
+    @Test void constructionUnitsRequireBothProvidersAndKeepExplicitOptOut() {
+        var feature = Feature.RECHISELED_CONSTRUCTION_UNITS;
+        var providers = Map.of("clutternomore", "3.1.5+1.21.1", "rechiseled", "1.2.6");
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), providers, client);
+            assertTrue(selected.enabled(feature));
+            assertTrue(selected.mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of("rechiseled", "1.2.6"), client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of("clutternomore", "3.1.5+1.21.1"), client).mixins(client).isEmpty());
+            for (String rejected : List.of("3.1.5", "3.1.6+1.21.1", "3.1.5+1.21.4"))
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                        Map.of("clutternomore", rejected, "rechiseled", "1.2.6"), client));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+                    Map.of("clutternomore", "future", "rechiseled", "1.2.6"), client));
+            assertTrue(FeatureSelection.select(only(), Map.of("clutternomore", "future", "rechiseled", "future"), client).mixins(client).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
     @Test void tideVoidBoundaryDoesNotRequireStarcatcherOrPopulationSelection() {
         var feature = Feature.FISHING_TIDE_VOID;
         var mods = Map.of("handson_fishing", "1.1.1", "tide", "2.1.1");

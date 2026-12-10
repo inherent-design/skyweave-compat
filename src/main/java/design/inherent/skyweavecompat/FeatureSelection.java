@@ -46,7 +46,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if ((feature == Feature.CONSTRUCT_DISTANCE || feature == Feature.CONSTRUCT_COVERAGE)
                 && installed.containsKey("colorwheel")) contracts.putAll(constructInstanceDependencies());
         if (feature == Feature.WAYFINDER && installed.containsKey("sable")) contracts.put("sable", "2.0.6");
-        if (feature == Feature.IPN_TEXT_INPUT && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
+        if (feature == Feature.EFFORTLESS_HISTORY_CUSTODY && installed.containsKey("offgrid")) contracts.put("offgrid", "1.0.7+1.21.1");
+        if ((feature == Feature.IPN_TEXT_INPUT || feature == Feature.CNM_KEY_MODIFIERS) && installed.containsKey("emi")) contracts.put("emi", "1.1.24+1.21.1+neoforge");
         if (feature == Feature.GRAVE_INVENTORY_SYNC && installed.containsKey("inventoryprofilesnext")) {
             contracts.put("inventoryprofilesnext", "2.2.5");
             contracts.put("libipn", "6.6.3");
@@ -125,7 +126,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             }
             if (feature == Feature.WAYFINDER && mods.containsKey("sable") && !mods.get("sable").equals("2.0.6"))
                 throw DependencyVersions.unsupported(feature, "sable", DependencyVersions.exact("2.0.6"), mods.get("sable"));
-            if (feature == Feature.IPN_TEXT_INPUT && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
+            if (feature == Feature.EFFORTLESS_HISTORY_CUSTODY && mods.containsKey("offgrid") && !mods.get("offgrid").equals("1.0.7+1.21.1"))
+                throw DependencyVersions.unsupported(feature, "offgrid", DependencyVersions.exact("1.0.7+1.21.1"), mods.get("offgrid"));
+            if ((feature == Feature.IPN_TEXT_INPUT || feature == Feature.CNM_KEY_MODIFIERS) && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
                 throw DependencyVersions.unsupported(feature, "emi", DependencyVersions.exact("1.1.24+1.21.1+neoforge"), mods.get("emi"));
             for (var entry : new java.util.TreeMap<>(required).entrySet()) {
                 String version = mods.get(entry.getKey()), expected = entry.getValue();
@@ -201,7 +204,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case ACCESSORIES_SODIUM_PREVIEW, VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
+            case CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW, VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION -> true;
             case BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES, MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES -> true;
             case WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE -> true;
             case GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES,
@@ -236,6 +239,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
             case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
+            case CNM_KEY_MODIFIERS -> Map.of("clutternomore", "3.1.5+1.21.1");
             case POWER_GRID_KEY_MODIFIERS -> Map.of("powergrid", "0.6.2");
             case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.8+neoforge");
             case SNOW_UNDER_TREES_CLIMATE -> Map.of("snowundertrees", "1.7");
@@ -284,6 +288,13 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FUSION_BACKFACES -> Map.of("fusion", "1.3.16");
             case CREATE_WINDOWS -> Map.of("create", "6.0.10");
             case RECHISELED_GLASS -> Map.of("rechiseled", "1.2.6");
+            case EFFORTLESS_HISTORY_CUSTODY -> Map.of("effortlessbuilding", "4.2");
+            case CHALK_SYMBOL_COMMIT -> Map.of("chalk", "2.0.4");
+            case ULTRAMARINE_KILN_OUTPUT -> Map.of("ultramarine", "0.7");
+            case RECHISELED_CONSTRUCTION_UNITS -> Map.of("rechiseled", "1.2.6", "clutternomore", "3.1.5+1.21.1");
+            case OFFGRID_CAPTURED_DROPS -> Map.of("offgrid", "1.0.7+1.21.1");
+            case OFFGRID_SODIUM_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.14+mc1.21.1");
+            case OFFGRID_FUSION_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.17");
             case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.5.5");
             case TERRAIN, ORE_PLACEMENT, CARVERS, CAVE_BIOMES, ANCIENT_CITIES, SPAWN,
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
@@ -375,6 +386,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case IPN_TEXT_INPUT -> List.of("client.input.IpnKeybindMixin", "client.input.IpnInputDispatchMixin", "client.input.IpnInventoryInputMixin", "client.input.RecipeSearchAccess", "client.input.IpnWindowMixin", "client.input.IpnContainerAccess");
                 case INVMOVE_SNEAK_RELEASE -> List.of("client.input.InvMoveScreenExitMixin");
                 case VEIL_KEY_MODIFIERS -> List.of("client.input.VeilEditorInputMixin");
+                case CNM_KEY_MODIFIERS -> List.of("client.input.CnmShapeInputMixin");
                 case MOVES_KEY_MODIFIERS -> List.of("client.input.MovesBindingsMixin", "client.input.MovesKeyboardScopeMixin",
                         "client.input.MovesPerspectiveDispatchMixin", "client.input.MovesNativePerspectiveMixin", "client.input.MovesSavedModifiersMixin",
                         "client.input.MovesEmoteAccess", "client.input.MovesEmoteActivityMixin", "client.input.MovesKeyReleaseAccess");
@@ -548,12 +560,27 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case FUSION_BACKFACES -> List.of("client.FusionGlassBackfaceMixin", "client.FusionPaneBackfaceMixin");
                 case CREATE_WINDOWS -> List.of("client.CreateWindowCullingMixin");
                 case RECHISELED_GLASS -> List.of("client.RechiseledGlassCullingMixin");
+                case RECHISELED_CONSTRUCTION_UNITS -> List.of();
+                case EFFORTLESS_HISTORY_CUSTODY -> List.of("construction.EffortlessHistoryAccess", "construction.EffortlessHistoryEntryAccess", "construction.EffortlessHistoryChangeAccess", "construction.EffortlessHistoryCustodyMixin");
+                case CHALK_SYMBOL_COMMIT -> List.of("construction.ChalkSymbolCommitMixin");
+                case ULTRAMARINE_KILN_OUTPUT -> List.of("construction.UltramarineKilnOutputMixin");
+                case OFFGRID_CAPTURED_DROPS -> List.of("construction.OffgridCapturedDropsMixin");
+                case OFFGRID_SODIUM_CONNECTIONS -> List.of("construction.OffgridSodiumModelDataMixin", "construction.OffgridSodiumConnectionViewMixin", "construction.OffgridSodiumFaceViewMixin");
+                case OFFGRID_FUSION_CONNECTIONS -> List.of("construction.OffgridFusionNeighborCacheMixin");
                 case FTB_ITEM_FILTERS -> List.of();
                 case QUESTLOG_INTERFACE -> List.of("client.QuestDetailsMixin", "client.QuestlogBookmarkMixin");
                 case QUESTLOG_NOTIFICATIONS -> List.of("client.QuestNotificationMixin", "client.QuestSyncMixin");
                 case QUESTLOG_REWARD_VALIDATION -> List.of("questlog.RewardClaimMixin");
             });
         }
+        // A disabled Copycats extension must still sample native source materials when
+        // another active provider wraps those materials with finalized reverse faces.
+        if (client && !enabled(Feature.COPYCATS_BACKFACES)
+                && "6.0.10".equals(installed.get("create")) && "3.0.11+mc.1.21.1-neoforge".equals(installed.get("copycats"))
+                && java.util.stream.Stream.of(Feature.CREATE_BACKFACES, Feature.FUSION_BACKFACES, Feature.MACAW_GLASS,
+                        Feature.CONFECTIONERY_BACKFACES, Feature.BUBBLE_GUM_BACKFACES,
+                        Feature.ORNATE_GRATE_BACKFACES, Feature.INDUSTRIAL_GRATING_BACKFACES).anyMatch(this::enabled))
+            result.addAll(List.of("client.CopycatsBackfaceMixin", "client.CopycatsRenderSessionMixin"));
         if (enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER)) result.add("StructureSearchCacheAccess");
         if (enabled(Feature.TERRAIN) || enabled(Feature.VILLAGE_PLACEMENT)) result.add("PlacementSaltAccessor");
         if (enabled(Feature.STRUCTURE_LOCATION) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");

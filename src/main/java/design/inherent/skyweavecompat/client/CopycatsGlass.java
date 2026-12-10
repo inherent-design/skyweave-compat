@@ -26,11 +26,14 @@ public final class CopycatsGlass {
                 new GlassMesh.Owner("copycats", q.property, q instanceof Original original ? original.material : null, layer),
                 q instanceof Original)).toList();
     }
-    public static List<CopycatBakedQuad> finish(List<CopycatBakedQuad> quads, RenderType layer, GlassSurfaceContacts contacts) {
+    public static List<CopycatBakedQuad> finish(List<CopycatBakedQuad> quads, RenderType layer, GlassSurfaceContacts contacts, CopycatDoorInterfaces.Snapshot doorPair) {
+        if (!design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.COPYCATS_BACKFACES)) return quads;
         boolean qualified = false;
         for (var quad : quads) if (quad instanceof Original) { qualified = true; break; }
         if (!qualified) return quads;
-        var faces = faces(quads, layer); var result = GlassBackfaces.appendMesh(faces, contacts);
+        var faces = faces(quads, layer);
+        var exposed = CopycatDoorInterfaces.removeCoveredCaps(faces, doorPair, contacts);
+        var result = GlassBackfaces.appendExposedMesh(exposed, contacts);
         if (faces == result) return quads;
         return result.stream().map(f -> f.quad() instanceof CopycatBakedQuad q ? q
                 : new CopycatBakedQuad(f.quad(), f.cullFace(), f.owner().part())).toList();

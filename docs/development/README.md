@@ -28,6 +28,8 @@ Original project work uses Apache-2.0. Preserve the LGPL-3.0-only rendering head
 
 ## Find the contract
 
+[Construction adapters](construction.md) describes optional material units, transaction custody, connected surfaces, and their candidate qualification boundaries.
+
 | Concern                                                             | Guide                                             |
 | ------------------------------------------------------------------- | ------------------------------------------------- |
 | Integration source owners and extension workflow                    | [Integration API guide](integration-api.md)       |
