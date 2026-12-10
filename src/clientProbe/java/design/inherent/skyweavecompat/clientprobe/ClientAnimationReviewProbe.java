@@ -197,7 +197,7 @@ public final class ClientAnimationReviewProbe {
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
             if (marker.has("scene") && !List.of("inventory", "contacts").contains(marker.get("scene").getAsString()))
                 throw new IllegalStateException("Unknown review scene");
-            hostRequest = packetRequest();
+            hostRequest = packetRequest(root);
             if (hostRequest != null) {
                 var config = new JsonObject(); config.addProperty("schema", 1);
                 config.addProperty("outputDirectory", root.toAbsolutePath().normalize().relativize(Path.of(hostRequest.get("sessionDirectory").getAsString()).toAbsolutePath().normalize()).toString());
@@ -592,7 +592,33 @@ public final class ClientAnimationReviewProbe {
             NeoForge.EVENT_BUS.addListener(this::beginFrame);
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::frame);
-        } catch (Exception error) { throw new IllegalStateException(error); }
+        } catch (Exception error) {
+            // A private observer setup failure must not strand a client on the
+            // loader error screen until the host timeout. Preserve the original
+            // failure and account for every unstarted case before requesting quit.
+            try {
+                var request = packetRequest(root);
+                if (request != null) {
+                    var planned = request.getAsJsonObject("plan").getAsJsonArray("cases");
+                    if (planned.isEmpty() || planned.size() > 64) throw new IllegalStateException("Unbounded startup failure case list");
+                    var rows = new JsonArray();
+                    for (int ordinal = 0; ordinal < planned.size(); ordinal++) {
+                        var row = new JsonObject(); row.addProperty("ordinal", ordinal);
+                        row.add("id", planned.get(ordinal).getAsJsonObject().get("id"));
+                        row.addProperty("status", ordinal == 0 ? "blocked" : "not_run");
+                        row.addProperty("actionStarted", false);
+                        if (ordinal == 0) {
+                            row.addProperty("error", error.toString());
+                            row.addProperty("preflightFailure", error.toString());
+                        }
+                        rows.add(row);
+                    }
+                    writePacketResult(Path.of(request.get("sessionDirectory").getAsString()), request, rows, error);
+                    mc.execute(mc::stop);
+                }
+            } catch (Exception receiptError) { error.addSuppressed(receiptError); }
+            throw new IllegalStateException(error);
+        }
     }
 
     private void beginFrame(RenderFrameEvent.Pre event) {
@@ -2927,7 +2953,7 @@ public final class ClientAnimationReviewProbe {
         }
     }
 
-    private JsonObject packetRequest() throws Exception {
+    private static JsonObject packetRequest(Path root) throws Exception {
         String selected = System.getenv("SKYWEAVE_PACKET_REQUEST");
         if (selected == null) return null;
         Path actualRoot = root.toAbsolutePath().normalize(), request = Path.of(selected).toAbsolutePath().normalize();
@@ -3041,11 +3067,15 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("id", planned.get(ordinal).getAsJsonObject().get("id").getAsString());
             row.addProperty("status", "not_run"); row.addProperty("actionStarted", false); packetCases.add(row);
         }
+        writePacketResult(outputRoot, hostRequest, packetCases, error);
+    }
+
+    private static void writePacketResult(Path output, JsonObject request, JsonArray cases, Throwable error) throws Exception {
         var result = new JsonObject(); result.addProperty("schemaVersion", 1);
-        result.add("sessionId", hostRequest.get("sessionId")); result.add("planSha256", hostRequest.get("planSha256"));
-        result.addProperty("pid", ProcessHandle.current().pid()); result.add("cases", packetCases);
+        result.add("sessionId", request.get("sessionId")); result.add("planSha256", request.get("planSha256"));
+        result.addProperty("pid", ProcessHandle.current().pid()); result.add("cases", cases);
         if (error != null) result.addProperty("failure", error.toString());
-        Files.writeString(outputRoot.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result), java.nio.file.StandardOpenOption.CREATE_NEW);
+        Files.writeString(output.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result), java.nio.file.StandardOpenOption.CREATE_NEW);
     }
 
     private Path packetOutput(JsonObject packet) throws Exception {
