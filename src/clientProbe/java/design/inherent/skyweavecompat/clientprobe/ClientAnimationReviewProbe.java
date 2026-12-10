@@ -232,6 +232,19 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native magma heat requires an exact Amendments empty-water fill case without another lifecycle/recovery operation");
                         required.add("nativeMagmaBoiling");
                     }
+                    if (item.has("nativeMaterialHeat")) {
+                        if (!item.get("nativeMaterialHeat").isJsonPrimitive() || !item.get("nativeMaterialHeat").getAsJsonPrimitive().isBoolean()
+                                || !item.get("nativeMaterialHeat").getAsBoolean() || item.has("nativeMagmaHeat")
+                                || !java.util.stream.Stream.of("material-milk_fill-", "material-dye_water-", "material-lava_fill-", "material-snow_fill-")
+                                    .anyMatch(id::startsWith)
+                                || item.has("gameMode") || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
+                                || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
+                                || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
+                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                            throw new IllegalStateException("Native material heat requires an exact Amendments milk, dye, lava, or snow fill without another lifecycle/recovery operation");
+                        required.add("nativeHeatMaterialOutcome");
+                    }
                     boolean staticContact = item.has("contactSurface") && item.get("contactSurface").isJsonPrimitive()
                             && item.get("contactSurface").getAsJsonPrimitive().isString()
                             && item.get("contactSurface").getAsString().equals("static");
@@ -1258,10 +1271,12 @@ public final class ClientAnimationReviewProbe {
                     pending = onServer(() -> {
                         var world = mc.getSingleplayerServer().overworld(); var pos = target(subject);
                         var support = world.getBlockState(pos.below());
+                        var expectedCold = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(subject.block)).defaultBlockState();
+                        if (subject.initialWaterLevel > 0) expectedCold = expectedCold.setValue(BlockStateProperties.LEVEL_CAULDRON, subject.initialWaterLevel);
                         if (!support.is(Blocks.STONE) || world.getBlockEntity(pos.below()) != null
-                                || !world.getBlockState(pos).is(Blocks.CAULDRON)
+                                || world.getBlockState(pos) != expectedCold || world.getBlockEntity(pos) != null
                                 || !Blocks.MAGMA_BLOCK.defaultBlockState().is(nativeCauldronHeatTag()))
-                            throw new IllegalStateException("Cold magma fixture changed before the native water action; no heat placed");
+                            throw new IllegalStateException("Cold magma fixture changed before the declared native action; no heat placed");
                         var stage = new JsonObject(); stage.addProperty("caseOrdinal", index);
                         stage.addProperty("phase", "beforeUse"); stage.addProperty("supportBefore", support.toString());
                         stage.addProperty("magmaInNativeHeatTag", true); nativeMagmaHeatStages.add(stage);
@@ -1345,14 +1360,21 @@ public final class ClientAnimationReviewProbe {
                             var checks = new JsonObject(); checks.addProperty("nativeAction", outcome.get("accepted").getAsBoolean());
                             checks.addProperty("clientServerState", actual == expectedState); currentPacketCase.add("checks", checks);
                             if (magmaHeatCase()) {
-                                boolean boiled = nativeBoilingWater(expectedState) && nativeBoilingWater(actual)
+                                boolean material = hostCase().has("nativeMaterialHeat");
+                                var clientBoiling = nativeBoilingProperty(expectedState); var serverBoiling = nativeBoilingProperty(actual);
+                                boolean heatMatches = (material ? materialHeatOutcome(subject, expectedState) && materialHeatOutcome(subject, actual)
+                                        : nativeBoilingWater(expectedState) && nativeBoilingWater(actual))
                                         && expectedHeatSupport.is(Blocks.MAGMA_BLOCK)
                                         && mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()) == expectedHeatSupport;
-                                outcome.addProperty("nativeMagmaBoiling", boiled);
+                                String check = material ? "nativeHeatMaterialOutcome" : "nativeMagmaBoiling";
+                                outcome.addProperty(check, heatMatches);
+                                outcome.add("clientBoilingProperty", clientBoiling == null ? com.google.gson.JsonNull.INSTANCE : new com.google.gson.JsonPrimitive(clientBoiling));
+                                outcome.add("serverBoilingProperty", serverBoiling == null ? com.google.gson.JsonNull.INSTANCE : new com.google.gson.JsonPrimitive(serverBoiling));
+                                outcome.addProperty("expectedBoiling", !subject.action.equals("lava_fill") && !subject.action.equals("snow_fill"));
                                 outcome.addProperty("clientHeatSupport", expectedHeatSupport.toString());
                                 outcome.addProperty("serverHeatSupport", mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()).toString());
-                                checks.addProperty("nativeMagmaBoiling", boiled);
-                                if (!boiled) report.addProperty("productFailure", true);
+                                checks.addProperty(check, heatMatches);
+                                if (!heatMatches) report.addProperty("productFailure", true);
                             }
                             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                                 checks.addProperty(staticContactCase() ? "staticContactFrameJoin" : "contactFrameJoin", true); // Verified before this outcome task.
@@ -3284,7 +3306,7 @@ public final class ClientAnimationReviewProbe {
         return marker.has("cauldronMaterialBatch") && marker.get("cauldronMaterialBatch").getAsBoolean();
     }
 
-    private boolean magmaHeatCase() { return packetMode && hostCase().has("nativeMagmaHeat"); }
+    private boolean magmaHeatCase() { return packetMode && (hostCase().has("nativeMagmaHeat") || hostCase().has("nativeMaterialHeat")); }
 
     private static net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> nativeCauldronHeatTag() {
         return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
@@ -3294,9 +3316,32 @@ public final class ClientAnimationReviewProbe {
     private static boolean nativeBoilingWater(BlockState state) {
         if (!state.is(Blocks.WATER_CAULDRON)
                 || !state.getBlock().getClass().getName().equals("net.mehvahdjukaar.amendments.common.block.BoilingWaterCauldronBlock")) return false;
-        return state.getValues().entrySet().stream().anyMatch(entry -> entry.getKey().getName().equals("boiling")
-                && entry.getKey() instanceof net.minecraft.world.level.block.state.properties.BooleanProperty
-                && Boolean.TRUE.equals(entry.getValue()));
+        return Boolean.TRUE.equals(nativeBoilingProperty(state));
+    }
+
+    /** The native block owns whether it has a boiling property; never add or set one. */
+    private static Boolean nativeBoilingProperty(BlockState state) {
+        for (var entry : state.getValues().entrySet())
+            if (entry.getKey().getName().equals("boiling")) {
+                if (!(entry.getKey() instanceof net.minecraft.world.level.block.state.properties.BooleanProperty)
+                        || !(entry.getValue() instanceof Boolean value))
+                    throw new IllegalStateException("Native boiling property has an unsupported type");
+                return value;
+            }
+        return null;
+    }
+
+    private static boolean materialHeatOutcome(Subject subject, BlockState state) {
+        var boiling = nativeBoilingProperty(state);
+        return switch (subject.action) {
+            case "milk_fill" -> BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:liquid_cauldron"))
+                    && Boolean.TRUE.equals(boiling);
+            case "dye_water" -> BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(ResourceLocation.parse("amendments:dye_cauldron"))
+                    && Boolean.TRUE.equals(boiling);
+            case "lava_fill" -> state.is(Blocks.LAVA_CAULDRON) && boiling == null;
+            case "snow_fill" -> state.is(Blocks.POWDER_SNOW_CAULDRON) && boiling == null;
+            default -> throw new IllegalStateException("Unsupported native material heat outcome");
+        };
     }
 
     @FunctionalInterface private interface ThrowingRunnable { void run() throws Exception; }
