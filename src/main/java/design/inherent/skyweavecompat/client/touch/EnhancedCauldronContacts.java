@@ -2,6 +2,7 @@ package design.inherent.skyweavecompat.client.touch;
 
 import design.inherent.skyweavecompat.mixin.client.touch.TouchCauldronHeightAccess;
 import design.inherent.skyweavecompat.mixin.client.touch.TouchCauldronStateAccess;
+import design.inherent.skyweavecompat.mixin.client.touch.TouchBlockUseStatesAccess;
 import java.util.List;
 import net.mehvahdjukaar.amendments.common.block.DyeCauldronBlock;
 import net.mehvahdjukaar.amendments.common.block.LiquidCauldronBlock;
@@ -33,6 +34,22 @@ public final class EnhancedCauldronContacts {
     private static boolean supported(BlockState state) {
         return state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON)
                 || state.is(Blocks.LAVA_CAULDRON) || state.is(Blocks.POWDER_SNOW_CAULDRON) || enhanced(state);
+    }
+
+    /** The native cauldron otherwise points without requesting its existing bounded body reach. */
+    public static boolean reachPolicy(strm.touchnmotion.interaction.InteractionContext context,
+            strm.touchnmotion.blockuse.BlockTarget target, boolean original) {
+        if (original || target == null || target.getClass() != strm.touchnmotion.blockuse.vanilla.Cauldron.class)
+            return original;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var player = context.player();
+        if (!mc.isSameThread() || mc.level == null || player.level() != mc.level) return original;
+        var current = TouchBlockUseStatesAccess.skyweave$states().fresh(player.getUUID());
+        if (!(current instanceof TouchCauldronStateAccess state) || state.skyweave$target() != target)
+            return original;
+        var pos = state.skyweave$position();
+        return pos != null && mc.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
+                && supported(mc.level.getBlockState(pos));
     }
 
     /** The native hover API has no hand argument; use the offhand only when the main hand is empty. */

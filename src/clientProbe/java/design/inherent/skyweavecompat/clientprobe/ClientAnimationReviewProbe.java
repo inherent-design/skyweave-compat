@@ -447,9 +447,9 @@ public final class ClientAnimationReviewProbe {
                         if (!shared.isJsonPrimitive() || !shared.getAsJsonPrimitive().isBoolean())
                             throw new IllegalStateException("Shared cauldron station must be an explicit boolean");
                         if (shared.getAsBoolean()) {
-                            if (!staticMeshEvidence() || !List.of("water", "dye_water").contains(subject.action)
+                            if (!staticMeshEvidence() || !List.of("water", "potion", "milk_fill", "lava_fill", "snow_fill", "dye_water").contains(subject.action)
                                     || plannedCase.has("gameMode") || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
-                                throw new IllegalStateException("Shared cauldron station currently supports only the water/dye static-mesh packet without recovery or mode changes");
+                                throw new IllegalStateException("Shared station requires a reviewed water, potion, milk, lava, snow, or dye case with native mesh evidence and no recovery or mode changes");
                             subject = new Subject(subject.name, subject.block, 0, 9, subject.action, subject.view,
                                     subject.initialWaterLevel, subject.hand, subject.potionUses);
                         }
@@ -458,7 +458,7 @@ public final class ClientAnimationReviewProbe {
                 }
                 selectedScene = List.copyOf(sequence);
                 if (marker.has("sharedCauldronStation") && marker.get("sharedCauldronStation").getAsBoolean())
-                    report.addProperty("fixtureStationPolicy", "All selected water/dye cases reuse owned x0,z9; keep actual native FWA retirement and strict clean barriers. Completed-but-unretired setup39 remains an original observation; this does not change native retirement.");
+                    report.addProperty("fixtureStationPolicy", "Selected cauldron material cases reuse owned x0,z9; keep actual native FWA retirement and strict clean barriers. Completed-but-unretired setup39 remains an original observation; this does not change native retirement.");
                 report.add("resets", resets);
                 report.add("resetObservations", resetObservations);
                 report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero vanilla-engine particles within 3 blocks of station center, zero native Veil particles, and zero nearby item entities. Global vanilla particles are observed, not cleared or required absent outside that region. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
@@ -751,7 +751,7 @@ public final class ClientAnimationReviewProbe {
             b.addProperty("targetPresent", target != null); if (target != null) b.addProperty("targetClass", target.getClass().getName());
             Object gesture = readField(block.getClass(), block, "gesture");
             b.addProperty("gesturePresent", gesture != null);
-            if (marker.has("nativeReachPolicyExperiment") && marker.get("nativeReachPolicyExperiment").getAsBoolean()) {
+            if (marker.has("nativeReachEvidence") && marker.get("nativeReachEvidence").getAsBoolean()) {
                 b.addProperty("nativeGroundReach", (Boolean) readField(block.getClass(), block, "groundReach"));
                 b.addProperty("nativeStretch", (Number) readField(block.getClass(), block, "stretch"));
                 var low = readField(block.getClass(), block, "lowReach");
@@ -2728,7 +2728,7 @@ public final class ClientAnimationReviewProbe {
         state.addProperty("veilParticles", veilParticleCount());
         var animation = nativeFwaAnimation(pos);
         state.addProperty("fwaRetired", fwaRetired(animation));
-        if (marker.has("nativeReachPolicyExperiment") && marker.get("nativeReachPolicyExperiment").getAsBoolean())
+        if (marker.has("nativeReachEvidence") && marker.get("nativeReachEvidence").getAsBoolean())
             state.addProperty("nativeLowReachRetired", nativeLowReachRetired());
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
         state.addProperty("drops", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).size());
@@ -3030,7 +3030,7 @@ public final class ClientAnimationReviewProbe {
 
     /** Stale native state has no current consumer; never clear or zero the provider's state. */
     private boolean nativeLowReachRetired() throws ReflectiveOperationException {
-        if (!marker.has("nativeReachPolicyExperiment") || !marker.get("nativeReachPolicyExperiment").getAsBoolean()) return true;
+        if (!marker.has("nativeReachEvidence") || !marker.get("nativeReachEvidence").getAsBoolean()) return true;
         var store = readField(Class.forName("strm.touchnmotion.blockuse.BlockUse"), null, "STATES");
         var state = store.getClass().getMethod("fresh", java.util.UUID.class).invoke(store, mc.player.getUUID());
         if (state == null) return true;

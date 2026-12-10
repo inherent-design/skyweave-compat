@@ -67,6 +67,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
 
         if (mixin.endsWith(".AnimationReviewTouchReachExperimentMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
+                    && Boolean.getBoolean("skyweave_compat.probe.nativeReachPolicyExperiment")
                     && Boolean.getBoolean("skyweave_compat.probe.animationContactFrame")
                     && configProvider("touch_n_motion", "1.0.5");
 

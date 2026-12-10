@@ -391,7 +391,8 @@ class FeatureSelectionTest {
         var active = FeatureSelection.select(only(feature), versions, true);
         assertTrue(active.enabled(feature));
         assertEquals(List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronStateAccess",
-                "client.touch.TouchCauldronMixin", "client.touch.TouchCauldronHandMixin"), active.mixins(true));
+                "client.touch.TouchBlockUseStatesAccess", "client.touch.TouchCauldronMixin",
+                "client.touch.TouchCauldronHandMixin", "client.touch.TouchCauldronReachMixin"), active.mixins(true));
         assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false).isEmpty());
         for (String provider : versions.keySet()) {
             var absent = new HashMap<>(versions); absent.remove(provider);

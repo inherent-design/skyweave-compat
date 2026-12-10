@@ -385,7 +385,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case AMENDMENTS_CAULDRON_MODELS -> List.of("client.fwa.CauldronModelLoadingMixin");
 
                 case TOUCH_CAULDRONS -> List.of("client.touch.TouchCauldronHeightAccess", "client.touch.TouchCauldronStateAccess",
-                        "client.touch.TouchCauldronMixin", "client.touch.TouchCauldronHandMixin");
+                        "client.touch.TouchBlockUseStatesAccess", "client.touch.TouchCauldronMixin",
+                        "client.touch.TouchCauldronHandMixin", "client.touch.TouchCauldronReachMixin");
                 case SUBTLE_CAULDRON_PARTICLES -> List.of("client.fwa.SubtleCauldronParticleMixin",
                         "client.fwa.SubtleCauldronDripMixin", "client.fwa.SubtleCauldronRippleProviderMixin",
                         "client.fwa.SubtleCauldronRippleMixin", "client.fwa.CauldronFrameAccess");
