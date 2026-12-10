@@ -1124,8 +1124,11 @@ public final class ClientAnimationReviewProbe {
                     if (!matches) throw new IllegalStateException("Resource-pack selection differs from the admitted packet; restore its recorded selection before retrying");
                 }
                 inspectSettings();
-                if (marker.has("potionSourceIntake") && marker.get("potionSourceIntake").getAsBoolean())
-                    report.add("potionSourceIntake", PotionSourceIntake.capture(mc));
+                if (marker.has("potionSourceIntake") && marker.get("potionSourceIntake").getAsBoolean()) {
+                    var intake = PotionSourceIntake.capture(mc); report.add("potionSourceIntake", intake);
+                    if (intake.get("status").getAsString().equals("unavailable"))
+                        throw new IllegalStateException("Requested potion source observer unavailable before case setup: " + intake.get("error").getAsString());
+                }
                 if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean())
                     report.add("cauldronModelInventoryBeforeActions", cauldronModelInventory(mc.player.blockPosition()));
                 mc.options.hideGui = !contactReview; mc.options.setCameraType(CameraType.FIRST_PERSON);

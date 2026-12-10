@@ -33,6 +33,13 @@ final class PotionSourceIntake {
                 return result;
             }
             result.addProperty("clientGameTime", mc.level.getGameTime());
+            var context = new JsonObject(); result.add("lookupContext", context);
+            context.addProperty("dimension", mc.level.dimension().location().toString());
+            context.addProperty("dayTime", mc.level.getDayTime());
+            context.addProperty("raining", mc.level.isRaining()); context.addProperty("thundering", mc.level.isThundering());
+            context.addProperty("actorPosition", mc.player.position().toString());
+            context.addProperty("inWater", mc.player.isInWater()); context.addProperty("crouching", mc.player.isCrouching());
+            context.addProperty("limit", "Current native selector context only; arbitrary registered when/unless predicates are not reconstructed");
             result.addProperty("physicalMainArm", mc.player.getMainArm().name());
             result.addProperty("resourceRevision", design.inherent.skyweavecompat.client.ClientResourceRevision.revision());
             var resources = new JsonObject(); result.add("resources", resources);
@@ -98,13 +105,19 @@ final class PotionSourceIntake {
                     }
                     var variations = (List<?>) entry.getClass().getField("variations").get(entry);
                     row.addProperty("variationCount", variations == null ? 0 : variations.size());
+                    var conditions = new JsonArray(); row.add("conditionalFieldsPresent", conditions);
+                    for (String field : List.of("when", "unless", "requires_mods", "in_water", "inside_water",
+                            "block_detection", "weather_detection", "time_detection", "biome_detection")) {
+                        Object value = entry.getClass().getField(field).get(entry);
+                        if (value != null && !(value instanceof JsonElement json && json.isJsonNull())) conditions.add(field);
+                    }
                 }
             }
             result.addProperty("status", "observed_resource_and_tuning_lookup");
         } catch (Exception error) {
             result.addProperty("status", "unavailable");
             result.addProperty("error", error.toString());
-            result.addProperty("effect", "Independent read-only intake stopped; no potion action or verdict. Preserve any partial resources; other packet cases have no dependency on this discovery.");
+            result.addProperty("effect", "Requested observer stopped; no potion action or verdict. Caller must stop before case setup and preserve partial resources.");
         }
         return result;
     }
