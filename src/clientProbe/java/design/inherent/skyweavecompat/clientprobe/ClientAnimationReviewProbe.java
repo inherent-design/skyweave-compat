@@ -2389,6 +2389,8 @@ public final class ClientAnimationReviewProbe {
             row.addProperty("mouseX", mc.mouseHandler.xpos()); row.addProperty("mouseY", mc.mouseHandler.ypos());
             row.addProperty("actorPosition", mc.player.position().toString()); row.addProperty("nativeAngleChanged", angleChanged);
             row.addProperty("held", BuiltInRegistries.ITEM.getKey(mc.player.getMainHandItem().getItem()).toString());
+            if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean())
+                row.add("nativeTouchAtImage", nativeTouchSnapshot());
             if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()) {
                 row.addProperty("fwaPreparedThisFrame", fwaPreparedFrame == frameOrdinal);
                 row.add("submittedFwaQuads", fwaPreparedFrame == frameOrdinal ? submittedFwaQuads(pos) : new JsonArray());
