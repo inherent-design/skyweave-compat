@@ -223,8 +223,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
-            case DH_GENERIC_RENDERING -> Map.of("distanthorizons", "3.4.0");
-            case SSRD_DH_PROJECTION -> Map.of("ssrd", "1.8.8", "distanthorizons", "3.4.0");
+            case DH_GENERIC_RENDERING -> Map.of("distanthorizons", "3.4.1");
+            case SSRD_DH_PROJECTION -> Map.of("ssrd", "1.8.8", "distanthorizons", "3.4.1");
             case GRASSRISE_SODIUM_BACKEND -> GrassriseBackend.DEPENDENCIES;
             case ACCESSORIES_SODIUM_PREVIEW -> Map.of("accessories", "1.1.0-beta.54+1.21.1", "sodium", "0.8.14-beta.3+mc1.21.1");
             case EASY_ANVILS_FREE_REPAIRS -> Map.of("easyanvils", "21.1.0");
@@ -233,7 +233,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FLASHBACK_SOUND_RECORDING -> Map.of("flashback", "0.39.10");
             case FLASHBACK_KEYFRAME_HISTORY -> Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.21");
             case FLASHBACK_RECORDING_ACTIONS -> Map.of("flashback", "0.39.10");
-            case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.0");
+            case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.1");
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
@@ -264,7 +264,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.4.0+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
             case WAYFINDER -> Map.of();
-            case WAYFINDER_DH -> Map.of("distanthorizons", "3.4.0");
+            case WAYFINDER_DH -> Map.of("distanthorizons", "3.4.1");
             case FTB_ITEM_FILTERS -> Map.of("ftbquests", "2101.1.38");
             case C2ME_SEARCH -> Map.of("c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");
             case C2ME_CLIENT_LIGHT -> Map.of("c2me", "0.4.0-alpha.0.124+1.21.1", "c2me_notickvd", "0.4.0-alpha.0.124+1.21.1");
@@ -280,8 +280,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case DYNAMIC_WATERS_SABLE -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4", "sable", "2.0.6");
             case SABLE_CLIMATE -> Map.of("sky_archipelago", "1.4", "sable", "2.0.6");
             case CONSTRUCT_DISTANCE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
-            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.0");
-            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.4.0");
+            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.1");
+            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.4.1");
             case MACAW_LANTERN -> Map.of("mcwbridges", "3.1.2");
             case MACAW_LANTERN_SABLE -> Map.of("mcwbridges", "3.1.2", "sable", "2.0.6");
             case MACAW_GLASS -> Map.of("mcwwindows", "2.4.2");
@@ -303,7 +303,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case OFFGRID_CAPTURED_DROPS -> Map.of("offgrid", "1.0.7+1.21.1");
             case OFFGRID_SODIUM_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.14+mc1.21.1");
             case OFFGRID_FUSION_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.17");
-            case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.5.5");
+            case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.6.0");
             case TERRAIN, ORE_PLACEMENT, CARVERS, CAVE_BIOMES, ANCIENT_CITIES, SPAWN,
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
@@ -339,8 +339,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_GYRO -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6");
             case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.87+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
-            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.0");
-            case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.0", "sky_archipelago", "1.4");
+            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.1");
+            case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.1", "sky_archipelago", "1.4");
             case BLUEMAP -> Map.of("bluemap", "5.7", "sky_archipelago", "1.4");
             case SURVEYOR_STRUCTURES -> Map.of("surveyor", "1.2.4_1.21", "sky_archipelago", "1.4");
             case FRAMEBUFFER -> Map.of("veil", "4.3.2", "iris", "1.8.14-beta.1+mc1.21.1");
@@ -544,8 +544,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case CONSTRUCT_DISTANCE, MACAW_GLASS, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES,
                         ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES -> List.of();
                 case CONSTRUCT_OCCLUSION -> List.of("client.ConstructShaderMixin", "client.ConstructDepthLifecycleMixin", "client.ConstructSamplerBudgetAccessor");
-                case CONSTRUCT_COVERAGE -> List.of("dh.CoverageRenderDefinitionAccess", "dh.CoverageSourceMixin", "dh.CoverageBuilderLifecycleMixin", "dh.CoverageBufferMixin", "dh.CoverageTransformMixin",
-                        "dh.CoverageSectionMixin", "client.ConstructCoverageDrawMixin", "client.ConstructCoverageLifecycleMixin");
+                case CONSTRUCT_COVERAGE -> {
+                    var hooks = new ArrayList<String>(List.of("dh.CoverageRenderDefinitionAccess", "dh.CoverageSourceMixin", "dh.CoverageBuilderLifecycleMixin", "dh.CoverageBufferMixin", "dh.CoverageTransformMixin",
+                        "dh.CoverageSectionMixin", "client.ConstructCoverageDrawMixin", "client.ConstructCoverageLifecycleMixin"));
+                    if (new org.apache.maven.artifact.versioning.DefaultArtifactVersion(installed.get("distanthorizons"))
+                            .compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("3.4.1")) >= 0)
+                        hooks.add("dh.CoverageWindowAccess");
+                    yield List.copyOf(hooks);
+                }
                 case MATERIAL_IDS -> List.of("client.ConstructMaterialMixin", "client.ConstructMaterialReloadMixin", "client.ConstructMaterialSectionAccess");
                 case COLORWHEEL_SAMPLERS -> List.of("client.ColorwheelSamplerMixin");
                 case COLORWHEEL_MATERIALS -> List.of("client.ColorwheelMaterialMixin");

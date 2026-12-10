@@ -13,6 +13,23 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void coverageStorageHookFollowsMetadataAndQuestlogKeepsReviewedPredecessors() {
+        var mods = new HashMap<>(FeatureSelection.dependencies(Feature.CONSTRUCT_COVERAGE));
+        for (String version : List.of("3.4.0", "3.4.0.0", "3.4.1", "3.4.2")) {
+            mods.put("distanthorizons", version);
+            var selected = FeatureSelection.select(only(Feature.CONSTRUCT_COVERAGE), mods, true);
+            assertEquals(version.equals("3.4.1") || version.equals("3.4.2"), selected.mixins(true).contains("dh.CoverageWindowAccess"));
+            assertTrue(selected.mixins(true).contains("dh.CoverageTransformMixin"));
+            assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(only(Feature.CONSTRUCT_COVERAGE), mods, false).mixins(false).isEmpty());
+        }
+        for (var feature : new Feature[]{Feature.QUESTLOG_INTERFACE, Feature.QUESTLOG_NOTIFICATIONS, Feature.QUESTLOG_REWARD_VALIDATION}) {
+            for (String version : List.of("3.6.0", "3.5.5", "3.5.4"))
+                assertTrue(FeatureSelection.select(only(feature), Map.of("questlog", version), true).enabled(feature));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("questlog", "3.6.1"), true));
+            assertTrue(FeatureSelection.select(only(), Map.of("questlog", "3.6.1"), true).mixins(true).isEmpty());
+        }
+    }
     @Test void fishingUpdateAdmitsOnlyReviewedNativeVersionsAndRetainsIndependentOptOutAndSides() {
         for (var feature : new Feature[]{Feature.FISHING_SPECIES, Feature.FISHING_POPULATIONS,
                 Feature.FISHING_TIDE_VOID, Feature.FISHING_MEASUREMENTS}) {

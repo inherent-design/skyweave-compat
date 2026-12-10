@@ -984,7 +984,7 @@ def verify_canopy_emi(client, viewer=True, reloads=False):
             'scope': 'Actual installed EMI index/input-output queries and rendered native screens; crafting transactions qualify separately'}
 
 
-def verify_journal_migration(client, enabled):
+def verify_journal_migration(client, enabled, native_sorting=False):
     client.until(lambda: state if (state := client.act('snapshot')).get('screen') ==
                  'org.infernalstudios.questlog.client.gui.screen.QuestDetails' else None,
                  'Native journal details did not open')
@@ -1019,7 +1019,28 @@ def verify_journal_migration(client, enabled):
         client.act('reform-capture', name=name)
         client.until(lambda: (client.root / 'screenshots' / name).is_file(), 'Native journal capture did not finish')
         epochs.append(dict(epoch=epoch, screenshot=name, **current))
-    return dict(integratedClaims=claims, epochs=epochs,
+    lists = []
+    if native_sorting:
+        for index, sorted_values in enumerate((False, True, False)):
+            client.act('journal-migration-proof', main=True, sorted=sorted_values)
+            original = json.loads((client.root / 'journal-migration-proof.json').read_text())
+            assert original['completedQuestsLast'] is sorted_values and original['uncollectedQuestsFirst'] is sorted_values
+            state = client.act('snapshot')
+            assert state['screen'] == 'org.infernalstudios.questlog.client.gui.screen.QuestlogScreen', state
+            assert sum(row['label'] == 'Settings' for row in state['widgets']) == int(enabled), state
+            if enabled:
+                client.click('Settings')
+                assert client.act('snapshot')['screen'].endswith('.JournalSettingsScreen')
+                client.click('Back')
+                client.act('journal-migration-proof')
+                returned = json.loads((client.root / 'journal-migration-proof.json').read_text())
+                assert returned['screenIdentity'] == original['screenIdentity'], returned
+                assert sum(row['label'] == 'Settings' for row in client.act('snapshot')['widgets']) == 1
+            name = f'reform-journal-main-sort-{index}.png'
+            client.act('reform-capture', name=name)
+            client.until(lambda: (client.root / 'screenshots' / name).is_file(), 'Native journal list capture did not finish')
+            lists.append(dict(sorted=sorted_values, screenshot=name, **original))
+    return dict(integratedClaims=claims, epochs=epochs, nativeLists=lists,
                 scope='Actual native client component/tooltip and rendered page, native server definition reload/client synchronization, close/reopen and independent interface OFF. Not in-place open-page replacement, authenticated TCP or whole-pack acceptance.')
 
 
@@ -1052,6 +1073,7 @@ def main():
     parser.add_argument('--chalk-features-in', type=Path)
     parser.add_argument('--chalk-invmove-metadata-version', choices=['999.0.0'])
     parser.add_argument('--journal-interface-off', action='store_true')
+    parser.add_argument('--journal-native-sorting', action='store_true', help='Current Questlog sorting preferences, native main-list bookmark and same-parent settings return')
     parser.add_argument('--mod', action='append', required=True, type=Path)
     args = parser.parse_args()
     if any((args.chalk_extended, args.chalk_sneak_off, args.chalk_lifetime, args.chalk_inventory_only,
@@ -1076,6 +1098,8 @@ def main():
         parser.error('Canopy resources require --canopy-emi')
     if args.journal_interface_off and not args.journal_migration:
         parser.error('--journal-interface-off requires --journal-migration')
+    if args.journal_native_sorting and not args.journal_migration:
+        parser.error('--journal-native-sorting requires --journal-migration')
     if args.output.exists():
         parser.error('Choose a new receipt path')
     if any((args.terrain_pair, args.integrated_policy, args.integrated_permission, args.startup_property, args.native_preferences,
@@ -1200,7 +1224,7 @@ def main():
                     evidence['observations'] = (verify_chalk_settings(client, config.parent) if args.chalk_settings_only else
                         verify_chalk_input(client, args.chalk_extended, not (args.chalk_sneak_off or args.chalk_features_in), args.chalk_lifetime, args.chalk_inventory_only))
                 elif args.journal_migration:
-                    evidence['observations'] = verify_journal_migration(client, not args.journal_interface_off)
+                    evidence['observations'] = verify_journal_migration(client, not args.journal_interface_off, args.journal_native_sorting)
                 elif args.canopy_emi:
                     evidence['observations'] = verify_canopy_emi(client, not args.canopy_viewer_off, args.canopy_emi_reloads)
                 elif args.action_surfaces:

@@ -59,7 +59,7 @@ final class ClientDhFluidProbe {
                 column.add(FullDataPointUtil.encode(id, 32, 100 - wrapper.getMinHeight(), (byte)0, (byte)15));
                 data.dataPoints[0] = column;
                 data.isEmpty = false;
-                try (var rendered = FullDataToRenderDataTransformer.transformFullDataToRenderSource(data, wrapper, com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector.INSTANCE.get(com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition.class))) {
+                try (var rendered = FullDataToRenderDataTransformer.transformFullDataToRenderSource(data, wrapper, com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector.INSTANCE.get(com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition.class), null)) {
                     long point = rendered.getDataPoint(0, 0, 0);
                     var row = new JsonObject();
                     row.addProperty("block", name);
@@ -130,7 +130,7 @@ final class ClientDhFluidProbe {
                         int id = data.mapping.addIfNotPresentAndGetId(biome, BlockStateWrapper_neoforge.fromBlockState(substrate.defaultBlockState(), wrapper));
                         column.add(FullDataPointUtil.encode(id, 40, 600 - wrapper.getMinHeight(), (byte)(substrate == Blocks.LAVA ? 15 : 0), (byte)15));
                         data.dataPoints[0] = column; data.isEmpty = false;
-                        try (var rendered = FullDataToRenderDataTransformer.transformFullDataToRenderSource(data, wrapper, com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector.INSTANCE.get(com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition.class))) {
+                        try (var rendered = FullDataToRenderDataTransformer.transformFullDataToRenderSource(data, wrapper, com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector.INSTANCE.get(com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition.class), null)) {
                             long point = rendered.getDataPoint(0, 0, 0);
                             var row = new JsonObject();
                             row.addProperty("substrate", substrate.toString()); row.addProperty("lichenAbove", lichen);

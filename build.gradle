@@ -173,9 +173,9 @@ dependencies {
     testRuntimeOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     testRuntimeOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
-    compileOnly('maven.modrinth:questlog:HvbaPAjq') { transitive = false }
-    compileOnly('maven.modrinth:distanthorizons:NDESCE0g') { transitive = false }
-    testRuntimeOnly('maven.modrinth:distanthorizons:NDESCE0g') { transitive = false }
+    compileOnly('maven.modrinth:questlog:hL0zIzdh') { transitive = false }
+    compileOnly('maven.modrinth:distanthorizons:BoqqUsRP') { transitive = false }
+    testRuntimeOnly("maven.modrinth:distanthorizons:${providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP')}") { transitive = false }
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
     sodiumBetaSource('maven.modrinth:sodium:sDssEy9Z') { transitive = false }
@@ -298,7 +298,10 @@ tasks.named('processResources', ProcessResources) {
         expand version: project.version, reform_version: reformVersion, reform_sha256: reformSha256, reform_minimum: reformMinimum, reform_maximum: reformMaximum, reform_development_exception: reformDevelopmentException, reform_runtime_range: reformRuntimeRange, neo_version: neo_version, fml_version: fml_version
     }
 }
-tasks.named('test', Test) { useJUnitPlatform() }
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    systemProperty 'skyweave.test.dhFullStorage', providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP') == 'NDESCE0g'
+}
 tasks.register('verifyUpstream') {
     inputs.property 'reform_sha256', reformSha256
     inputs.files(configurations.runtimeClasspath)
@@ -474,7 +477,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'questlog'
         }?.file
         if (questlog == null || java.security.MessageDigest.getInstance('SHA-256').digest(questlog.bytes).encodeHex().toString()
-                != '47482186a67d8c6d90d8bc59123cd2341835c305f92eb21005d5c21b9dd504f9') {
+                != '5a5ce36b2941bf35c4be91277063e428748166937868fdd089758245ce245f04') {
             throw new GradleException('Unexpected Questlog compile-only dependency')
         }
 
@@ -482,7 +485,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'distanthorizons'
         }?.file
         if (distantHorizons == null || java.security.MessageDigest.getInstance('SHA-256').digest(distantHorizons.bytes).encodeHex().toString()
-                != 'f7fb18da888cd0cdb7130f7e654a6544ef35f788ccf2279f2cbc280d82596730') {
+                != '8aa2776478dbd6b1a7c549efb09f2ced757dc22acdbc11a3893e7a402b2860d3') {
             throw new GradleException('Unexpected Distant Horizons compile-only dependency')
         }
 
@@ -762,4 +765,12 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
         args mode
     }
     tasks.named('check') { dependsOn probe }
+}
+
+// Test the retained full-storage hook against its actual released target.
+configurations.testRuntimeClasspath {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'maven.modrinth' && details.requested.name == 'distanthorizons')
+            details.useVersion(providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP'))
+    }
 }

@@ -1,11 +1,11 @@
 package design.inherent.skyweavecompat.mixin.dh;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep;
 import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
 import com.seibel.distanthorizons.core.dataObjects.render.ColumnRenderSource;
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
 import com.seibel.distanthorizons.core.util.RenderDataPointUtil;
-import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
 import design.inherent.skyweavecompat.rendering.CoverageCarrier;
 import design.inherent.skyweavecompat.rendering.CoverageColumns;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,13 +17,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer", remap = false)
 abstract class CoverageTransformMixin {
     @Inject(method = "transformFullDataToRenderSource", at = @At("RETURN"), require = 1)
-    private static void skyweave$observe(FullDataSourceV2 full, IClientLevelWrapper level,
-            com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition definition,
-            CallbackInfoReturnable<ColumnRenderSource> ci) {
+    private static void skyweave$observe(CallbackInfoReturnable<ColumnRenderSource> ci,
+            @Local(argsOnly = true) FullDataSourceV2 full,
+            @Local(argsOnly = true) com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition definition) {
         var render = ci.getReturnValue();
         if (render == null) return;
+        // 3.4.0 stores full sections. Newer sources retain only a native neighboring border.
+        var window = render instanceof CoverageWindowAccess bounds
+                ? new design.inherent.skyweavecompat.rendering.CoverageWindow(bounds.skyweave$minX(), bounds.skyweave$maxX(), bounds.skyweave$minZ(), bounds.skyweave$maxZ())
+                : new design.inherent.skyweavecompat.rendering.CoverageWindow(0, CoverageColumns.WIDTH, 0, CoverageColumns.WIDTH);
         byte[] states = new byte[CoverageColumns.WIDTH * CoverageColumns.WIDTH];
-        for (int x = 0; x < CoverageColumns.WIDTH; x++) for (int z = 0; z < CoverageColumns.WIDTH; z++) {
+        for (int x = window.minX(); x < window.maxX(); x++) for (int z = window.minZ(); z < window.maxZ(); z++) {
             int index = FullDataSourceV2.relativePosToIndex(x, z);
             // Native parent downsampling retains the minimum child generation step. Upsampled/missing
             // columns do not acquire complete coverage merely because a proxy datapoint exists.
@@ -32,7 +36,7 @@ abstract class CoverageTransformMixin {
             int renderIndex = x * CoverageColumns.WIDTH + z;
             if (RenderDataPointUtil.doesDataPointExist(point) && !RenderDataPointUtil.hasZeroHeight(point))
                 states[renderIndex] = (byte) CoverageColumns.State.READY.ordinal();
-            else if (RenderDataPointUtil.doesDataPointExist(render.voidRenderDataContainer.getLong(renderIndex)))
+            else if (RenderDataPointUtil.doesDataPointExist(render.voidRenderDataContainer.getLong(window.index(x, z))))
                 states[renderIndex] = (byte) CoverageColumns.State.EMPTY.ordinal();
         }
         ((CoverageCarrier) render).skyweave$coverage(new CoverageColumns(render.pos,

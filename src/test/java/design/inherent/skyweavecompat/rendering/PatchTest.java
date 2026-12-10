@@ -34,6 +34,7 @@ public final class PatchTest {
         Mixins.addConfiguration("veil-input-test.mixins.json");
         Mixins.addConfiguration("easy-anvils-test.mixins.json");
         Mixins.addConfiguration("coverage-test.mixins.json");
+        if (!Boolean.getBoolean("skyweave.test.dhFullStorage")) Mixins.addConfiguration("coverage-cropped-test.mixins.json");
         Mixins.addConfiguration("dh-completion-test.mixins.json");
         Mixins.addConfiguration("dh-resources-test.mixins.json");
         byte[] original;
@@ -118,6 +119,7 @@ public final class PatchTest {
         assertTrue(definitionOwner.interfaces.contains("design/inherent/skyweavecompat/mixin/dh/CoverageRenderDefinitionAccess"));
         var conversion = transformed(service, transformer, "com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer");
         assertTrue(calls(method(conversion, "transformFullDataToRenderSource"), "skyweave$observe") > 0);
+        CoverageObservationProbe.verify(conversion);
         var worldRenderer = transformed(service, transformer, "net.minecraft.client.renderer.LevelRenderer");
         assertEquals(1, calls(method(worldRenderer, "renderLevel"), "skyweave$frame"));
         for (String event : java.util.List.of("allChanged", "setLevel", "close"))

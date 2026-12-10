@@ -2,9 +2,15 @@
 
 Compat uses DH's terrain generation, storage, and rendering; it does not provide a terrain predictor. `FeatureSelection` owns the DH stable `[3.4.0,3.5.0)` admission contracts, and `build.gradle` owns the digested compile input. [Dependency admission](dependencies.md) explains why an arbitrary DH update is not automatically accepted.
 
+## Cropped neighboring render sources
+
+DH 3.4.1 converts neighboring borders into compact 64×1 or 1×64 render sources. Coverage observes only the native `[minX,maxX) × [minZ,maxZ)` window and indexes its void storage as `(x-minX)*(maxZ-minZ)+(z-minZ)`. The logical coverage grid remains 64×64; columns outside the supplied window remain unknown. A border cannot certify a complete cell as empty. Do not query neighboring terrain to fill those gaps.
+
+The return observer captures the shared conversion arguments independently of the added direction parameter. Metadata selects the cropped-field accessor only for DH 3.4.1 and later admitted stable versions; 3.4.0 retains its full-section storage path. Native renderer-definition, source, level, buffer, and lifetime identities remain authoritative. Requalify both storage layouts when changing this seam. No world identity, saved DTO format, or settings reset is introduced by this port.
+
 ## Updating Distant Horizons
 
-The exact build input is 3.4.0; runtime admission attempts stable releases from 3.4.0 below 3.5.0. Older releases and private or prerelease spellings are refused only when an affected adapter is enabled. Disable the named adapter to remove its optional constraint. Admission does not certify every future release or shader combination.
+The exact build input is 3.4.1; runtime admission attempts stable releases from 3.4.0 below 3.5.0. Older releases and private or prerelease spellings are refused only when an affected adapter is enabled. Disable the named adapter to remove its optional constraint. Admission does not certify every future release or shader combination.
 
 DH may regenerate older LOD rows on first use. This update does not preserve a downgrade-compatible LOD cache or run external generation. Native settings schema changes can reset DH's configuration; the pack owns regenerating current settings and applying its intended defaults. Update client and server together. No mixed-protocol guarantee is provided.
 

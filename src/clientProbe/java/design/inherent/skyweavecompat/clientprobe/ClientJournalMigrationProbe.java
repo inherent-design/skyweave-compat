@@ -27,6 +27,17 @@ final class ClientJournalMigrationProbe {
     static void observe(Path root, Minecraft mc, JsonObject command) throws Exception {
         if (!Boolean.getBoolean("skyweave_compat.probe.journalMigration")) throw new IllegalStateException("Select the owned journal migration fixture");
         var result = new JsonObject();
+        if (command.has("main") && command.get("main").getAsBoolean()) {
+            var preferences = org.infernalstudios.questlog.Questlog.getConfig().preferences;
+            boolean sorted = command.get("sorted").getAsBoolean();
+            preferences.completedQuestsLast = sorted;
+            preferences.uncollectedQuestsFirst = sorted;
+            org.infernalstudios.questlog.Questlog.saveConfig();
+            mc.setScreen(new org.infernalstudios.questlog.client.gui.screen.QuestlogScreen(mc.screen));
+            result.addProperty("completedQuestsLast", preferences.completedQuestsLast);
+            result.addProperty("uncollectedQuestsFirst", preferences.uncollectedQuestsFirst);
+        }
+        result.addProperty("screenIdentity", System.identityHashCode(mc.screen));
         var id = ResourceLocation.parse("questlog:portfolio8/claims");
         var quest = QuestlogClient.getLocal().getQuest(id);
         result.addProperty("present", quest != null);

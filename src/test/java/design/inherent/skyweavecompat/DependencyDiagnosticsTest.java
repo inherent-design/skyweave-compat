@@ -52,7 +52,7 @@ class DependencyDiagnosticsTest {
             assertEquals(1, events.size());
             assertSame(original, events.getFirst().getThrown());
             var message = events.getFirst().getMessage().getFormattedMessage();
-            for (var detail : List.of("example.UpstreamWrapper", Feature.DH_HANDOFF.key, "developed against 3.4.0", "installed 3.4.0",
+            for (var detail : List.of("example.UpstreamWrapper", Feature.DH_HANDOFF.key, "developed against 3.4.1", "installed 3.4.0",
                     "neoforge: developed against 21.1.265", "installed 21.1.999"))
                 assertTrue(message.contains(detail), detail);
             assertSame(ErrorAction.WARN, handler.onPrepareError(null, original, mixin, ErrorAction.WARN));
