@@ -344,6 +344,18 @@ public final class ClientAnimationReviewProbe {
             }
             if (hostRequest == null && marker.has("packetSession")) throw new IllegalStateException("Packet mode requires the admitted host request");
             packetMode = hostRequest != null;
+            if (marker.has("expectedSelectedPacks")) {
+                var packs = marker.get("expectedSelectedPacks");
+                if (!packetMode || !packs.isJsonArray() || packs.getAsJsonArray().isEmpty()
+                        || packs.getAsJsonArray().size() > 128)
+                    throw new IllegalStateException("Expected resource selection requires a bounded admitted packet list");
+                var unique = new java.util.HashSet<String>();
+                for (var pack : packs.getAsJsonArray())
+                    if (!pack.isJsonPrimitive() || !pack.getAsJsonPrimitive().isString()
+                            || pack.getAsString().isEmpty() || pack.getAsString().length() > 512
+                            || !unique.add(pack.getAsString()))
+                        throw new IllegalStateException("Expected resource selection needs unique nonempty pack IDs");
+            }
             if (marker.has("cauldronHandMeshEvidence") && marker.get("cauldronHandMeshEvidence").getAsBoolean()
                     && (!packetMode || !Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")))
                 throw new IllegalStateException("Native cauldron arm mesh observation requires an admitted packet and animationHandMesh property");
@@ -998,6 +1010,12 @@ public final class ClientAnimationReviewProbe {
                     else { ownership.addProperty("floor", floor); Files.writeString(root.resolve("animation-packet-world.json"), ownership.toString()); }
                 }
                 report.add("profile", ClientFixtureProfile.capture());
+                if (marker.has("expectedSelectedPacks")) {
+                    boolean matches = marker.get("expectedSelectedPacks")
+                            .equals(report.getAsJsonObject("profile").get("selectedPacks"));
+                    report.addProperty("resourceSelectionMatchesExpected", matches);
+                    if (!matches) throw new IllegalStateException("Resource-pack selection differs from the admitted packet; restore its recorded selection before retrying");
+                }
                 inspectSettings();
                 if (marker.has("cauldronModelContract") && marker.get("cauldronModelContract").getAsBoolean())
                     report.add("cauldronModelInventoryBeforeActions", cauldronModelInventory(mc.player.blockPosition()));
@@ -2484,7 +2502,8 @@ public final class ClientAnimationReviewProbe {
                 "models/block/cauldron/lava.json", "models/block/cauldron/powder_snow_1.json",
                 "models/block/cauldron/powder_snow_2.json", "models/block/cauldron/powder_snow_3.json")) {
             var id = ResourceLocation.withDefaultNamespace(name);
-            var resource = mc.getResourceManager().getResource(id).orElseThrow();
+            var resource = mc.getResourceManager().getResource(id)
+                    .orElseThrow(() -> new IllegalStateException("Missing winning cauldron resource: " + id));
             var r = new JsonObject(); r.addProperty("id", id.toString()); r.addProperty("sourcePackId", resource.sourcePackId());
             try (var in = resource.open()) {
                 byte[] bytes = in.readNBytes(64 * 1024 + 1);
