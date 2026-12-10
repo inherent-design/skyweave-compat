@@ -275,6 +275,13 @@ public final class ClientAnimationReviewProbe {
                             || !item.get("resumeStaticDyeMain").getAsBoolean()
                             || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()))
                         throw new IllegalStateException("Known static dye main-hand fixture resume requires the first shared-station water case");
+                    if (item.has("resumeSharedWater54") && (ids.size() != 1 || !id.equals("water-third")
+                            || !item.get("resumeSharedWater54").isJsonPrimitive()
+                            || !item.get("resumeSharedWater54").getAsJsonPrimitive().isString()
+                            || !item.get("resumeSharedWater54").getAsString().equals("380df991-f603-344c-a090-369bad2a924a")
+                            || !marker.has("sharedCauldronStation") || !marker.get("sharedCauldronStation").getAsBoolean()
+                            || item.has("reloadChunkDuringEffect")))
+                        throw new IllegalStateException("Known native54 water fixture resume requires the exact first shared-station water actor");
                     if (item.has("recoverContactLava36") && (ids.size() != 1 || !id.equals("water-third")
                             || !item.get("recoverContactLava36").isJsonPrimitive()
                             || !item.get("recoverContactLava36").getAsJsonPrimitive().isBoolean()
@@ -316,9 +323,11 @@ public final class ClientAnimationReviewProbe {
                         if (!item.get("reloadChunkDuringEffect").isJsonPrimitive()
                                 || !item.get("reloadChunkDuringEffect").getAsJsonPrimitive().isBoolean()
                                 || !item.get("reloadChunkDuringEffect").getAsBoolean()
-                                || !List.of("water-first", "jukebox-first").contains(id)
+                                || !(List.of("water-first", "jukebox-first").contains(id)
+                                    || id.equals("water-third") && marker.has("sharedCauldronStation")
+                                        && marker.get("sharedCauldronStation").getAsBoolean())
                                 || item.has("reloadDuringEffect") || item.has("ejectDuringEffect"))
-                            throw new IllegalStateException("Chunk lifetime case requires ordinary first-view water/jukebox without another lifecycle operation");
+                            throw new IllegalStateException("Chunk lifetime requires ordinary first-view water/jukebox or shared boundary water-third without another lifecycle operation");
                         required.add("chunkWithdrawal"); required.add("nativeChunkRestore");
                     }
                     if (item.has("ejectDuringEffect")) {
@@ -472,7 +481,7 @@ public final class ClientAnimationReviewProbe {
                             if (!staticMeshEvidence() || !List.of("water", "potion", "milk_fill", "lava_fill", "snow_fill", "dye_water").contains(subject.action)
                                     || plannedCase.has("gameMode") || plannedCase.entrySet().stream().anyMatch(e -> e.getKey().startsWith("recover")))
                                 throw new IllegalStateException("Shared station requires a reviewed water, potion, milk, lava, snow, or dye case with native mesh evidence and no recovery or mode changes");
-                            subject = new Subject(subject.name, subject.block, 0, 9, subject.action, subject.view,
+                            subject = new Subject(subject.name, subject.block, 0, plannedCase.has("reloadChunkDuringEffect") ? 0 : 9, subject.action, subject.view,
                                     subject.initialWaterLevel, subject.hand, subject.potionUses);
                         }
                     }
@@ -480,7 +489,7 @@ public final class ClientAnimationReviewProbe {
                 }
                 selectedScene = List.copyOf(sequence);
                 if (marker.has("sharedCauldronStation") && marker.get("sharedCauldronStation").getAsBoolean())
-                    report.addProperty("fixtureStationPolicy", "Selected cauldron material cases reuse owned x0,z9; keep actual native FWA retirement and strict clean barriers. Completed-but-unretired setup39 remains an original observation; this does not change native retirement.");
+                    report.addProperty("fixtureStationPolicy", "Selected cauldron material cases reuse owned x0,z9; chunk lifetime uses boundary x0,z0 with actor outside that chunk. Keep native retirement and strict clean barriers; original setup39 and54 failures remain observations.");
                 report.add("resets", resets);
                 report.add("resetObservations", resetObservations);
                 report.addProperty("packetResetScope", "Owned station block/BE, inventory/use/swing, native FWA retirement, zero vanilla-engine particles within 3 blocks of station center, zero native Veil particles, and zero nearby item entities. Global vanilla particles are observed, not cleared or required absent outside that region. No full provider sound/pose/cache lifecycle or Survival custody acceptance.");
@@ -1684,6 +1693,8 @@ public final class ClientAnimationReviewProbe {
             if (actualChunkLoaded(pos)) return true;
             var now = nativeFwaNow(); var old = animationState(chunkOldAnimation, now);
             chunkStage.addProperty("absentNativeNow", now); chunkStage.add("oldWhileChunkAbsent", old);
+            if (marker.has("nativeTouchEvidence") && marker.get("nativeTouchEvidence").getAsBoolean())
+                chunkStage.add("nativeTouchWhileChunkAbsent", nativeTouchSnapshot());
             var current = nativeFwaAnimation(pos); chunkStage.add("currentWhileChunkAbsent", animationState(current, now));
             if (old.get("valid").getAsBoolean() || old.get("progress").getAsDouble() >= 1
                     || current != null || !actualChunkLoaded(mc.player.blockPosition()))
@@ -2884,6 +2895,15 @@ public final class ClientAnimationReviewProbe {
             mc.options.keyLeft.setDown(false); mc.options.keyRight.setDown(false);
             mc.options.keyJump.setDown(false); mc.options.keyShift.setDown(false);
             var resumeClientState = !resetAfterCase && hostCase().has("resumeStaticDyeMain") ? mc.level.getBlockState(pos) : null;
+            boolean resumeWater54 = !resetAfterCase && hostCase().has("resumeSharedWater54");
+            var waterClientState = resumeWater54 ? mc.level.getBlockState(pos) : null;
+            var waterClientInventory = new java.util.ArrayList<ItemStack>();
+            if (resumeWater54) for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++)
+                waterClientInventory.add(mc.player.getInventory().getItem(slot).copy());
+            boolean waterClientAdmission = resumeWater54 && mc.player.isAlive()
+                    && mc.player.getUUID().toString().equals(hostCase().get("resumeSharedWater54").getAsString())
+                    && mc.gameMode.getPlayerMode() == GameType.CREATIVE && mc.player.getInventory().selected == 0
+                    && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty();
             var resumeClientFluid = resumeClientState == null ? null : nativeSoftFluid(mc.level, pos);
             int resumeClientColor = resumeClientFluid != null && resumeClientFluid.has("fluid")
                     && resumeClientFluid.get("fluid").getAsString().equals("amendments:dye")
@@ -2892,6 +2912,32 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (resumeWater54) {
+                    var world = server.overworld(); var before = world.getBlockState(pos);
+                    var recovery = new JsonObject(); recovery.addProperty("caseOrdinal", index);
+                    recovery.addProperty("route", "Exact native54 chunk-layout refusal fixture; stopped saved identity plus fresh client/server state and custody guard before station/inventory reset, not gameplay recovery");
+                    recovery.addProperty("actor", player.getUUID().toString()); recovery.addProperty("position", pos.toShortString());
+                    recovery.addProperty("serverStateBefore", before.toString());
+                    recovery.addProperty("clientStateBefore", String.valueOf(waterClientState));
+                    recovery.addProperty("serverInventoryBefore", player.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
+                    stationRecoveries.add(recovery);
+                    boolean exact = waterClientAdmission && player.isAlive() && player.serverLevel() == world
+                            && player.getUUID().toString().equals(hostCase().get("resumeSharedWater54").getAsString())
+                            && player.gameMode.getGameModeForPlayer() == GameType.CREATIVE && player.getInventory().selected == 0
+                            && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty()
+                            && pos.equals(new BlockPos(0, floor + 1, 9))
+                            && before.toString().equals("Block{minecraft:water_cauldron}[boiling=false,level=3]")
+                            && before == waterClientState && world.getBlockEntity(pos) == null
+                            && world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty()
+                            && waterClientInventory.size() == player.getInventory().getContainerSize();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                        var expected = slot == 0 ? new ItemStack(Items.WATER_BUCKET) : slot == 1 ? new ItemStack(Items.BUCKET) : ItemStack.EMPTY;
+                        exact &= ItemStack.matches(player.getInventory().getItem(slot), expected)
+                                && slot < waterClientInventory.size() && ItemStack.matches(waterClientInventory.get(slot), expected);
+                    }
+                    recovery.addProperty("guardPassed", exact);
+                    if (!exact) throw new IllegalStateException("Known native54 water fixture differs; no station/inventory reset");
+                }
                 if (!resetAfterCase && hostCase().has("recoverEjectedJukebox")) {
                     var prior = player.serverLevel(); var tile = prior.getBlockEntity(pos);
                     ejectionStack = new ItemStack(Items.MUSIC_DISC_11);
