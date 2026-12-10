@@ -245,6 +245,18 @@ public final class ClientAnimationReviewProbe {
                             throw new IllegalStateException("Native material heat requires an exact Amendments milk, dye, lava, or snow fill without another lifecycle/recovery operation");
                         required.add("nativeHeatMaterialOutcome");
                     }
+                    if (item.has("nativeColdDye")) {
+                        if (!item.get("nativeColdDye").isJsonPrimitive() || !item.get("nativeColdDye").getAsJsonPrimitive().isBoolean()
+                                || !item.get("nativeColdDye").getAsBoolean() || !id.startsWith("material-dye_water-")
+                                || item.has("nativeMaterialHeat") || item.has("nativeMagmaHeat") || item.has("gameMode")
+                                || item.has("reloadDuringEffect") || item.has("reloadChunkDuringEffect")
+                                || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
+                                || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
+                                || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
+                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                            throw new IllegalStateException("Native cold dye requires an exact Amendments dye case without a heat or lifecycle/recovery operation");
+                        required.add("nativeColdDyeOutcome");
+                    }
                     if (item.has("resumeHeatedLava62") && (hostRequest.getAsJsonObject("plan").getAsJsonArray("cases").get(0) != item
                             || !id.equals("water-third") || !item.get("resumeHeatedLava62").isJsonPrimitive()
                             || !item.get("resumeHeatedLava62").getAsJsonPrimitive().isString()
@@ -1353,7 +1365,7 @@ public final class ClientAnimationReviewProbe {
                 }
                 if (packetMode || marker.has("cauldronWaterBatch") && marker.get("cauldronWaterBatch").getAsBoolean()) {
                     var expectedState = mc.level.getBlockState(target(subject));
-                    var expectedHeatSupport = magmaHeatCase() ? mc.level.getBlockState(target(subject).below()) : null;
+                    var expectedHeatSupport = magmaHeatCase() || coldDyeCase() ? mc.level.getBlockState(target(subject).below()) : null;
                     var outcome = outcomes.get(outcomes.size() - 1).getAsJsonObject();
                     pending = onServer(() -> {
                         var actual = mc.getSingleplayerServer().overworld().getBlockState(target(subject));
@@ -1388,6 +1400,16 @@ public final class ClientAnimationReviewProbe {
                                 outcome.addProperty("serverHeatSupport", mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()).toString());
                                 checks.addProperty(check, heatMatches);
                                 if (!heatMatches) report.addProperty("productFailure", true);
+                            }
+                            if (coldDyeCase()) {
+                                boolean coldMatches = expectedHeatSupport.is(Blocks.STONE)
+                                        && !expectedHeatSupport.is(nativeCauldronHeatTag())
+                                        && mc.getSingleplayerServer().overworld().getBlockState(target(subject).below()) == expectedHeatSupport
+                                        && !nativeBoilingPolicy(outcome.getAsJsonObject("nativeFluid")) && !nativeBoilingPolicy(serverFluid)
+                                        && Boolean.FALSE.equals(nativeBoilingProperty(expectedState)) && Boolean.FALSE.equals(nativeBoilingProperty(actual));
+                                outcome.addProperty("nativeColdDyeOutcome", coldMatches);
+                                checks.addProperty("nativeColdDyeOutcome", coldMatches);
+                                if (!coldMatches) report.addProperty("productFailure", true);
                             }
                             if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean())
                                 checks.addProperty(staticContactCase() ? "staticContactFrameJoin" : "contactFrameJoin", true); // Verified before this outcome task.
@@ -2411,7 +2433,7 @@ public final class ClientAnimationReviewProbe {
         var key = (net.minecraft.resources.ResourceKey<?>) fluid.getClass().getMethod("fluidKey").invoke(fluid);
         row.addProperty("fluid", key.location().toString());
         row.addProperty("count", (Number) fluid.getClass().getMethod("getCount").invoke(fluid));
-        if (magmaHeatCase()) {
+        if (magmaHeatCase() || coldDyeCase()) {
             // Consult the same initialized stack and native predicate. Do not create
             // a tank, retag a fluid, notify neighbors, or change the boiling state.
             var cantBoil = Class.forName("net.mehvahdjukaar.amendments.reg.ModTags").getField("CANT_BOIL").get(null);
@@ -2956,7 +2978,7 @@ public final class ClientAnimationReviewProbe {
             state.addProperty("nativeTouchStretch", touchStretchControl.effective());
         }
         state.addProperty("blockState", mc.level.getBlockState(pos).toString());
-        if (magmaHeatCase()) {
+        if (magmaHeatCase() || coldDyeCase()) {
             var support = mc.level.getBlockState(pos.below());
             state.addProperty("heatSupport", support.toString());
             state.addProperty("nativeHeatTag", support.is(nativeCauldronHeatTag()));
@@ -3329,7 +3351,7 @@ public final class ClientAnimationReviewProbe {
                 && nearbyParticles(pos).isEmpty() && veilParticleCount() == 0;
         var animation = nativeFwaAnimation(pos);
         clean &= fwaRetired(animation) && nativeLowReachRetired();
-        if (magmaHeatCase()) clean &= mc.level.getBlockState(pos.below()).is(Blocks.STONE);
+        if (magmaHeatCase() || coldDyeCase()) clean &= mc.level.getBlockState(pos.below()).is(Blocks.STONE);
         if (resetTicks == 1 || resetTicks % 20 == 0 || resetTicks > 240) {
             var sample = new JsonObject(); sample.addProperty("caseIndex", index);
             sample.addProperty("phase", resetAfterCase ? "teardown" : "setup"); sample.addProperty("ticks", resetTicks);
@@ -3393,6 +3415,8 @@ public final class ClientAnimationReviewProbe {
     private boolean materialBatch() {
         return marker.has("cauldronMaterialBatch") && marker.get("cauldronMaterialBatch").getAsBoolean();
     }
+
+    private boolean coldDyeCase() { return packetMode && hostCase().has("nativeColdDye"); }
 
     private boolean magmaHeatCase() { return packetMode && (hostCase().has("nativeMagmaHeat") || hostCase().has("nativeMaterialHeat")); }
 
