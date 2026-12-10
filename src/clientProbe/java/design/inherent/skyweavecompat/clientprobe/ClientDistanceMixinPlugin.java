@@ -60,6 +60,11 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
                     && Boolean.getBoolean("skyweave_compat.probe.staticCauldronMesh")
                     && configProvider("sodium", "0.8.14+mc1.21.1");
 
+        if (mixin.endsWith(".AnimationReviewTouchAimWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.animationReview")
+                    && Boolean.getBoolean("skyweave_compat.probe.animationContactFrame")
+                    && configProvider("touch_n_motion", "1.0.5");
+
         if (mixin.endsWith(".AnimationReviewEntityBasisWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
                     && Boolean.getBoolean("skyweave_compat.probe.animationContactFrame")

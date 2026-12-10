@@ -12,7 +12,7 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Same native actor/model/frame join, limited to original arm cube consumers. */
 public final class HeldMeshTrace {
-    private record Part(String arm, int identity) { }
+    private record Part(String arm, ModelPart modelPart) { }
     private record Frame(LivingEntity actor, Object model, int ordinal,
             IdentityHashMap<ModelPart.Cube, Part> cubes, JsonArray meshes, JsonObject callerBasis) { }
     private record PlayerToken(Frame previous) { }
@@ -68,7 +68,7 @@ public final class HeldMeshTrace {
                     }
                     for (var part : parts) {
                         for (Object cube : (List<?>) cubes.get(part)) {
-                            var prior = current.cubes.put((ModelPart.Cube) cube, new Part(arm.getKey(), System.identityHashCode(part)));
+                            var prior = current.cubes.put((ModelPart.Cube) cube, new Part(arm.getKey(), part));
                             if (prior != null) {
                                 var row = new JsonObject(); row.addProperty("observerError", "Ambiguous shared arm cube identity");
                                 current.meshes.add(row);
@@ -94,7 +94,8 @@ public final class HeldMeshTrace {
         var previous = CUBE.get(); var frame = FRAME.get(); Cube current = null;
         if (frame != null && frame.cubes.containsKey(cube) && frame.meshes.size() < 32) {
             var part = frame.cubes.get(cube); var row = new JsonObject();
-            row.addProperty("physicalArm", part.arm); row.addProperty("partIdentity", part.identity);
+            row.addProperty("physicalArm", part.arm); row.addProperty("partIdentity", System.identityHashCode(part.modelPart));
+            row.add("actualPartAtCubeCompile", partPose(part.modelPart));
             row.addProperty("nativeCubeIdentity", System.identityHashCode(cube));
             row.add("cuboidConsumers", new JsonArray()); current = new Cube(frame, row);
         } else if (frame != null && frame.cubes.containsKey(cube) && frame.meshes.size() == 32) {
@@ -168,6 +169,14 @@ public final class HeldMeshTrace {
             row.addProperty("modelIdentity", System.identityHashCode(model)); row.addProperty("frameOrdinal", ordinal);
             row.add("completedArmCubeConsumersBeforeItem", frame.meshes.deepCopy());
         }
+        return row;
+    }
+    public static JsonObject partPose(ModelPart part) {
+        var row = new JsonObject();
+        row.addProperty("partIdentity", System.identityHashCode(part));
+        row.add("position", numbers(new float[]{part.x, part.y, part.z}));
+        row.add("rotation", numbers(new float[]{part.xRot, part.yRot, part.zRot}));
+        row.add("scale", numbers(new float[]{part.xScale, part.yScale, part.zScale}));
         return row;
     }
     private static JsonArray numbers(double[] values) {

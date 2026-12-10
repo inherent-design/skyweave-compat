@@ -109,6 +109,7 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray inventorySetups = new JsonArray();
     private final JsonArray stationRecoveries = new JsonArray();
     private final JsonArray nativeArmMeshes = new JsonArray();
+    private final JsonArray nativeArmAimCalls = new JsonArray();
     private final JsonArray positionSetups = new JsonArray();
     private final JsonArray heldItemMeshes = new JsonArray();
     private final JsonArray jukeboxItemMeshes = new JsonArray();
@@ -465,6 +466,7 @@ public final class ClientAnimationReviewProbe {
             report.add("fixtureInventorySetups", inventorySetups);
             report.add("stationRecoveries", stationRecoveries);
             report.add("nativeArmMeshes", nativeArmMeshes);
+            report.add("nativeArmAimCalls", nativeArmAimCalls);
             report.add("positionSetups", positionSetups);
             report.add("heldItemMeshes", heldItemMeshes);
             report.add("jukeboxItemMeshes", jukeboxItemMeshes);
@@ -499,6 +501,31 @@ public final class ClientAnimationReviewProbe {
                 || !s.marker.has("cauldronHandMeshEvidence") || !s.marker.get("cauldronHandMeshEvidence").getAsBoolean()
                 || !s.contactSampleAge() || s.meshSamples.contains(s.index + ":" + s.age)) return -1;
         return (int) s.frameOrdinal;
+    }
+
+    /** Original native IK receiver and fields; sampled only for the owned actor/capture frame. */
+    public static JsonObject beginNativeArmAim(java.util.UUID actorId, net.minecraft.client.model.geom.ModelPart part,
+            org.joml.Vector3fc grip, float weight, boolean zeroRoll) {
+        var s = active;
+        if (s == null || s.mc.player == null || !s.mc.player.getUUID().equals(actorId)
+                || meshFrame(s.mc.player) < 0 || !s.marker.has("contactFrameEvidence")
+                || !s.marker.get("contactFrameEvidence").getAsBoolean()) return null;
+        try {
+            if (s.nativeArmAimCalls.size() >= 512) throw new IllegalStateException("Native arm aim sample bound exceeded");
+            var row = new JsonObject(); row.addProperty("caseOrdinal", s.index);
+            row.addProperty("age", s.age); row.addProperty("frameOrdinal", s.frameOrdinal);
+            row.addProperty("actorIdentity", System.identityHashCode(s.mc.player));
+            row.add("before", HeldMeshTrace.partPose(part));
+            row.add("nativeGrip", vector(new Vec3(grip.x(), grip.y(), grip.z())));
+            row.addProperty("weight", weight); row.addProperty("zeroRoll", zeroRoll);
+            row.addProperty("originalReturned", false); s.nativeArmAimCalls.add(row);
+            return row;
+        } catch (Exception error) { if (s.meshObservationFailure == null) s.meshObservationFailure = error.toString(); return null; }
+    }
+    public static void endNativeArmAim(JsonObject row, net.minecraft.client.model.geom.ModelPart part, boolean returned) {
+        if (row != null) {
+            row.add("after", HeldMeshTrace.partPose(part)); row.addProperty("originalReturned", returned);
+        }
     }
 
     static void nativePlayerMesh(net.minecraft.world.entity.LivingEntity actor, Object model,
