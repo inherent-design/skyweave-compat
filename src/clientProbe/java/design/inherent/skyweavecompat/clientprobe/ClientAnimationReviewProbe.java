@@ -434,7 +434,8 @@ public final class ClientAnimationReviewProbe {
                                     action.equals("snow_drain") || action.equals("dye_water") ? 3 : 0, hand));
                         }
                 batch.add(CONTACT_SUBJECTS.getFirst());
-                if (marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
+                // Packet controls and typed recovery use these IDs independently of contact observations.
+                if (packetMode || marker.has("contactFrameEvidence") && marker.get("contactFrameEvidence").getAsBoolean()) {
                     batch.add(CONTACT_SUBJECTS.get(3)); batch.add(CONTACT_SUBJECTS.get(4));
                 }
                 selectedScene = List.copyOf(batch);
