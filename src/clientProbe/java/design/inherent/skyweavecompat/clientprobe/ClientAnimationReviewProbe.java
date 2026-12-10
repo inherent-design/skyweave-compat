@@ -2308,9 +2308,20 @@ public final class ClientAnimationReviewProbe {
                 || !(fx ? "BOTH" : "VANILLA").equals(settings.get("enderEyePlacedParticlesDisplayType").getAsString()))
             throw new IllegalStateException("Native Subtle placement settings differ from epoch: " + settings);
         }
+        var configuredAdapters = new JsonObject(); var defaultedAdapters = new JsonObject();
         for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
-                Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES))
+                Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES)) {
             settings.addProperty(feature.key, OptionalIntegrations.enabled(feature));
+            configuredAdapters.addProperty(feature.key, OptionalIntegrations.configured(feature));
+            defaultedAdapters.addProperty(feature.key, OptionalIntegrations.defaulted(feature));
+        }
+        settings.add("configuredAdapters", configuredAdapters); settings.add("defaultedAdapters", defaultedAdapters);
+        if (marker.has("expectedConfiguredAdapters"))
+            for (var entry : marker.getAsJsonObject("expectedConfiguredAdapters").entrySet())
+                if (!configuredAdapters.has(entry.getKey()) || !entry.getValue().isJsonPrimitive()
+                        || !entry.getValue().getAsJsonPrimitive().isBoolean()
+                        || configuredAdapters.get(entry.getKey()).getAsBoolean() != entry.getValue().getAsBoolean())
+                    throw new IllegalStateException("Native startup adaptation request differs from packet: " + entry.getKey());
         var expected = marker.getAsJsonObject("expectedAdapters");
         for (var entry : expected.entrySet())
             if (settings.get(entry.getKey()).getAsBoolean() != entry.getValue().getAsBoolean())
