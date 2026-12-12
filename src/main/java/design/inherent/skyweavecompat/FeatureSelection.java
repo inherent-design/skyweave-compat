@@ -181,6 +181,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.WINGSUIT_SKIN_COVERAGE && id.equals("skinlayers3d") && baseline.equals("1.11.4"))
+            return DependencyVersions.exact(baseline, "1.12.0");
         if (feature == Feature.COOKERY_DOUGH_GESTURES || feature == Feature.KIWI_WHEEL_SENSITIVITY_SAVE) return DependencyVersions.exact(baseline);
         if (switch (feature) {
             case FISHING_SPECIES, FISHING_POPULATIONS, FISHING_TIDE_VOID, FISHING_MEASUREMENTS, FISHING_TEAM_CATCHES -> true;
