@@ -287,6 +287,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
+            case REFURBISHED_CONTENT_POLICY -> Map.of("refurbished_furniture", "1.0.22");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
             case IPN_TEXT_INPUT -> Map.of("inventoryprofilesnext", "2.2.5", "libipn", "6.6.3");
@@ -478,6 +479,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     yield cape;
                 }
                 case COOKERY_DISABLE_SICKLE -> List.of("inventory.CookeryDisableSickleMixin");
+                case REFURBISHED_CONTENT_POLICY -> List.of("inventory.RefurbishedItemUseMixin", "inventory.RefurbishedPlacementMixin", "inventory.RefurbishedTickMixin", "inventory.RefurbishedElectricityMixin", "inventory.RefurbishedLinkMixin");
                 case COOKERY_OPTIONAL_FURNITURE_TAGS -> List.of("inventory.CookeryOptionalFurnitureTagsMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
                 case COOKERY_FLEXIBLE_FLOUR -> List.of("inventory.CookeryFlexibleFlourMixin");

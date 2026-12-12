@@ -31,6 +31,9 @@ final class ClientMaintenanceStartupProbe {
             // Resolve the actual transformed class, independently of incidental Wayfinder loading.
             report.addProperty("engine",LevelLightEngine.class.getName());
             report.addProperty("clientLightDefault",true);
+            if(!OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY))throw new AssertionError("Furniture policy not admitted");
+            report.addProperty("furniturePolicyActive",true);
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory,"maintenance-startup.png",mc.getMainRenderTarget(),ignored -> {});
             var mods=new JsonObject();
             net.neoforged.fml.ModList.get().getMods().forEach(mod->mods.addProperty(mod.getModId(),mod.getVersion().toString()));
             report.add("mods",mods);report.addProperty("passed",true);

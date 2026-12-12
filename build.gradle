@@ -36,6 +36,7 @@ repositories {
             includeModule 'curse.maven', 'parachutist-1736997'
             includeModule 'curse.maven', 'touch-and-motion-1734204'
             includeModule 'curse.maven', 'hands-on-fishing-1845118'
+            includeModule 'curse.maven', 'refurbished-furniture-897116'
         }
     }
     mavenCentral()
@@ -116,6 +117,7 @@ dependencies {
     compileOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
     compileOnly('maven.modrinth:travelersbackpack:5LyI0fiz') { transitive = false }
     testRuntimeOnly('curse.maven:parachutist-1736997:9365528') { transitive = false }
+    testRuntimeOnly('curse.maven:refurbished-furniture-897116:7473565') { transitive = false }
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     compileOnly('maven.modrinth:variants-and-ventures:Efvt97uC') { transitive = false }
@@ -766,6 +768,17 @@ tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
         dependsOn 'testClasses'
         classpath = sourceSets.test.runtimeClasspath
         mainClass = 'design.inherent.skyweavecompat.parachutist.WingsuitPolicyProbe'
+        args side.toUpperCase(java.util.Locale.ROOT)
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    }
+    tasks.named('check') { dependsOn probe }
+}
+
+['Client', 'Server'].each { side ->
+    def probe = tasks.register("refurbishedPolicy${side}Probe", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'design.inherent.skyweavecompat.inventory.RefurbishedTransformProbe'
         args side.toUpperCase(java.util.Locale.ROOT)
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     }

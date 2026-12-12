@@ -17,7 +17,7 @@ final class OptionalAdapterPolicy {
             Feature.EXPOSURE_KEY_MODIFIERS, Feature.VEIL_KEY_MODIFIERS, Feature.KIWI_WHEEL_SENSITIVITY_SAVE, Feature.INVMOVE_SNEAK_RELEASE,
             Feature.MOVES_CAPE_ATTACHMENTS, Feature.HAND_EFFECTS, Feature.HELD_MATERIALS, Feature.FISHING_SPECIES,
             Feature.FISHING_POPULATIONS, Feature.FISHING_TIDE_VOID, Feature.FISHING_MEASUREMENTS, Feature.FISHING_TEAM_CATCHES,
-            Feature.DIEGESIS_EMF_SCAN);
+            Feature.DIEGESIS_EMF_SCAN, Feature.REFURBISHED_CONTENT_POLICY);
 
     static boolean earlyInactive(Feature feature) { return EARLY_INACTIVE.contains(feature); }
 }

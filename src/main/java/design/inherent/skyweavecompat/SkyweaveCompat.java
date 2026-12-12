@@ -15,6 +15,8 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         var selection = OptionalIntegrations.selection();
+        if (selection.enabled(Feature.REFURBISHED_CONTENT_POLICY))
+            design.inherent.skyweavecompat.inventory.RefurbishedContentPolicy.register(modBus);
         if (selection.enabled(Feature.RECHISELED_CONSTRUCTION_UNITS))
             design.inherent.skyweavecompat.construction.RechiseledConstructionUnits.install();
         design.inherent.skyweavecompat.parachutist.CanopyModule.register(modBus,

@@ -36,4 +36,6 @@ Keep README complete for players and consumers: purpose, requirements, installat
 
 Give facts one owning guide: README for discovery/install, configuration for use, development for contracts, verification for executed evidence, and credits/notices for provenance. Label proposals; keep procedures current and version-neutral except for pins, ranges, migration boundaries, and history. Preserve published changelogs and stable IDs. Keep Markdown prose unwrapped; run `mise run format:markdown` and `mise run format:markdown:check`.
 
+Keep ordinary prose paragraphs to one to four sentences, usually about two, and stay in the reader's context until a clear transition. Use natural, consistent lists and useful comparative tables; avoid competing full explanations while allowing occasional connective references and preserving distinct contract, verification, decision, and checkpoint provenance.
+
 Follow [Contributing](CONTRIBUTING.md) for Conventional Commits and checks. Commit-body bullets use `- [tag]: message`, under 40 characters, lowercase except names, without a final period. Generate changelogs with pinned git-cliff, preserving published sections. [Publishing](docs/developers/publishing.md) owns release preparation and exact-source artifact promotion; do not add a second build to the tag workflow.

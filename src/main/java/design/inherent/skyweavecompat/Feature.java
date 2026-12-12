@@ -6,6 +6,7 @@ public enum Feature {
     RCH_HOE_FOOTPRINTS("rightclickharvest.hoe_footprints"),
     RCH_EXPANDED_CROPS("rightclickharvest.expanded_crops"),
     COOKERY_DISABLE_SICKLE("kaleidoscope_cookery.disable_sickle"),
+    REFURBISHED_CONTENT_POLICY("refurbished_furniture.content_policy"),
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     COOKERY_FLEXIBLE_FLOUR("kaleidoscope_cookery.flexible_flour"),

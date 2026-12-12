@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Furniture policy startup and restart
+
+The furniture-policy candidate was exercised in the existing DEV client and dedicated server with NeoForge 21.1.265, Refurbished Furniture 1.0.22, Hands-On Furniture 1.3.1, and Framework 0.13.11. Two client launches reached the rendered title screen with the policy active and exited normally; two dedicated-server starts loaded the existing world, then saved all dimensions and stopped normally. The four affected managed configurations stayed byte-identical through native loading and saving, and subsequent launcher preparation remained conflict-free. Existing preference overrides were retained, and temporary client instrumentation was removed after the checks.
+
+The tested `0.52.0-furniture-dev.2` runtime and `0.52.0` release candidate have byte-identical executable classes: 1,501 main classes and nine nested bootstrap classes. The required build passed 944 Java tests and 43 tool tests, including actual transformations of the five targeted classes on both physical sides; metadata controls cover absence, explicit Off, and unsupported-version inactivity. The paired pack suite passed 389 tests, including the exact native recipe closure and retained EMI families.
+
+These results establish startup, restart, native configuration stability, and the exercised admission boundaries. They do not establish every processing, automation, saved-container recovery, moving-frame, or balance interaction; those remain playtest work. Furniture recipe redesign is deliberately deferred, with no replacement acquisition recipes supplied for the retired workbench or stations.
+
 ## Grave inventory restoration candidate
 
 The fishing/playtest dev.3 candidate passed 761 Java tests, 42 tool checks, and the required build with public re:form 0.7.0. Its original dev.2 required check caught missing canonical settings captions; the aliases were added before the successor passed.
