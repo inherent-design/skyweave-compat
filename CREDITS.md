@@ -91,10 +91,10 @@ The optional Right Click Harvest adapter interoperates with Jamalam/JamCoreModdi
 
 The construction adapters interoperate with [Clutter No More](https://modrinth.com/mod/clutternomore), by Tazer, Farcr, and cassiancc; Offgrid, by Tazer; [Chalk](https://www.curseforge.com/minecraft/mc-mods/chalk), by mortuusars; and [Ultramarine](https://modrinth.com/mod/ultramarine), by Soul_Shadow and LocusAzzurro. Authors are attributed from the inspected native descriptors. Their binaries, assets, and recovered implementation are not bundled. Rechiseled, Fusion, Effortless Building, and Sodium retain the credits above.
 
-| Integration source | Authors |
-| --- | --- |
-| [Amendments](https://github.com/MehVahdJukaar/amendments) and [Moonlight](https://github.com/MehVahdJukaar/Moonlight)                                             | MehVahdJukaar, Plantkillable, and contributors                                                                       |
-| [Fancy World Animations](https://github.com/maDU59/FancyWorldAnimations)                                                                                          | maDU59_ and contributors                                                                                             |
-| [Subtle Effects](https://github.com/MincraftEinstein/SubtleEffects)                                                                                               | MincraftEinstein                                                                                                     |
+| Integration source                                                                                                    | Authors                                        |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| [Amendments](https://github.com/MehVahdJukaar/amendments) and [Moonlight](https://github.com/MehVahdJukaar/Moonlight) | MehVahdJukaar, Plantkillable, and contributors |
+| [Fancy World Animations](https://github.com/maDU59/FancyWorldAnimations)                                              | maDU59_ and contributors                       |
+| [Subtle Effects](https://github.com/MincraftEinstein/SubtleEffects)                                                   | MincraftEinstein                               |
 
-| [Redstone Tweaks](https://modrinth.com/resourcepack/redstone-tweaks/)                                                                                             | RexxStone; credits KikuGie for ResPackOpts settings and Vanilla Tweaks for its cauldron model basis                  |
+| [Redstone Tweaks](https://modrinth.com/resourcepack/redstone-tweaks/) | RexxStone; credits KikuGie for ResPackOpts settings and Vanilla Tweaks for its cauldron model basis |

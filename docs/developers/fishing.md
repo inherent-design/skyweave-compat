@@ -12,7 +12,6 @@ The native counter credits the catcher before calling its sharing helper. The in
 
 Explicit Off restores the native filter. Missing providers leave the unit inactive; unsupported active targets refuse before hook selection, while unsupported-but-disabled targets impose no constraint. Headless checks cover the catcher, equal UUID objects, online teammates, offline members, nonmembers, and empty parties. Native catch statistics and item/record custody need a separate changed-versus-original landing check; a synthetic party test alone does not qualify remote multiplayer.
 
-
 ## Species recognition
 
 `fishing.species_recognition` independently recognizes Starcatcher’s declared fish in Hands-On Fishing. Starcatcher leaves some eels, crabs, and shrimp out of Minecraft’s fish tag; the original Hands-On weight bridge therefore excluded them too. The adaptation broadens that bridge’s recognition, retaining its existing weight table. Hands-On’s own `Catches.isFish` then supplies its local approach, reroll, nearby-fish, and journal predicates. Native level, strength, habitat, and journal-representation restrictions still apply. Global item tags remain unchanged, and trash, non-fish entries, and summoned entities are excluded. Tide and population selection are not prerequisites.

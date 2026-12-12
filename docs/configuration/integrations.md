@@ -90,13 +90,11 @@ The original attack meter, attack damage, windup, hit and missed-swing recovery,
 
 This is a client adaptation. A dedicated server does not select its hooks, and Better Combat's native server authority remains in force. Explicit `false` restores Better Combat's original item-use check. Changing the setting requires restarting Minecraft.
 
-
 ## Experimental cauldron particles
 
 `subtle_effects.fwa_cauldron_particles` remains off by default and requires `fwa.amendments_cauldrons`. Besides the scheduled cauldron-use particle height, it binds ripples created by the original Subtle Effects cauldron-drip callback. The original particle creation, count, scale, color, lifetime, sound, and fluid state remain native. For an admitted rectangular surface, the renderer crops the original quad and UVs to the basin and follows the surface actually submitted in that FWA frame, with the native 0.01-block separation. It does not sample a second animation clock or stretch the cropped texture.
 
 The binding belongs to that particle's level, block, resource revision, and resolved surface material. It does not attach ordinary-water ripples or arbitrary nearby effects to a cauldron. An observed source removal, replacement, unload, material change, or resource reload retires that binding; it cannot subsequently adopt a new level or resource revision. Unsupported model shapes, transformed frames, or particle rotations retain native rendering. This experimental candidate still requires native final-consumer, variant, reload, shader, and lifecycle qualification, including rapid remove-and-replace sequences; the startup opt-in is not a pack adoption decision.
-
 
 ## Experimental resource-pack cauldrons
 
