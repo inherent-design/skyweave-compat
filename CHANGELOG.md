@@ -8,7 +8,6 @@
 
 - **furniture:** Enforce pack content restrictions
 
-
 ## 0.51.0
 
 ### Features
