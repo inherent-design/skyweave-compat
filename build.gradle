@@ -99,11 +99,13 @@ dependencies {
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
     compileOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
-    compileOnly('maven.modrinth:amendments:EjotNYSA') { transitive = false }
-    compileOnly('maven.modrinth:moonlight:yBea1yLM') { transitive = false }
+    testRuntimeOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
+    compileOnly('maven.modrinth:amendments:DrinyXMY') { transitive = false }
+    compileOnly('maven.modrinth:moonlight:8J2Epu7B') { transitive = false }
     compileOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
     compileOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
+    testRuntimeOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
     compileOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
     testRuntimeOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
     compileOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
@@ -120,6 +122,7 @@ dependencies {
     compileOnly('maven.modrinth:rightclickharvest:HyE2GtVg') { transitive = false }
     compileOnly('maven.modrinth:jamlib:n6UM6TcS') { transitive = false }
     compileOnly('maven.modrinth:kaleidoscope-cookery:COtTVhOl') { transitive = false }
+    testRuntimeOnly('maven.modrinth:kaleidoscope-cookery:COtTVhOl') { transitive = false }
     compileOnly('maven.modrinth:emi:5sIPA1To') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-throwable-rope-connector:EDzeTV17') { transitive = false }
     compileOnly('maven.modrinth:inventory-profiles-next:vjuNnHLv') { transitive = false }
@@ -366,8 +369,8 @@ tasks.register('verifyUpstream') {
             throw new GradleException('Unexpected Grassrise compile-only dependency')
 
         ['fwa': '4a61037c9acdbce7106c7f42c76ff15764bdc782a8b5db11d8995308dd8ea09f',
-         'amendments': 'ac3cdde90252d76f5580e71f0ee58d9ad454133d592adec0355f26f878c34ef0',
-         'moonlight': 'd487a1101ab90998f5b4a2bceca42789e85a45c25700556de49fb9a2d2a11bd0',
+         'amendments': '5ca740abf437740cbf62e13016590f4a7507dc9cbf75498c1cb77f6e430cfeba',
+         'moonlight': '43f3c381bc5f2bcebc7a486cd3d1284b67dbd2a86b89b3a4e766a0abf976d951',
          'grapplemod-skybound': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248',
          'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',

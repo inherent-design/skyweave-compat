@@ -47,7 +47,7 @@ class AnimationAdmissionPolicyTest {
         installed.put("amendments", "1.21-2.3.2");
         var error = assertThrows(IllegalStateException.class,
                 () -> FeatureSelection.select(new FeatureSettings(values), installed, true));
-        for (var text : List.of("amendments.redstone_tweaks_cauldrons", "developed against 1.21-2.3.1",
+        for (var text : List.of("amendments.redstone_tweaks_cauldrons", "developed against 1.21-2.3.6",
                 "installed 1.21-2.3.2", "Disable", FeatureSettings.FILE)) assertTrue(error.getMessage().contains(text));
     }
 }

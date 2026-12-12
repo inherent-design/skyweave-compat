@@ -2,7 +2,16 @@
 
 `fishing.local_populations` combines the eligible Hands-On Fishing catch pools from Tide and Starcatcher. It requires all three providers and defaults on when their exact private contracts qualify. It does not replace rods, tackle, fish identities, native restrictions, or landing ledgers.
 
-The four fishing units admit only the reviewed Hands-On Fishing 1.1.3 and retained 1.1.1 contracts, with the existing exact Starcatcher/Tide providers. Build pins use 1.1.3; neither neighboring versions nor unknown releases are implicitly admitted. The 1.1.3 provider adds native first-person rod/unhook camera handling and preserves its own optional-provider routes. Source admission and compiled hooks do not qualify visible fishing, landing custody, remote players, or the new Diegesis station behavior; run the affected native checks before claiming those outcomes.
+The four Hands-On fishing units admit only the reviewed Hands-On Fishing 1.1.3 and retained 1.1.1 contracts, with the existing exact Starcatcher/Tide providers. Build pins use 1.1.3; neither neighboring versions nor unknown releases are implicitly admitted. The 1.1.3 provider adds native first-person rod/unhook camera handling and preserves its own optional-provider routes. Source admission and compiled hooks do not qualify visible fishing, landing custody, remote players, or the new Diegesis station behavior; run the affected native checks before claiming those outcomes.
+
+## Starcatcher team sharing
+
+`starcatcher.team_catches` independently repairs the reviewed Starcatcher 4.4 / FTB Teams 2101.1.12 recipient filter on both logical-server hosts. It requires neither Hands-On Fishing nor Tide. Starcatcher's native `enable_ftb_team_sharing` setting still decides whether sharing runs.
+
+The native counter credits the catcher before calling its sharing helper. The inspected helper then selects only UUIDs equal to the catcher, duplicating that award and skipping other online members. `StarcatcherTeamCatchMixin` reverses that one comparison so the existing loop selects other online members. Native membership, online-player lookup, the original award call, its arguments, and subsequent ledger publication remain upstream-owned. This changes neither caught-item custody nor catch eligibility, timing, physical measurements, grades, or inventory. No award is fabricated for offline players or nonmembers.
+
+Explicit Off restores the native filter. Missing providers leave the unit inactive; unsupported active targets refuse before hook selection, while unsupported-but-disabled targets impose no constraint. Headless checks cover the catcher, equal UUID objects, online teammates, offline members, nonmembers, and empty parties. Native catch statistics and item/record custody need a separate changed-versus-original landing check; a synthetic party test alone does not qualify remote multiplayer.
+
 
 ## Species recognition
 

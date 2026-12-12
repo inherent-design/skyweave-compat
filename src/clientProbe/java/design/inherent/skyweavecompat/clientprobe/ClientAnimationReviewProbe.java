@@ -98,12 +98,36 @@ public final class ClientAnimationReviewProbe {
     private final JsonArray rippleVertices = new JsonArray();
     private String renderObservationFailure;
     private final Minecraft mc = Minecraft.getInstance();
+    private StationHandoffReview stationHandoffReview;
+    private BubbleColumnReview bubbleColumnReview;
+    private CommonContentReview commonContentReview;
+    private int stationHandoffIndex = -1;
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker;
     private final boolean packetMode;
     private final JsonObject hostRequest;
     private final JsonArray packetCases = new JsonArray();
     private JsonObject currentPacketCase;
+    private LanternPhysicsReview lanternPhysicsReview;
+    private PotionDepletionReview potionDepletionReview;
+    private ShakerOwnerReview shakerOwnerReview;
+    private CookeryCarryReview cookeryCarryReview;
+    private ExposureCameraReview exposureCameraReview;
+    private ExposurePhotoReview exposurePhotoReview;
+    private ExposureInputReview exposureInputReview;
+    private NativeUseOwnerReview nativeUseOwnerReview;
+    private ShieldSpecialistReview shieldSpecialistReview;
+    private FishingChargeReview fishingChargeReview;
+    private CampfireSmokeReview campfireSmokeReview;
+    private CampfireCookingReview campfireCookingReview;
+    private HoseSpecialistReview hoseSpecialistReview;
+    private DoughPackageReview doughPackageReview;
+    private CombatCompositionReview combatCompositionReview;
+    private ContainerAvReview containerAvReview;
+    private HoseHudReview hoseHudReview;
+    private boolean recipeKernelsObserved;
+    private SurfaceFloatReview surfaceFloatReview;
+    private FishingHandoffReview fishingHandoffReview;
     private final Path outputRoot;
     private final JsonArray resets = new JsonArray();
     private final JsonArray resetObservations = new JsonArray();
@@ -192,9 +216,67 @@ public final class ClientAnimationReviewProbe {
             if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 16384)
                 throw new IllegalStateException("Missing bounded disposable animation-review marker");
             marker = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            for (String key : java.util.List.of("expectedNativeUseArmsPreserved", "expectedUmbrellaPosePreserved", "nativeUseOffhandMatrix"))
+                if (marker.has(key) && (!marker.get(key).isJsonPrimitive() || !marker.get(key).getAsJsonPrimitive().isBoolean()))
+                    throw new IllegalStateException("Native-use expected pose policy must be an explicit boolean: " + key);
+            if (marker.has("nativeUseOwnerReview") && (!marker.get("nativeUseOwnerReview").isJsonPrimitive()
+                    || !marker.get("nativeUseOwnerReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Native-use owner review must be an explicit boolean");
+            if (marker.has("exposureCameraReview") && (!marker.get("exposureCameraReview").isJsonPrimitive()
+                    || !marker.get("exposureCameraReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Exposure camera review must be an explicit boolean");
+            if (marker.has("expectedExposurePosePreserved") && (!marker.get("expectedExposurePosePreserved").isJsonPrimitive()
+                    || !marker.get("expectedExposurePosePreserved").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Expected Exposure pose policy must be an explicit boolean");
+            if (marker.has("exposureRecover128") && (!marker.get("exposureRecover128").isJsonPrimitive()
+                    || !marker.get("exposureRecover128").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Exposure interrupted recovery must be an explicit boolean");
+            if (marker.has("exposureRecoverySource") && (!marker.get("exposureRecoverySource").isJsonPrimitive()
+                    || !marker.get("exposureRecoverySource").getAsJsonPrimitive().isString()
+                    || !java.util.Set.of("0120", "0121", "0122", "0123").contains(marker.get("exposureRecoverySource").getAsString())))
+                throw new IllegalStateException("Exposure recovery source must name a recorded preactivation setup");
+            if (marker.has("shakerOwnerReview") && (!marker.get("shakerOwnerReview").isJsonPrimitive()
+                    || !marker.get("shakerOwnerReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Shaker owner review must be an explicit boolean");
+            if (marker.has("cookeryCarryReview") && (!marker.get("cookeryCarryReview").isJsonPrimitive()
+                    || !marker.get("cookeryCarryReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Cookery carry review must be an explicit boolean");
+            if (marker.has("expectedCookeryPosePreserved") && (!marker.get("expectedCookeryPosePreserved").isJsonPrimitive()
+                    || !marker.get("expectedCookeryPosePreserved").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Expected Cookery pose policy must be an explicit boolean");
+            if (marker.has("cookeryCarryOffhand") && (!marker.get("cookeryCarryOffhand").isJsonPrimitive()
+                    || !marker.get("cookeryCarryOffhand").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Cookery carry offhand group must be an explicit boolean");
+            if (marker.has("cookeryRecover125") && (!marker.get("cookeryRecover125").isJsonPrimitive()
+                    || !marker.get("cookeryRecover125").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Interrupted Cookery recovery must be an explicit boolean");
+            if (marker.has("shakerRecover116") && (!marker.get("shakerRecover116").isJsonPrimitive()
+                    || !marker.get("shakerRecover116").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Interrupted shaker recovery must be an explicit boolean");
+            if (marker.has("expectedShakerPosePreserved") && (!marker.get("expectedShakerPosePreserved").isJsonPrimitive()
+                    || !marker.get("expectedShakerPosePreserved").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Expected shaker pose policy must be an explicit boolean");
+            if (marker.has("shakerExtendedHands") && (!marker.get("shakerExtendedHands").isJsonPrimitive()
+                    || !marker.get("shakerExtendedHands").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Extended shaker hand review must be an explicit boolean");
             if (marker.has("potionSourceIntake") && (!marker.get("potionSourceIntake").isJsonPrimitive()
                     || !marker.get("potionSourceIntake").getAsJsonPrimitive().isBoolean()))
                 throw new IllegalStateException("Potion source intake must be an explicit boolean");
+            if (marker.has("potionDepletionReview") && (!marker.get("potionDepletionReview").isJsonPrimitive()
+                    || !marker.get("potionDepletionReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Potion depletion review must be an explicit boolean");
+            if (marker.has("cauldronRecipeKernels") && (!marker.get("cauldronRecipeKernels").isJsonPrimitive()
+                    || !marker.get("cauldronRecipeKernels").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Cauldron recipe kernel observation must be an explicit boolean");
+            if (marker.has("surfaceFloatReview") && (!marker.get("surfaceFloatReview").isJsonPrimitive()
+                    || !marker.get("surfaceFloatReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Surface float review must be an explicit boolean");
+            if (marker.has("fishingHandoffReview") && (!marker.get("fishingHandoffReview").isJsonPrimitive()
+                    || !marker.get("fishingHandoffReview").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Fishing handoff review must be an explicit boolean");
+            if (marker.has("fishingMotionWitness") && (!marker.get("fishingMotionWitness").isJsonPrimitive()
+                    || !marker.get("fishingMotionWitness").getAsJsonPrimitive().isBoolean()))
+                throw new IllegalStateException("Fishing motion witness must be an explicit boolean");
             if (!"skyweave-animation-review".equals(marker.get("owner").getAsString())
                     || !List.of("A", "B", "C").contains(marker.get("epoch").getAsString()))
                 throw new IllegalStateException("Wrong animation-review owner or epoch");
@@ -207,6 +289,10 @@ public final class ClientAnimationReviewProbe {
                 var ids = new JsonArray();
                 for (var row : hostRequest.getAsJsonObject("plan").getAsJsonArray("cases")) {
                     var item = row.getAsJsonObject(); ids.add(item.get("id").getAsString());
+                    if (item.has("recoverNamedJukebox81") && (ids.size() != 1
+                            || !item.get("id").getAsString().equals("jukebox-third")
+                            || !item.get("recoverNamedJukebox81").getAsString().equals("5bf82ecc-ea45-46a6-b157-152a2beb1803")))
+                        throw new IllegalStateException("Named jukebox recovery requires the exact interrupted81 first-case contract");
                     for (String recovery : List.of("recoverOccupiedJukebox", "recoverPreparedJukebox", "recoverEjectedJukebox"))
                         if (item.has(recovery) && (ids.size() != 1
                                 || !item.get(recovery).isJsonPrimitive() || !item.get(recovery).getAsJsonPrimitive().isBoolean()
@@ -1101,8 +1187,14 @@ public final class ClientAnimationReviewProbe {
                 }
                 return;
             }
+            boolean ownStationScreen = containerAvReview != null && containerAvReview.ownsScreen()
+                    || stationHandoffReview != null && stationHandoffReview.ownsScreen()
+                    || exposureInputReview != null && exposureInputReview.ownsScreen()
+                    || hoseSpecialistReview != null && hoseSpecialistReview.ownsScreen();
+            if (exposureInputReview != null && exposureInputReview.running() && mc.screen != null && !ownStationScreen)
+                throw new IllegalStateException("Unexpected native screen during input fixture: " + mc.screen.getClass().getName());
             if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null
-                    || mc.screen != null || mc.getOverlay() != null || ++readyTicks < 60) return;
+                    || mc.screen != null && !ownStationScreen || mc.getOverlay() != null || ++readyTicks < 60) return;
             if (!setup) {
                 setup = true; floor = mc.player.blockPosition().getY() - 1;
                 if (packetMode) {
@@ -1118,6 +1210,15 @@ public final class ClientAnimationReviewProbe {
                     if (!matches) throw new IllegalStateException("Resource-pack selection differs from the admitted packet; restore its recorded selection before retrying");
                 }
                 inspectSettings();
+                if (marker.has("worldAvSourceCensus") && marker.get("worldAvSourceCensus").getAsBoolean())
+                    report.add("worldAvSourceCensus", WorldAvSourceCensus.capture(mc));
+                if (marker.has("adoptionCohort")) {
+                    var actual = AdoptionCohortReadiness.capture(mc);
+                    report.add("adoptionCohort", actual);
+                    for (var entry : marker.getAsJsonObject("adoptionCohort").entrySet())
+                        if (!entry.getValue().equals(actual.get(entry.getKey())))
+                            throw new IllegalStateException("Native cohort setting differs: " + entry.getKey());
+                }
                 if (marker.has("potionSourceIntake") && marker.get("potionSourceIntake").getAsBoolean()) {
                     var intake = PotionSourceIntake.capture(mc); report.add("potionSourceIntake", intake);
                     if (intake.get("status").getAsString().equals("unavailable"))
@@ -1163,6 +1264,155 @@ public final class ClientAnimationReviewProbe {
                 }
             }
             if (index >= scene.size()) { finish(null); return; }
+            if (index == 0 && marker.has("commonContentReview") && marker.get("commonContentReview").getAsBoolean()) {
+                if (commonContentReview == null) {
+                    commonContentReview = new CommonContentReview(mc, floor, this::authorized, outputRoot);
+                    report.add("commonContent", commonContentReview.report);
+                }
+                if (!commonContentReview.tick()) return;
+            }
+            if (index == 0 && marker.has("bubbleColumnReview") && marker.get("bubbleColumnReview").getAsBoolean()) {
+                if (bubbleColumnReview == null) {
+                    bubbleColumnReview = new BubbleColumnReview(mc, floor, this::authorized, outputRoot, marker.get("bubbleDataSha256").getAsString());
+                    report.add("bubbleColumns", bubbleColumnReview.report);
+                }
+                if (!bubbleColumnReview.tick()) return;
+            }
+            if ((index == 0 || index == 2 && !marker.has("stationPersistence")) && marker.has("stationHandoffReview") && marker.get("stationHandoffReview").getAsBoolean()) {
+                if (stationHandoffIndex != index) {
+                    stationHandoffIndex = index;
+                    stationHandoffReview = new StationHandoffReview(mc, floor, this::authorized, outputRoot, index,
+                            marker.has("stationPersistence") ? marker.get("stationPersistence").getAsString() : "normal",
+                            marker.has("stationPersistenceSource") ? marker.getAsJsonObject("stationPersistenceSource") : null);
+                    if (!report.has("stationHandoffs")) report.add("stationHandoffs", new JsonArray());
+                    report.getAsJsonArray("stationHandoffs").add(stationHandoffReview.report);
+                }
+                if (!stationHandoffReview.tick()) return;
+            }
+            if (index == 0 && marker.has("fishingHandoffReview") && marker.get("fishingHandoffReview").getAsBoolean()) {
+                if (fishingHandoffReview == null) {
+                    fishingHandoffReview = new FishingHandoffReview(mc, floor, this::authorized, outputRoot,
+                            marker.has("fishing93Recovery") ? marker.getAsJsonObject("fishing93Recovery") : null,
+                            marker.has("fishingPriorityReward") && marker.get("fishingPriorityReward").getAsBoolean(),
+                            marker.has("fishingMotionWitness") && marker.get("fishingMotionWitness").getAsBoolean());
+                    report.add("fishingHandoff", fishingHandoffReview.report);
+                }
+                if (!fishingHandoffReview.tick()) return;
+            }
+            if (index == 0 && marker.has("exposureInputReview") && marker.get("exposureInputReview").getAsBoolean()) {
+                if(exposureInputReview==null){exposureInputReview=new ExposureInputReview(mc,floor,this::authorized,root,outputRoot,marker.get("runId").getAsString(),marker.get("expectedExposureInput").getAsBoolean(),marker.has("exposureInput145Recovery")?marker.getAsJsonObject("exposureInput145Recovery"):null,marker.has("exposureInputStartCase")?marker.get("exposureInputStartCase").getAsInt():0,marker.has("exposureSkipKeyboardRemap")&&marker.get("exposureSkipKeyboardRemap").getAsBoolean(),marker.has("exposureExpectedPackBindings")?marker.getAsJsonObject("exposureExpectedPackBindings"):null);report.add("exposureInput",exposureInputReview.report);}
+                if(!exposureInputReview.tick())return;
+            }
+            if (index == 0 && marker.has("exposurePhotoReview") && marker.get("exposurePhotoReview").getAsBoolean()) {
+                if(exposurePhotoReview==null) {exposurePhotoReview=new ExposurePhotoReview(mc,floor,this::authorized);report.add("exposurePhotos",exposurePhotoReview.report);}
+                if(!exposurePhotoReview.tick())return;
+            }
+            if (index == 0 && marker.has("surfaceFloatReview") && marker.get("surfaceFloatReview").getAsBoolean()) {
+                if (surfaceFloatReview == null) {
+                    surfaceFloatReview = new SurfaceFloatReview(mc, floor, this::authorized, outputRoot);
+                    report.add("surfaceFloat", surfaceFloatReview.report);
+                }
+                if (!surfaceFloatReview.tick()) return;
+            }
+            if (index == 0 && !recipeKernelsObserved && marker.has("cauldronRecipeKernels") && marker.get("cauldronRecipeKernels").getAsBoolean()) {
+                recipeKernelsObserved = true;
+                var kernels = new JsonObject(); report.add("cauldronRecipeKernels", kernels);
+                pending = onServer(() -> CauldronRecipeKernelReview.capture(
+                        mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()), kernels));
+                return;
+            }
+            if(index==0&&marker.has("hoseHudReview")&&marker.get("hoseHudReview").getAsBoolean()){
+                if(hoseHudReview==null){hoseHudReview=new HoseHudReview(mc,floor,this::authorized,outputRoot,marker.has("hoseHudRecovery179")?marker.getAsJsonObject("hoseHudRecovery179"):null);report.add("hoseHud",hoseHudReview.report);}
+                if(!hoseHudReview.tick())return;
+            }
+            if(index==0&&marker.has("containerAvReview")&&marker.get("containerAvReview").getAsBoolean()){
+                if(containerAvReview==null){var state=new JsonObject();report.add("containerAv",state);containerAvReview=new ContainerAvReview(mc,floor,this::authorized,outputRoot,state);}
+                if(!containerAvReview.tick())return;
+            }
+            if(index==0&&marker.has("combatCompositionReview")&&marker.get("combatCompositionReview").getAsBoolean()){
+                if(combatCompositionReview==null){combatCompositionReview=new CombatCompositionReview(mc,floor,this::authorized,outputRoot,marker.has("combatRecovery184")?marker.getAsJsonObject("combatRecovery184"):null);report.add("combatComposition",combatCompositionReview.report);}
+                if(!combatCompositionReview.tick())return;
+            }
+            if(index==0&&marker.has("doughPackageReview")&&marker.get("doughPackageReview").getAsBoolean()){
+                if(doughPackageReview==null){doughPackageReview=new DoughPackageReview(mc,floor,this::authorized,outputRoot,marker.get("specialistPreviewPack").getAsString(),marker.get("specialistPreviewPackSHA256").getAsString());report.add("doughPackage",doughPackageReview.report);}
+                if(!doughPackageReview.tick())return;
+            }
+            if (index == 0 && marker.has("hoseSpecialistReview") && marker.get("hoseSpecialistReview").getAsBoolean()) {
+                if(hoseSpecialistReview==null){hoseSpecialistReview=new HoseSpecialistReview(mc,floor,this::authorized,outputRoot,Path.of(marker.get("hoseNativeKeyDriver").getAsString()),marker.get("hoseNativeKeyDriverSHA256").getAsString(),marker.has("hoseRecovery165")?marker.getAsJsonObject("hoseRecovery165"):null);report.add("hoseSpecialist",hoseSpecialistReview.report);}
+                if(!hoseSpecialistReview.tick())return;
+            }
+            if (index == 0 && marker.has("campfireCookingReview") && marker.get("campfireCookingReview").getAsBoolean()) {
+                if(campfireCookingReview==null){campfireCookingReview=new CampfireCookingReview(mc,floor,this::authorized,outputRoot);report.add("campfireCooking",campfireCookingReview.report);}
+                if(!campfireCookingReview.tick())return;
+            }
+            if (index == 0 && marker.has("campfireSmokeReview") && marker.get("campfireSmokeReview").getAsBoolean()) {
+                if (campfireSmokeReview == null) { campfireSmokeReview = new CampfireSmokeReview(mc, floor, this::authorized, outputRoot); report.add("campfireSmoke", campfireSmokeReview.report); }
+                if (!campfireSmokeReview.tick()) return;
+            }
+            if (index == 0 && marker.has("fishingChargeReview") && marker.get("fishingChargeReview").getAsBoolean()) {
+                if (fishingChargeReview == null) { fishingChargeReview = new FishingChargeReview(mc, floor, this::authorized, outputRoot); report.add("fishingCharge", fishingChargeReview.report); }
+                if (!fishingChargeReview.tick()) return;
+            }
+            if (index == 0 && marker.has("nativeUseSpecialistReview") && marker.get("nativeUseSpecialistReview").getAsBoolean()) {
+                if(shieldSpecialistReview==null){shieldSpecialistReview=new ShieldSpecialistReview(mc,floor,this::authorized,outputRoot,marker.has("nativeSpecialist159Recovery")?marker.getAsJsonObject("nativeSpecialist159Recovery"):null);report.add("shieldSpecialist",shieldSpecialistReview.report);}
+                if(!shieldSpecialistReview.tick())return;
+            }
+            if (index == 0 && marker.has("nativeUseOwnerReview") && marker.get("nativeUseOwnerReview").getAsBoolean()) {
+                if (nativeUseOwnerReview == null) { nativeUseOwnerReview = new NativeUseOwnerReview(mc, floor, this::authorized, outputRoot,
+                        marker.has("expectedNativeUseArmsPreserved") ? marker.get("expectedNativeUseArmsPreserved").getAsBoolean() : null,
+                        marker.has("expectedUmbrellaPosePreserved") ? marker.get("expectedUmbrellaPosePreserved").getAsBoolean() : null,
+                        marker.has("nativeUseOffhandMatrix") && marker.get("nativeUseOffhandMatrix").getAsBoolean(),
+                        marker.has("nativeUse141Recovery") ? marker.getAsJsonObject("nativeUse141Recovery") : null,
+                        marker.has("nativeUse156Recovery") ? marker.getAsJsonObject("nativeUse156Recovery") : null); report.add("nativeUseOwners", nativeUseOwnerReview.report); }
+                if (!nativeUseOwnerReview.tick()) return;
+            }
+            if (index == 0 && marker.has("exposureCameraReview") && marker.get("exposureCameraReview").getAsBoolean()) {
+                if (exposureCameraReview == null) {
+                    exposureCameraReview = new ExposureCameraReview(mc, floor, this::authorized, outputRoot,
+                            marker.has("exposureRecoverySource") ? marker.get("exposureRecoverySource").getAsString()
+                                    : marker.has("exposureRecover128") && marker.get("exposureRecover128").getAsBoolean() ? "0120" : null,
+                            marker.has("expectedExposurePosePreserved") ? marker.get("expectedExposurePosePreserved").getAsBoolean() : null);
+                    report.add("exposureCamera", exposureCameraReview.report);
+                }
+                if (!exposureCameraReview.tick()) return;
+            }
+            if (index == 0 && marker.has("cookeryCarryReview") && marker.get("cookeryCarryReview").getAsBoolean()) {
+                if (cookeryCarryReview == null) {
+                    cookeryCarryReview = new CookeryCarryReview(mc, floor, this::authorized, outputRoot,
+                            marker.has("expectedCookeryPosePreserved") ? marker.get("expectedCookeryPosePreserved").getAsBoolean() : null,
+                            marker.has("cookeryCarryOffhand") && marker.get("cookeryCarryOffhand").getAsBoolean(),
+                            marker.has("cookeryRecover125") && marker.get("cookeryRecover125").getAsBoolean());
+                    report.add("cookeryCarry", cookeryCarryReview.report);
+                }
+                if (!cookeryCarryReview.tick()) return;
+            }
+            if (index == 0 && marker.has("shakerOwnerReview") && marker.get("shakerOwnerReview").getAsBoolean()) {
+                if (shakerOwnerReview == null) {
+                    shakerOwnerReview = new ShakerOwnerReview(mc, floor, this::authorized, outputRoot,
+                            marker.has("shakerRecover116") && marker.get("shakerRecover116").getAsBoolean(),
+                            marker.has("expectedShakerPosePreserved") ? marker.get("expectedShakerPosePreserved").getAsBoolean() : null,
+                            marker.has("shakerExtendedHands") && marker.get("shakerExtendedHands").getAsBoolean());
+                    report.add("shakerOwner", shakerOwnerReview.report);
+                }
+                if (!shakerOwnerReview.tick()) return;
+            }
+            if (index == 0 && marker.has("potionDepletionReview") && marker.get("potionDepletionReview").getAsBoolean()) {
+                if (potionDepletionReview == null) {
+                    potionDepletionReview = new PotionDepletionReview(mc, floor, this::authorized, outputRoot, marker.has("potionDepletionHoldTicks") ? marker.get("potionDepletionHoldTicks").getAsInt() : 0, marker.has("potionDepletionHand") ? InteractionHand.valueOf(marker.get("potionDepletionHand").getAsString()) : InteractionHand.MAIN_HAND);
+                    report.add("potionDepletion", potionDepletionReview.report);
+                }
+                if (!potionDepletionReview.tick()) return;
+            }
+            boolean lanternReader = marker.has("lanternReview") && marker.getAsJsonObject("lanternReview").get("mode").getAsString().equals("read");
+            if (index == (lanternReader ? 0 : 1) && marker.has("lanternPhysics") && marker.get("lanternPhysics").getAsBoolean()) {
+                if (lanternPhysicsReview == null) {
+                    lanternPhysicsReview = new LanternPhysicsReview(mc, floor, this::authorized, outputRoot,
+                            marker.has("resumeLantern82") && marker.get("resumeLantern82").getAsBoolean(),
+                            marker.has("lanternReview") ? marker.getAsJsonObject("lanternReview") : null);
+                    report.add("lanternPhysics", lanternPhysicsReview.report);
+                }
+                if (!lanternPhysicsReview.tick()) return;
+            }
             var subject = scene.get(index);
             if (packetMode && !cleanReady) { resetPacketCase(subject); return; }
             if (!positioned && (subject.name.equals("model-override") || subject.name.equals("model-restored"))
@@ -1386,7 +1636,12 @@ public final class ClientAnimationReviewProbe {
                         sample.addProperty("serverInventory", actor.getInventory().save(new net.minecraft.nbt.ListTag()).toString());
                         sample.addProperty("serverSelected", actor.getInventory().selected);
                         sample.addProperty("serverGameMode", actor.gameMode.getGameModeForPlayer().getName());
-                        sample.add("serverNativeFluid", nativeSoftFluid(level, target(subject)));
+                        if (subject.action.equals("disc")) {
+                            if (!(level.getBlockEntity(target(subject)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox))
+                                throw new IllegalStateException("Missing native jukebox authority tile");
+                            sample.addProperty("serverNativeRecord", jukebox.getTheItem().isEmpty() ? "empty"
+                                    : jukebox.getTheItem().save(level.registryAccess()).toString());
+                        } else sample.add("serverNativeFluid", nativeSoftFluid(level, target(subject)));
                         sample.addProperty("serverCompleted", true);
                     });
                     return;
@@ -2550,12 +2805,16 @@ public final class ClientAnimationReviewProbe {
         }
         var configuredAdapters = new JsonObject(); var defaultedAdapters = new JsonObject();
         for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
-                Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES)) {
+                Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.HOOFPRINT_STORAGE, Feature.FISHING_TEAM_CATCHES, Feature.MOVES_TAVERN_SHAKER, Feature.MOVES_COOKERY_CARRY, Feature.MOVES_EXPOSURE_SELFIE, Feature.MOVES_NATIVE_USE_ARMS, Feature.MOVES_UMBRELLA_POSE, Feature.EXPOSURE_KEY_MODIFIERS, Feature.CREATE_PACKAGE_GESTURES)) {
             settings.addProperty(feature.key, OptionalIntegrations.enabled(feature));
             configuredAdapters.addProperty(feature.key, OptionalIntegrations.configured(feature));
             defaultedAdapters.addProperty(feature.key, OptionalIntegrations.defaulted(feature));
         }
         settings.add("configuredAdapters", configuredAdapters); settings.add("defaultedAdapters", defaultedAdapters);
+        if (marker.has("expectedDefaultedAdapters"))
+            for (var entry : marker.getAsJsonObject("expectedDefaultedAdapters").entrySet())
+                if (!defaultedAdapters.has(entry.getKey()) || !entry.getValue().equals(defaultedAdapters.get(entry.getKey())))
+                    throw new IllegalStateException("Native adaptation default admission differs from packet: " + entry.getKey());
         if (marker.has("expectedConfiguredAdapters"))
             for (var entry : marker.getAsJsonObject("expectedConfiguredAdapters").entrySet())
                 if (!configuredAdapters.has(entry.getKey()) || !entry.getValue().isJsonPrimitive()
@@ -2564,7 +2823,7 @@ public final class ClientAnimationReviewProbe {
                     throw new IllegalStateException("Native startup adaptation request differs from packet: " + entry.getKey());
         var expected = marker.getAsJsonObject("expectedAdapters");
         for (var entry : expected.entrySet())
-            if (settings.get(entry.getKey()).getAsBoolean() != entry.getValue().getAsBoolean())
+            if (!settings.has(entry.getKey()) || settings.get(entry.getKey()).getAsBoolean() != entry.getValue().getAsBoolean())
                 throw new IllegalStateException("Native adaptation selection differs from epoch: " + entry.getKey());
         report.add("effectiveSettings", settings);
     }
@@ -2921,6 +3180,25 @@ public final class ClientAnimationReviewProbe {
     }
 
     private void finish(Throwable error) {
+        if (lanternPhysicsReview != null) lanternPhysicsReview.releaseInputs();
+        if (potionDepletionReview != null) potionDepletionReview.releaseInputs();
+        if (shakerOwnerReview != null) shakerOwnerReview.releaseInputs();
+        if (cookeryCarryReview != null) cookeryCarryReview.close();
+        if (exposureCameraReview != null) exposureCameraReview.close();
+        if (exposurePhotoReview != null) exposurePhotoReview.close();
+        if (exposureInputReview != null) exposureInputReview.close();
+        if (nativeUseOwnerReview != null) nativeUseOwnerReview.close();
+        if (shieldSpecialistReview != null) shieldSpecialistReview.close();
+        if (fishingChargeReview != null) fishingChargeReview.close();
+        if (campfireSmokeReview != null) campfireSmokeReview.close();
+        if (campfireCookingReview != null) campfireCookingReview.close();
+        if (hoseSpecialistReview != null) hoseSpecialistReview.close();
+        if (doughPackageReview != null) doughPackageReview.close();
+        if (combatCompositionReview != null) combatCompositionReview.close();
+        if (containerAvReview != null) containerAvReview.close();
+        if (hoseHudReview != null) hoseHudReview.close();
+        if (surfaceFloatReview != null) surfaceFloatReview.closeObserver();
+        if (fishingHandoffReview != null) fishingHandoffReview.closeObserver();
         if (done) return; done = true;
         if (touchStretchControl != null) {
             try { touchStretchControl.restore("terminal"); }
@@ -3134,6 +3412,35 @@ public final class ClientAnimationReviewProbe {
             pending = onServer(() -> {
                 var server = mc.getSingleplayerServer(); var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (player == null) throw new IllegalStateException("Missing packet actor");
+                if (!resetAfterCase && hostCase().has("recoverNamedJukebox81")) {
+                    var priorFile = root.resolve("packet-sessions/0074/animation-review-result.json");
+                    if (!Files.isRegularFile(priorFile, LinkOption.NOFOLLOW_LINKS) || Files.size(priorFile) > 2 * 1024 * 1024)
+                        throw new IllegalStateException("Missing bounded original81 witness");
+                    var prior = JsonParser.parseString(Files.readString(priorFile)).getAsJsonObject();
+                    var world = player.serverLevel(); var tile = world.getBlockEntity(pos);
+                    var expected = new ItemStack(Items.MUSIC_DISC_11);
+                    expected.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("P1 named disc"));
+                    boolean exact = prior.getAsJsonObject("marker").get("runId").getAsString()
+                            .equals(hostCase().get("recoverNamedJukebox81").getAsString())
+                            && prior.get("failure").getAsString().endsWith("Unsupported material observation tile")
+                            && pos.equals(new BlockPos(10, floor + 1, 9)) && player.isAlive() && mc.player.isAlive()
+                            && player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && mc.gameMode.getPlayerMode() == GameType.SURVIVAL
+                            && player.getInventory().selected == 0 && mc.player.getInventory().selected == 0
+                            && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty()
+                            && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.containerMenu.getCarried().isEmpty()
+                            && world.getBlockState(pos).is(Blocks.JUKEBOX) && world.getBlockState(pos).getValue(BlockStateProperties.HAS_RECORD)
+                            && mc.level.getBlockState(pos).equals(world.getBlockState(pos))
+                            && tile != null && tile.getClass() == net.minecraft.world.level.block.entity.JukeboxBlockEntity.class
+                            && ItemStack.matches(((net.minecraft.world.level.block.entity.JukeboxBlockEntity) tile).getTheItem(), expected)
+                            && world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).isEmpty();
+                    for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++)
+                        exact &= player.getInventory().getItem(slot).isEmpty() && mc.player.getInventory().getItem(slot).isEmpty();
+                    var recovery = new JsonObject(); recovery.addProperty("route", "Exact81 unpaid named-disc fixture retirement before fresh setup; no gameplay refund");
+                    recovery.addProperty("record", tile instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity j
+                            ? (j.getTheItem().isEmpty() ? "empty" : j.getTheItem().save(world.registryAccess()).toString()) : "unavailable");
+                    recovery.addProperty("guardPassed", exact); stationRecoveries.add(recovery);
+                    if (!exact) throw new IllegalStateException("Interrupted81 named-disc fixture changed; no reset");
+                }
                 if (!resetAfterCase && marker.has("preventForeignFlatQuestWork")) {
                     if (!marker.get("preventForeignFlatQuestWork").isJsonPrimitive()
                             || !marker.get("preventForeignFlatQuestWork").getAsJsonPrimitive().isBoolean()

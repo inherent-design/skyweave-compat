@@ -23,6 +23,8 @@ abstract class AnimationReviewItemBufferWitnessMixin {
         try {
             original.call(writer, pose, quad, color, light, overlay, multiplyAlpha);
             HeldAttachmentTrace.encoded(before, pose, quad);
+            design.inherent.skyweavecompat.clientprobe.LanternSeamWitness.encoded(pose, quad);
+            design.inherent.skyweavecompat.clientprobe.DoughPackageReview.encoded(pose);
         } finally { HeldAttachmentTrace.endEncoder(previous); }
     }
 
@@ -33,5 +35,7 @@ abstract class AnimationReviewItemBufferWitnessMixin {
             VertexFormat format, Operation<Void> original) {
         Object token = HeldAttachmentTrace.beforeNativePush(writer, address, count, format);
         original.call(writer, stack, address, count, format); HeldAttachmentTrace.nativePushReturned(token);
+        design.inherent.skyweavecompat.clientprobe.NativeUseOwnerReview.nativeItemPushReturned(count);
+        design.inherent.skyweavecompat.clientprobe.DoughPackageReview.pushed(count);
     }
 }

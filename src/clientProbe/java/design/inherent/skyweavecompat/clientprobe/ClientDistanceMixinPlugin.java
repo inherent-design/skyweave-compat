@@ -7,6 +7,21 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
+    private static boolean nativeUseOwner() {
+        return Boolean.getBoolean("skyweave_compat.probe.nativeUseOwner")
+                && configProvider("punchy_moves", "1.1") && configProvider("artifacts", "13.2.5")
+                && configProvider("illagerinvasion", "21.1.6")
+                && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
+    }
+    private static boolean swimOwner() {
+        return Boolean.getBoolean("skyweave_compat.probe.swimOwner")
+                && configProvider("punchy_moves", "1.1") && configProvider("amendments", "1.21-2.3.6");
+    }
+    private static boolean cookingAv() {
+        return Boolean.getBoolean("skyweave_compat.probe.campfireCooking")
+                && configProvider("subtle_effects", "1.15.3") && configProvider("amendments", "1.21-2.3.6")
+                && configProvider("neoforge", "21.1.265");
+    }
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
@@ -27,7 +42,73 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if(mixin.endsWith(".CanopyClientStateWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.canopySession") && configProvider("parachutist","1.1.0");
         if (mixin.endsWith(".AccessoriesPreviewErrorWitnessMixin") || mixin.endsWith(".AccessoriesPreviewVertexWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".DhSsrdProjectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.ssrdProjection") && configProvider("ssrd", "1.8.8");
-        if (mixin.endsWith(".ClientExtensionDeclarationWitnessMixin") || mixin.endsWith(".ClientExtensionRegistrationWitnessMixin"))
+        if(mixin.contains(".ContainerAv")) return Boolean.getBoolean("skyweave_compat.probe.containerAv")
+                && configProvider("fwa","1.3.10") && configProvider("entity_model_features","3.3.16") && configProvider("neoforge","21.1.265");
+        if(mixin.contains(".HoseHud")||mixin.endsWith(".HoseFinishWitnessMixin")&&Boolean.getBoolean("skyweave_compat.probe.hoseHudEffects"))
+            return Boolean.getBoolean("skyweave_compat.probe.hoseHudEffects")&&configProvider("travelersbackpack","10.1.42")&&configProvider("neoforge","21.1.265");
+        if(mixin.contains(".CombatComposition")) return Boolean.getBoolean("skyweave_compat.probe.combatComposition")
+                && configProvider("bettercombat","2.4.0+1.21.1") && configProvider("playeranimator","2.0.4+1.21.1")
+                && configProvider("punchy","3.2c") && configProvider("punchy_moves","1.1") && configProvider("create","6.0.10");
+        if (mixin.endsWith(".ExposureKeyboardWitnessMixin") || mixin.endsWith(".ExposureMouseWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.exposureInput") && configProvider("exposure", "1.9.21") && configProvider("neoforge", "21.1.265");
+        if ((mixin.endsWith(".DoughPackageItemWitnessMixin") || mixin.endsWith(".DoughPackageBodyWitnessMixin") || mixin.endsWith(".DoughPackageSpawnWitnessMixin") || mixin.endsWith(".AnimationReviewItemBufferWitnessMixin")) && Boolean.getBoolean("skyweave_compat.probe.doughPackage"))
+            return configProvider("punchy", "3.2c") && configProvider("punchy_moves", "1.1") && configProvider("create", "6.0.10") && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1") && configProvider("sodium", "0.8.14+mc1.21.1");
+        if (mixin.contains(".DoughPackage")) return false;
+        if (mixin.endsWith(".HoseRadialWitnessMixin") || mixin.endsWith(".HoseToolsScreenWitnessMixin") || mixin.endsWith(".HoseServerActionWitnessMixin") || mixin.endsWith(".HoseFinishWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.hoseSpecialist") && configProvider("travelersbackpack", "10.1.42") && configProvider("neoforge", "21.1.265");
+        if (mixin.contains(".CampfireCooking")) return cookingAv();
+        if (mixin.endsWith(".CampfireTickWitnessMixin") || mixin.endsWith(".CampfireMakeWitnessMixin") || mixin.endsWith(".CampfireParticleQueueWitnessMixin"))
+            return cookingAv() || Boolean.getBoolean("skyweave_compat.probe.campfireSmoke")
+                    && configProvider("amendments", "1.21-2.3.6") && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".FishingChargePoseWitnessMixin") || mixin.endsWith(".FishingChargeHandsWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.fishingCharge")
+                    && configProvider("handson_fishing", "1.1.3") && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".SwimNativePoseWitnessMixin")) return swimOwner();
+        if (mixin.endsWith(".NativeUseArmWitnessMixin")) return nativeUseOwner();
+        if (mixin.endsWith(".ShieldBlockContainerWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.nativeUseSpecialist")
+                && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".NativeUseItemWitnessMixin")) return nativeUseOwner()
+                && Boolean.getBoolean("skyweave_compat.probe.nativeUseFirstPerson");
+        if (mixin.endsWith(".AnimationReviewItemBufferWitnessMixin") && Boolean.getBoolean("skyweave_compat.probe.nativeUseFirstPerson"))
+            return nativeUseOwner() && configProvider("sodium", "0.8.14+mc1.21.1");
+        if (mixin.endsWith(".ShakerMovesPoseWitnessMixin") || mixin.endsWith(".ShakerBodyPoseWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.shakerOwner")
+                        && configProvider("kaleidoscope_tavern", "1.2.0-neoforge+mc1.21.1") && configProvider("punchy_moves", "1.1")
+                    || Boolean.getBoolean("skyweave_compat.probe.carryOwner")
+                        && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1") && configProvider("punchy_moves", "1.1")
+                    || Boolean.getBoolean("skyweave_compat.probe.exposureOwner")
+                        && configProvider("exposure", "1.9.21") && configProvider("punchy_moves", "1.1")
+                    || nativeUseOwner() || swimOwner();
+        if (mixin.endsWith(".ExposureCameraWitnessMixin") || mixin.endsWith(".ExposureUseWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.exposureOwner")
+                    && configProvider("exposure", "1.9.21") && configProvider("punchy_moves", "1.1");
+        if (mixin.endsWith(".CookeryCarryWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.carryOwner")
+                    && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1") && configProvider("punchy_moves", "1.1");
+        if (mixin.endsWith(".FishingMotionWitnessMixin") || mixin.endsWith(".FishingSwingWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.fishingMotion")
+                    && configProvider("handson_fishing", "1.1.3") && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".ShakerNativePoseWitnessMixin") || mixin.endsWith(".ShakerFirstPersonWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.shakerOwner")
+                    && configProvider("kaleidoscope_tavern", "1.2.0-neoforge+mc1.21.1")
+                    && configProvider("punchy_moves", "1.1");
+        if (mixin.endsWith(".LanternSeamItemWitnessMixin") || mixin.endsWith(".AnimationReviewItemBufferWitnessMixin")
+                && Boolean.getBoolean("skyweave_compat.probe.lanternSeam"))
+            return Boolean.getBoolean("skyweave_compat.probe.lanternSeam")
+                    && configProvider("swinginglanterns", "1.21.1-2.1.2")
+                    && configProvider("sodium", "0.8.14+mc1.21.1");
+        if (mixin.endsWith(".FishingTeamWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.fishingStatistics")
+                    && configProvider("starcatcher", "4.4-NEOFORGE-1.21.1")
+                    && configProvider("ftbteams", "2101.1.12") && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".FishingStatWitnessMixin") || mixin.endsWith(".FishingLandingWitnessMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.fishingStatistics")
+                    && configProvider("handson_fishing", "1.1.3") && configProvider("tide", "2.1.1")
+                    && configProvider("starcatcher", "4.4-NEOFORGE-1.21.1")
+                    && configProvider("neoforge", "21.1.265");
+        if (mixin.endsWith(".ClientExtensionDeclarationWitnessMixin") || mixin.endsWith(".ClientExtensionRegistrationWitnessMixin")
+                || mixin.endsWith(".ClientExtensionReceiverWitnessMixin"))
+
             return Boolean.getBoolean("skyweave_compat.probe.extensionRegistrationTrace")
                     && configProvider("create", "6.0.10") && configProvider("neoforge", "21.1.265");
 

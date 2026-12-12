@@ -44,6 +44,16 @@ public final class ClientConfiguration {
         if (OptionalIntegrations.enabled(Feature.FWA_JUKEBOXES))
             design.inherent.skyweavecompat.client.fwa.JukeboxTransitions.register();
         if (OptionalIntegrations.enabled(Feature.LANTERN_GRIP)) modBus.addListener(LanternResources::register);
+        if (OptionalIntegrations.enabled(Feature.CREATE_PACKAGE_GESTURES)) {
+            modBus.addListener(PackageGestures::registerPack);
+            modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+                    event.enqueueWork(PackageGestures::registerRole));
+        }
+        if (OptionalIntegrations.enabled(Feature.COOKERY_DOUGH_GESTURES)) {
+            modBus.addListener(DoughGestures::registerPack);
+            modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+                    event.enqueueWork(DoughGestures::registerDrivers));
+        }
         if (OptionalIntegrations.enabled(Feature.HELD_MATERIALS)) HandMaterials.register(modBus);
         if (OptionalIntegrations.enabled(Feature.ITEM_DEFINITIONS))
             design.inherent.skyweavecompat.client.model.ItemDefinitions.register();

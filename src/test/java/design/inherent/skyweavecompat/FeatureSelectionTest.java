@@ -1633,4 +1633,20 @@ class FeatureSelectionTest {
         }
     }
 
+    @Test void exposureInputUsesIndependentExactClientAdmissionAndNativeSettings() {
+        var feature = Feature.EXPOSURE_KEY_MODIFIERS;
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        var versions = Map.of("exposure", "1.9.21");
+        var mixins = List.of("client.input.ExposureMappedKeysMixin", "client.input.ExposureViewfinderInputMixin");
+        assertEquals(mixins, FeatureSelection.select(only(feature), versions, true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), versions, false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(), Map.of("exposure", "future"), true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), Map.of("exposure", "future"), false).mixins(false).isEmpty());
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("exposure", "future"), true));
+        assertFalse(FeatureSelection.select(only(Feature.MOVES_EXPOSURE_SELFIE), Map.of("exposure", "1.9.21", "punchy_moves", "1.1"), true).enabled(feature));
+        assertEquals(SettingsCatalog.Group.EXPOSURE_INPUT, SettingsCatalog.group(feature));
+    }
+
+
 }

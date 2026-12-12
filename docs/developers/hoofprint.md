@@ -1,4 +1,4 @@
-# Hoofprint map zoom
+# Hoofprint maps
 
 `hoofprint.zoom` is an optional client adaptation for the pinned Hoofprint, Surveyor and Connector stack. It changes map projection and controls, not terrain discovery or server generation. Native qualification belongs to the client probe evidence.
 
@@ -11,6 +11,14 @@
 Scrolling preserves the world point beneath the pointer by adding `before - after` to the center after updating scale. Tiny trackpad deltas accumulate multiplicatively; horizontal-only and nonfinite input are ignored. Resize preserves the current view; reopening restores the view within the same connection. A new connection uses opening defaults. Native positive interdimension ratios convert the center and inversely scale zoom within configured bounds; zero ratios retain zoom.
 
 Selection is physical-client-only and independent of the terrain preset. Gate foreign classes/mixins through metadata before loading them. Connector reports Hoofprint and Surveyor versions as `1.3.0_1.21` and `1.2.4_1.21`, while their published artifacts use `+1.21`. Connector's runtime version is `2.0.0-beta.17+1.21.1`; `-full` is an artifact classifier, not part of that version. Inspect actual loader metadata when updating, as well as the original and Connector-transformed method descriptors. Disabled or absent targets must impose no foreign-class resolution or version constraint. The ModDev limitation is recorded in [client probes](testing/packaged-client.md#client-probes).
+
+## Shared storage lifecycle
+
+`hoofprint.storage_lifecycle` is an independent, optional physical-client adaptation for the same inspected Hoofprint, Surveyor, and Connector versions. It serializes the native dimension-registry `computeIfAbsent` and disconnect `clear` operations on one shared monitor. Integrated-server terrain callbacks can reach this client-owned registry while client callbacks also access it. The inspected native registry is an unsynchronized `HashMap`; login failures at `HoofprintMapStorage.get` can expose concurrent structural mutation.
+
+`HoofprintStorageMixin` wraps the existing `INSTANCES` map with `Collections.synchronizedMap` at the tail of class initialization, before either logical thread can observe it. It preserves the original map, native factories, storage identities, and disconnect cleanup. It does not change region textures, discovery, zoom, terrain generation, or rendering callbacks. The map constructor is bounded in-memory allocation; the monitor does not enclose terrain loading or texture baking. Explicit Off preserves the native registry. Absent providers, unsupported-but-disabled providers, and physical dedicated servers select no storage hook.
+
+The headless regression reproduces structural mutation during the native lookup protocol, then checks that disconnect waits for an in-flight factory, clears its result, and permits fresh storage afterward. These tests exercise the adapter's actual installation handler and the native map-operation protocol; they do not establish native Mixin application or repair every internal Hoofprint field. Native registry publication and integrated login must be checked separately.
 
 ## Verification requirements
 

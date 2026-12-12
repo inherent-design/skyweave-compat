@@ -173,6 +173,9 @@ public final class ItemDefinitions {
 
     public static boolean render(ItemRenderer renderer, ItemStack stack, ItemDisplayContext display, boolean left,
                                  PoseStack pose, MultiBufferSource buffers, int light, int overlay, BakedModel supplied) {
+        // World renderers use item lighting/identity with an explicit block-state model.
+        // Only a model obtained through our item lookup belongs to a definition in NONE.
+        if (display == ItemDisplayContext.NONE && !(supplied instanceof View)) return false;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         var epoch = active;
         var root = epoch == null || id == null ? null : epoch.prepared.roots.get(id);

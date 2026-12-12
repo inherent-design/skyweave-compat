@@ -17,8 +17,15 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.humanReviewPark")) { new ClientReviewPark(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.humanLanternInspection")) { new ClientLanternInspection(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.animationReview")) { new ClientAnimationReviewProbe(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.furnitureReview")) { new ClientFurnitureReviewProbe(); return; }
+        if (Boolean.getBoolean("skyweave_compat.probe.heldReview")) { new ClientHeldReviewProbe(); return; }
         if (!System.getProperty("neighbors.probe.constructionTcpRoot", "").isEmpty()) { new ClientConstructionTcpSession(); return; }
         if (System.getenv("SKYWEAVE_PACKET_REQUEST") != null) { new ClientConstructionPacketProbe(); return; }
+
+
         if (System.getProperty("skyweave_compat.probe.dependencyUpdate") != null) { new ClientDependencyUpdateProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.graveSession")) { new ClientGraveRecoverySession(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.graveInventory")) { new ClientGraveInventoryProbe(); return; }
@@ -26,10 +33,7 @@ public final class ClientFlightProbe {
         if (Boolean.getBoolean("skyweave_compat.probe.fishingLanding")) { new ClientFishingLandingProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.accessoriesPreview")) { new ClientAccessoriesPreviewProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.betterCombatMining")) { new ClientBetterCombatMiningProbe(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.animationReview")) { new ClientAnimationReviewProbe(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.furnitureReview")) { new ClientFurnitureReviewProbe(); return; }
 
-        if (Boolean.getBoolean("skyweave_compat.probe.heldReview")) { new ClientHeldReviewProbe(); return; }
 
         if (Boolean.getBoolean("skyweave_compat.probe.rendererUniforms")) new ClientRendererUniformProbe();
         if (Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer")) new ClientVeilFramebufferProbe();

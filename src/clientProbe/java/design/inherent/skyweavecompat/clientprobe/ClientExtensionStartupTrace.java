@@ -13,7 +13,14 @@ import net.minecraft.world.item.Item;
 public final class ClientExtensionStartupTrace {
     private static final AtomicInteger DECLARATIONS = new AtomicInteger();
     private static final AtomicInteger REGISTRATIONS = new AtomicInteger();
+    private static final ThreadLocal<Object> RECEIVER = new ThreadLocal<>();
     private ClientExtensionStartupTrace() {}
+
+    public static void receiving(Object receiver, Object event) {
+        if (event.getClass().getName().equals("net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent"))
+            RECEIVER.set(receiver);
+        else RECEIVER.remove();
+    }
 
     public static void declaration(Object builder) {
         try {
@@ -38,6 +45,20 @@ public final class ClientExtensionStartupTrace {
             if (!(object instanceof Item item) || !BuiltInRegistries.ITEM.getKey(item).toString().equals("create:cardboard_helmet")) continue;
             int count = REGISTRATIONS.incrementAndGet(); if (count > 8) return;
             var row = header("registration", count); row.addProperty("itemIdentity", System.identityHashCode(item));
+            var receiver = RECEIVER.get();
+            if (receiver != null) {
+                row.addProperty("receiverIdentity", System.identityHashCode(receiver));
+                try {
+                    for (String name : new String[]{"listener", "bus", "consumed"}) {
+                        var field = receiver.getClass().getDeclaredField(name); field.setAccessible(true);
+                        Object value = field.get(receiver);
+                        row.addProperty(name + "Identity", System.identityHashCode(value));
+                        if (name.equals("consumed")) row.addProperty("receiverConsumed", value.toString());
+                    }
+                } catch (ReflectiveOperationException unavailable) {
+                    row.addProperty("receiverDetailUnavailable", unavailable.toString());
+                }
+            }
             row.addProperty("targetMapIdentity", System.identityHashCode(target));
             var old = target.get(object); row.addProperty("oldPresent", old != null);
             row.addProperty("newIdentity", System.identityHashCode(extension)); row.addProperty("newClass", extension.getClass().getName());

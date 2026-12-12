@@ -7,6 +7,36 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnimationFeatureSelectionTest {
+    @Test void refreshedAmendmentsCohortRetainsExactOptOutAndPhysicalSideBoundaries() {
+        for (var feature : new Feature[]{Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES,
+                Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT,
+                Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES}) {
+            var values = new EnumMap<Feature, Boolean>(Feature.class);
+            for (var f : Feature.values()) values.put(f, f == feature);
+            if (feature == Feature.SUBTLE_CAULDRON_PARTICLES) values.put(Feature.FWA_CAULDRONS, true);
+            var settings = new FeatureSettings(values);
+            var current = new HashMap<>(FeatureSelection.dependencies(feature));
+            assertEquals("1.21-2.3.6", current.get("amendments"));
+            assertEquals("1.21.1-3.9.4", current.get("moonlight"));
+            assertTrue(FeatureSelection.select(settings, current, true).enabled(feature));
+            assertEquals(feature == Feature.AMENDMENTS_DYE_HEAT,
+                    FeatureSelection.select(settings, current, false).enabled(feature));
+            var prior = new HashMap<>(current);
+            prior.put("amendments", "1.21-2.3.1"); prior.put("moonlight", "1.21.1-3.8.3");
+            assertTrue(FeatureSelection.select(settings, prior, true).enabled(feature));
+            for (String provider : new String[]{"amendments", "moonlight"}) {
+                var missing = new HashMap<>(current); missing.remove(provider);
+                assertFalse(FeatureSelection.select(settings, missing, true).enabled(feature));
+                var unknown = new HashMap<>(current); unknown.put(provider, "future");
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, unknown, true));
+                var disabled = new EnumMap<>(values);
+                disabled.put(feature, false);
+                if (feature == Feature.SUBTLE_CAULDRON_PARTICLES) disabled.put(Feature.FWA_CAULDRONS, false);
+                assertFalse(FeatureSelection.select(new FeatureSettings(disabled), unknown, true).enabled(feature));
+            }
+        }
+    }
+
     @Test void lanternAssetsAndHookWithdrawWithEitherRequiredAdapterOrProvider() {
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (var f : Feature.values()) values.put(f, f == Feature.LANTERN_GRIP
