@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,7 +29,7 @@ class AnimationFeatureSelectionTest {
                 var missing = new HashMap<>(current); missing.remove(provider);
                 assertFalse(FeatureSelection.select(settings, missing, true).enabled(feature));
                 var unknown = new HashMap<>(current); unknown.put(provider, "future");
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, unknown, true));
+                assertUnavailable(() -> FeatureSelection.select(settings, unknown, true));
                 var disabled = new EnumMap<>(values);
                 disabled.put(feature, false);
                 if (feature == Feature.SUBTLE_CAULDRON_PARTICLES) disabled.put(Feature.FWA_CAULDRONS, false);
@@ -68,7 +69,7 @@ class AnimationFeatureSelectionTest {
                 var missing = new HashMap<>(providers); missing.remove(provider);
                 assertTrue(FeatureSelection.select(settings, missing, true).mixins(true).isEmpty());
                 var future = new HashMap<>(providers); future.put(provider, "future");
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, future, true));
+                assertUnavailable(() -> FeatureSelection.select(settings, future, true));
             }
             values.put(feature, false);
             assertTrue(FeatureSelection.select(new FeatureSettings(values), Map.of("punchy_moves", "future",

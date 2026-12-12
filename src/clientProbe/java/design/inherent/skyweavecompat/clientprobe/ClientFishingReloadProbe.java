@@ -17,6 +17,86 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** Original resource reload and catch consumers, including a rejected profile and repair. */
 final class ClientFishingReloadProbe {
+    static void measurements(ServerPlayer player, Path session, JsonObject proof, Consumer<JsonObject> done) throws Exception {
+        new MeasurementReload(player, session, proof, done).next();
+    }
+
+    /** A bounded native valid→syntax failure→domain failure→repair→unselect sequence, preserving prior pack selection. */
+    private static final class MeasurementReload {
+        final ServerPlayer player; final MinecraftServer server; final Path root, file;
+        final JsonObject proof; final Consumer<JsonObject> done; final java.util.List<String> originalPacks;
+        final JsonArray rows = new JsonArray(); final byte[] base; final com.google.gson.JsonObject changed;
+        final net.minecraft.world.item.ItemStack keeper; final String keeperBefore;
+        final design.inherent.skyweavecompat.fishing.FishSpecimen initial;
+        int stage;
+        MeasurementReload(ServerPlayer player, Path session, JsonObject proof, Consumer<JsonObject> done) throws Exception {
+            this.player = player; server = player.server; this.proof = proof; this.done = done;
+            root = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("skyweave-fishing-e-reload-" + session.getFileName());
+            require(!Files.exists(root), "Measurement reload fixture already exists");
+            file = root.resolve("data/skyweave_compat/fishing_measurements/default.json");
+            originalPacks = java.util.List.copyOf(server.getPackRepository().getSelectedIds());
+            try (var input = server.getResourceManager().getResourceOrThrow(design.inherent.skyweavecompat.fishing.PhysicalMeasurements.FILE).open()) {
+                base = input.readNBytes(4 * 1024 * 1024 + 1); require(base.length <= 4 * 1024 * 1024, "Profile exceeds fixture read limit");
+            }
+            changed = com.google.gson.JsonParser.parseString(new String(base, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            changed.addProperty("model", "native-reload-control");
+            var length = changed.getAsJsonObject("lengths").getAsJsonObject("tide:bluegill");
+            for (String key : java.util.List.of("typicalLowCm", "typicalHighCm", "minimumCm", "maximumCm")) length.addProperty(key, length.get(key).getAsDouble() * 2);
+            keeper = sample(); keeperBefore = keeper.save(player.registryAccess()).toString();
+            initial = design.inherent.skyweavecompat.fishing.FishSpecimens.read(keeper).orElseThrow();
+            proof.add("cases", rows); proof.addProperty("originalProfileSHA256", com.google.common.hash.Hashing.sha256().hashBytes(base).toString());
+            Files.createDirectories(file.getParent()); Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"Owned Phase E measurement reload control\"}}", java.nio.file.StandardOpenOption.CREATE_NEW);
+        }
+        net.minecraft.world.item.ItemStack sample() {
+            var item = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tide:bluegill")));
+            double min = Catches.minWeight(item.getItem()), max = Catches.maxWeight(item.getItem());
+            double weight = (min + max) / 2;
+            design.inherent.skyweavecompat.fishing.PhysicalMeasurements.bind(player, item, weight, weight / max, CatchRoll.power(item.getItem(), weight));
+            require(design.inherent.skyweavecompat.fishing.FishSpecimens.read(item).isPresent(), "Measurement policy did not bind native input"); return item;
+        }
+        void next() {
+            try {
+                if (stage == 5) {
+                    require(java.util.List.copyOf(server.getPackRepository().getSelectedIds()).equals(originalPacks), "Original selected data packs not restored");
+                    proof.addProperty("status", "PASS"); proof.addProperty("fixtureRetainedDisabled", root.toString());
+                    proof.addProperty("scope", "Actual server data reload with future prospective binds, syntax/domain failures retaining previous policy, original-byte repair and original selected-pack restoration. Existing keeper item exact throughout; no native catch/reward, world migration, or client performance claim.");
+                    done.accept(proof); return;
+                }
+                String bytes = switch(stage) {
+                    case 0 -> changed.toString();
+                    case 1 -> "{\"schema\":2,";
+                    case 2 -> { var invalid = changed.deepCopy(); invalid.addProperty("giantStartRank", 1.5); yield invalid.toString(); }
+                    default -> new String(base, java.nio.charset.StandardCharsets.UTF_8);
+                };
+                Files.writeString(file, bytes);
+                server.getPackRepository().reload();
+                var selected = new ArrayList<>(originalPacks); String id = "file/" + root.getFileName();
+                if (stage != 4) selected.add(id);
+                int current = stage; var row = new JsonObject(); row.addProperty("stage", current); row.addProperty("profileSHA256", com.google.common.hash.Hashing.sha256().hashString(bytes, java.nio.charset.StandardCharsets.UTF_8).toString()); rows.add(row);
+                server.reloadResources(selected).whenComplete((ignored, failure) -> server.execute(() -> {
+                    try {
+                        row.addProperty("reloadSucceeded", failure == null); if (failure != null) row.addProperty("failure", failure.toString());
+                        require((failure == null) == (current != 1 && current != 2), "Unexpected measurement reload outcome: " + row);
+                        var body = design.inherent.skyweavecompat.fishing.FishSpecimens.read(sample()).orElseThrow();
+                        boolean modified = current < 3;
+                        require(Math.abs(body.lengthCm() - initial.lengthCm() * (modified ? 2 : 1)) < 1e-8
+                                && body.model().equals(modified ? "native-reload-control" : initial.model()), "Future bind does not use retained/repaired policy");
+                        require(keeper.save(player.registryAccess()).toString().equals(keeperBefore), "Reload rewrote existing specimen");
+                        row.addProperty("lengthCm", body.lengthCm()); row.addProperty("model", body.model()); row.addProperty("keeperUnchanged", true); row.addProperty("status", "PASS"); stage++; next();
+                    } catch (Throwable problem) { fail(problem); }
+                }));
+            } catch (Throwable problem) { fail(problem); }
+        }
+        void fail(Throwable failure) {
+            proof.addProperty("status", "FAIL"); proof.addProperty("error", failure.toString());
+            // Preserve the failed bytes; still restore the caller's exact pack selection through the native route.
+            server.reloadResources(originalPacks).whenComplete((ignored, restoreFailure) -> server.execute(() -> {
+                proof.addProperty("originalPacksRestoreSucceeded", restoreFailure == null);
+                if (restoreFailure != null) proof.addProperty("restoreFailure", restoreFailure.toString());
+                done.accept(proof);
+            }));
+        }
+    }
     private final ServerPlayer player;
     private final MinecraftServer server;
     private final TackleEntity tackle;

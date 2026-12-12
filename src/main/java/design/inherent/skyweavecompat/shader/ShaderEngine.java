@@ -8,9 +8,15 @@ import java.util.*;
 
 /** File-only composition shared by the client and authoring CLI. No Minecraft classes. */
 public final class ShaderEngine {
-    public static final String REVISION = "5";
-    public static final String EUPHORIA_STEP = "euphoria-1.11.6";
-    public static final String EUPHORIA_VERSION = "1.11.6-r5.10.1-neoforge";
+    public static final String REVISION = "6";
+    public static final String EUPHORIA_STEP = "euphoria-1.11.7";
+    public static final String EUPHORIA_VERSION = "1.11.7-r5.10.1-neoforge";
+    public static boolean euphoriaStep(String value) {
+        return EUPHORIA_STEP.equals(value) || "euphoria-1.11.6".equals(value);
+    }
+    public static boolean euphoriaVersion(String value) {
+        return EUPHORIA_VERSION.equals(value) || "1.11.6-r5.10.1-neoforge".equals(value);
+    }
     public record Prepared(Path root, ShaderRecipe recipe, Map<String, byte[]> inputs, String key) {}
     private ShaderEngine() {}
 
@@ -81,12 +87,13 @@ public final class ShaderEngine {
                             throw new IOException("Overlay escapes shader sources");
                         files.putAll(overlay);
                     }
-                    case EUPHORIA_STEP -> {
+                    case EUPHORIA_STEP, "euphoria-1.11.6" -> {
                         ShaderRecipe.keys(step, "type", "input", "before");
                         if (!treeHash(files).equals(ShaderRecipe.string(step, "before"))) throw new IOException("Euphoria input state changed");
                         files = new TreeMap<>(EuphoriaPatch.apply(files,
                             input(prepared, ShaderRecipe.string(recipe.json(), "base")),
-                            input(prepared, ShaderRecipe.string(step, "input")), safe(prepared.root(), ".cache/skyweave-shaders/work")));
+                            input(prepared, ShaderRecipe.string(step, "input")), ShaderRecipe.string(step, "type"),
+                            safe(prepared.root(), ".cache/skyweave-shaders/work")));
                     }
                     case "text" -> {
                         ShaderRecipe.keys(step, "type", "path", "sha256", "find", "replace", "count");

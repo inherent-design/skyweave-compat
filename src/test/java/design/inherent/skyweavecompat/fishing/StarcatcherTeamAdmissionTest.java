@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat.fishing;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.*;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.*;
@@ -27,7 +28,7 @@ class StarcatcherTeamAdmissionTest {
                 var absent = new HashMap<>(providers); absent.remove(provider);
                 assertTrue(FeatureSelection.select(only(true), absent, client).mixins(client).isEmpty());
                 var unsupported = new HashMap<>(providers); unsupported.put(provider, "unreviewed");
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), unsupported, client));
+                assertUnavailable(() -> FeatureSelection.select(only(true), unsupported, client));
                 assertTrue(FeatureSelection.select(only(false), unsupported, client).mixins(client).isEmpty());
             }
         }

@@ -45,9 +45,11 @@ class AnimationAdmissionPolicyTest {
         values.put(Feature.AMENDMENTS_CAULDRON_MODELS, true);
         var installed = new HashMap<>(FeatureSelection.dependencies(Feature.AMENDMENTS_CAULDRON_MODELS));
         installed.put("amendments", "1.21-2.3.2");
-        var error = assertThrows(IllegalStateException.class,
+        var unavailable = design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable(
                 () -> FeatureSelection.select(new FeatureSettings(values), installed, true));
+        assertFalse(unavailable.enabled(Feature.AMENDMENTS_CAULDRON_MODELS));
         for (var text : List.of("amendments.redstone_tweaks_cauldrons", "developed against 1.21-2.3.6",
-                "installed 1.21-2.3.2", "Disable", FeatureSettings.FILE)) assertTrue(error.getMessage().contains(text));
+                "installed 1.21-2.3.2")) assertTrue(unavailable.describe(Feature.AMENDMENTS_CAULDRON_MODELS).contains(text));
+        assertTrue(values.get(Feature.AMENDMENTS_CAULDRON_MODELS), "saved request is not rewritten");
     }
 }

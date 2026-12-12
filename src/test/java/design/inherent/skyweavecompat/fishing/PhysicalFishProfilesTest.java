@@ -76,4 +76,23 @@ class PhysicalFishProfilesTest {
         var empty = data();empty.getAsJsonObject("fish").remove("tide:bedrock_bug");
         assertTrue(PhysicalFishProfiles.parse(empty).fish().isEmpty());
     }
+
+    @Test void schemaTwoBindsEverySpeciesToAnExplicitBoundedLengthModel() {
+        var json = data(); json.addProperty("schema", 2); json.addProperty("model", "length-first-e1");
+        var lengths = new JsonObject();
+        lengths.add("tide:bedrock_bug", JsonParser.parseString("""
+                {"typicalLowCm":3,"typicalHighCm":4.5,"minimumCm":1.5,"maximumCm":10,"basis":"Tide native bounds"}
+                """));
+        json.add("lengths", lengths);
+        var parsed = PhysicalFishProfiles.parse(json);
+        assertEquals("length-first-e1", parsed.model());
+        assertEquals(10, parsed.lengths().get("tide:bedrock_bug").length(1));
+        assertThrows(UnsupportedOperationException.class, () -> parsed.lengths().clear());
+        var missing = json.deepCopy(); missing.getAsJsonObject("lengths").remove("tide:bedrock_bug");
+        assertThrows(IllegalArgumentException.class, () -> PhysicalFishProfiles.parse(missing));
+        var extra = json.deepCopy(); extra.getAsJsonObject("lengths").add("foreign:fish", lengths.get("tide:bedrock_bug"));
+        assertThrows(IllegalArgumentException.class, () -> PhysicalFishProfiles.parse(extra));
+        var invalid = json.deepCopy(); invalid.getAsJsonObject("lengths").getAsJsonObject("tide:bedrock_bug").addProperty("maximumCm", 1);
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> PhysicalFishProfiles.parse(invalid)).getMessage().contains("lengths.tide:bedrock_bug"));
+    }
 }

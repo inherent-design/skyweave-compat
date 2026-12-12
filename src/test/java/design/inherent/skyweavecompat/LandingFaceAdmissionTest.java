@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,7 +31,7 @@ class LandingFaceAdmissionTest {
         assertTrue(FeatureSelection.select(on, mods, true).mixins(true).isEmpty());
         for (String unreviewed : List.of("1.11.5", "1.12.1", "1.13.0", "1.12.0-beta.1")) {
             mods.put("skinlayers3d", unreviewed);
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(on, mods, true));
+            assertUnavailable(() -> FeatureSelection.select(on, mods, true));
             assertTrue(FeatureSelection.select(off, mods, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(on, mods, false).mixins(false).isEmpty());
         }
@@ -52,7 +53,7 @@ class LandingFaceAdmissionTest {
             var missing = new HashMap<>(providers); missing.remove(id);
             assertTrue(FeatureSelection.select(on, missing, true).mixins(true).isEmpty());
             var wrong = new HashMap<>(providers); wrong.put(id, "unqualified");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(on, wrong, true));
+            assertUnavailable(() -> FeatureSelection.select(on, wrong, true));
             assertTrue(FeatureSelection.select(off, wrong, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(on, wrong, false).mixins(false).isEmpty());
         }

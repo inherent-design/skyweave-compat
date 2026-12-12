@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class ExposureSelfieAdmissionTest {
             assertTrue(FeatureSelection.select(only(true), absent, true).mixins(true).isEmpty());
             for (var version : List.of("unknown", "1.0.9b", "1.1.1", "1.9.20", "1.9.22")) {
                 var changed = new HashMap<>(providers); changed.put(provider, version);
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), changed, true));
+                assertUnavailable(() -> FeatureSelection.select(only(true), changed, true));
                 assertTrue(FeatureSelection.select(only(false), changed, true).mixins(true).isEmpty());
                 assertTrue(FeatureSelection.select(only(true), changed, false).mixins(false).isEmpty());
             }

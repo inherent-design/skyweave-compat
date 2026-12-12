@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +26,7 @@ class PhysicalMeasurementSelectionTest {
                 var missing = new HashMap<>(mods);missing.remove(id);
                 assertFalse(FeatureSelection.select(only(true), missing, client).enabled(feature));
                 var future = new HashMap<>(mods);future.put(id, "future");
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), future, client));
+                assertUnavailable(() -> FeatureSelection.select(only(true), future, client));
                 assertTrue(FeatureSelection.select(only(false), future, client).mixins(client).isEmpty());
             }
         }

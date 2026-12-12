@@ -32,7 +32,7 @@ public final class SettingsCatalog {
             case COMBAT, ACCESSORIES_PREVIEW, ACCESSORIES, EASY_ANVILS, GRAVES, IPN, FTB_LIBRARY -> Task.EQUIPMENT;
             case DH, DH_CLIENT, SSRD -> Task.DISTANT_TERRAIN;
             case JOURNAL, QUESTLOG_SERVER, FTB_QUESTS -> Task.QUESTS;
-            case PLAYER_ANIMATION, PUNCHY, MODEFITE -> Task.ANIMATION;
+            case PLAYER_ANIMATION, PUNCHY, MODEFITE, DIEGESIS -> Task.ANIMATION;
             case FWA, AMENDMENTS, TOUCH -> Task.BLOCK_EFFECTS;
 
             case FLASHBACK -> Task.REPLAY;
@@ -78,7 +78,7 @@ public final class SettingsCatalog {
         AMENDMENTS(Category.RENDERING, "amendments"),
         AMENDMENTS_INTERACTIONS(Category.MACHINES, "amendments"),
         TOUCH(Category.RENDERING, "touch_n_motion"),
-        PLAYER_ANIMATION(Category.RENDERING, "punchy_moves"), COMBAT(Category.RENDERING, "bettercombat"), MODEFITE(Category.RENDERING, "modefite"),
+        DIEGESIS(Category.RENDERING, "diegesis"), PLAYER_ANIMATION(Category.RENDERING, "punchy_moves"), COMBAT(Category.RENDERING, "bettercombat"), MODEFITE(Category.RENDERING, "modefite"),
         SSRD(Category.MAPS, "ssrd"), COLORWHEEL(Category.RENDERING, "colorwheel"), LIGHTS(Category.RENDERING, "lighting"),
         CREATE_CLIENT(Category.RENDERING, "create"), FUSION(Category.RENDERING, "fusion"),
         RECHISELED(Category.RENDERING, "rechiseled"), MACAW_GLASS(Category.RENDERING, "mcwwindows"),
@@ -335,6 +335,7 @@ public final class SettingsCatalog {
             case SNOW_REAL_MAGIC_CLIMATE -> Group.SNOW_REAL_MAGIC;
             case SNOW_UNDER_TREES_CLIMATE -> Group.SNOW_UNDER_TREES;
             case PATROL_CHANCE, VARIANT_SPAWNERS, VARIANT_TRIAL_ALIASES, MURK_WATER -> Group.ENCOUNTERS;
+            case DIEGESIS_EMF_SCAN -> Group.DIEGESIS;
             case COOKERY_DOUGH_GESTURES, CREATE_PACKAGE_GESTURES, LANTERN_GRIP, MOVES_OVERLAY_BONES, MOVES_TOUCH_MOTION, MOVES_CAPE_ATTACHMENTS, MOVES_TAVERN_SHAKER, MOVES_COOKERY_CARRY, MOVES_EXPOSURE_SELFIE, MOVES_NATIVE_USE_ARMS, MOVES_UMBRELLA_POSE, MOVES_CANOPY_POSE, MOVES_GRAPPLE_POSE, MOVES_UMBRELLA_GLIDE_POSE, MOVES_LANDING_FACE, WINGSUIT_SKIN_COVERAGE -> Group.PLAYER_ANIMATION;
             case BETTER_VILLAGE_CONFIG -> Group.BETTER_VILLAGE;
             case WAYFINDER, WAYFINDER_DH -> Group.NAVIGATION;

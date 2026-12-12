@@ -6,7 +6,7 @@ These contracts apply only to admitted physical-client integrations. Keep each s
 
 ## Shader assembly
 
-`rendering.shader_patches` is a default-on physical-client adaptation for Iris 1.8.14-beta.1+mc1.21.1. Without recipes it performs no assembly. Recipes live in `config/skyweave/shaders/recipes/`; the file-only engine is also exposed through `ShaderCli` for authoring builds. It requires Java 21 and Gson already supplied by Minecraft. No Python, shell hook, source compiler or launcher integration runs on recipients.
+`rendering.shader_patches` is a default-on physical-client adaptation for the reviewed Iris runtime. Without recipes it performs no assembly. Recipes live in `config/skyweave/shaders/recipes/`; the file-only engine is also exposed through `ShaderCli` for authoring builds. It requires Java 21 and Gson already supplied by Minecraft. No Python, shell hook, source compiler or launcher integration runs on recipients.
 
 `ShaderAssemblyMixin` prepares outputs at the beginning of Iris `loadShaderpack`, before the selected archive opens. Native `reload` closes its ZIP filesystem and pipeline first. The configuration screen's **Rebuild shaders** action uses that reload path; it does not overwrite an archive held by the active pipeline. Unsupported recipes fail individually. If the selected recipe fails, Iris does not load its old or unpatched file; other shader selections remain usable.
 
@@ -16,10 +16,10 @@ For an enabled Euphoria recipe and the exact supported Euphoria Patcher version,
 
 Schema 1 defines `id`, `version`, `output`, `base`, `inputs`, ordered `steps`, optional `enabled`, exact runtime `requires`, a qualified payload-tree `expected` digest, and optional `settings`. Disabled recipes do not read inputs or constrain runtime versions. Inputs specify an instance-relative path and SHA-256. They may read verified archives from `shader-inputs/` or runtime JARs from `mods/`.
 
-Recipes admit at most 64 ordered steps, 12 inputs, and 16 independently named outputs per workspace. Engine revision 5 admits the reviewed Euphoria 1.11.6 engine for Complementary r5.10.1; the expanded step bound does not grant arbitrary execution. Supported steps are deliberately bounded:
+Recipes admit at most 64 ordered steps, 12 inputs, and 16 independently named outputs per workspace. Engine revision 6 admits the separately hash-qualified Euphoria 1.11.6 and 1.11.7 engines for Complementary r5.10.1; the expanded step bound does not grant arbitrary execution. Supported steps are deliberately bounded:
 
 - `overlay`: read an input archive or its named `member`; require the preceding payload-tree `before` digest, then overlay only `shaders/` files.
-- `euphoria-1.11.6`: require `before`, preserve the base directory layout, normalize the style, call the digest-qualified public ShaderPatcher API and restore Unbound style. The patch library validates both TAR identities. Recipes cannot select a Java class or another executable engine.
+- `euphoria-1.11.6` and `euphoria-1.11.7`: require `before`, preserve the base directory layout, normalize the style, call the digest-qualified public ShaderPatcher API and restore Unbound style. The patch library validates both TAR identities. The step must match that executable’s exact reviewed version; a recipe digest cannot authorize another executable. Recipes cannot select a Java class or another executable engine.
 - `text`: require a file SHA-256, an exact `find` occurrence `count`, and `replace`. An empty find creates an absent file. Targets are shader sources or the two Skyweave provenance files. Unknown operations and fields stop the recipe.
 
 The recipe owns patch versions and ordered source corrections. SHA-256 checks on Create's input JAR qualify the material assumptions; the shader lab additionally rechecks texture bindings and alpha classification. Changing resource-pack window textures requires material review even when Create's JAR itself is unchanged.
@@ -38,7 +38,7 @@ Recheck Colorwheel's embedded overlay/configuration and shader version, qualify 
 
 ## Grassrise generated shader identities
 
-`grassrise.shader_recipes` is a separate optional client bridge for Grassrise 2.0.0, Iris 1.8.14-beta.1, and Sodium 0.8.13. It admits only the qualified BSL 10.1.8/Colorwheel, Complementary Unbound 5.10/Euphoria 1.11.2, and Photon 1.4 recipient-generated outputs. Shader filenames and upstream transformation guards stay unchanged. An enabled recipe, its known base and payload identities, the runner receipt, and exact generated archive bytes must agree. New recipe outputs require explicit qualification and an updated admission table.
+`grassrise.shader_recipes` is a separate optional client bridge for Grassrise 2.0.0, the reviewed Iris and Sodium runtime contracts. It admits only the qualified BSL/Colorwheel, Complementary Unbound/Euphoria, and Photon recipient-generated outputs. Shader filenames and upstream transformation guards stay unchanged. The exact supported release tuples live in `GrassriseRecipes`. An enabled recipe, its known base and payload identities, the runner receipt, and exact generated archive bytes must agree. New recipe outputs require explicit qualification and an updated admission table.
 
 Admission is rebuilt once when Iris loads a shader pack and cleared when its pipeline is destroyed. Quad encoding reads the retained identity without filesystem work. Grassrise retains its resource/runtime guards, exact decoder and topology checks, successful-transform activation, and ownership of its blade marker and shader edits. Unsupported or modified outputs fall back to native behavior. Reload, including a same-family reload, clears prior activation before another successful transform.
 

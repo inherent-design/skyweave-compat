@@ -19,7 +19,7 @@ public final class DependencyDiagnostics {
         var alternatives = new java.util.TreeMap<String, String>();
         for (var feature : Feature.values()) {
             if (!selection.enabled(feature)) continue;
-            var single = new FeatureSelection(Set.of(feature), Map.of(), Map.of(), Map.of());
+            var single = new FeatureSelection(Set.of(feature), Map.of(), Map.of(), selection.installed());
             var context = selection.describe(feature);
             com.mojang.logging.LogUtils.getLogger().debug("Skyweave: Compatibility Patches admitted adapter: {}", context);
             var featureMixins = new java.util.HashSet<>(single.mixins(client));
@@ -27,25 +27,31 @@ public final class DependencyDiagnostics {
             // of a shared either-feature hook. Derive both from the real selector.
             var remaining = new java.util.HashSet<>(selection.active());
             remaining.remove(feature);
-            var without = new FeatureSelection(remaining, Map.of(), Map.of(), Map.of()).mixins(client);
+            var without = new FeatureSelection(remaining, Map.of(), Map.of(), selection.installed()).mixins(client);
             for (var mixin : selectedMixins) if (!without.contains(mixin)) featureMixins.add(mixin);
             featureMixins.retainAll(selectedMixins);
             for (var mixin : featureMixins)
                 owners.computeIfAbsent(MIXINS + mixin, ignored -> new ArrayList<>()).add(context);
             FeatureSelection.dependencies(feature).forEach((id, baseline) -> {
                 if (!baseline.equals(selection.installed().get(id)))
-                    alternatives.put(id, DependencyVersions.contract(id, baseline).describe(id, selection.installed().get(id)));
+                    alternatives.put(id, FeatureSelection.dependencyContract(feature, id, baseline).describe(id, selection.installed().get(id)));
             });
         }
         if (!alternatives.isEmpty())
             com.mojang.logging.LogUtils.getLogger().info("Skyweave: Compatibility Patches admitted alternative dependency versions: {}", alternatives);
         if (selection.enabled(Feature.SHADER_PATCHES)) {
             var context = selection.describe(Feature.SHADER_PATCHES) + "; "
-                    + DependencyVersions.exact(design.inherent.skyweavecompat.shader.ShaderEngine.EUPHORIA_VERSION)
+                    + DependencyVersions.exact(design.inherent.skyweavecompat.shader.ShaderEngine.EUPHORIA_VERSION, "1.11.6-r5.10.1-neoforge")
                             .describe("euphoria_patcher", selection.installed().get("euphoria_patcher"));
             for (var mixin : List.of("EuphoriaAssemblyMixin", "EuphoriaOwnedOutputMixin", "EuphoriaDetectorMixin"))
                 owners.put(MIXINS + "client." + mixin, List.of(context));
         }
+        selection.reasons().forEach((feature, reason) -> {
+            if (reason.kind() == FeatureSelection.InactiveKind.INCOMPATIBLE)
+                com.mojang.logging.LogUtils.getLogger().warn(
+                        "Optional adaptation {} is unavailable before hook selection: {}. Native behavior is retained; saved choices were not changed. Install a reviewed provider or disable {} in {} and restart.",
+                        feature.key, String.join("; ", reason.details()), feature.key, FeatureSettings.FILE);
+        });
         var retained = new LinkedHashMap<String, String>();
         owners.forEach((mixin, details) -> retained.put(mixin, String.join("; ", details)));
         var base = DependencyVersions.describeBase(selection.installed()).entrySet().stream()

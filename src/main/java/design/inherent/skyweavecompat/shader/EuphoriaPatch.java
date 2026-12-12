@@ -15,16 +15,22 @@ import java.util.zip.ZipInputStream;
 
 /** Calls the exact bundled ShaderPatcher API without starting the Euphoria mod. */
 final class EuphoriaPatch {
-    private static final String PIN = "c50f67a9369973c8cb3986d06593fc4a5d1edfd466e0cd37733a7df72a50d79d";
+    private record Engine(String step, String resource) {}
+    private static final Map<String, Engine> ENGINES = Map.of(
+            "c50f67a9369973c8cb3986d06593fc4a5d1edfd466e0cd37733a7df72a50d79d",
+            new Engine("euphoria-1.11.6", "/EuphoriaPatches_1.11.6.patch"),
+            "0d0fba81e2f00b1c00ba32ee9043f79310e2a8af4e6e761dfca7cee882c2024a",
+            new Engine("euphoria-1.11.7", "/EuphoriaPatches_1.11.7.patch"));
     private static final String API = "com.euphoriapatches.shadow.com.euphoriapatches.shaderpatcher.";
-    private static final String PATCH_FILE = "/EuphoriaPatches_1.11.6.patch";
     private static final String COMMON = "shaders/lib/common.glsl";
     private static final Pattern STYLE = Pattern.compile("SHADER_STYLE [14]");
 
     private EuphoriaPatch() {}
 
-    static Map<String, byte[]> apply(Map<String, byte[]> files, byte[] original, byte[] engine, Path work) throws Exception {
-        if (!ShaderArchives.sha256(engine).equals(PIN)) throw new IOException("Unreviewed Euphoria patch engine");
+    static Map<String, byte[]> apply(Map<String, byte[]> files, byte[] original, byte[] engine, String step, Path work) throws Exception {
+        var reviewed = ENGINES.get(ShaderArchives.sha256(engine));
+        if (reviewed == null) throw new IOException("Unreviewed Euphoria patch engine");
+        if (!reviewed.step.equals(step)) throw new IOException("Euphoria recipe step does not match the reviewed executable");
         Files.createDirectories(work);
         Path temporary = Files.createTempDirectory(work, "euphoria-");
         try {
@@ -44,7 +50,7 @@ final class EuphoriaPatch {
             try (var loader = new URLClassLoader(new java.net.URL[] {jar.toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
                 Class<?> sourceType = loader.loadClass(API + "PatchSource");
                 Class<?> patcherType = loader.loadClass(API + "ShaderPatcher");
-                Object source = sourceType.getMethod("classpath", Class.class, String.class).invoke(null, patcherType, PATCH_FILE);
+                Object source = sourceType.getMethod("classpath", Class.class, String.class).invoke(null, patcherType, reviewed.resource);
                 Object builder = patcherType.getMethod("builder", sourceType).invoke(null, source);
                 Object patcher = builder.getClass().getMethod("build").invoke(builder);
                 var parent = Files.createDirectory(temporary.resolve("output"));

@@ -204,3 +204,27 @@ Existing fragment links remain available here. Follow the topic link for the ori
 <a id="responsive-deployment-and-shared-hoe-patterns"></a>
 
 [Input, inventory, and other interactions](verification/gameplay.md)
+
+## Reviewed dependency and shader candidate
+
+Unpublished `0.50.0-main-updates-dev.1` (`fc910b2863ad0662b6b1a38cf6ea0de8ed240f7f2fd2abe619c927edcf70d8c1`) passes 927 Java tests, 43 tooling checks, required check/build, both probe compilations, and 35 packet-I/O checks. The optional selector has strict literal-cohort, Off, absence, side, prerequisite, incompatible-version, and mandatory-refusal controls. Source comparison with the prior Main candidate retains 1,446 shipping classes byte-for-byte, changes 20, adds four, and removes none; that comparison does not requalify untouched subsystems.
+
+Real Diegesis beta.25 queries retain `Long.MIN_VALUE` and incorrectly return false with EMF/resource present when Off. With the repair On, the first native query detects the resource and writes its own timestamp; actual resource withdrawal and native refresh clear the result. A fresh EMF-absent process retains false/unset behavior. These are native global resource-presence/timer checks, not per-player resolved-model, station, or cookbook persistence acceptance. The initial observer missed Diegesis's lazy owner discovery; that negative remains separate from the corrected original/corrected controls.
+
+All three recipes match author versus cold-recipient bytes and warm checks. The older 1.11.6 handler remains reproducible, while an engine/handler mismatch refuses without overwriting verified output. Actual Apple Silicon Iris/Colorwheel instancing passes new Euphoria initial/disabled/reopened phases, with no OpenGL error and two viewed captures. The retained bench uses older unrelated providers and three omitted EMF-required client providers for the absence control. A first world attempt failed because the isolated fixture disabled the existing Veil/Sodium fluid-normal repair; enabling that unchanged repair and reopening the same owned world passes. All accepted native wrappers exit normally and exact owned PIDs/access are retired. No WindLink, current Grassrise transform, DH LOD, other-GPU, cost, full-current-pack, personal-instance, or public-release result is inferred.
+
+## Fishing Phase E candidate
+
+Unpublished `0.51.0-fishing-e-dev.10` (`7dc166fc015e2a6759518715b4db476ee57c9ad9772082993d79def1d71f6d4e`) passes 941 Java tests, 43 tooling checks, required check/build, both probe compilations, and 35 packet-I/O checks. The canonical implementation targets HOF 1.1.4, Starcatcher 4.4, and Tide 2.1.1. SC5 remains design-only.
+
+The shared owned world passes heterogeneous Tide/Starcatcher/dirty-state/return cases, authoritative catch feedback, one native tooltip, and wide/narrow collection navigation with retained search, caret, focus, scroll, and parent return. Actual feedback reads `Length 28.28 cm Weight 2.59 lb` with gray labels, white values, and shadow. The current IrisSearch 1.9.0 collection route passes. Original Mistback Chub model and texture display is observed separately from animation fitting.
+
+A real released Starcatcher entity is selected by native seek, hooked, fought, and landed with the same specimen identity, measurements, and native components. Arranged native-service controls pass Giant upper-band mapping, Golden retention, no second Golden roll on primary recapture, buckets, processed remainders, old items, and opaque future-data custody. Rejected releases retain the item and spawn nothing. Five native data-reload stages cover valid replacement, malformed/invalid rejection, retained prior policy, and original-byte repair. A startup opt-out retains saved data, native writers, and absent E channels. A fresh dev.10 JVM reads the closed writer's exact inventory, records, and counters without another landing.
+
+Dedicated dev.10 startup passes with the selected fishing providers and exact expected loaded transformations. Optional absence retains its earlier dev.9 control; the dev.10 changes do not broaden that result. Starcatcher 4's existing nested client-screen diagnostic also reproduces with the immutable prerequisite candidate; normal startup succeeds, but this is not a zero-side-warning or signed-guide server qualification.
+
+All accepted native wrappers exit normally, exact owned PIDs are absent, and desktop access retires before readback. Retained negatives include lost release components and hook identity before their corrections, fixture rounding/order/admission mistakes, and original UI observations. Evidence does not establish natural bite rates, sky/void reachability, ecological or reward balance, TCP latency, every optional combination, animation fitting, shaders/GPU cost, or full-current-pack gameplay. Further UI/UX review is resting; post-E animation work belongs to #6 Phase 2.
+
+## Public release preflight
+
+The release preparation preserves the completed Fishing Phase E source and its recorded native limits. A new diagnostics regression reproduces the construction-coverage null-version failure before the fix; passing the original installed metadata into both owner projections corrects reporting without changing admission or runtime hooks. The required local check/build and client-probe compilation pass with 942 Java tests and 43 tooling checks. Hosted three-platform checks and public artifact verification remain separate release gates.

@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,9 +40,9 @@ class FeatureSelectionTest {
                 assertTrue(FeatureSelection.select(only(feature), versions, client).enabled(feature));
                 versions.put("handson_fishing", "1.1.1");
                 assertTrue(FeatureSelection.select(only(feature), versions, client).enabled(feature));
-                for (String unreviewed : List.of("1.1.2", "1.1.4", "future")) {
+                for (String unreviewed : List.of("1.1.2", "1.1.5", "future")) {
                     versions.put("handson_fishing", unreviewed);
-                    assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), versions, client));
+                    assertUnavailable(() -> FeatureSelection.select(only(feature), versions, client));
                     assertTrue(FeatureSelection.select(only(), versions, client).mixins(client).isEmpty());
                 }
                 versions.remove("handson_fishing");
@@ -190,7 +191,7 @@ class FeatureSelectionTest {
             assertFalse(selected.enabled(Feature.FISHING_POPULATIONS));
             assertEquals(List.of("fishing.TideVoidBoundaryMixin"), selected.mixins(client));
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+            assertUnavailable(() -> FeatureSelection.select(only(feature),
                     Map.of("handson_fishing", "1.1.1", "tide", "future"), client));
             assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "1.1.1", "tide", "future"), client).mixins(client).isEmpty());
         }
@@ -201,12 +202,12 @@ class FeatureSelectionTest {
         var mods = Map.of("handson_fishing", "1.1.1", "starcatcher", "4.4-NEOFORGE-1.21.1");
         var selected = FeatureSelection.select(only(feature), mods, false);
         assertTrue(selected.enabled(feature));
-        assertEquals(List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin"), selected.mixins(false));
+        assertEquals(List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin", "fishing.StarcatcherLiveBindingMixin"), selected.mixins(false));
         assertEquals(selected.mixins(false), FeatureSelection.select(only(feature), mods, true).mixins(true));
         assertFalse(selected.enabled(Feature.FISHING_POPULATIONS));
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+        assertUnavailable(() -> FeatureSelection.select(only(feature),
                 Map.of("handson_fishing", "future", "starcatcher", "4.4-NEOFORGE-1.21.1"), true));
     }
     @Test void fishingPoolsKeepExactPrivateHooksAndIndependentAbsenceAndOptOut() {
@@ -217,7 +218,7 @@ class FeatureSelectionTest {
             assertTrue(selected.enabled(feature));
             assertEquals(6, selected.mixins(client).size());
             assertTrue(FeatureSelection.select(only(feature), Map.of("handson_fishing", "future"), client).mixins(client).isEmpty());
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
+            assertUnavailable(() -> FeatureSelection.select(only(feature),
                     Map.of("handson_fishing", "future", "starcatcher", "4.4-NEOFORGE-1.21.1", "tide", "2.1.1"), client));
             assertTrue(FeatureSelection.select(only(), Map.of("handson_fishing", "future"), client).mixins(client).isEmpty());
         }
@@ -248,7 +249,7 @@ class FeatureSelectionTest {
         }
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("veil", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("veil", "4.4.1"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("veil", "4.4.1"), true));
     }
 
     @Test void jukeboxReadinessIsIndependentAndRequiresOnlyExactClientPresentationProviders() {
@@ -268,7 +269,7 @@ class FeatureSelectionTest {
             var absent = new HashMap<>(versions); absent.remove(provider);
             assertTrue(FeatureSelection.select(only(feature), absent, true).mixins(true).isEmpty());
             var future = new HashMap<>(versions); future.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+            assertUnavailable(() -> FeatureSelection.select(only(feature), future, true));
             assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
         }
@@ -331,7 +332,7 @@ class FeatureSelectionTest {
             var absent = new HashMap<>(mods); absent.remove(provider);
             assertTrue(FeatureSelection.select(enabled, absent, true).mixins(true).isEmpty());
             var future = new HashMap<>(mods); future.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(enabled, future, true));
+            assertUnavailable(() -> FeatureSelection.select(enabled, future, true));
             assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(enabled, future, false).mixins(false).isEmpty());
         }
@@ -348,7 +349,7 @@ class FeatureSelectionTest {
         assertTrue(accepted.describe(Feature.MOVES_CAPE_ATTACHMENTS).contains("playeranimator"));
         assertTrue(FeatureSelection.select(settings, mods, false).mixins(false).isEmpty());
         mods.put("playeranimator", "future");
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, mods, true));
+        assertUnavailable(() -> FeatureSelection.select(settings, mods, true));
         assertFalse(FeatureSelection.select(only(Feature.MOVES_TOUCH_MOTION), mods, true).mixins(true).contains(hook));
         assertTrue(FeatureSelection.select(settings, mods, false).mixins(false).isEmpty());
     }
@@ -363,7 +364,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("invmove", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("invmove", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("invmove", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("invmove", "future"), true));
     }
 
     @Test void migratedSnowProviderKeepsClimateAndOptOutBoundaries() {
@@ -398,7 +399,7 @@ class FeatureSelectionTest {
             var absent = new HashMap<>(versions); absent.remove(provider);
             assertFalse(FeatureSelection.select(only(feature), absent, true).enabled(feature));
             var future = new HashMap<>(versions); future.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+            assertUnavailable(() -> FeatureSelection.select(only(feature), future, true));
             assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
         }
@@ -416,7 +417,7 @@ class FeatureSelectionTest {
             var missing = new HashMap<>(versions); missing.remove(provider);
             assertTrue(FeatureSelection.select(only(feature), missing, true).mixins(true).isEmpty());
             var unsupported = new HashMap<>(versions); unsupported.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), unsupported, true));
+            assertUnavailable(() -> FeatureSelection.select(only(feature), unsupported, true));
             assertTrue(FeatureSelection.select(only(), unsupported, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(only(feature), unsupported, false).mixins(false).isEmpty());
         }
@@ -442,7 +443,7 @@ class FeatureSelectionTest {
             var missing = new HashMap<>(mods); missing.remove(provider);
             assertFalse(FeatureSelection.select(both, missing, true).enabled(feature));
             var future = new HashMap<>(mods); future.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(both, future, true));
+            assertUnavailable(() -> FeatureSelection.select(both, future, true));
             assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
         }
     }
@@ -467,7 +468,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
         for (var provider : List.of("punchy", "modefite")) {
             var changed = new HashMap<>(mods); changed.put(provider, "future");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), changed, true));
+            assertUnavailable(() -> FeatureSelection.select(only(feature), changed, true));
             assertTrue(FeatureSelection.select(only(), changed, true).mixins(true).isEmpty());
             changed.remove(provider);
             assertTrue(FeatureSelection.select(only(feature), changed, true).mixins(true).isEmpty());
@@ -563,6 +564,22 @@ class FeatureSelectionTest {
         assertEquals(SettingsCatalog.Group.DH_CLIENT, SettingsCatalog.group(feature));
     }
 
+    @Test void connector051RetainsOnlyReviewedRangeAdmission() {
+        var feature = Feature.ROPE_CONNECTOR_RANGES;
+        var supported = Map.of("create_aeronautics_throwable_rope_connector", "0.5.1", "simulated", "1.3.3");
+        for (boolean client : List.of(false, true)) {
+            assertTrue(FeatureSelection.select(only(feature), supported, client).enabled(feature));
+            assertEquals(List.of("RopeConnectorRangeMixin"), FeatureSelection.select(only(feature), supported, client).mixins(client));
+            assertTrue(FeatureSelection.select(only(), supported, client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of("simulated", "1.3.3"), client).mixins(client).isEmpty());
+            for (String unreviewed : List.of("0.5.0", "0.5.2", "future")) {
+                var invalid = Map.of("create_aeronautics_throwable_rope_connector", unreviewed, "simulated", "1.3.3");
+                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), invalid, client));
+            }
+            var wrongSimulated = Map.of("create_aeronautics_throwable_rope_connector", "0.5.1", "simulated", "future");
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), wrongSimulated, client));
+        }
+    }
     @Test void connectorRangesRemainOptionalAndQualifiedBeforeCommonTargetsResolve() {
         var feature = Feature.ROPE_CONNECTOR_RANGES;
         var versions = Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
@@ -674,7 +691,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("punchy_moves", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("punchy_moves", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("punchy_moves", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("punchy_moves", "future"), true));
         assertFalse(selected.enabled(Feature.MOVES_TOUCH_MOTION));
     }
     @Test void ipnTextProtectionRequiresExactClientPairAndKeepsOptOutAndOptionalSearchProvider() {
@@ -703,7 +720,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("modefite", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("modefite", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("modefite", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("modefite", "future"), true));
     }
     @Test void modernModelRotationsAreClientOnlyAndRespectOptionalVersionAndOptOut() {
         var feature = Feature.MODEL_ROTATIONS;
@@ -711,7 +728,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("modefite", "future"), false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("modefite", "future"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("modefite", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("modefite", "future"), true));
     }
     @Test void trialAliasInteropRequiresOnlyTheTwoPinnedOwners() {
         var versions=Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
@@ -770,7 +787,7 @@ class FeatureSelectionTest {
         var future = Map.of("iris", "future", "punchy", "future");
         assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), future, true));
     }
 
     @Test void irisHandEffectsAreOptionalAndDoNotRequirePunchy() {
@@ -784,7 +801,7 @@ class FeatureSelectionTest {
         var future = Map.of("iris", "future", "hmioutline", "future");
         assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), future, true));
     }
 
     @Test void movesTouchBridgeRequiresOnlyThePinnedClientOwners() {
@@ -799,7 +816,7 @@ class FeatureSelectionTest {
         var future = Map.of("punchy_moves", "future", "touch_n_motion", "future");
         assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), future, true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), future, true));
     }
 
     @Test void mainMenuIdentityIsOptionalAndPhysicalClientOnlyWithoutContentMods() {
@@ -1643,7 +1660,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("exposure", "future"), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("exposure", "future"), false).mixins(false).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("exposure", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("exposure", "future"), true));
         assertFalse(FeatureSelection.select(only(Feature.MOVES_EXPOSURE_SELFIE), Map.of("exposure", "1.9.21", "punchy_moves", "1.1"), true).enabled(feature));
         assertEquals(SettingsCatalog.Group.EXPOSURE_INPUT, SettingsCatalog.group(feature));
     }

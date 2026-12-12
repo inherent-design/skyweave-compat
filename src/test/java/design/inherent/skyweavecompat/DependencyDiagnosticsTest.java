@@ -15,6 +15,19 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DependencyDiagnosticsTest {
+    @Test void coverageDiagnosticsRetainVersionMetadataInBothOwnerProjections() {
+        for (var version : List.of("3.4.0", "3.4.1")) {
+            var selected = new FeatureSelection(java.util.Set.of(Feature.CONSTRUCT_COVERAGE, Feature.DH_HANDOFF),
+                    Map.of(), Map.of(), Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", version));
+            assertDoesNotThrow(() -> DependencyDiagnostics.prepare(selected, true));
+            var context = DependencyDiagnostics.forMixin("design.inherent.skyweavecompat.mixin.dh.CoverageTransformMixin");
+            assertTrue(context.contains(Feature.CONSTRUCT_COVERAGE.key));
+            assertTrue(context.contains("installed " + version));
+            var window = DependencyDiagnostics.forMixin("design.inherent.skyweavecompat.mixin.dh.CoverageWindowAccess");
+            assertEquals(version.equals("3.4.1"), window.contains(Feature.CONSTRUCT_COVERAGE.key));
+        }
+    }
+
     @Test void composedHooksRetainEveryRequiredAdapterOwner() {
         var values = new EnumMap<Feature, Boolean>(Feature.class);
         for (var feature : Feature.values()) values.put(feature,

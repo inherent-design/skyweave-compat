@@ -148,6 +148,7 @@ public enum Feature {
     MOVES_UMBRELLA_GLIDE_POSE("punchy_moves.umbrella_glide_pose"),
     MOVES_LANDING_FACE("punchy_moves.damage_aware_landing_face"),
     WINGSUIT_SKIN_COVERAGE("parachutist.skin_layer_coverage"),
+    DIEGESIS_EMF_SCAN("diegesis.emf_initial_scan"),
     MOVES_CAPE_ATTACHMENTS("punchy_moves.cape_attachment"),
     HAND_EFFECTS("iris.hand_effects"),
     HELD_MATERIALS("iris.held_materials"),

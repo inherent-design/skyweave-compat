@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class DoughGestureAdmissionTest {
             for (String version : List.of("unknown", "3.2b", "3.2d", "1.0.9b", "1.2", "1.7.1-neoforge+mc1.21.1")) {
                 var wrong = new HashMap<>(providers);
                 wrong.put(provider, version);
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), wrong, true));
+                assertUnavailable(() -> FeatureSelection.select(only(true), wrong, true));
                 assertFalse(FeatureSelection.select(only(false), wrong, true).enabled(feature));
                 assertFalse(FeatureSelection.select(only(true), wrong, false).enabled(feature));
             }

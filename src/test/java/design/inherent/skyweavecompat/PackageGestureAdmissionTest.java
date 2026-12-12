@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class PackageGestureAdmissionTest {
             for (String version : List.of("unknown", "3.2b", "1.0.9b", "6.0.11")) {
                 var wrong = new HashMap<>(providers);
                 wrong.put(provider, version);
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), wrong, true));
+                assertUnavailable(() -> FeatureSelection.select(only(true), wrong, true));
                 assertFalse(FeatureSelection.select(only(false), wrong, true).enabled(feature));
                 assertFalse(FeatureSelection.select(only(true), wrong, false).enabled(feature));
             }

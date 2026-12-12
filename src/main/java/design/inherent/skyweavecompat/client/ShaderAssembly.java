@@ -45,7 +45,7 @@ public final class ShaderAssembly {
         Path root = FMLPaths.GAMEDIR.get();
         try {
             for (var recipe : ShaderWorkspace.recipes(root))
-                if (recipe.enabled() && recipe.json().getAsJsonArray("steps").asList().stream().anyMatch(s -> s.getAsJsonObject().get("type").getAsString().equals(ShaderEngine.EUPHORIA_STEP))) {
+                if (recipe.enabled() && recipe.json().getAsJsonArray("steps").asList().stream().anyMatch(s -> ShaderEngine.euphoriaStep(s.getAsJsonObject().get("type").getAsString()))) {
                     Path output = root.resolve("shaderpacks").resolve(recipe.output());
                     if (ShaderWorkspace.owned(root, output)) return output;
                 }

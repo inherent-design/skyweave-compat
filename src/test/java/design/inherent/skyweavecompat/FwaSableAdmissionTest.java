@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,7 +21,7 @@ class FwaSableAdmissionTest {
             var missing = new HashMap<>(providers); missing.remove(id);
             assertTrue(FeatureSelection.select(only(true), missing, true).mixins(true).isEmpty());
             var wrong = new HashMap<>(providers); wrong.put(id, "unqualified");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), wrong, true));
+            assertUnavailable(() -> FeatureSelection.select(only(true), wrong, true));
             assertTrue(FeatureSelection.select(only(false), wrong, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(only(true), wrong, false).mixins(false).isEmpty());
         }

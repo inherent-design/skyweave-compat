@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +28,7 @@ class DependencyVersionsTest {
                 var absent = new HashMap<>(mods);absent.remove(provider);
                 assertFalse(FeatureSelection.select(config, absent, true).enabled(feature), feature.key);
                 var unsupported = new HashMap<>(mods);unsupported.put(provider, "future");
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(config, unsupported, true), feature.key);
+                assertUnavailable(() -> FeatureSelection.select(config, unsupported, true), feature.key);
             }
         }
         assertFalse(DependencyVersions.contract("punchy_moves", "1.0.9b").accepts("1.2"));
@@ -110,7 +111,9 @@ class DependencyVersionsTest {
             mods.put("veil", "4.5.2");
             assertTrue(FeatureSelection.select(settings(feature), mods, true).enabled(feature), feature.key);
             mods.put("veil", "4.5.3");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(feature), mods, true));
+            if (feature == Feature.VEIL_KEY_MODIFIERS)
+                assertUnavailable(() -> FeatureSelection.select(settings(feature), mods, true));
+            else assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(feature), mods, true));
             assertTrue(FeatureSelection.select(settings(), mods, true).active().isEmpty());
         }
     }
@@ -210,10 +213,17 @@ class DependencyVersionsTest {
                 assertTrue(FeatureSelection.select(enabled, versions, true).enabled(feature), feature.key);
                 var unsupported = owner.equals("iris") ? "1.8.14+mc1.21.1" : "3.3.4";
                 versions.put(owner, unsupported);
-                var failure = assertThrows(IllegalStateException.class, () -> FeatureSelection.select(enabled, versions, true), feature.key);
-                assertTrue(failure.getMessage().contains("developed against " + baseline.get(owner)));
-                assertTrue(failure.getMessage().contains("installed " + unsupported));
-                assertTrue(failure.getMessage().contains(feature.key));
+                String diagnostic;
+                if (feature == Feature.HAND_EFFECTS || feature == Feature.HELD_MATERIALS) {
+                    var unavailable = assertUnavailable(() -> FeatureSelection.select(enabled, versions, true), feature.key);
+                    diagnostic = unavailable.describe(feature);
+                } else {
+                    var failure = assertThrows(IllegalStateException.class, () -> FeatureSelection.select(enabled, versions, true), feature.key);
+                    diagnostic = failure.getMessage();
+                }
+                assertTrue(diagnostic.contains("developed against " + baseline.get(owner)));
+                assertTrue(diagnostic.contains("installed " + unsupported));
+                assertTrue(diagnostic.contains(feature.key));
                 assertTrue(FeatureSelection.select(settings(), versions, true).mixins(true).isEmpty());
                 if (FeatureSelection.clientOnly(feature))
                     assertFalse(FeatureSelection.select(enabled, versions, false).enabled(feature));

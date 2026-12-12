@@ -17,18 +17,18 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
         if (OptionalIntegrations.enabled(Feature.SHADER_PATCHES)) {
             var mod = net.neoforged.fml.loading.LoadingModList.get().getMods().stream()
                 .filter(m -> m.getModId().equals("euphoria_patcher")).findFirst();
-            if (mod.isPresent() && mod.get().getVersion().toString().equals(ShaderEngine.EUPHORIA_VERSION)) {
+            if (mod.isPresent() && ShaderEngine.euphoriaVersion(mod.get().getVersion().toString())) {
                 try {
                     boolean eligible = design.inherent.skyweavecompat.shader.ShaderWorkspace.recipes(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get()).stream()
                         .anyMatch(r -> r.enabled() && r.json().getAsJsonArray("steps").asList().stream()
-                            .anyMatch(step -> step.getAsJsonObject().get("type").getAsString().equals(ShaderEngine.EUPHORIA_STEP)));
+                            .anyMatch(step -> ShaderEngine.euphoriaStep(step.getAsJsonObject().get("type").getAsString())));
                     if (eligible) selected.addAll(List.of("client.EuphoriaAssemblyMixin", "client.EuphoriaOwnedOutputMixin", "client.EuphoriaDetectorMixin"));
                 } catch (java.io.IOException | RuntimeException failure) {
                     com.mojang.logging.LogUtils.getLogger().error("Cannot qualify Euphoria shader recipe. {}", DependencyDiagnostics.forMixin("design.inherent.skyweavecompat.mixin.client.EuphoriaAssemblyMixin"), failure);
                 }
             } else if (mod.isPresent()) {
                 com.mojang.logging.LogUtils.getLogger().warn("Euphoria assembly hooks unavailable. {}. Install an accepted version before assembling Euphoria recipes.",
-                        DependencyVersions.exact(ShaderEngine.EUPHORIA_VERSION).describe("euphoria_patcher", mod.get().getVersion().toString()));
+                        DependencyVersions.exact(ShaderEngine.EUPHORIA_VERSION, "1.11.6-r5.10.1-neoforge").describe("euphoria_patcher", mod.get().getVersion().toString()));
             }
         }
         return List.copyOf(selected);

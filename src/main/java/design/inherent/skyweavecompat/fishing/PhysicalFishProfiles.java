@@ -6,8 +6,12 @@ import java.util.Map;
 import java.util.Set;
 
 /** Pack-owned physical estimates. This data never supplies handling weights, rarity, or rewards. */
-public record PhysicalFishProfiles(Map<String, Entry> fish) {
+public record PhysicalFishProfiles(Map<String, Entry> fish, String model, Map<String, FishLengthModel> lengths, double giantStartRank) {
     public static final PhysicalFishProfiles EMPTY = new PhysicalFishProfiles(Map.of());
+    public PhysicalFishProfiles(Map<String, Entry> fish) { this(fish, "legacy", Map.of()); }
+    public PhysicalFishProfiles(Map<String, Entry> fish, String model, Map<String, FishLengthModel> lengths) {
+        this(fish, model, lengths, 1);
+    }
     private static final Set<String> NUMBERS = Set.of("referenceSizeCm", "referenceMassGrams",
             "sizeDeviationCm", "massDeviationGrams", "exponent");
     public record Entry(String bodyType, String sizeBasis, String massBasis, PhysicalFishProfile profile,
@@ -23,15 +27,29 @@ public record PhysicalFishProfiles(Map<String, Entry> fish) {
                     : fallbackLowCm + (fallbackHighCm - fallbackLowCm) * (1 - nativeGrade / 100);
             return profile.estimate(size, nativeGrade, giantFactor);
         }
+        public PhysicalFishProfile.Estimate prospective(FishLengthModel lengths, double rank, double giantFactor) {
+            double size = lengths.length(rank);
+            if (profile.mode() == PhysicalFishProfile.Mode.MASSLESS)
+                return new PhysicalFishProfile.Estimate(size * giantFactor, 0);
+            return profile.estimate(size, (1 - rank) * 100, giantFactor);
+        }
     }
 
-    public PhysicalFishProfiles { fish = Map.copyOf(fish); }
+    public PhysicalFishProfiles {
+        fish = Map.copyOf(fish); lengths = Map.copyOf(lengths);
+        if (!Double.isFinite(giantStartRank) || giantStartRank <= 0 || giantStartRank > 1)
+            throw new IllegalArgumentException("Giant size-rank boundary must be greater than zero and at most one");
+    }
 
     public static PhysicalFishProfiles parse(JsonObject root) {
-        keys(root, Set.of("schema", "units", "bodyTypes", "fish"));
+        keys(root, Set.of("schema", "units", "bodyTypes", "fish", "model", "lengths", "giantStartRank"));
         if (!root.get("schema").isJsonPrimitive() || !root.get("schema").getAsJsonPrimitive().isNumber()
-                || root.get("schema").getAsBigDecimal().intValueExact() != 1)
-            throw new IllegalArgumentException("Expected physical profile schema 1");
+                || root.get("schema").getAsBigDecimal().intValueExact() < 1
+                || root.get("schema").getAsBigDecimal().intValueExact() > 2)
+            throw new IllegalArgumentException("Expected physical profile schema 1 or 2");
+        int schema = root.get("schema").getAsInt();
+        if (schema == 1 && (root.has("model") || root.has("lengths") || root.has("giantStartRank")))
+            throw new IllegalArgumentException("Model and bounded lengths require schema 2");
         var units = root.getAsJsonObject("units");keys(units, Set.of("size", "mass"));
         if (!text(units, "size").equals("cm") || !text(units, "mass").equals("g"))
             throw new IllegalArgumentException("Physical profiles use centimetres (cm) and grams (g)");
@@ -69,7 +87,33 @@ public record PhysicalFishProfiles(Map<String, Entry> fish) {
                 throw new IllegalArgumentException("fish." + fish.getKey() + ": " + failure.getMessage(), failure);
             }
         }
-        return new PhysicalFishProfiles(result);
+        if (schema == 1) return new PhysicalFishProfiles(result);
+        String model = text(root, "model");
+        if (!model.matches("[a-z0-9_.-]{1,64}")) throw new IllegalArgumentException("Invalid measurement model identity");
+        if (!root.has("lengths") || !root.get("lengths").isJsonObject())
+            throw new IllegalArgumentException("Schema 2 requires an object of bounded lengths");
+        var lengthRows = root.getAsJsonObject("lengths");
+        if (!lengthRows.keySet().equals(result.keySet()))
+            throw new IllegalArgumentException("Schema 2 lengths must cover exactly the configured fish identities");
+        var lengths = new HashMap<String, FishLengthModel>();
+        for (var row : lengthRows.entrySet()) {
+            try {
+                var value = row.getValue().getAsJsonObject();
+                keys(value, Set.of("typicalLowCm", "typicalHighCm", "minimumCm", "maximumCm", "basis"));
+                text(value, "basis");
+                lengths.put(row.getKey(), new FishLengthModel(number(value, "typicalLowCm", Double.NaN),
+                        number(value, "typicalHighCm", Double.NaN), number(value, "minimumCm", Double.NaN),
+                        number(value, "maximumCm", Double.NaN)));
+                if (result.get(row.getKey()).profile().mode() == PhysicalFishProfile.Mode.PAIRED)
+                    throw new IllegalArgumentException("Schema 2 requires length-first POWER or explicit MASSLESS calibration");
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("lengths." + row.getKey() + ": " + failure.getMessage(), failure);
+            }
+        }
+        double boundary = number(root, "giantStartRank", 1);
+        if (root.has("giantStartRank") && (boundary <= 0 || boundary >= 1))
+            throw new IllegalArgumentException("An explicit giant band must start strictly between zero and one");
+        return new PhysicalFishProfiles(result, model, lengths, boundary);
     }
 
     private static PhysicalFishProfile profile(PhysicalFishProfile.Mode mode, JsonObject value, PhysicalFishProfile fallback) {

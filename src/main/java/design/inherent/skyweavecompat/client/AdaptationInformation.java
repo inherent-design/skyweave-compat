@@ -151,6 +151,7 @@ final class AdaptationInformation {
             case MISSING -> settings("missing", String.join(", ", reason.details().stream()
                     .map(id -> names.getOrDefault(id, id)).toList()));
             case EXTERNAL -> settings("external", String.join(", ", reason.details()));
+            case INCOMPATIBLE -> settings("incompatible", String.join("; ", reason.details()));
         };
     }
 

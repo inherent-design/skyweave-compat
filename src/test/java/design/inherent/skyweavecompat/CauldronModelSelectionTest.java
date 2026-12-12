@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -32,7 +33,7 @@ class CauldronModelSelectionTest {
             var absent = new HashMap<>(mods); absent.remove(provider);
             assertTrue(FeatureSelection.select(settings(true), absent, true).mixins(true).isEmpty());
             var future = new HashMap<>(mods); future.put(provider, "999");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(true), future, true));
+            assertUnavailable(() -> FeatureSelection.select(settings(true), future, true));
             assertTrue(FeatureSelection.select(settings(false), future, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(settings(true), future, false).mixins(false).isEmpty());
         }

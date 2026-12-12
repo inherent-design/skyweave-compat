@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,7 +25,7 @@ class NativeUseArmAdmissionTest {
                 assertTrue(FeatureSelection.select(only(feature),absent,true).mixins(true).isEmpty());
                 for (var wrong : List.of("unknown",exact.get(id)+"-changed")) {
                     var changed=new HashMap<>(exact); changed.put(id,wrong);
-                    assertThrows(IllegalStateException.class,()->FeatureSelection.select(only(feature),changed,true));
+                    assertUnavailable(()->FeatureSelection.select(only(feature),changed,true));
                     assertTrue(FeatureSelection.select(only(),changed,true).mixins(true).isEmpty());
                     assertTrue(FeatureSelection.select(only(feature),changed,false).mixins(false).isEmpty());
                 }

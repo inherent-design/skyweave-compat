@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.EnumMap;
 import java.util.Map;
@@ -13,7 +14,7 @@ class BetterCombatMiningSelectionTest {
         assertEquals(3, FeatureSelection.select(on, provider, true).mixins(true).size());
         assertTrue(FeatureSelection.select(on, provider, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(on, Map.of(), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(on, Map.of("bettercombat", "99"), true));
+        assertUnavailable(() -> FeatureSelection.select(on, Map.of("bettercombat", "99"), true));
         values.put(Feature.BETTER_COMBAT_MINING_USE, false);
         assertTrue(FeatureSelection.select(new FeatureSettings(values), Map.of("bettercombat", "99"), true).mixins(true).isEmpty());
     }

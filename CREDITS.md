@@ -97,3 +97,5 @@ The construction adapters interoperate with [Clutter No More](https://modrinth.c
 | [Fancy World Animations](https://github.com/maDU59/FancyWorldAnimations)                                              | maDU59_ and contributors                                                                            |
 | [Subtle Effects](https://github.com/MincraftEinstein/SubtleEffects)                                                   | MincraftEinstein                                                                                    |
 | [Redstone Tweaks](https://modrinth.com/resourcepack/redstone-tweaks/)                                                 | RexxStone; credits KikuGie for ResPackOpts settings and Vanilla Tweaks for its cauldron model basis |
+
+Diegesis interoperability targets [Diegesis by Pocky](https://github.com/Pocky-l/diegesis). Its model-resource detection and animation ownership remain native; the optional initial-scan timer repair is independently authored.

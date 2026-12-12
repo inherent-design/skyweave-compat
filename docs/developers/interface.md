@@ -2,6 +2,8 @@
 
 Describe the setting's observable purpose in familiar words. Use sentence case, complete sentences in help, and the same captions in editing, review, commands, and diagnostics. Keep serialized keys, enum values, translation keys, and diagnostic codes stable when changing presentation. Exact IDs and paths belong in technical details unless they help the user act.
 
+Keep gameplay feedback in the player's context. A catch notification should identify the fish and show its useful measurements; put calibration, specimen IDs, and diagnostic detail in the collection or advanced tooltip. Reuse the existing presentation and preference when its facts can be corrected, and preserve progression messages separately. Do not join unrelated facts with dot separators. Use ordinary punctuation, separate lines, or labeled details as appropriate.
+
 ## Actions and outcomes
 
 Name an action for its actual effect. Inspecting, editing, validating, saving, applying, reloading, and verifying are separate operations. Defaults stages the declared defaults; Restore loaded choices stages the process's loaded startup selection. Neither saves. Revert restores the editor's observed starting values. Reload saved reads the source and retains dirty edits for conflict review. A successful save establishes persistence, not a changed running adapter or a verified gameplay effect.

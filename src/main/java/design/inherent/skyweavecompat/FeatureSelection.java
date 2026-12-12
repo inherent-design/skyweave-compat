@@ -10,7 +10,7 @@ import java.util.Set;
 
 /** Dependency decisions use metadata only; disabled features impose no version constraints. */
 public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactive, Map<Feature, Reason> reasons, Map<String, String> installed) {
-    public enum InactiveKind { DISABLED, WRONG_SIDE, PREREQUISITE, MISSING, EXTERNAL }
+    public enum InactiveKind { DISABLED, WRONG_SIDE, PREREQUISITE, MISSING, EXTERNAL, INCOMPATIBLE }
     public record Reason(InactiveKind kind, List<String> details) {
         public Reason { details = List.copyOf(details); }
         String debugMessage() {
@@ -20,6 +20,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PREREQUISITE -> "requires active " + details.getFirst();
                 case MISSING -> "missing " + String.join(", ", details);
                 case EXTERNAL -> "provided by " + details.getFirst();
+                case INCOMPATIBLE -> "unavailable: " + String.join("; ", details) + "; native behavior retained";
             };
         }
     }
@@ -130,10 +131,19 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 throw DependencyVersions.unsupported(feature, "offgrid", DependencyVersions.exact("1.0.7+1.21.1"), mods.get("offgrid"));
             if ((feature == Feature.IPN_TEXT_INPUT || feature == Feature.CNM_KEY_MODIFIERS) && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
                 throw DependencyVersions.unsupported(feature, "emi", DependencyVersions.exact("1.1.24+1.21.1+neoforge"), mods.get("emi"));
+            var incompatible = new ArrayList<String>();
             for (var entry : new java.util.TreeMap<>(required).entrySet()) {
                 String version = mods.get(entry.getKey()), expected = entry.getValue();
                 var contract = dependencyContract(feature, entry.getKey(), expected);
-                if (!contract.accepts(version)) throw DependencyVersions.unsupported(feature, entry.getKey(), contract, version);
+                if (!contract.accepts(version)) {
+                    if (!OptionalAdapterPolicy.earlyInactive(feature))
+                        throw DependencyVersions.unsupported(feature, entry.getKey(), contract, version);
+                    incompatible.add(contract.describe(entry.getKey(), version));
+                }
+            }
+            if (!incompatible.isEmpty()) {
+                reasons.put(feature, new Reason(InactiveKind.INCOMPATIBLE, incompatible));
+                continue;
             }
             if (feature == Feature.FRAMEBUFFER && mods.containsKey("veil_iris_fix"))
                 throw new IllegalStateException("Remove Veil Iris Fix: its framebuffer correction is included in Skyweave: Compatibility Patches. "
@@ -181,6 +191,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.ROPE_CONNECTOR_RANGES && id.equals("create_aeronautics_throwable_rope_connector") && baseline.equals("0.4.3"))
+            return DependencyVersions.exact(baseline, "0.5.1");
         if (feature == Feature.WINGSUIT_SKIN_COVERAGE && id.equals("skinlayers3d") && baseline.equals("1.11.4"))
             return DependencyVersions.exact(baseline, "1.12.0");
         if (feature == Feature.COOKERY_DOUGH_GESTURES || feature == Feature.KIWI_WHEEL_SENSITIVITY_SAVE) return DependencyVersions.exact(baseline);
@@ -189,7 +201,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             default -> false;
         }) {
             if (id.equals("handson_fishing") && baseline.equals("1.1.3"))
-                return DependencyVersions.exact(baseline, "1.1.1");
+                return DependencyVersions.exact(baseline, "1.1.1", "1.1.4");
             return DependencyVersions.exact(baseline);
         }
         if (feature == Feature.FUSION_BACKFACES && id.equals("fusion") && baseline.equals("1.3.16"))
@@ -208,8 +220,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             // Retain only the exact prior reviewed cohort, without opening a patch family.
             if (id.equals("amendments") && baseline.equals("1.21-2.3.6"))
                 return DependencyVersions.exact(baseline, "1.21-2.3.1");
+            if (id.equals("fwa") && baseline.equals("1.3.10"))
+                return DependencyVersions.exact(baseline, "1.3.10-patch.1");
             if (id.equals("moonlight") && baseline.equals("1.21.1-3.9.4"))
-                return DependencyVersions.exact(baseline, "1.21.1-3.8.3");
+                return DependencyVersions.exact(baseline, "1.21.1-3.8.3", "1.21.1-3.9.5");
             return DependencyVersions.exact(baseline);
         }
 
@@ -243,7 +257,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS,
                     COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF,
                     FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES, MOVES_CANOPY_POSE, MOVES_GRAPPLE_POSE, MOVES_UMBRELLA_GLIDE_POSE, MOVES_LANDING_FACE,
-                    WINGSUIT_SKIN_COVERAGE, FWA_SABLE_FRAMES, COOKERY_DOUGH_GESTURES, CREATE_PACKAGE_GESTURES, EXPOSURE_KEY_MODIFIERS, MOVES_TAVERN_SHAKER, MOVES_COOKERY_CARRY, MOVES_EXPOSURE_SELFIE,
+                    WINGSUIT_SKIN_COVERAGE, DIEGESIS_EMF_SCAN, FWA_SABLE_FRAMES, COOKERY_DOUGH_GESTURES, CREATE_PACKAGE_GESTURES, EXPOSURE_KEY_MODIFIERS, MOVES_TAVERN_SHAKER, MOVES_COOKERY_CARRY, MOVES_EXPOSURE_SELFIE,
                     MOVES_NATIVE_USE_ARMS, MOVES_UMBRELLA_POSE, KIWI_WHEEL_SENSITIVITY_SAVE, HOOFPRINT_STORAGE, FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
             default -> false;
         };
@@ -369,6 +383,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
+            case DIEGESIS_EMF_SCAN -> Map.of("diegesis", "1.0.0-beta.25", "minecraft", "1.21.1");
             case FISHING_TEAM_CATCHES -> Map.of("starcatcher", "4.4-NEOFORGE-1.21.1", "ftbteams", "2101.1.12");
 
             case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.3", "starcatcher", "4.4-NEOFORGE-1.21.1");
@@ -576,13 +591,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DELIVERY_CHUNKS -> List.of("DeliveryChunksMixin");
                 case DELIVERY_STRUCTURE_SEARCH -> List.of("DeliverySearchMixin", "DeliverySearchCacheMixin", "DeliverySearchAccess", "DeliverySearchConfigAccess");
                 case DELIVERY_LANDING -> List.of("DeliveryLandingMixin");
+                case DIEGESIS_EMF_SCAN -> List.of("client.DiegesisEmfScanMixin");
                 case FISHING_TEAM_CATCHES -> List.of("fishing.StarcatcherTeamCatchMixin");
-                case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin");
+                case FISHING_SPECIES -> List.of("fishing.StarcatcherSpeciesMixin", "fishing.HofCatchSpeciesMixin", "fishing.StarcatcherLiveBindingMixin");
                 case FISHING_POPULATIONS -> List.of("fishing.CatchPoolAccess", "fishing.CatchPoolsAccess", "fishing.StarcatcherCandidatesMixin", "fishing.TideCandidatesMixin", "fishing.CommonCatchPoolMixin", "fishing.LavaCatchPoolMixin");
                 case FISHING_TIDE_VOID -> List.of("fishing.TideVoidBoundaryMixin");
                 case FISHING_MEASUREMENTS -> client
-                        ? List.of("fishing.StarcatcherMeasurementsAccess", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin", "client.HofPhysicalTooltipMixin", "client.StarcatcherPhysicalTooltipMixin")
-                        : List.of("fishing.StarcatcherMeasurementsAccess", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin");
+                        ? List.of("fishing.StarcatcherMeasurementsAccess", "fishing.HofProspectiveSpecimenMixin", "fishing.HofLandingSpecimenMixin", "fishing.StarcatcherCatchNoticeMixin", "fishing.HofMeasurementFeedbackMixin", "fishing.HofSpecimenCustodyMixin", "fishing.HofLiveSpecimenMixin", "fishing.HofPortionSpecimenMixin", "fishing.BucketSpecimenMixin", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin", "client.HofPhysicalTooltipMixin", "client.StarcatcherPhysicalTooltipMixin", "client.StarcatcherCatchLayoutMixin", "client.TidePhysicalTooltipMixin")
+                        : List.of("fishing.StarcatcherMeasurementsAccess", "fishing.HofProspectiveSpecimenMixin", "fishing.HofLandingSpecimenMixin", "fishing.StarcatcherCatchNoticeMixin", "fishing.HofMeasurementFeedbackMixin", "fishing.HofSpecimenCustodyMixin", "fishing.HofLiveSpecimenMixin", "fishing.HofPortionSpecimenMixin", "fishing.BucketSpecimenMixin", "fishing.TidePhysicalMeasurementsMixin", "fishing.StarcatcherPhysicalMeasurementsMixin");
                 case GRAVE_INVENTORY_SYNC -> List.of("recovery.GraveInventoryRestoreMixin", "recovery.GraveInventoryPacketMixin");
                 case SABLE_GRAVES -> List.of("recovery.GraveRecoveryMixin", "recovery.GraveBlockRecoveryMixin",
                         "recovery.GraveCompassRecoveryMixin", "recovery.CompassTrackingMixin", "recovery.GraveRespawnRecoveryMixin");

@@ -51,8 +51,10 @@ public final class SkyweaveCompat {
                     event.enqueueWork(design.inherent.skyweavecompat.quests.QuestItemFilters::register));
         if (selection.enabled(Feature.FISHING_POPULATIONS))
             design.inherent.skyweavecompat.fishing.FishingPopulations.register();
-        if (selection.enabled(Feature.FISHING_MEASUREMENTS))
+        if (selection.enabled(Feature.FISHING_MEASUREMENTS)) {
             design.inherent.skyweavecompat.fishing.PhysicalMeasurements.register();
+            modBus.addListener(design.inherent.skyweavecompat.fishing.FishCollectionNetwork::register);
+        }
         if (selection.enabled(Feature.GRAVE_INVENTORY_SYNC))
             modBus.addListener(design.inherent.skyweavecompat.recovery.GraveInventorySync::register);
         if (selection.enabled(Feature.SABLE_GRAVES))

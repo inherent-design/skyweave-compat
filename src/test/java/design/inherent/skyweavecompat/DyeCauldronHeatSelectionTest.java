@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import static org.junit.jupiter.api.Assertions.*;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.EnumMap;
@@ -40,7 +41,7 @@ class DyeCauldronHeatSelectionTest {
             var absent = new HashMap<>(mods); absent.remove(provider);
             assertTrue(FeatureSelection.select(settings(true), absent, client).mixins(client).isEmpty());
             var future = new HashMap<>(mods); future.put(provider, "999-unqualified");
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(true), future, client));
+            assertUnavailable(() -> FeatureSelection.select(settings(true), future, client));
             assertTrue(FeatureSelection.select(settings(false), future, client).mixins(client).isEmpty());
         }
     }

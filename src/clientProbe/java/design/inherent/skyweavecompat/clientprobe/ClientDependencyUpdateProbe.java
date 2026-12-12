@@ -19,11 +19,14 @@ final class ClientDependencyUpdateProbe {
     private final String scene = System.getProperty("skyweave_compat.probe.dependencyUpdate");
     private boolean opened, seeded, done;
     private int ticks;
+    private ClientDiegesisEmfProbe emf;
+    private ClientShaderUpdateProbe shader;
+    private JsonObject emfAbsence;
 
     ClientDependencyUpdateProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("sodium-qualification.json")))
             throw new IllegalStateException("Missing disposable dependency fixture marker");
-        if (!scene.equals("veil") && !scene.equals("fluid")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader")) throw new IllegalArgumentException("Unknown dependency fixture");
         NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
@@ -31,6 +34,14 @@ final class ClientDependencyUpdateProbe {
         var mc = Minecraft.getInstance();
         if (done || mc.getOverlay() != null) return;
         try {
+            if (scene.equals("emf")) {
+                if (!(mc.screen instanceof TitleScreen) || ++ticks < 30) return;
+                if (emf == null) emf = new ClientDiegesisEmfProbe();
+                var proof = emf.tick();
+                if (proof != null) finish(proof);
+                if (ticks > 1200 && !done) throw new AssertionError("EMF refresh deadline");
+                return;
+            }
             if (scene.equals("veil")) {
                 if (!(mc.screen instanceof TitleScreen) || ++ticks < 30) return;
                 var proof = ClientSodiumMigrationProbe.observe();
@@ -38,8 +49,19 @@ final class ClientDependencyUpdateProbe {
                 finish(proof);return;
             }
             if (!opened && mc.screen instanceof TitleScreen) {
+                if (scene.equals("shader") && Boolean.getBoolean("skyweave_compat.probe.emfAbsentExpected")) {
+                    if (net.neoforged.fml.ModList.get().isLoaded("entity_model_features")) throw new AssertionError("Expected actual EMF absence");
+                    if (emf == null) emf = new ClientDiegesisEmfProbe();
+                    emfAbsence = emf.tick();
+                    if (emfAbsence == null) return;
+                    ProbeStateFiles.write(FMLPaths.GAMEDIR.get().resolve("emf-absence-proof.json"), emfAbsence.toString());
+                }
                 opened = true;
-                mc.createWorldOpenFlows().createFreshLevel("dependency-review",
+                if (scene.equals("shader") && Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))) {
+                    mc.createWorldOpenFlows().openWorld("main-update-review", () -> finish(failed("Owned shader world did not reopen")));
+                    return;
+                }
+                mc.createWorldOpenFlows().createFreshLevel(scene.equals("shader") ? "main-update-review" : "dependency-review",
                         new LevelSettings("Dependency review", GameType.CREATIVE, false, Difficulty.PEACEFUL,
                                 true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(42, false, false),
                         registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
@@ -47,6 +69,12 @@ final class ClientDependencyUpdateProbe {
                 return;
             }
             if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks < 40) return;
+            if (scene.equals("shader")) {
+                if (shader == null) shader = new ClientShaderUpdateProbe();
+                var proof = shader.tick();
+                if (proof != null) finish(proof);
+                return;
+            }
             if (!seeded) { ClientSodiumFluidProbe.seed();seeded = true;return; }
             if (ticks < 160) return;
             var proof = ClientSodiumFluidProbe.snapshot();
@@ -58,8 +86,11 @@ final class ClientDependencyUpdateProbe {
         }
     }
 
+    private static JsonObject failed(String message) { var proof = new JsonObject();proof.addProperty("passed", false);proof.addProperty("error", message);return proof; }
+
     private void finish(JsonObject proof) {
         done = true;proof.addProperty("scene", scene);
+        if (emfAbsence != null) proof.add("emfAbsence", emfAbsence);
         try { ProbeStateFiles.write(FMLPaths.GAMEDIR.get().resolve("dependency-update-proof.json"), proof.toString()); }
         catch (Exception failure) { throw new IllegalStateException(failure); }
         Minecraft.getInstance().stop();

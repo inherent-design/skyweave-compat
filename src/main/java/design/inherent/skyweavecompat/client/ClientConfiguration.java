@@ -38,6 +38,7 @@ public final class ClientConfiguration {
         if (OptionalIntegrations.enabled(Feature.FLASHBACK_RECORDING_ACTIONS))
             design.inherent.skyweavecompat.client.flashback.RecordingFailures.register();
         if (OptionalIntegrations.enabled(Feature.CLIMATE)) ClimateClient.register();
+        if (OptionalIntegrations.enabled(Feature.FISHING_MEASUREMENTS)) FishCollectionScreen.register();
         modBus.addListener(ClientResourceRevision::register);
         if (OptionalIntegrations.enabled(Feature.FWA_CAULDRONS))
             design.inherent.skyweavecompat.client.fwa.CauldronTransitions.register(modBus);

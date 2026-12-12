@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat;
 
+import static design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ class KiwiWheelSensitivityAdmissionTest {
             for (String version : List.of("unknown", "15.8.7", "15.8.7+fabric", "15.8.6+neoforge", "15.8.8+neoforge", "1.21.2")) {
                 var wrong = new HashMap<>(providers);
                 wrong.put(provider, version);
-                assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(true), wrong, true));
+                assertUnavailable(() -> FeatureSelection.select(only(true), wrong, true));
                 assertTrue(FeatureSelection.select(only(false), wrong, true).mixins(true).isEmpty());
                 assertTrue(FeatureSelection.select(only(true), wrong, false).mixins(false).isEmpty());
             }

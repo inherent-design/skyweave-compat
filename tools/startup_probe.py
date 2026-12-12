@@ -20,6 +20,28 @@ from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def fishing_transformed_targets(artifact, active_lines):
+    """Exact startup-loaded fishing targets; player hook/landing targets require separate action fixtures."""
+    species = any('FISHING_SPECIES' in line for line in active_lines)
+    measurements = any('FISHING_MEASUREMENTS' in line for line in active_lines)
+    targets = []
+    if species and measurements:
+        targets += ['class/com/pockyl/handson_fishing/compat/starcatcher/StarcatcherBridge.class',
+                    'class/design/inherent/skyweavecompat/mixin/fishing/StarcatcherMeasurementsAccess.class']
+    with zipfile.ZipFile(artifact) as archive:
+        entries = set(archive.namelist())
+    for enabled, mixin, target in [
+        (species, 'StarcatcherLiveBindingMixin', 'com/pockyl/handson_fishing/compat/Starcatcher'),
+        (measurements, 'HofLiveSpecimenMixin', 'com/pockyl/handson_fishing/tackle/LiveFish'),
+        (measurements, 'HofSpecimenCustodyMixin', 'com/pockyl/handson_fishing/angler/Release'),
+        (measurements, 'BucketSpecimenMixin', 'net/minecraft/world/entity/animal/Bucketable'),
+        (measurements, 'StarcatcherCatchNoticeMixin', 'com/wdiscute/starcatcher/data/FishCaughtCounter'),
+    ]:
+        if enabled and f'design/inherent/skyweavecompat/mixin/fishing/{mixin}.class' in entries:
+            targets.append('class/' + target + '.class')
+    return targets
+
+
 def steamer_transformed_targets(artifact, active_lines):
     """Require the exact selected steamer targets, including a packaged placement-sync hook."""
     if not any('COOKERY_STEAMER_CONTENTS' in line for line in active_lines):
@@ -1235,10 +1257,7 @@ def main():
             if any('RCH_EXPANDED_CROPS' in line or 'RCH_HOE_FOOTPRINTS' in line for line in report['active_lines']):
                 expected += ['class/io/github/jamalam360/rightclickharvest/RightClickHarvest.class',
                              'class/design/inherent/skyweavecompat/mixin/inventory/RchHarvestAccess.class']
-            if (any('FISHING_SPECIES' in line for line in report['active_lines'])
-                    and any('FISHING_MEASUREMENTS' in line for line in report['active_lines'])):
-                expected += ['class/com/pockyl/handson_fishing/compat/starcatcher/StarcatcherBridge.class',
-                             'class/design/inherent/skyweavecompat/mixin/fishing/StarcatcherMeasurementsAccess.class']
+            expected += fishing_transformed_targets(mod, report['active_lines'])
             if args.deployment:
                 expected += ['class/net/minecraft/world/entity/player/Player.class',
                              'class/net/neoforged/neoforge/common/CommonHooks.class']
