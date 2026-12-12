@@ -2,6 +2,143 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.51.0
+
+### Features
+
+- **construction:** Preserve building materials and native ownership
+- Add experimental cauldron adapters
+- **animation:** Stage data-ready jukebox presentation
+- **probe:** Sequence reusable animation packet sessions
+- **animation:** Prepare partial integration candidate
+- **fishing:** Deliver specimen custody and updated integrations
+
+### Fixes
+
+- **fishing:** Admit the reviewed Hands-On Fishing update
+- **compat:** Adopt DH 3.4.1 and Questlog 3.6
+- **touch:** Qualify native cauldron anticipation
+- **touch:** Preserve native dye cauldron contacts
+- **animation:** Preserve cauldron action hand
+- **animation:** Retain pending jukebox source recovery
+- **fwa:** Resume source requests after chunk publication
+- **fwa:** Bound managed animated disc geometry
+- **animation:** Fit cauldron drip ripples to presented water
+- **render:** Adapt verified cauldron models through native loading
+- **animation:** Isolate private runtime admission contracts
+- **settings:** Separate block effects from player animation
+- **probe:** Reconcile current packet preflight
+- **probe:** Retain bounded reset observations
+- **probe:** Measure native particle counters
+- **probe:** Scope particle reset to the station
+- **probe:** Observe cauldron model without FWA
+- **test:** Retain animation observer failures
+- **animation:** Honor live cauldron opt-out
+- **animation:** Retain opaque cauldron layers
+- Use native body reach for cauldrons
+- **probe:** Use a boundary for chunk withdrawal
+- **probe:** Distinguish expired Touch context at chunk withdrawal
+- **probe:** Explain the total capture byte limit
+- **amendments:** Refresh native heat after water dyeing
+- **animation:** Reconcile partial candidate with Main
+- **animation:** Admit reviewed Skin Layers 1.12.0
+
+### Documentation
+
+- Put player setup first and organize developer guides
+- **fwa:** Describe managed visibility envelopes
+- Qualify native jukebox edge pixels
+- Qualify native jukebox bounds reload
+- **animation:** Retain native jukebox lifecycle scope
+- **testing:** Define scoped packet reset evidence
+- Credit cauldron integration authors
+- Describe potion packet variants
+- **animation:** Bound native option qualification
+- **animation:** Clarify native clock ownership
+- Keep integration credits in one table
+
+### Build and CI
+
+- Reserve animation candidate 37
+
+### Tests
+
+- **animation:** Add grouped native review scenes
+- **animation:** Add native hand and surface comparisons
+- **animation:** Exercise native furniture journeys
+- **animations:** Compare native held-item renderers
+- **animation:** Qualify held-item lifecycle observers
+- **animation:** Observe arm meshes and native placement
+- **animation:** Trace native cauldron tint resources
+- **animation:** Join ripple draws and culling controls
+- **animation:** Batch native water levels and model reloads
+- **probe:** Locate reset samples in native frame
+- **probe:** Exercise packet refusal controls
+- Batch native potion cauldron levels
+- Distinguish native potion hand priority
+- Observe cauldron arm mesh consumers
+- Admit exact stable arm mesh observer
+- Retain absent native swing arm
+- Record native Touch owner decisions
+- Join held-item native vertex consumers
+- Batch native cauldron material variants
+- Isolate material packet station teardown
+- Require material tank state agreement
+- Observe native jukebox disc submissions
+- Observe Moonlight jukebox vertex writes
+- Admit recovery before packet station setup
+- **animation:** Join native disc lift and producer count
+- **animation:** Wait for measured camera settling
+- **animation:** Reload resources during native effects
+- **client:** Trace duplicate extension registration
+- **animation:** Observe native jukebox ejection custody
+- **animation:** Await rendered ejection readiness
+- **animation:** Follow native record withdrawal contract
+- **animation:** Trace native chunk withdrawal and decoding
+- **animation:** Trace native saved-world rejoin lifecycle
+- **animation:** Batch survival and native options
+- **animation:** Reacquire drifted action rays
+- **animation:** Observe native contact frames
+- **animation:** Retain drawn surface identity
+- **animation:** Observe static cauldron mesh submissions
+- **animation:** Match native chunk vertex array
+- **animation:** Reuse visible static cauldron station
+- **animation:** Bind static contact to resolved surface
+- **animation:** Observe native grip coordinate frame
+- **animation:** Observe settled contact ownership
+- **animation:** Scope settling to action arm
+- Trace native arm aim receivers
+- Compare native cauldron reach policy
+- Sequence native stretch opt-out controls
+- **probe:** Keep packet controls independent of contact tracing
+- **probe:** Bind packet resource selection before setup
+- **probe:** Distinguish requested adapters from activation
+- **probe:** Sample native touch state in both camera views
+- **probe:** Observe fresh reach while a chunk is absent
+- **probe:** Qualify native cauldron heat and cleanup
+- Trace native heated cauldron variants
+- Admit contact views before native actions
+- Observe native cauldron heat policy
+- Compare heat state with native policy
+- **animation:** Observe dye heat startup selection
+- **animation:** Compare native cold and heated dye policy
+- **animation:** Measure Survival dye consumption and refusal
+- **amendments:** Require native dedicated heat target
+- **animation:** Report observer startup failure before quit
+- **animation:** Capture native potion resources and tuning
+- **animation:** Retain potion context and stop on observer errors
+- **animation:** Bound private packet IO
+
+### Maintenance
+
+- **build:** Reserve animation candidate 27
+- **build:** Reserve animation candidate 28
+- **build:** Reserve animation candidate 29
+- **animation:** Reserve reconciled candidate 30
+- **animation:** Reserve re:form reconciliation candidate 32
+- **animation:** Reserve block navigation candidate 33
+- **animation:** Reserve resumed candidate 34
+
 ## 0.50.0
 
 ### Features
