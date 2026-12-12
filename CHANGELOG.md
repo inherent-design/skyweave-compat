@@ -2,6 +2,13 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.52.0
+
+### Features
+
+- **furniture:** Enforce pack content restrictions
+
+
 ## 0.51.0
 
 ### Features
