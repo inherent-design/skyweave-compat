@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Published 0.53.0
+
+[Public 0.53.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.53.0) identifies exact Main/tag source `4aea079a5454775d282d970b23e5e03c10e9ff7f`. [All three hosted checks](https://github.com/inherent-design/skyweave-compat/actions/runs/49127078878) passed, and [the tag workflow](https://github.com/inherent-design/skyweave-compat/actions/runs/49127817089) promoted their retained artifacts without rebuilding. The manifest binds run attempt 1 and the three immutable artifact IDs. The existing caller does not enable the shared security scanner; no new scanner result is claimed.
+
+All six anonymously downloaded assets match their API digests and both checksum manifests. JAR/ZIP integrity and unique entries pass, and the source ZIP is byte-identical to a UTC archive of that tag. Runtime SHA-256 is `136991c256372190e9331c9983bca87c6bebe894f7203d334068570bd201cde2`. All 1,507 shipping classes match the qualified construction candidate; the sources and bootstrap JARs are also unchanged. The stable version changes package identity, not the tested implementation.
+
+Local required checks pass 958 Java tests and 47 tooling checks. [The combined candidate record](../verification.md#combined-first-release-candidate) retains the actual Carry On, construction, shader, Off, restoration, and native limits. In particular, separate client roles do not establish simultaneous authenticated TCP, and the reproduced SSRD chest/smoke visibility through opaque walls remains unresolved. Pack publication and installed-instance updates are separate operations.
+
 ## Published 0.52.0
 
 [Public 0.52.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.52.0) identifies Main/tag source `5f0cb0c0991d67b0ad428a13a6d0da2043f3439f`. Its runtime SHA-256 is `44a21745b5032215f9425f1bcec62f0dc43a8dcf5e6bcc16579c015512631460`. The release contains the runtime and sources JARs, source ZIP, release manifest, and both checksum manifests.
