@@ -78,7 +78,11 @@ final class ClientTransparencyProbe {
                     var accepted = (BlockState) skinType.getMethod("acceptedState", net.minecraft.world.level.Level.class, BlockPos.class, net.minecraft.world.item.ItemStack.class).invoke(null, level, pos, consumed);
                     if (accepted == null || accepted.isAir()) throw new IllegalStateException("Native desk rejects selected fixture material");
                     var skin = type.getMethod("deskSkin").invoke(entity);
-                    for (var zone : zoneType.getEnumConstants()) skinType.getMethod("set", zoneType, BlockState.class, net.minecraft.world.item.ItemStack.class).invoke(skin, zone, accepted, consumed.copy());
+                    boolean applied=false;
+                    for (var zone : zoneType.getEnumConstants()) if (!command.has("zone") || zone.toString().equals(command.get("zone").getAsString())) {
+                        skinType.getMethod("set", zoneType, BlockState.class, net.minecraft.world.item.ItemStack.class).invoke(skin, zone, accepted, consumed.copy());applied=true;
+                    }
+                    if(!applied)throw new IllegalArgumentException("Unknown native desk skin zone");
                     type.getMethod("onSkinChanged").invoke(entity);
                 } else {
                 if (command.has("part")) {

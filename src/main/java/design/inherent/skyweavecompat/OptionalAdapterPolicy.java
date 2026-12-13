@@ -19,7 +19,7 @@ final class OptionalAdapterPolicy {
             Feature.FISHING_POPULATIONS, Feature.FISHING_TIDE_VOID, Feature.FISHING_MEASUREMENTS, Feature.FISHING_TEAM_CATCHES,
             Feature.CARRYON_STACK_CUSTODY, Feature.CARRYON_PLAYER_PASSENGERS, Feature.DIEGESIS_EMF_SCAN, Feature.REFURBISHED_CONTENT_POLICY,
             Feature.SSRD_DH_PROJECTION, Feature.COLORWHEEL_SAMPLERS, Feature.COLORWHEEL_MATERIALS,
-            Feature.LIGHTING_LIFECYCLE, Feature.SODIUM_LIGHTING, Feature.LINEAR_PONDER, Feature.FTB_CREATIVE_RETURN);
+            Feature.LIGHTING_LIFECYCLE, Feature.SODIUM_LIGHTING, Feature.LINEAR_PONDER, Feature.FTB_CREATIVE_RETURN, Feature.LINEAR_COPYCAT_MATERIALS);
 
     static boolean earlyInactive(Feature feature) { return EARLY_INACTIVE.contains(feature); }
 }

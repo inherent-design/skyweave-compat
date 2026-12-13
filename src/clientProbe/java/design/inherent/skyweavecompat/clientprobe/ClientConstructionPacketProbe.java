@@ -26,7 +26,17 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Reuses the task-owned world; native local-channel packet checks, not physical gestures. */
 final class ClientConstructionPacketProbe {
-    private static final String WORLD = "construction-review";
+    private static final String WORLD = System.getProperty("neighbors.probe.constructionWorld", "construction-review");
+    private final boolean commonBench = WORLD.equals("animation-packet-flat");
+    private JsonObject commonOwnership, initialRoster;
+    private net.minecraft.nbt.ListTag borrowedInventory;
+    private net.minecraft.nbt.CompoundTag borrowedFood;
+    private net.minecraft.world.phys.Vec3 borrowedPosition, borrowedVelocity;
+    private GameType borrowedMode;
+    private float borrowedYaw, borrowedPitch, borrowedHealth, borrowedFall;
+    private int borrowedSelected;
+    private boolean borrowedFlying, borrowedGui;
+    private net.minecraft.client.CameraType borrowedCamera;
     private final Minecraft mc = Minecraft.getInstance();
     private final JsonObject request;
     private final JsonArray planned;
@@ -57,15 +67,26 @@ final class ClientConstructionPacketProbe {
     ClientConstructionPacketProbe() {
         try {
             Path root = mc.gameDirectory.toPath().toRealPath();
-            Path source = Path.of(System.getenv("SKYWEAVE_PACKET_REQUEST")).toRealPath();
-            request = com.google.gson.JsonParser.parseString(Files.readString(source)).getAsJsonObject();
+            Path source = Path.of(System.getenv("SKYWEAVE_PACKET_REQUEST")).toAbsolutePath().normalize();
+            request = AnimationPacketIO.read(root, source.toString());
+            if (!WORLD.equals("construction-review") && !commonBench) throw new IllegalArgumentException("Unsupported owned construction world");
             output = Path.of(request.get("sessionDirectory").getAsString()).toRealPath();
             var marker = com.google.gson.JsonParser.parseString(Files.readString(root.resolve("building-authoring-fixture.json"))).getAsJsonObject();
             if (!"construction7".equals(marker.get("owner").getAsString()) || !output.startsWith(root.resolve("packet-sessions"))
                     || !source.getParent().equals(output) || Files.exists(output.resolve("native-result.json"))
-                    || !Files.isRegularFile(root.resolve("saves/" + WORLD + "/.construction7-world.json")))
+                    || !Files.isRegularFile(root.resolve(commonBench ? "copycat-common-world.json" : "saves/" + WORLD + "/.construction7-world.json")))
                 throw new IllegalArgumentException("Exact owned construction bench/world and fresh packet session required");
             planned = request.getAsJsonObject("plan").getAsJsonArray("cases");
+            if (commonBench) {
+                Path ownership = root.resolve("copycat-common-world.json");
+                if (Files.isSymbolicLink(ownership) || Files.size(ownership) > 4096) throw new IllegalArgumentException("Invalid common-world declaration");
+                commonOwnership = com.google.gson.JsonParser.parseString(Files.readString(ownership)).getAsJsonObject();
+                if (!commonOwnership.get("owner").getAsString().equals("skyweave-copycat-review")
+                        || !commonOwnership.get("world").getAsString().equals(WORLD)) throw new IllegalArgumentException("Common-world owner mismatch");
+                for (var raw : planned) if (!ConstructionSurfaceProbe.familyCase(raw.getAsJsonObject().get("id").getAsString())
+                        && !java.util.Set.of("create_bearing_linear","shader_pack_transition").contains(raw.getAsJsonObject().get("id").getAsString()))
+                    throw new IllegalArgumentException("Common-world reuse admits only selected surface-family fixtures");
+            }
         } catch (Exception failure) { throw new IllegalStateException("Client construction packet admission", failure); }
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> {
             if (done) return;
@@ -166,6 +187,7 @@ final class ClientConstructionPacketProbe {
             if (!opened) {
                 if (!(mc.screen instanceof TitleScreen)) return;
                 opened = true;
+                if (commonBench) initialRoster = CopycatCoverageRoster.capture();
                 mc.createWorldOpenFlows().openWorld(WORLD, () -> fail(new IllegalStateException("Owned saved world did not open")));
                 return;
             }
@@ -181,7 +203,36 @@ final class ClientConstructionPacketProbe {
                 if (mc.screen != null) return;
                 if (!mc.player.isAlive() || !server(() -> actor().isAlive())) throw new IllegalStateException("Owned actor is not living before fixture setup");
                 if (startupRespawnRequested) recoveredSurface.add("afterNativeRespawn", snapshot());
-                if (!"Construction7".equals(mc.getUser().getName())) throw new IllegalStateException("Expected the explicit owned review identity");
+                if (commonBench) {
+                    if (!mc.player.getUUID().toString().equals(commonOwnership.get("actorUuid").getAsString())) throw new IllegalStateException("Common-world actor differs from the admitted identity");
+                    if (request.getAsJsonObject("plan").has("recoverSurface187")) {
+                        Path proof = mc.gameDirectory.toPath().resolve("packet-sessions/0187/native-result.json");
+                        String expected = request.getAsJsonObject("plan").get("recoverSurface187").getAsString();
+                        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(proof)));
+                        if (!expected.equals(digest)) throw new IllegalStateException("Interrupted187 proof differs; no recovery");
+                        var previous = com.google.gson.JsonParser.parseString(Files.readString(proof)).getAsJsonObject();
+                        if (!previous.get("commonActorRestored").getAsBoolean() || !previous.get("error").getAsString().equals("java.lang.IllegalStateException: Expected the marked isolated resource world"))
+                            throw new IllegalStateException("Unexpected interrupted187 disposition");
+                        recoveredSurface = ConstructionSurfaceProbe.recoverCommonPanel187(mc);
+                    }
+                    if (request.getAsJsonObject("plan").has("recoverSurface189")) {
+                        Path proof=mc.gameDirectory.toPath().resolve("packet-sessions/0189/native-result.json");
+                        String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(proof)));
+                        if (!digest.equals(request.getAsJsonObject("plan").get("recoverSurface189").getAsString()))throw new IllegalStateException("Interrupted189 proof differs");
+                        var previous=com.google.gson.JsonParser.parseString(Files.readString(proof)).getAsJsonObject();
+                        if (!previous.get("commonActorRestored").getAsBoolean() || !previous.get("error").getAsString().contains("Unsupported/bounded native static quad submission"))throw new IllegalStateException("Unexpected interrupted189 state");
+                        recoveredSurface=ConstructionSurfaceProbe.recoverCommonPipe189(mc);
+                    }
+                    if (request.getAsJsonObject("plan").has("recoverSurface190")) {
+                        Path proof=mc.gameDirectory.toPath().resolve("packet-sessions/0190/native-result.json");
+                        String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(proof)));
+                        if(!digest.equals(request.getAsJsonObject("plan").get("recoverSurface190").getAsString()))throw new IllegalStateException("Interrupted190 proof differs");
+                        var previous=com.google.gson.JsonParser.parseString(Files.readString(proof)).getAsJsonObject();
+                        if(!previous.get("commonActorRestored").getAsBoolean() || !previous.getAsJsonArray("cases").get(2).getAsJsonObject().get("id").getAsString().equals("surface_family_linear_glass"))throw new IllegalStateException("Unexpected interrupted190 surface");
+                        recoveredSurface=ConstructionSurfaceProbe.recoverCommonLinear190(mc);
+                    }
+                    borrowCommonActor();
+                } else if (!"Construction7".equals(mc.getUser().getName())) throw new IllegalStateException("Expected the explicit owned review identity");
                 initializedFrom = snapshot();
                 boolean initialize = request.getAsJsonObject("plan").has("initializeFixture")
                         && request.getAsJsonObject("plan").get("initializeFixture").getAsBoolean();
@@ -319,6 +370,7 @@ final class ClientConstructionPacketProbe {
                     server(() -> { resetPlayer(); return null; });
                 }
                 if (initialize) {
+                    if (commonBench) mc.options.hideGui=false;
                     server(() -> {
                         var player = actor();
                         for (int x = -1; x <= 1; x++) for (int z = 1; z <= 3; z++)
@@ -348,13 +400,14 @@ final class ClientConstructionPacketProbe {
                     current.addProperty("actionStarted", false); current.addProperty("status", "blocked");
                     blocked = true; rows.add(current); current = null; index++; waited = 0; return;
                 }
-                if (!java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "ultramarine_content", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "ultramarine_chisel_journey", "hofurniture_storage_journey", "hofurniture_door_storage", "ultramarine_woodworking_journey", "refurbished_powered_workbench", "chalk_symbol_authority", "ultramarine_kiln_journey", "ultramarine_kiln_automation", "ultramarine_kiln_components", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
+                if (!java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "ultramarine_content", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "ultramarine_chisel_journey", "hofurniture_storage_journey", "hofurniture_door_storage", "ultramarine_woodworking_journey", "refurbished_powered_workbench", "chalk_symbol_authority", "ultramarine_kiln_journey", "ultramarine_kiln_automation", "ultramarine_kiln_components", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "create_bearing_linear", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
                     throw new IllegalArgumentException("Unsupported construction client case: " + id);
                 current.addProperty("actionStarted", true);
                 if (id.equals("construction_replay_consumer")) { replay = new ConstructionReplayJourney(mc, this::requireDesktopAccess, output, request.getAsJsonObject("plan").getAsJsonObject("replaySource"), request.getAsJsonObject("plan").get("replayDhExpected").getAsBoolean()); step = 101; waited = 0; return; }
                 if (id.equals("construction_replay_seek")) { replay = new ConstructionReplayJourney(mc, this::requireDesktopAccess, output); step = 101; waited = 0; return; }
                 if (id.equals("sable_collision_custody")) { collision = new ConstructionCollisionJourney(mc, this::requireDesktopAccess); step = 100; waited = 0; frames = 0; return; }
                 if (id.equals("create_bearing_plain") || id.equals("create_bearing_mixed")) { create = new ConstructionCreateJourney(mc, this::requireDesktopAccess, id.endsWith("mixed")); step = 99; waited = 0; frames = 0; return; }
+                if (id.equals("create_bearing_linear")) { create=new ConstructionCreateJourney(mc,this::requireDesktopAccess,false,true);step=99;waited=0;frames=0;return; }
                 if (id.equals("construction_saved_writer") || id.equals("construction_saved_reader")) { saved = new ConstructionSavedJourney(mc, this::requireDesktopAccess, output, plan, id.endsWith("reader")); step = 98; waited = 0; return; }
                 if (id.equals("sable_moving_plain") || id.equals("sable_moving_mixed")) { moving = new ConstructionMovingJourney(mc, this::requireDesktopAccess, id.endsWith("mixed")); step = 97; waited = 0; frames = 0; return; }
                 if (id.equals("ultramarine_chisel_journey") || id.equals("ultramarine_woodworking_journey")) {
@@ -368,6 +421,8 @@ final class ClientConstructionPacketProbe {
                 if (id.equals("observer_error_control")) throw new IllegalStateException("construction-observer-error-control");
                 if (id.startsWith("effortless_")) { ConstructionEffortlessProbe.setup(mc, id); step = 40; waited = 0; return; }
                 if (id.startsWith("surface_")) {
+                    if (ConstructionSurfaceProbe.familyCase(id) && plan.has("observeFamilyMesh") && plan.get("observeFamilyMesh").getAsBoolean())
+                        ConstructionDoorMeshTrace.selectSurface(index, new BlockPos(6,83,0), design.inherent.skyweavecompat.client.TransparencyProfiles.publishedGeneration(), ConstructionSurfaceProbe.familyBlock(id));
                     if (Boolean.getBoolean("neighbors.probe.constructionDoorMesh") && id.startsWith("surface_door_"))
                         ConstructionDoorMeshTrace.select(index, new BlockPos(6, 83, 0), design.inherent.skyweavecompat.client.TransparencyProfiles.publishedGeneration());
                     ConstructionSurfaceProbe.setup(mc, id, plan); step = 20; waited = 0; return; }
@@ -613,6 +668,8 @@ final class ClientConstructionPacketProbe {
             }
             if (step == 20) {
                 if (!ConstructionSurfaceProbe.ready(mc, id)) return;
+                if (plan.has("observeFamilyMesh") && plan.get("observeFamilyMesh").getAsBoolean()
+                        && ConstructionSurfaceProbe.familyMeshes(mc,id).isEmpty()) return;
                 current.add("nativeDoorModeActions", ConstructionSurfaceProbe.modeActions());
                 if (!ConstructionSurfaceProbe.applyNativeDoorMode(mc, id, this::requireDesktopAccess)) return;
                 current.add("observation", ConstructionSurfaceProbe.observe(mc, id));
@@ -626,6 +683,17 @@ final class ClientConstructionPacketProbe {
                 checks.addProperty("fixed_fixture_lighting", lighting.get("dayTime").getAsLong() == 6000
                         && !lighting.get("raining").getAsBoolean() && !lighting.get("thundering").getAsBoolean()
                         && lighting.get("rainLevel").getAsFloat() == 0);
+                if (plan.has("observeFamilyMesh") && plan.get("observeFamilyMesh").getAsBoolean()) {
+                    var meshes=ConstructionSurfaceProbe.familyMeshes(mc,id);current.add("actualSodiumFamilyMeshes",meshes);
+                    boolean encoded=!meshes.isEmpty();
+                    for (var raw:meshes) for (var q:raw.getAsJsonObject().getAsJsonArray("submissions")) {
+                        var quad=q.getAsJsonObject();encoded &= quad.has("nativeEncodedBytesBase64") && quad.get("originalPushReturned").getAsBoolean() && !quad.has("observationError");
+                    }
+                    checks.addProperty("native_material_mesh_encoded",encoded);
+                    ConstructionDoorMeshTrace.stop();
+                }
+                if(plan.has("expectLinearRepair"))checks.addProperty("native_linear_repair_selection_expected",
+                        current.getAsJsonObject("observation").get("linearCopiedMaterialsActive").getAsBoolean()==plan.get("expectLinearRepair").getAsBoolean());
                 if (plan.has("expectShaders")) checks.addProperty("active_shader_state_expected",
                         lighting.get("nativeShaderPipelineActive").getAsBoolean() == plan.get("expectShaders").getAsBoolean());
                 if (plan.has("expectShaderPack")) {
@@ -792,6 +860,55 @@ final class ClientConstructionPacketProbe {
             throw new IllegalStateException("Construction desktop access expired, paused, or changed");
     }
 
+    private void borrowCommonActor() throws Exception {
+        borrowedCamera = mc.options.getCameraType(); borrowedGui = mc.options.hideGui;
+        server(() -> {
+            var p = actor();
+            if (p.containerMenu != p.inventoryMenu || !p.containerMenu.getCarried().isEmpty() || p.isUsingItem() || p.getVehicle()!=null || !p.getPassengers().isEmpty())
+                throw new IllegalStateException("Cannot borrow common actor with active menu/cursor/use/attachment");
+            if (p.serverLevel().getSeed()!=1527L || p.serverLevel().getChunkSource().getGenerator().getClass()!=net.minecraft.world.level.levelgen.FlatLevelSource.class)
+                throw new IllegalStateException("Common construction fixture requires the existing native flat seed1527 world");
+            if (!p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(-1,80,1,2,84,4)).isEmpty())
+                throw new IllegalStateException("Common initialization area contains items; no mutation");
+            for (int x=-1;x<=1;x++) for (int z=1;z<=3;z++) {
+                var at = new BlockPos(x,81,z);
+                if (!p.serverLevel().getBlockState(at).isAir() || p.serverLevel().getBlockEntity(at)!=null)
+                    throw new IllegalStateException("Common initialization pad is occupied; no mutation: " + at);
+            }
+            borrowedPosition=p.position(); borrowedVelocity=p.getDeltaMovement(); borrowedMode=p.gameMode.getGameModeForPlayer();
+            borrowedYaw=p.getYRot();borrowedPitch=p.getXRot();borrowedHealth=p.getHealth();borrowedFall=p.fallDistance;
+            borrowedFlying=p.getAbilities().flying;borrowedSelected=p.getInventory().selected;
+            borrowedFood=new net.minecraft.nbt.CompoundTag();p.getFoodData().addAdditionalSaveData(borrowedFood);
+            var inventory=p.getInventory().save(new net.minecraft.nbt.ListTag());
+            var saved=new net.minecraft.nbt.CompoundTag();saved.put("Inventory",inventory.copy());saved.putInt("SelectedItemSlot",borrowedSelected);
+            saved.putString("Actor",p.getUUID().toString());
+            try { Files.writeString(output.resolve("common-actor-inventory-before.snbt"),saved.toString(),java.nio.file.StandardOpenOption.CREATE_NEW); }
+            catch(java.io.IOException error){throw new IllegalStateException("Cannot preserve common custody; no actor mutation",error);}
+            borrowedInventory=inventory.copy();p.getInventory().clearContent();p.inventoryMenu.broadcastChanges();return null;
+        });
+    }
+    private void restoreCommonActor() throws Exception {
+        if (borrowedInventory==null)return;
+        server(() -> {
+            var p=actor();
+            if(p.containerMenu!=p.inventoryMenu||!p.containerMenu.getCarried().isEmpty()||!p.getInventory().isEmpty())
+                throw new IllegalStateException("Unresolved common custody; inspect preserved original before restoring");
+            for(int x=-1;x<=1;x++)for(int z=1;z<=3;z++){
+                var at=new BlockPos(x,81,z);var state=p.serverLevel().getBlockState(at);
+                if(!state.isAir()&&!state.is(Blocks.SMOOTH_STONE)||p.serverLevel().getBlockEntity(at)!=null)
+                    throw new IllegalStateException("Common initialization pad changed; preserve for review: "+at);
+            }
+            p.setGameMode(borrowedMode);p.getAbilities().flying=borrowedFlying;p.onUpdateAbilities();
+            p.connection.teleport(borrowedPosition.x,borrowedPosition.y,borrowedPosition.z,borrowedYaw,borrowedPitch);
+            p.setHealth(borrowedHealth);p.getFoodData().readAdditionalSaveData(borrowedFood);p.fallDistance=borrowedFall;p.setDeltaMovement(borrowedVelocity);
+            p.getInventory().load(borrowedInventory.copy());p.getInventory().selected=borrowedSelected;p.inventoryMenu.broadcastChanges();
+            if(!p.getInventory().save(new net.minecraft.nbt.ListTag()).equals(borrowedInventory))throw new IllegalStateException("Common inventory restoration differs");
+            for(int x=-1;x<=1;x++)for(int z=1;z<=3;z++)p.serverLevel().setBlock(new BlockPos(x,81,z),Blocks.AIR.defaultBlockState(),2);
+            return null;
+        });
+        mc.options.hideGui=borrowedGui;mc.options.setCameraType(borrowedCamera);borrowedInventory=null;
+    }
+
     private void resetPlayer() {
         var player = actor(); if (!player.isAlive()) throw new IllegalStateException("Dead actor requires an explicit native respawn; refusing fixture reset");
         player.closeContainer(); player.stopUsingItem(); player.getInventory().clearContent();
@@ -867,9 +984,29 @@ final class ClientConstructionPacketProbe {
         JsonObject result = new JsonObject(); result.addProperty("schemaVersion", 1);
         result.addProperty("sessionId", request.get("sessionId").getAsString()); result.addProperty("planSha256", request.get("planSha256").getAsString());
         result.addProperty("pid", ProcessHandle.current().pid()); result.add("cases", rows); result.add("beforeInitialization", initializedFrom); result.add("explicitInterruptedStationRecovery", recoveredSurface);
+        if (commonBench) {
+            result.add("initialCopycatRoster",initialRoster);
+            if (borrowedInventory!=null) try { restoreCommonActor(); result.addProperty("commonActorRestored",true); }
+            catch (Throwable error) {
+                result.addProperty("commonActorRestorePending",error.toString()); if(failure==null)failure=error;else failure.addSuppressed(error);
+                // A passing case list cannot hide a failed terminal custody restoration.
+                if (!rows.isEmpty()) {
+                    var last=rows.get(rows.size()-1).getAsJsonObject();
+                    if (last.has("actionStarted")&&last.get("actionStarted").getAsBoolean()&&last.has("checks")) {
+                        last.addProperty("status","error");
+                        last.addProperty("error",(last.has("error")?last.get("error").getAsString()+"; ":"")+"Actor restoration pending: "+error);
+                        if(!last.has("checksUnavailable"))last.add("checksUnavailable",new JsonArray());
+                    }
+                }
+            } else result.addProperty("commonActorRestoration","not_attempted_no_borrowed_custody");
+        }
         result.addProperty("scope", "Actual integrated native packet/recipe/catalogue checks and explicitly identified placed-surface observations. Captures require separate visual review. No TCP, physical key gesture, moving-frame or full P5 acceptance.");
         if (failure != null) result.addProperty("error", failure.toString());
-        try { Files.writeString(output.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result)); }
+        try {
+            Path root=mc.gameDirectory.toPath().toRealPath();
+            if(!request.equals(AnimationPacketIO.read(root,output.resolve("request.json").toString())))throw new IllegalStateException("Construction request changed before publication");
+            Files.writeString(output.resolve("native-result.json"),new GsonBuilder().setPrettyPrinting().create().toJson(result),java.nio.file.StandardOpenOption.CREATE_NEW);
+        }
         catch (Exception error) { throw new IllegalStateException("Cannot retain client construction result", error); }
     }
 }

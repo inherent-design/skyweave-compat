@@ -84,6 +84,11 @@ final class ConstructionMovingJourney {
         for (var p : positions) if (!level.getBlockState(p).isAir() || level.getBlockEntity(p) != null || !emptyCell(level, p))
             throw new IllegalStateException("Moving station occupied: " + p);
         level.setBlockAndUpdate(AT, root);
+        if(BuiltInRegistries.BLOCK.getKey(root.getBlock()).toString().equals("linearbearing:slippery_copycat")){
+            if(!(level.getBlockEntity(AT) instanceof com.simibubi.create.content.decoration.copycat.CopycatBlockEntity copycat))throw new IllegalStateException("Native Linear Copycat entity missing");
+            var material=new ItemStack(Items.GLASS);material.set(DataComponents.CUSTOM_NAME,Component.literal("construction-moving-linear-material"));
+            copycat.setMaterial(Blocks.GLASS.defaultBlockState());copycat.setConsumedItem(material);copycat.notifyUpdate();
+        }
         if (!mixed) level.setBlockAndUpdate(AT.above(), Blocks.OAK_PLANKS.defaultBlockState());
         else {
             var slab = block("copycats:copycat_slab").setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE);
@@ -136,6 +141,14 @@ final class ConstructionMovingJourney {
 
     static JsonArray retireFixture(ServerLevel level, net.minecraft.server.level.ServerPlayer actor, boolean mixed) {
         var recovered = new JsonArray();
+        if(BuiltInRegistries.BLOCK.getKey(level.getBlockState(AT).getBlock()).toString().equals("linearbearing:slippery_copycat")){
+            if(!(level.getBlockEntity(AT) instanceof com.simibubi.create.content.decoration.copycat.CopycatBlockEntity copycat))throw new IllegalStateException("Moving Linear entity changed");
+            var expected=new ItemStack(Items.GLASS);expected.set(DataComponents.CUSTOM_NAME,Component.literal("construction-moving-linear-material"));
+            if(!ItemStack.matches(copycat.getConsumedItem(),expected)||!copycat.getMaterial().is(Blocks.GLASS))throw new IllegalStateException("Moving Linear material custody changed");
+            var material=copycat.getConsumedItem().copy();recovered.add(material.save(level.registryAccess()).toString());
+            if(!actor.getInventory().add(material))throw new IllegalStateException("Moving Linear material did not fit fixture inventory");
+            copycat.setConsumedItem(ItemStack.EMPTY);
+        }
         if (mixed) {
             var cabinet = (Container) level.getBlockEntity(AT.east());
             var gem = cabinet.removeItem(0, 1);

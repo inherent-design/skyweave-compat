@@ -38,6 +38,10 @@ final class ConstructionCreateJourney {
     private JsonArray fixtureTransfers;
 
     ConstructionCreateJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean mixed) throws Exception {
+        this(mc,access,mixed,false);
+    }
+
+    ConstructionCreateJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean mixed,boolean linearMaterial) throws Exception {
         this.mc = mc; this.access = access; this.mixed = mixed; guiBefore = mc.options.hideGui;
         glueBox = mixed ? new AABB(6, 82, 0, 8, 85, 2) : new AABB(6, 83, 0, 7, 85, 1);
         before = server(() -> {
@@ -45,7 +49,8 @@ final class ConstructionCreateJourney {
                     || !world().getEntitiesOfClass(SuperGlueEntity.class, glueBox.inflate(.1)).isEmpty()) throw new IllegalStateException("Foreign Create station entity");
             for (var p : List.of(BEARING, MOTOR)) if (!world().getBlockState(p).isAir() || world().getBlockEntity(p) != null)
                 throw new IllegalStateException("Create fixture drive occupied");
-            var snapshot = ConstructionMovingJourney.seedFixture(world(), actor(), mixed, Blocks.SLIME_BLOCK.defaultBlockState());
+            var root=linearMaterial?BuiltInRegistries.BLOCK.get(ResourceLocation.parse("linearbearing:slippery_copycat")).defaultBlockState():Blocks.SLIME_BLOCK.defaultBlockState();
+            var snapshot = ConstructionMovingJourney.seedFixture(world(), actor(), mixed, root);
             if (!world().addFreshEntity(new SuperGlueEntity(world(), glueBox))) throw new IllegalStateException("Native fixture glue refused");
             world().setBlockAndUpdate(BEARING, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:mechanical_bearing")).defaultBlockState()
                     .setValue(BlockStateProperties.FACING, Direction.EAST));

@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Read actual selected Sodium block submissions; never query or change a world on its worker. */
 public final class ConstructionDoorMeshTrace {
     private ConstructionDoorMeshTrace() {}
-    private record Selection(int ordinal, BlockPos pos, long resourceRevision) {}
+    private record Selection(int ordinal, BlockPos pos, long resourceRevision, String blockId, boolean upperPart) {}
     private record Scope(Selection selection, BlockPos sectionOrigin, JsonObject row, JsonArray quads) {}
     private record Push(Object builder, int count, JsonObject row, Scope scope) {}
     private static volatile Selection selected;
@@ -29,14 +29,19 @@ public final class ConstructionDoorMeshTrace {
 
     public static void select(int ordinal, BlockPos pos, long resourceRevision) {
         synchronized (COMPLETED) { COMPLETED.clear(); nextId = 0; failure = null; }
-        selected = new Selection(ordinal, pos.immutable(), resourceRevision);
+        selected = new Selection(ordinal, pos.immutable(), resourceRevision, "copycats:copycat_sliding_door", true);
+    }
+
+    public static void selectSurface(int ordinal, BlockPos pos, long resourceRevision, String blockId) {
+        synchronized (COMPLETED) { COMPLETED.clear(); nextId = 0; failure = null; }
+        selected = new Selection(ordinal, pos.immutable(), resourceRevision, blockId, false);
     }
 
     public static Object begin(BakedModel model, BlockState state, BlockPos pos, BlockPos origin) {
         Scope previous = CURRENT.get(); CURRENT.remove();
         var selection = selected;
-        if (selection == null || !(selection.pos.equals(pos) || selection.pos.above().equals(pos))
-                || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("copycats:copycat_sliding_door")) return previous;
+        if (selection == null || !(selection.pos.equals(pos) || selection.upperPart && selection.pos.above().equals(pos))
+                || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(selection.blockId)) return previous;
         var row = new JsonObject(); row.addProperty("caseOrdinal", selection.ordinal);
         row.addProperty("position", pos.toShortString()); row.addProperty("localBlockOrigin", origin.toShortString());
         row.addProperty("state", state.toString()); row.addProperty("modelClass", model.getClass().getName());
@@ -81,8 +86,8 @@ public final class ConstructionDoorMeshTrace {
     public static Object beforePush(Object builder, Object vertices, int materialBits) {
         var scope = CURRENT.get(); if (scope == null || scope.selection != selected) return null;
         try {
-            if (scope.quads.size() >= 256 || Array.getLength(vertices) != 4 || QUAD.get() == null)
-                throw new IllegalStateException("Unsupported/bounded native static quad submission");
+            if (scope.quads.size() >= 512 || Array.getLength(vertices) != 4 || QUAD.get() == null)
+                throw new IllegalStateException("Unsupported/bounded native static quad submission: observed="+scope.quads.size()+", vertices="+Array.getLength(vertices)+", quadScope="+(QUAD.get()!=null));
             var row = QUAD.get().deepCopy(); row.addProperty("materialBits", materialBits);
             row.addProperty("sectionOrigin", scope.sectionOrigin.toShortString());
             var positions = new JsonArray(); var attributes = new JsonArray();

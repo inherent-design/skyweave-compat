@@ -32,7 +32,7 @@ final class ClientDependencyUpdateProbe {
     ClientDependencyUpdateProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("sodium-qualification.json")))
             throw new IllegalStateException("Missing disposable dependency fixture marker");
-        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing") && !scene.equals("carryon")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing") && !scene.equals("carryon") && !scene.equals("copycat-roster")) throw new IllegalArgumentException("Unknown dependency fixture");
         if (scene.equals("carryon") && (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("carryon-review-fixture.json")) || !Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))))
             throw new IllegalStateException("CarryOn review requires the marked existing owned world");
         if (scene.equals("carryon")) {
@@ -51,6 +51,10 @@ final class ClientDependencyUpdateProbe {
         var mc = Minecraft.getInstance();
         if (done || mc.getOverlay() != null) return;
         try {
+            if (scene.equals("copycat-roster")) {
+                if (!(mc.screen instanceof TitleScreen) || ++ticks < 30) return;
+                finish(CopycatCoverageRoster.capture()); return;
+            }
             if (scene.equals("emf")) {
                 if (!(mc.screen instanceof TitleScreen) || ++ticks < 30) return;
                 if (emf == null) emf = new ClientDiegesisEmfProbe();

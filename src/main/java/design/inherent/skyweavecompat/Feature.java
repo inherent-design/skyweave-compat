@@ -114,6 +114,7 @@ public enum Feature {
     LINEAR_GYRO("linear_bearing.gyro_sensor"),
     LINEAR_PONDER("linear_bearing.ponder"),
     LINEAR_JADE("linear_bearing.jade"),
+    LINEAR_COPYCAT_MATERIALS("linear_bearing.copycat_materials"),
     DH_CLIENT_COMPLETION("distant_horizons.client_completion"),
     DH_GENERIC_RENDERING("distant_horizons.generic_rendering"),
     DH_RENDER_RESOURCES("distant_horizons.render_resources"),

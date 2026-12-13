@@ -77,3 +77,15 @@ These links open the original record at the preserved source revision. Its artif
 <a id="radars-connected-assemblies"></a>
 
 - [Radars connected assemblies](https://github.com/inherent-design/skyweave-compat/blob/4ce8e6f027c2b920091de0618fc6289060d0056a/docs/development/verification/rendering.md#radars-connected-assemblies)
+
+## Current construction material review
+
+The current five-provider cohort contains Create 6.0.10, Copycats+ 3.0.11, LinearBearing 1.3.5, Aeroworks 1.5.0, and Simulated Copycats 1.3.2. Native registration/model-owner intake accounts for 90 registered block types and 87 items, including internal placeholders, the converted glass-pipe state, native model parts, and the desk/stand’s custom item models. This inventory is distinct from behavioral coverage of every possible state.
+
+Actual Sodium terrain submissions now cover native panel/slab/slope geometry, complex pipes, a heavy Simulated variant, LinearBearing, and Aeroworks frame/panel skins. The LinearBearing defect retained glass in storage but emitted its solid placeholder artwork; the narrow material-layer adapter now emits and displays the native glass sprite. Matched startup Off returns the original placeholder, while ordinary stone remains native in both cases.
+
+Thirty-four current native connection cases cover transparent framed glass and opaque andesite casing, matching and unlike neighbours, and supported native CT controls. Captures and encoded UVs distinguish joined artwork from intentionally separate borders; a stone-only control is not treated as an opaque connected-texture check. LinearBearing’s inherited stored CT bit does not by itself implement a player-facing CT toggle, and this review does not add one.
+
+A real Create motor/bearing rotation and native return preserve the LinearBearing copied material and named consumed-item components, followed by typed fixture retirement and quiet reset. Its distant motion image is insufficient for detailed moving backface fitting. An actual current Complementary/Euphoria resource reload, glass cube, slope, mixed glass/stone desk, and shader-off transition also pass with the same world and inventory; those three shader captures were inspected.
+
+All cases use one existing task bench with per-case admission, observation, reset, and actor-custody restoration. These results do not certify every state, custom/kinetic consumer, Sable transform, replay seek, distant representation, GPU, or performance bound. Unchanged provider archives and named adapter classes retain only their matching historical proof scopes; the previously recorded SSRD opaque-wall chest/smoke visibility limit remains.

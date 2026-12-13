@@ -205,6 +205,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
+                id.equals("linearbearing")?"[1.3.5,1.4.0)":"[6.0.10,6.1.0)");
         if (feature == Feature.ROPE_CONNECTOR_RANGES && id.equals("create_aeronautics_throwable_rope_connector") && baseline.equals("0.4.3"))
             return DependencyVersions.exact(baseline, "0.5.1");
         if (feature == Feature.WINGSUIT_SKIN_COVERAGE && id.equals("skinlayers3d") && baseline.equals("1.11.4"))
@@ -268,7 +270,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION, BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES,
                     MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES,
                     AMENDMENTS_CAULDRON_MODELS, WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS,
-                    CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE,
+                    CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, LINEAR_COPYCAT_MATERIALS, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE,
                     GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES,
                     INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW,
                     NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS,
@@ -426,6 +428,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_GYRO -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6");
             case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.92+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
+            case LINEAR_COPYCAT_MATERIALS -> Map.of("linearbearing","1.3.5","create","6.0.10","minecraft","1.21.1");
             case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.1");
             case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.1", "sky_archipelago", "1.4");
             case BLUEMAP -> Map.of("bluemap", "5.7", "sky_archipelago", "1.4");
@@ -693,6 +696,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case SHADER_PATCHES -> List.of("client.ShaderAssemblyMixin");
                 case CREATE_BACKFACES -> List.of("client.CreateGlassBackfaceMixin");
                 case CREATE_COPYCAT_BACKFACES -> List.of("client.CreateCopycatBackfaceMixin");
+                case LINEAR_COPYCAT_MATERIALS -> List.of("client.LinearCopycatMaterialsMixin");
                 case COPYCATS_BACKFACES -> List.of("client.CopycatsBackfaceMixin", "client.CopycatsRenderSessionMixin");
                 case FUSION_BACKFACES -> List.of("client.FusionGlassBackfaceMixin", "client.FusionPaneBackfaceMixin");
                 case CREATE_WINDOWS -> List.of("client.CreateWindowCullingMixin");

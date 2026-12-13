@@ -30,6 +30,7 @@ final class ConstructionShaderJourney {
         pack = plan.get("shaderPack").getAsString(); enabled = plan.get("enableShaders").getAsBoolean();
         resourceReload = plan.has("resourceReload") && plan.get("resourceReload").getAsBoolean();
         if (!List.of("Complementary Unbound r5.10.1 + Euphoria 1.11.6 + Skyweave 0.4.3.zip",
+                "Complementary Unbound r5.10.1 + Euphoria 1.11.7 + Skyweave 0.4.4.zip",
                 "BSL_v10.1.9 + Clrwl_1.0.5 + Skyweave_0.3.2.zip",
                 "Photon v1.4 + Skyweave 0.3.1.zip").contains(pack)) throw new IllegalArgumentException("Unreviewed shader transition pack");
         Path path = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(pack);

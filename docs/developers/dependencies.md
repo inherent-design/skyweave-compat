@@ -122,3 +122,9 @@ No input, option setter, preference file, or default is changed. Absence, explic
 ## Reviewed wingsuit skin-layer alias
 
 `parachutist.skin_layer_coverage` keeps its 3D Skin Layers 1.11.4 baseline and admits exact 1.12.0 only for this adapter. The complete native `CustomLayerFeatureRenderer` target class is byte-identical in the two reviewed artifacts, including the intercepted `renderLayers`/`isModelPartShown` path. Unknown patch versions and prereleases remain refused; Off, absence, and the dedicated-server side select no hooks. This does not widen other dependency contracts or establish fresh mesh/GPU coverage. The literal 1.12.0 regression reproduces the original refusal before the alias and passes afterward.
+
+## LinearBearing copied material layers
+
+`linear_bearing.copycat_materials` is an independent default-on client adaptation for Minecraft 1.21.1. It admits stable LinearBearing `[1.3.5,1.4.0)` and Create `[6.0.10,6.1.0)` as bounded compatibility attempts; the current native evidence uses 1.3.5 and 6.0.10. Missing providers, explicit Off, unsupported versions, and dedicated servers leave the hook inactive before its foreign model target is selected.
+
+The adapter changes only the layer list of LinearBearing’s existing copied-material model. Delivered material data selects that material model’s native layers; missing data retains the inherited placeholder path. Material application, saved contents, CT policy, friction, simulation, and item presentation remain native. The native OFF control restores the original glass-placeholder failure while preserving stone, rather than silently retaining the repair after opt-out.

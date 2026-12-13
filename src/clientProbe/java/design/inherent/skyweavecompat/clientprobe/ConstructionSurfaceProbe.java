@@ -43,16 +43,21 @@ final class ConstructionSurfaceProbe {
     private static String activeFamilyBlock;
     private static String activeDoorSurround = "none";
     private static int familyReadyTicks;
+    private static JsonObject activeZoneMaterials;
+    private static String activeFamilyNeighbors="none";
+    private static Boolean activeFamilyCt;
+    private static boolean nativeLinearFallback;
     private static JsonObject fixtureLightingBefore;
 
     static boolean familyCase(String id) {
         if (!id.startsWith("surface_family_")) return false;
         String suffix = id.substring("surface_family_".length());
-        return (suffix.endsWith("_glass") || suffix.endsWith("_stone") || suffix.endsWith("_bars"))
+        return (suffix.endsWith("_glass") || suffix.endsWith("_stone") || suffix.endsWith("_bars") || suffix.endsWith("_framed") || suffix.endsWith("_casing"))
                 && FAMILY_BLOCKS.containsKey(suffix.substring(0, suffix.lastIndexOf('_')));
     }
-    private static String familyBlock(String id) { String s = id.substring("surface_family_".length()); return FAMILY_BLOCKS.get(s.substring(0, s.lastIndexOf('_'))); }
-    private static String familyMaterial(String id) { return id.endsWith("_stone") ? "minecraft:stone" : id.endsWith("_bars") ? "minecraft:iron_bars" : "minecraft:glass"; }
+    static String familyBlock(String id) { String s = id.substring("surface_family_".length()); return FAMILY_BLOCKS.get(s.substring(0, s.lastIndexOf('_'))); }
+    private static String familyMaterial(String id) { return id.endsWith("_casing")?"create:andesite_casing":id.endsWith("_framed")?"create:framed_glass":id.endsWith("_stone") ? "minecraft:stone" : id.endsWith("_bars") ? "minecraft:iron_bars" : "minecraft:glass"; }
+    private static List<BlockPos> familyPositions(){return activeFamilyNeighbors.equals("none")?List.of(B):List.of(A,B,C);}
     private static final List<BlockPos> OWNED = BlockPos.betweenClosedStream(4, 82, -1, 8, 85, 7).map(BlockPos::immutable).toList();
     private static final net.minecraft.world.phys.AABB ITEM_AREA = new net.minecraft.world.phys.AABB(4, 81, -1, 9, 87, 8);
     private ConstructionSurfaceProbe() {}
@@ -88,6 +93,19 @@ final class ConstructionSurfaceProbe {
                 || !id.startsWith("surface_door_") && !activeDoorSurround.equals("none"))
             throw new IllegalArgumentException("Unsupported door context fixture");
         activeFamilyBlock = familyCase(id) ? familyBlock(id) : null;
+        nativeLinearFallback=plan.has("nativeLinearFallback")&&plan.get("nativeLinearFallback").getAsBoolean();
+        if(nativeLinearFallback && (!"linearbearing:slippery_copycat".equals(activeFamilyBlock)
+                || design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.LINEAR_COPYCAT_MATERIALS)))
+            throw new IllegalArgumentException("Native Linear placeholder control requires the exact model and explicit disabled repair");
+        activeFamilyNeighbors=plan.has("familyNeighbors")?plan.get("familyNeighbors").getAsString():"none";
+        activeFamilyCt=plan.has("familyCt")?plan.get("familyCt").getAsBoolean():null;
+        if(!List.of("none","matching","unlike").contains(activeFamilyNeighbors) || activeFamilyBlock==null && !activeFamilyNeighbors.equals("none"))
+            throw new IllegalArgumentException("Unsupported family neighbour fixture");
+        activeZoneMaterials=plan.has("zoneMaterials")?plan.getAsJsonObject("zoneMaterials").deepCopy():null;
+        if(activeZoneMaterials!=null && (activeFamilyBlock==null || !activeFamilyBlock.startsWith("aeroworks:")
+                || !activeZoneMaterials.keySet().equals(java.util.Set.of("FRAME","PANEL"))
+                || activeZoneMaterials.entrySet().stream().anyMatch(e->!java.util.Set.of("minecraft:glass","minecraft:stone").contains(e.getValue().getAsString()))))
+            throw new IllegalArgumentException("Exact native FRAME/PANEL fixture materials required");
         familyReadyTicks = 0;
         ConstructionRenderWitness.begin(id);
         var server = mc.getSingleplayerServer();
@@ -112,7 +130,7 @@ final class ConstructionSurfaceProbe {
                 var key = ResourceLocation.parse(activeFamilyBlock);
                 if (!BuiltInRegistries.BLOCK.containsKey(key)) throw new IllegalStateException("Family subject absent: " + key);
                 if (key.getNamespace().equals("create_connected")) migrationPolicy();
-                level.setBlockAndUpdate(B, BuiltInRegistries.BLOCK.get(key).defaultBlockState());
+                for(var at:familyPositions()) level.setBlockAndUpdate(at, BuiltInRegistries.BLOCK.get(key).defaultBlockState());
             } else if (id.startsWith("surface_door_")) {
                 var key = ResourceLocation.parse("copycats:copycat_sliding_door");
                 if (!BuiltInRegistries.BLOCK.containsKey(key)) throw new IllegalStateException("Native sliding door absent");
@@ -148,17 +166,27 @@ final class ConstructionSurfaceProbe {
         }).get(5, TimeUnit.SECONDS);
         mc.options.hideGui = true;
         if (familyCase(id)) {
+          for(var materialPos:familyPositions()) {
             var parts = server.submit(() -> {
-                var entity = server.overworld().getBlockEntity(B);
+                var entity = server.overworld().getBlockEntity(materialPos);
                 if (entity instanceof com.copycatsplus.copycats.foundation.copycat.multistate.IMultiStateCopycatBlockEntity multi)
                     return List.copyOf(multi.getMaterialItemStorage().getAllProperties());
                 return List.<String>of();
             }).get(5, TimeUnit.SECONDS);
-            if (parts.isEmpty()) {
-                var command = position(B); command.addProperty("material", familyMaterial(id)); ClientTransparencyProbe.material(mc, command);
+            if (activeZoneMaterials!=null) {
+                for(var e:activeZoneMaterials.entrySet()){
+                    var command=position(materialPos);command.addProperty("zone",e.getKey());command.addProperty("material",e.getValue().getAsString());ClientTransparencyProbe.material(mc,command);
+                }
+            } else if (parts.isEmpty()) {
+                var command = position(materialPos); command.addProperty("material",!materialPos.equals(B)&&activeFamilyNeighbors.equals("unlike")?"minecraft:stone":familyMaterial(id)); ClientTransparencyProbe.material(mc, command);
             } else for (var part : parts) {
-                var command = position(B); command.addProperty("material", familyMaterial(id)); command.addProperty("part", part); ClientTransparencyProbe.material(mc, command);
+                var command = position(materialPos); command.addProperty("material",!materialPos.equals(B)&&activeFamilyNeighbors.equals("unlike")?"minecraft:stone":familyMaterial(id)); command.addProperty("part", part); ClientTransparencyProbe.material(mc, command);
             }
+            if(activeFamilyCt!=null){
+                if(parts.isEmpty()){var command=position(materialPos);command.addProperty("value",activeFamilyCt);ClientTransparencyProbe.connectedTextures(mc,command);}
+                else for(var part:parts){var command=position(materialPos);command.addProperty("part",part);command.addProperty("value",activeFamilyCt);ClientTransparencyProbe.connectedTextures(mc,command);}
+            }
+          }
         }
         if (id.startsWith("surface_door_")) {
             for (var pos : List.of(B, B.above())) {
@@ -179,6 +207,7 @@ final class ConstructionSurfaceProbe {
             var observed = ClientTransparencyProbe.inspect(mc, command);
             boolean ready = observed.getAsJsonObject("materials").entrySet().stream().anyMatch(e -> e.getValue().getAsString().equals(familyMaterial(id)))
                     && observed.get("totalQuads").getAsInt() > 0;
+            if(activeZoneMaterials!=null)ready &= observed.getAsJsonObject("materials").equals(activeZoneMaterials);
             if (!ready) { familyReadyTicks = 0; return false; }
             if (!mc.getSingleplayerServer().submit(() -> BuiltInRegistries.BLOCK.getKey(mc.getSingleplayerServer().overworld().getBlockState(B).getBlock()).toString().equals(activeFamilyBlock)).get(5, TimeUnit.SECONDS))
                 throw new IllegalStateException("Family fixture changed registry identity while waiting for settled material");
@@ -257,15 +286,25 @@ final class ConstructionSurfaceProbe {
         return true;
     }
 
+    static JsonArray familyMeshes(Minecraft mc,String id) {
+        return ConstructionDoorMeshTrace.latest(mc,B,nativeLinearFallback?"linearbearing:block/slippery_copycat_base":familyMaterial(id).substring(familyMaterial(id).indexOf(':')+1));
+    }
+
     static JsonObject observe(Minecraft mc, String id) throws Exception {
         var value = new JsonObject(); value.addProperty("case", id);
         value.add("fixtureLightingBeforeFirstSetup", fixtureLightingBefore);
         value.addProperty("copycatsBackfacesActive", design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.COPYCATS_BACKFACES));
+        value.addProperty("linearCopiedMaterialsActive",design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.LINEAR_COPYCAT_MATERIALS));
         if (familyCase(id)) {
             var command = position(B); command.addProperty("material", familyMaterial(id)); command.addProperty("cachePhases", true);
             var subjects = new JsonArray(); subjects.add(ClientTransparencyProbe.inspect(mc, command)); value.add("subjects", subjects);
             value.addProperty("scope", "Native placed default-state renderer/material/cache fixture; unpaid material setter, no acquisition/acceptance/physics/moving claim");
             value.addProperty("materialStableClientTicks", familyReadyTicks);
+            value.addProperty("familyNeighbors",activeFamilyNeighbors);
+            if(activeFamilyCt!=null)value.addProperty("selectedFamilyCt",activeFamilyCt);
+            var neighborSubjects=new JsonArray();
+            for(var at:familyPositions())if(!at.equals(B))neighborSubjects.add(ClientTransparencyProbe.inspect(mc,position(at)));
+            value.add("neighborSubjects",neighborSubjects);
             value.addProperty("nativeStoredMaterialBeforeRetirement", mc.getSingleplayerServer().submit(() -> {
                 var level = mc.getSingleplayerServer().overworld(); var be = level.getBlockEntity(B);
                 if (be == null) throw new IllegalStateException("Family material storage disappeared");
@@ -489,6 +528,56 @@ final class ConstructionSurfaceProbe {
         activeFamilyBlock = "copycats:copycat_slab"; observed.add("fixtureRetirement", reset(mc)); return observed;
     }
 
+    static JsonObject recoverCommonPanel187(Minecraft mc) throws Exception {
+        var receipt = mc.getSingleplayerServer().submit(() -> {
+            var level = mc.getSingleplayerServer().overworld(); var observed = state(level);
+            if (observed.get("stationBlocks").getAsInt()!=7 || observed.get("stationBlockEntities").getAsInt()!=1
+                    || observed.get("stationOverlays").getAsInt()!=0 || observed.get("stationItems").getAsInt()!=0)
+                throw new IllegalStateException("Interrupted187 station membership changed");
+            for (var pos : OWNED) {
+                var state = level.getBlockState(pos);
+                boolean support = pos.getY()==82 && pos.getZ()==0 && pos.getX()>=4 && pos.getX()<=8 || pos.equals(new BlockPos(6,82,6));
+                if (pos.equals(B)) {
+                    if (!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("create:copycat_panel")
+                            || !(level.getBlockEntity(pos) instanceof com.copycatsplus.copycats.foundation.copycat.ICopycatBlockEntity entity)
+                            || !entity.getConsumedItem().isEmpty()) throw new IllegalStateException("Interrupted187 panel custody changed");
+                    observed.addProperty("panelBeforeRetirement",level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess()).toString());
+                } else if (support ? !state.is(Blocks.SMOOTH_STONE) : !state.isAir())
+                    throw new IllegalStateException("Interrupted187 fixture changed: "+pos);
+            }
+            return observed;
+        }).get(5,TimeUnit.SECONDS);
+        activeFamilyBlock="create:copycat_panel";receipt.add("retirement",reset(mc));return receipt;
+    }
+
+    static JsonObject recoverCommonPipe189(Minecraft mc) throws Exception {
+        return recoverCommonMaterial(mc,"copycats:copycat_fluid_pipe");
+    }
+
+    static JsonObject recoverCommonLinear190(Minecraft mc) throws Exception {
+        return recoverCommonMaterial(mc,"linearbearing:slippery_copycat");
+    }
+
+    private static JsonObject recoverCommonMaterial(Minecraft mc,String blockId) throws Exception {
+        var receipt=mc.getSingleplayerServer().submit(() -> {
+            var level=mc.getSingleplayerServer().overworld();var observed=state(level);
+            if (observed.get("stationBlocks").getAsInt()!=7 || observed.get("stationBlockEntities").getAsInt()!=1
+                    || observed.get("stationOverlays").getAsInt()!=0 || observed.get("stationItems").getAsInt()!=0)throw new IllegalStateException("Interrupted189 membership changed");
+            for(var pos:OWNED){
+                var state=level.getBlockState(pos);boolean support=pos.getY()==82&&pos.getZ()==0&&pos.getX()>=4&&pos.getX()<=8||pos.equals(new BlockPos(6,82,6));
+                if(pos.equals(B)){
+                    if(!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)
+                            || !(level.getBlockEntity(pos) instanceof com.copycatsplus.copycats.foundation.copycat.ICopycatBlockEntity entity)
+                            || !entity.getConsumedItem().is(net.minecraft.world.item.Items.GLASS) || entity.getConsumedItem().getCount()!=1
+                            || !entity.getConsumedItem().getComponentsPatch().isEmpty() || !entity.getMaterial().is(Blocks.GLASS))throw new IllegalStateException("Interrupted189 pipe custody changed");
+                    observed.addProperty("pipeBeforeRetirement",level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess()).toString());
+                }else if(support?!state.is(Blocks.SMOOTH_STONE):!state.isAir())throw new IllegalStateException("Interrupted189 fixture changed: "+pos);
+            }
+            return observed;
+        }).get(5,TimeUnit.SECONDS);
+        activeFamilyBlock=blockId;receipt.add("retirement",reset(mc));return receipt;
+    }
+
     static JsonObject reset(Minecraft mc) throws Exception {
         ConstructionRenderWitness.end();
         mc.options.hideGui = false;
@@ -523,7 +612,8 @@ final class ConstructionSurfaceProbe {
                     }
                     for (var stack : consumed) if (!stack.isEmpty()) {
                         if (stack.getCount() != 1 || !stack.getComponentsPatch().isEmpty()
-                                || !(stack.is(net.minecraft.world.item.Items.GLASS) || stack.is(net.minecraft.world.item.Items.STONE) || stack.is(net.minecraft.world.item.Items.IRON_BARS))) throw new IllegalStateException("Family fixture material changed: " + stack);
+                                || !(stack.is(net.minecraft.world.item.Items.GLASS) || stack.is(net.minecraft.world.item.Items.STONE) || stack.is(net.minecraft.world.item.Items.IRON_BARS)
+                                || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("create:framed_glass") || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("create:andesite_casing"))) throw new IllegalStateException("Family fixture material changed: " + stack);
                         var row = position(pos); row.addProperty("item", stack.save(level.registryAccess()).toString()); materials.add(row);
                     }
                     continue;

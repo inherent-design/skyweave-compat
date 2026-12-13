@@ -1016,6 +1016,24 @@ class FeatureSelectionTest {
         assertFalse(both.enabled(Feature.NAMETAG_SHADOW));
     }
 
+    @Test void linearCopiedMaterialsHaveIndependentBoundedClientAdmission() {
+        var feature=Feature.LINEAR_COPYCAT_MATERIALS;assertTrue(feature.defaultEnabled);
+        var versions=new HashMap<>(FeatureSelection.dependencies(feature));
+        for(var linear:java.util.List.of("1.3.5","1.3.6"))for(var create:java.util.List.of("6.0.10","6.0.11")){
+            versions.put("linearbearing",linear);versions.put("create",create);
+            var selected=FeatureSelection.select(only(feature),versions,true);
+            assertEquals(java.util.List.of("client.LinearCopycatMaterialsMixin"),selected.mixins(true));
+            assertTrue(FeatureSelection.select(only(feature),versions,false).active().isEmpty());
+        }
+        for(var entry:java.util.Map.of("linearbearing","1.4.0","create","6.1.0","minecraft","1.21.2").entrySet()){
+            var unsupported=new HashMap<>(FeatureSelection.dependencies(feature));unsupported.put(entry.getKey(),entry.getValue());
+            assertTrue(FeatureSelection.select(only(feature),unsupported,true).active().isEmpty());
+            assertTrue(FeatureSelection.select(only(),unsupported,true).mixins(true).isEmpty());
+            unsupported.remove(entry.getKey());assertTrue(FeatureSelection.select(only(feature),unsupported,true).mixins(true).isEmpty());
+        }
+        versions.put("linearbearing","1.3.6-beta.1");assertTrue(FeatureSelection.select(only(feature),versions,true).active().isEmpty());
+    }
+
     @Test void glassBackfacesAreIndependentDefaultOnClientAdapters() {
         for (var feature : java.util.List.of(Feature.CREATE_BACKFACES, Feature.FUSION_BACKFACES,
                 Feature.CREATE_COPYCAT_BACKFACES, Feature.COPYCATS_BACKFACES,
