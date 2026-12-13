@@ -56,8 +56,8 @@ final class LanternPhysicsReview {
         writer = mode.equals("write"); reader = mode.equals("read");
         report.addProperty("mode", mode); report.addProperty("expectedPhysics", expectedPhysics);
         if (!net.neoforged.fml.ModList.get().getModContainerById("swinginglanterns")
-                .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21.1-2.1.2")).orElse(false))
-            throw new IllegalStateException("Lantern fixture requires exact reviewed Swinging Lanterns 2.1.2");
+                .map(mod -> java.util.List.of("1.21.1-2.1.2", "1.21.1-2.1.3").contains(mod.getModInfo().getVersion().toString())).orElse(false))
+            throw new IllegalStateException("Lantern fixture requires reviewed Swinging Lanterns 2.1.2 or 2.1.3");
         lantern = new BlockPos(0, floor + 2, -6); standing = lantern.offset(3, -1, 0);
         cells = new BlockPos[]{lantern.above(3), lantern.above(2), lantern.above(), lantern, standing};
         placed = new BlockState[]{Blocks.STONE.defaultBlockState(),

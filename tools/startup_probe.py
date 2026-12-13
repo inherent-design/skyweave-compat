@@ -219,6 +219,8 @@ def main():
     parser.add_argument('--scenario', choices=['standalone', 'library-missing', 'library-unsupported', 'all-disabled', 'terrain-disabled', 'terrain', 'full',
                                              'unsupported-disabled', 'unsupported-enabled', 'questlog', 'questlog-disabled', 'jade', 'macaw', 'macaw-disabled'], required=True)
     parser.add_argument('--mod', type=Path)
+    parser.add_argument('--common-animation', choices=['original', 'repaired'], help='Paid native cauldron Survival actions, heat and spectator refusal; standalone dedicated kernel')
+    parser.add_argument('--carryon-stack', choices=['original', 'repaired'], help='Native carried-entity stacking and mount-refusal custody; constructed server actors only')
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
     parser.add_argument('--expect-reform-private-refusal', help='Standalone control: require the early guard to refuse this exact actual private provider version without rewriting its metadata')
@@ -305,6 +307,16 @@ def main():
     parser.add_argument('--adq-max-ticks', type=int, choices=[3600,7200,12000], default=3600, help='Explicit disposable observation window; product deadlines remain unchanged')
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
     args = parser.parse_args()
+    if args.common_animation and (args.scenario != 'standalone' or args.serve or args.without_compat
+                                 or args.carryon_stack or args.cookery or args.connector or args.dh_queue
+                                 or args.adq_search or args.adq_cargo or args.pack_recipe_graph
+                                 or args.parachutist_content or args.parachutist_data or args.questlog_claims):
+        parser.error('--common-animation requires its separate non-served standalone Compat fixture')
+    if args.carryon_stack and (args.scenario != 'standalone' or args.serve or args.without_compat and args.carryon_stack != 'original'
+                              or args.cookery or args.connector or args.dh_queue or args.adq_search
+                              or args.adq_cargo or args.pack_recipe_graph or args.parachutist_content
+                              or args.parachutist_data or args.questlog_claims):
+        parser.error('--carryon-stack requires its separate non-served standalone Compat fixture')
     if args.cookery_furniture_tags and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
         parser.error('--cookery-furniture-tags requires the full curated recipe graph')
     if args.cookery_stations and (args.pack_recipe_graph != 'curated' or args.scenario != 'full'):
@@ -394,8 +406,8 @@ def main():
         if [entry['modId'] for entry in identity.get('mods',[])]!=['skyweave_resource_patches']:
             parser.error('--resource-patches must contain only the Resource Patches mod')
     if args.configuration_pack and (not args.serve or args.scenario!='full'):parser.error('--configuration-pack requires full --serve')
-    if args.without_compat and (not args.serve or args.scenario != 'standalone'):
-        parser.error('--without-compat requires --serve --scenario standalone')
+    if args.without_compat and (args.scenario != 'standalone' or not args.serve and args.carryon_stack != 'original'):
+        parser.error('--without-compat requires standalone with --serve or the original CarryOn control')
     if args.islands and ((not args.serve and not args.adq_search and not args.adq_cargo) or args.scenario not in {'terrain','full'}):
         parser.error('--islands requires --serve with terrain or full')
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
@@ -844,6 +856,10 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqRoute=true')
             if args.adq_fault:
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
+        if args.common_animation:
+            command.insert(1, "-Dneighbors.probe.commonAnimation=" + args.common_animation)
+        if args.carryon_stack:
+            command.insert(1, '-Dneighbors.probe.carryonStack=' + args.carryon_stack)
         if args.parachutist_content:
             command.insert(1, '-Dneighbors.probe.parachutistContent=' + args.parachutist_content)
         if args.canopy_create_automation:
@@ -954,6 +970,8 @@ def main():
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
                             and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
+                            and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
+                            and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1013,6 +1031,8 @@ def main():
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
                             and (not args.rch or (run / 'rch-proof.json').is_file())
                             and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
+                            and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
+                            and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1234,6 +1254,18 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
+            if args.carryon_stack or args.common_animation:
+                expected += ['class/net/minecraft/world/level/chunk/LevelChunk.class',
+                             'class/net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.class',
+                             'class/net/minecraft/server/commands/LocateCommand.class',
+                             'class/net/minecraft/world/level/chunk/ProtoChunk.class',
+                             'class/net/minecraft/world/level/chunk/ChunkGenerator.class',
+                             'class/net/minecraft/world/level/chunk/status/ChunkStatusTasks.class',
+                             'class/net/minecraft/world/level/levelgen/feature/OreFeature.class']
+            if any('CARRYON_STACK_CUSTODY' in line for line in report['active_lines']):
+                expected.append('class/tschipp/carryon/common/carry/PlacementHandler.class')
+            if any('CARRYON_PLAYER_PASSENGERS' in line for line in report['active_lines']):
+                expected.append('class/net/minecraft/server/level/ServerEntity.class')
             if any('AMENDMENTS_DYE_HEAT' in line for line in report['active_lines']):
                 expected.append('class/net/mehvahdjukaar/amendments/events/behaviors/CauldronDyeWater.class')
             if args.grave_session_root:
@@ -1440,6 +1472,16 @@ def main():
                         or backpack_cold_snapshot(source)[1] != metadata):
                     raise ValueError('Backpack cold reader identity or source snapshot changed')
                 report['backpackColdSourceUnchanged'] = True
+        if args.common_animation:
+            proof = run / 'common-animation-proof.json'
+            report['commonAnimation'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native common action proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            report['passed'] = report['passed'] and report['commonAnimation'].get('passed', False)
+        if args.carryon_stack:
+            proof = run / 'carryon-stack-proof.json'
+            report['carryonStack'] = json.loads(proof.read_text()) if proof.is_file() else {'passed':False,'error':'No original native stack proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            report['passed'] = report['passed'] and report['carryonStack'].get('passed', False)
         if args.deployment:
             report['passed'] = report['passed'] and report.get('deployment', {}).get('passed', False)
         if args.rch:

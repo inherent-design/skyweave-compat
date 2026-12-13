@@ -15,20 +15,22 @@ import java.util.HexFormat;
 
 /** Native adapter transport only: no Minecraft initialization, actions, or reset assertions. */
 final class AnimationPacketIO {
-    private static final int INPUT_BYTES = 65536;
+    private static final int PLAN_BYTES = 65536;
+    // A full verified cohort manifest is larger than its plan; both retain explicit independent bounds.
+    private static final int REQUEST_BYTES = 131072;
 
     static JsonObject read(Path root, String selected) throws Exception {
         if (selected == null) return null;
         Path actualRoot = root.toAbsolutePath().normalize();
         Path request = checkedRequest(actualRoot, Path.of(selected));
-        var value = JsonParser.parseString(new String(readBounded(request), StandardCharsets.UTF_8)).getAsJsonObject();
+        var value = JsonParser.parseString(new String(readBounded(request, REQUEST_BYTES), StandardCharsets.UTF_8)).getAsJsonObject();
         if (value.get("schemaVersion").getAsInt() != 1 || !value.get("sessionId").getAsString().matches("[a-f0-9]{32}")
                 || !Path.of(value.get("sessionDirectory").getAsString()).toAbsolutePath().normalize().equals(request.getParent()))
             throw new IllegalStateException("Packet request identity mismatch");
         Path planFile = actualRoot.resolve("packet-plan.json");
-        if (!Files.isRegularFile(planFile, LinkOption.NOFOLLOW_LINKS) || Files.size(planFile) > INPUT_BYTES)
+        if (!Files.isRegularFile(planFile, LinkOption.NOFOLLOW_LINKS) || Files.size(planFile) > PLAN_BYTES)
             throw new IllegalStateException("Invalid bounded animation packet plan");
-        byte[] plan = readBounded(planFile);
+        byte[] plan = readBounded(planFile, PLAN_BYTES);
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(plan));
         if (!digest.equals(value.get("planSha256").getAsString())
                 || !JsonParser.parseString(new String(plan, StandardCharsets.UTF_8)).equals(value.get("plan")))
@@ -36,11 +38,11 @@ final class AnimationPacketIO {
         return value;
     }
 
-    private static byte[] readBounded(Path file) throws java.io.IOException {
+    private static byte[] readBounded(Path file, int limit) throws java.io.IOException {
         try (var channel = Files.newByteChannel(file, java.util.Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS));
                 var stream = java.nio.channels.Channels.newInputStream(channel)) {
-            byte[] bytes = stream.readNBytes(INPUT_BYTES + 1);
-            if (bytes.length > INPUT_BYTES) throw new IllegalStateException("Animation packet input grew beyond its byte limit");
+            byte[] bytes = stream.readNBytes(limit + 1);
+            if (bytes.length > limit) throw new IllegalStateException("Animation packet input grew beyond its byte limit");
             return bytes;
         }
     }
@@ -49,8 +51,9 @@ final class AnimationPacketIO {
         Path request = selected.toAbsolutePath().normalize();
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)
                 || !request.startsWith(root.resolve("packet-sessions")) || !request.getFileName().toString().equals("request.json")
-                || !Files.isRegularFile(request, LinkOption.NOFOLLOW_LINKS) || Files.size(request) > INPUT_BYTES)
+                || !Files.isRegularFile(request, LinkOption.NOFOLLOW_LINKS))
             throw new IllegalStateException("Invalid animation host request path");
+        if (Files.size(request) > REQUEST_BYTES) throw new IllegalStateException("Animation host request exceeds its 128KiB manifest limit");
         for (Path next = request; !next.equals(root); next = next.getParent())
             if (Files.isSymbolicLink(next)) throw new IllegalStateException("Symlink in packet request");
         return request;

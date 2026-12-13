@@ -22,6 +22,8 @@ Use a small manifest of related cases rather than a separate copied environment 
 
 Relaunch the stopped fixture when code, providers, startup switches, or a fresh-process claim changes. A resource reload proves only its declared reload boundary. Preserve each session's inputs and results rather than overwriting old PID/log controls or weakening a runner's freshness checks to permit reuse. The minimum startup probe below deliberately uses its temporary server; it is not a shared-world gameplay fixture.
 
+Before launch, inspect actual game entry points as well as executable names. Prism may run `org.prismlauncher.EntryPoint`, while development and other loaders use different launchers; a check for `net.minecraft` alone can miss a live personal game. A desktop grant does not make that process disposable or establish exclusive timing.
+
 After a native run, collect the whole wrapper outcome and verify the exact owned process has retired. A child exit of zero does not establish that the wrapper or semantic assertions passed. Release graphical access promptly through the desktop coordinator, then inspect retained reports and images; do not hold the desktop for headless review. Human pause and intentionally live user games take precedence over another test.
 
 ## Run a minimum installation

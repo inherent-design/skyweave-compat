@@ -101,6 +101,8 @@ public final class ClientAnimationReviewProbe {
     private StationHandoffReview stationHandoffReview;
     private BubbleColumnReview bubbleColumnReview;
     private CommonContentReview commonContentReview;
+    private net.minecraft.nbt.ListTag packetInventoryBefore;
+    private int packetSelectedBefore;
     private int stationHandoffIndex = -1;
     private final Path root = mc.gameDirectory.toPath();
     private final JsonObject marker;
@@ -317,7 +319,7 @@ public final class ClientAnimationReviewProbe {
                                 || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
                                 || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
                                 || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
-                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                                    .map(mod -> List.of("1.21-2.3.1", "1.21-2.3.6").contains(mod.getModInfo().getVersion().toString())).orElse(false))
                             throw new IllegalStateException("Native magma heat requires an exact Amendments empty-water fill case without another lifecycle/recovery operation");
                         required.add("nativeMagmaBoiling");
                     }
@@ -331,7 +333,7 @@ public final class ClientAnimationReviewProbe {
                                 || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
                                 || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
                                 || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
-                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                                    .map(mod -> List.of("1.21-2.3.1", "1.21-2.3.6").contains(mod.getModInfo().getVersion().toString())).orElse(false))
                             throw new IllegalStateException("Native material heat requires an exact Amendments milk, dye, lava, or snow fill without another lifecycle/recovery operation");
                         required.add("nativeHeatMaterialOutcome");
                     }
@@ -343,7 +345,7 @@ public final class ClientAnimationReviewProbe {
                                 || item.has("reopenWorldDuringEffect") || item.has("disableNativeOptionDuringEffect")
                                 || item.entrySet().stream().anyMatch(e -> e.getKey().startsWith("resume") || e.getKey().startsWith("recover"))
                                 || !net.neoforged.fml.ModList.get().getModContainerById("amendments")
-                                    .map(mod -> mod.getModInfo().getVersion().toString().equals("1.21-2.3.1")).orElse(false))
+                                    .map(mod -> List.of("1.21-2.3.1", "1.21-2.3.6").contains(mod.getModInfo().getVersion().toString())).orElse(false))
                             throw new IllegalStateException("Native cold dye requires an exact Amendments dye case without a heat or lifecycle/recovery operation");
                         required.add("nativeColdDyeOutcome");
                     }
@@ -2400,6 +2402,19 @@ public final class ClientAnimationReviewProbe {
     }
 
     private void place() {
+        if (packetMode && marker.has("preservePacketInventory") && marker.get("preservePacketInventory").getAsBoolean()) {
+            var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+            if (player == null || player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty() || player.isUsingItem())
+                throw new IllegalStateException("Cannot borrow packet actor custody with active menu/cursor/use");
+            var inventory = player.getInventory().save(new net.minecraft.nbt.ListTag());
+            var snapshot = new net.minecraft.nbt.CompoundTag(); snapshot.put("Inventory", inventory.copy());
+            snapshot.putInt("SelectedItemSlot", player.getInventory().selected); snapshot.putUUID("Actor", player.getUUID());
+            try { Files.writeString(outputRoot.resolve("packet-inventory-before.snbt"), snapshot.toString(), java.nio.file.StandardOpenOption.CREATE_NEW); }
+            catch (java.io.IOException error) { throw new IllegalStateException("Cannot preserve packet custody; no inventory change", error); }
+            packetInventoryBefore = inventory.copy(); packetSelectedBefore = player.getInventory().selected;
+            report.addProperty("packetInventoryBefore", snapshot.toString());
+            player.getInventory().clearContent(); player.getInventory().selected = 0; player.inventoryMenu.broadcastChanges();
+        }
         var world = mc.getSingleplayerServer().overworld();
         world.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, mc.getSingleplayerServer());
         world.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, mc.getSingleplayerServer());
@@ -2804,7 +2819,7 @@ public final class ClientAnimationReviewProbe {
             throw new IllegalStateException("Native Subtle placement settings differ from epoch: " + settings);
         }
         var configuredAdapters = new JsonObject(); var defaultedAdapters = new JsonObject();
-        for (var feature : List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
+        for (var feature : List.of(Feature.CARRYON_STACK_CUSTODY, Feature.CARRYON_PLAYER_PASSENGERS, Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
                 Feature.TOUCH_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.HOOFPRINT_STORAGE, Feature.FISHING_TEAM_CATCHES, Feature.MOVES_TAVERN_SHAKER, Feature.MOVES_COOKERY_CARRY, Feature.MOVES_EXPOSURE_SELFIE, Feature.MOVES_NATIVE_USE_ARMS, Feature.MOVES_UMBRELLA_POSE, Feature.EXPOSURE_KEY_MODIFIERS, Feature.CREATE_PACKAGE_GESTURES)) {
             settings.addProperty(feature.key, OptionalIntegrations.enabled(feature));
             configuredAdapters.addProperty(feature.key, OptionalIntegrations.configured(feature));
@@ -3200,6 +3215,23 @@ public final class ClientAnimationReviewProbe {
         if (surfaceFloatReview != null) surfaceFloatReview.closeObserver();
         if (fishingHandoffReview != null) fishingHandoffReview.closeObserver();
         if (done) return; done = true;
+        if (packetInventoryBefore != null) {
+            try {
+                mc.getSingleplayerServer().submit(() -> {
+                    var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                    if (player == null || player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty() || !player.getInventory().isEmpty())
+                        throw new IllegalStateException("Packet custody remains; preserved original inventory is in packet-inventory-before.snbt, no restoration attempted");
+                    player.getInventory().load(packetInventoryBefore.copy()); player.getInventory().selected = packetSelectedBefore;
+                    player.inventoryMenu.broadcastChanges();
+                    if (!player.getInventory().save(new net.minecraft.nbt.ListTag()).equals(packetInventoryBefore))
+                        throw new IllegalStateException("Packet original inventory restoration differs");
+                    report.addProperty("packetInventoryRestored", true);
+                }).join();
+            } catch (Throwable restoreError) {
+                if (error == null) error = restoreError; else error.addSuppressed(restoreError);
+                report.addProperty("packetInventoryRestorePending", restoreError.toString());
+            }
+        }
         if (touchStretchControl != null) {
             try { touchStretchControl.restore("terminal"); }
             catch (Exception restoreError) {

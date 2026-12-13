@@ -59,6 +59,7 @@ public final class DependencyVersions {
             case "lambdynlights" -> new Contract(baseline, Set.of(baseline), "[4.8.11,4.9.0)", "+1.21.1");
             case "ponder" -> new Contract(baseline, Set.of(baseline), "[1.0.87,1.1.0)", "+mc1.21.1");
             case "hmioutline" -> new Contract(baseline, exact(baseline, "2.4.0+mc1.21.1").exactVersions(), "[2.3.3,2.4.0)", "+mc1.21.1");
+            case "carryon" -> new Contract(baseline, Set.of(baseline), "[2.2.6,2.3.0)");
             case "ftblibrary" -> new Contract(baseline, Set.of(baseline), "[2101.1.39,2101.2)");
             case "ftbquests" -> new Contract(baseline, Set.of(baseline), "[2101.1.38,2101.2)");
             // The selected beta changes both projection and wire behavior: no beta-family guess.

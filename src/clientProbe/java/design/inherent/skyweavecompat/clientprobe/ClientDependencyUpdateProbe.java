@@ -24,13 +24,26 @@ final class ClientDependencyUpdateProbe {
     private ClientDirectSourceRenderProbe rendering;
     private ClientDirectSourceUiProbe ui;
     private ClientDirectSourceLandingProbe landing;
+    private ClientCarryOnAttachmentProbe carryon;
     private JsonObject renderingProof, uiProof, landingProof;
     private JsonObject emfAbsence;
+    private Boolean carryonPreviousPause;
 
     ClientDependencyUpdateProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("sodium-qualification.json")))
             throw new IllegalStateException("Missing disposable dependency fixture marker");
-        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing") && !scene.equals("carryon")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (scene.equals("carryon") && (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("carryon-review-fixture.json")) || !Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))))
+            throw new IllegalStateException("CarryOn review requires the marked existing owned world");
+        if (scene.equals("carryon")) {
+            try {
+                var marker = FMLPaths.GAMEDIR.get().resolve("carryon-review-fixture.json");
+                if (Files.size(marker) > 4096) throw new IllegalStateException("Oversized CarryOn fixture marker");
+                var declared = com.google.gson.JsonParser.parseString(Files.readString(marker)).getAsJsonObject();
+                if (!declared.get("owner").getAsString().equals("ordered-main-20261212") || !declared.get("world").getAsString().equals("main-update-review"))
+                    throw new IllegalStateException("CarryOn fixture owner or world differs");
+            } catch (java.io.IOException failure) { throw new IllegalStateException("Cannot read owned CarryOn fixture", failure); }
+        }
         NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
@@ -60,8 +73,12 @@ final class ClientDependencyUpdateProbe {
                     if (emfAbsence == null) return;
                     ProbeStateFiles.write(FMLPaths.GAMEDIR.get().resolve("emf-absence-proof.json"), emfAbsence.toString());
                 }
+                if (scene.equals("carryon")) {
+                    carryonPreviousPause = mc.options.pauseOnLostFocus;
+                    mc.options.pauseOnLostFocus = false;
+                }
                 opened = true;
-                if ((scene.equals("shader") || scene.equals("rendering") || scene.equals("ui") || scene.equals("landing")) && Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))) {
+                if ((scene.equals("shader") || scene.equals("rendering") || scene.equals("ui") || scene.equals("landing") || scene.equals("carryon")) && Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))) {
                     mc.createWorldOpenFlows().openWorld("main-update-review", () -> finish(failed("Owned shader world did not reopen")));
                     return;
                 }
@@ -73,6 +90,10 @@ final class ClientDependencyUpdateProbe {
                 return;
             }
             if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks < 40) return;
+            if (scene.equals("carryon")) {
+                if (carryon == null) carryon = new ClientCarryOnAttachmentProbe();
+                var proof = carryon.tick(); if (proof != null) finish(proof); return;
+            }
             if (scene.equals("landing")) {
                 if (landing == null) landing = new ClientDirectSourceLandingProbe();
                 var proof = landing.tick();
@@ -116,7 +137,7 @@ final class ClientDependencyUpdateProbe {
             else if (ticks > 1200) throw new AssertionError(proof);
         } catch (Throwable failure) {
             failure.printStackTrace();
-            var proof = new JsonObject();proof.addProperty("passed", false);proof.addProperty("error", failure.toString());
+            var proof = carryon == null ? failed(failure.toString()) : carryon.fail(failure);
             if (uiProof != null) proof.add("completedUi", uiProof);
             if (landingProof != null) proof.add("completedLanding", landingProof);
             finish(proof);
@@ -130,6 +151,7 @@ final class ClientDependencyUpdateProbe {
         if (emfAbsence != null) proof.add("emfAbsence", emfAbsence);
         try { ProbeStateFiles.write(FMLPaths.GAMEDIR.get().resolve("dependency-update-proof.json"), proof.toString()); }
         catch (Exception failure) { throw new IllegalStateException(failure); }
+        if (carryonPreviousPause != null) Minecraft.getInstance().options.pauseOnLostFocus = carryonPreviousPause;
         Minecraft.getInstance().stop();
     }
 }

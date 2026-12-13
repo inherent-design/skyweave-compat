@@ -8,7 +8,7 @@ A modpack can supply recipes that build its adapted shaderpacks from verified in
 
 Open Config, browse **Rendering → Iris**, then use the shader-recipe actions. **Shader recipe status** inspects the last results without rebuilding, changing files, or reloading Iris.
 
-**Rebuild shaders** requests a managed rebuild and reloads Iris. Your shader preferences remain separate from generated outputs. Read the result for each recipe before retrying: an earlier recipe can finish even if another fails.
+**Rebuild shaders** requests a managed rebuild and reloads Iris. Your shader preferences remain separate from generated outputs. If the operation fails, open **Shader recipe status** to inspect the last recorded result for each recipe before retrying: an earlier recipe can finish even if another fails. A reload failure does not prove that generated files were rolled back.
 
 | Result                                                | Meaning                                                                                   |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |

@@ -25,6 +25,12 @@ public final class AnimationPacketIoTest {
             Fixture valid = fixture(temporary, "valid");
             require(valid.value.equals(AnimationPacketIO.read(valid.root, valid.request.toString())), "valid exact request");
 
+            Fixture cohort = fixture(temporary, "current-cohort"); var staged = new JsonObject();
+            for (int n = 0; n < 625; n++) staged.addProperty("mods/native-dependency-" + n + "-1.21.1-neoforge.jar", "a".repeat(64));
+            cohort.value.add("stagedFiles", staged); save(cohort);
+            require(Files.size(cohort.request) > 65536 && Files.size(cohort.request) < 131072, "realistic full-cohort request is between plan and request limits");
+            require(cohort.value.equals(AnimationPacketIO.read(cohort.root, cohort.request.toString())), "625-file cohort admitted without dropping input hashes");
+
             Fixture outside = fixture(temporary, "outside");
             rejects(IllegalStateException.class, () -> AnimationPacketIO.read(valid.root, outside.request.toString()), "request outside owned root");
             Path renamed = valid.session.resolve("other.json"); Files.copy(valid.request, renamed);
@@ -39,8 +45,15 @@ public final class AnimationPacketIoTest {
             rejects(IllegalStateException.class, () -> AnimationPacketIO.read(digest.root, digest.request.toString()), "exact plan bytes changed");
             Fixture embedded = fixture(temporary, "embedded"); embedded.value.getAsJsonObject("plan").addProperty("extra", true); save(embedded);
             rejects(IllegalStateException.class, () -> AnimationPacketIO.read(embedded.root, embedded.request.toString()), "embedded plan changed");
-            Fixture hugeRequest = fixture(temporary, "huge-request"); hugeRequest.value.addProperty("padding", "x".repeat(65536)); save(hugeRequest);
+            Fixture hugeRequest = fixture(temporary, "huge-request"); hugeRequest.value.addProperty("padding", "x".repeat(131072)); save(hugeRequest);
             rejects(IllegalStateException.class, () -> AnimationPacketIO.read(hugeRequest.root, hugeRequest.request.toString()), "request byte limit");
+
+            Fixture embeddedHugePlan = fixture(temporary, "embedded-huge-plan"); var largePlan = embeddedHugePlan.value.getAsJsonObject("plan");
+            largePlan.addProperty("padding", "x".repeat(65536)); String largePlanText = largePlan.toString();
+            Files.writeString(embeddedHugePlan.root.resolve("packet-plan.json"), largePlanText);
+            embeddedHugePlan.value.addProperty("planSha256", sha256(largePlanText.getBytes(java.nio.charset.StandardCharsets.UTF_8))); save(embeddedHugePlan);
+            require(Files.size(embeddedHugePlan.request) < 131072, "oversized plan fits request envelope for isolating the plan limit");
+            rejects(IllegalStateException.class, () -> AnimationPacketIO.read(embeddedHugePlan.root, embeddedHugePlan.request.toString()), "plan retains its independent 64KiB limit");
 
             Fixture linkedPlan = fixture(temporary, "linked-plan"); Path externalPlan = temporary.resolve("external-plan.json");
             Files.writeString(externalPlan, linkedPlan.planText); Files.delete(linkedPlan.root.resolve("packet-plan.json"));

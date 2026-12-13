@@ -1,5 +1,7 @@
 # Credits
 
+Maintained by [mannie-exe](https://github.com/mannie-exe). The upstream authors below provide the mods, APIs, and content that these adaptations work with. Credits follow release metadata and project maintainer listings; linked projects retain their full contributor credits. Supported versions and activation requirements remain in [mod compatibility](docs/compatibility.md) and the [startup-switch reference](docs/configuration/features.md#adaptation-switches).
+
 The independently implemented cauldron-model adaptation interoperates with Amendments by MehVahdJukaar and Plantkillable, Moonlight by MehVahdJukaar, and Redstone Tweaks by RexxStone. Redstone Tweaks also credits KikuGie for its RPO settings. Their native loaders and resource-pack models remain upstream-owned; this adapter bundles none of their code or assets.
 
 Exposure camera integrations call the installed native implementation by mortuusars. The independently implemented input and selfie-pose adaptations bundle none of Exposure's code or assets.
@@ -8,9 +10,9 @@ The aerial-pose adaptations read the installed native suspension owners, includi
 
 The optional canopy recipe presentation uses the public [EMI](https://modrinth.com/mod/emi) API by Emi (MIT). The adapter is independently implemented; EMI remains a compile-only and optional client integration.
 
-Maintained by [mannie-exe](https://github.com/mannie-exe). The upstream authors below provide the mods, APIs, and content that these adaptations work with. Credits follow release metadata and project maintainer listings; linked projects retain their full contributor credits. Supported versions and activation requirements remain in [mod compatibility](docs/compatibility.md) and the [startup-switch reference](docs/configuration/features.md#adaptation-switches).
-
 The independently implemented replay-level adaptation interoperates with Moulberry's [Flashback](https://github.com/Moulberry/Flashback) and Distant Horizons. Flashback NeoForge Fixed, by tatuto-riku, supplies the existing NeoForge replay bridge; its upstream implementation is not incorporated into this adaptation. The independent [recording-sound adapter](docs/developers/replay-recording.md) retains native sound encoding and packet ownership.
+
+## Integration authors
 
 | Project                                                                                                                                                           | Authors and contributors                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -24,6 +26,7 @@ The independently implemented replay-level adaptation interoperates with Moulber
 | [ChoiceTheorem's Overhauled Village](https://modrinth.com/mod/ct-overhaul-village)                                                                                | ChoiceTheorem and contributors                                                                                       |
 | [Colorwheel](https://modrinth.com/mod/colorwheel)                                                                                                                 | djefrey and contributors                                                                                             |
 | [Copycats+](https://github.com/copycats-plus/copycats)                                                                                                            | Lysine, Bennyboy1695, Redcat_XVIII, and contributors                                                                 |
+| [Carry On](https://modrinth.com/mod/carry-on)                                                                                                                     | Tschipp and PurpliciousCow; LGPL-3.0-only                                                                            |
 | [Create](https://github.com/Creators-of-Create/Create) and [Ponder](https://github.com/Creators-of-Create/Ponder)                                                 | simibubi and the Create team; Ponder also credits Pepper and zelophed                                                |
 | [Create Aeronautics](https://modrinth.com/mod/create-aeronautics) and Create Simulated                                                                            | Simulated Team                                                                                                       |
 | [Create Bits 'n' Bobs](https://modrinth.com/mod/create-bits-n-bobs)                                                                                               | Cake, Kipti, NormalGuy, Astral, and Spydnel                                                                          |
@@ -84,6 +87,8 @@ The independently implemented replay-level adaptation interoperates with Moulber
 | [You're in Grave Danger](https://modrinth.com/mod/yigd)                                                                                                           | b1n_ry                                                                                                               |
 
 Minecraft is by Mojang Studios. [NeoForge](https://github.com/neoforged/NeoForge), [Mixin](https://github.com/SpongePowered/Mixin), and [MixinExtras](https://github.com/LlamaLad7/MixinExtras) provide the loader and injection infrastructure, with contributions from their respective teams.
+
+## Implementation and additional credits
 
 Implementation credits include CuddlesPrime's [Veil framebuffer fix](https://github.com/FoundryMC/Veil/pull/213), MoePus's [balloon analysis](https://github.com/Creators-of-Aeronautics/Simulated-Project/pull/1298), and BlackCube4's [Sable render analysis](https://github.com/ryanhcode/sable/pull/1417). [Veil Iris Fix](https://github.com/mannie-exe/veil-iris-fix) and [DH Polygon Fix](https://github.com/mannie-exe/dh-polygon-fix) supplied incorporated/adapted rendering and test infrastructure. [NOTICE](NOTICE) identifies the incorporated portions and their licenses.
 

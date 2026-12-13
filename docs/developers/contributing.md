@@ -15,7 +15,7 @@ Keep personal worlds, instance state, secrets, downloaded dependencies, and priv
 
 ## Documentation and interface changes
 
-Follow [interface writing](interface.md). Start from the reader's ordinary task, trace consequential claims to source, and finish each document's rewrite, assessment, and revision before moving to the next. Existing material that is accurate and useful can remain unchanged.
+Follow [interface writing](interface.md) and its [journey review](interface.md#review-a-changed-journey). Start from the reader's ordinary task, trace consequential claims to source, and finish each document's rewrite, assessment, and revision before moving to the next. Existing material that is accurate and useful can remain unchanged.
 
 Keep player/server guides under `docs/` and implementation, contribution, testing, publishing, research, and verification under `docs/developers/`. Avoid competing full explanations while retaining distinct contracts, accepted rationale, and attributable verification. Preserve public links and published history.
 

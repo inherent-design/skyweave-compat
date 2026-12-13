@@ -72,4 +72,12 @@ Maintain one complete explanation for each task or contract and link supporting 
 
 Keep procedures current. Use versions for pins, admission ranges, migrations, or actual historical observations; [verification](verification.md) owns tested subjects and limits. Label source reconstruction, automated checks, native execution, visible output, and user acceptance accurately. Supported admission is an attempt, not proof that every matching binary was tested.
 
+### Review a changed journey
+
+Follow the actual entry point through the action, result, and next available step. Check an ordinary task, a plausible misunderstanding, and a return after interruption or a later launch. Include only the branches affected by the change; a broad configuration matrix does not replace checking the real producer and consumer.
+
+For each consequential message, establish what happened, which target it affected, which effects completed, and which facts remain unknown. Confirm that the offered next step exists and preserves the user's work. Use the same operation result for visible feedback, retained detail, and machine output; keep structured fields, codes, and translation arguments stable.
+
+Assess the revised surface from the reader's available information, then correct any gap before moving to the next document or interface. Record the tested source and method: source-informed reconstruction, an automated journey, and an independent user observation are different evidence. Retain an accurate no-change assessment when the existing surface already supports the task; neither a wording change nor a successful screenshot establishes the underlying behavior.
+
 These principles also inform [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/developers/interface.md). Apply the writing principles to Compat's own model rather than importing sibling product behavior or release authority.
