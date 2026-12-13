@@ -27,6 +27,16 @@ The published baseline is [0.52.0](verification/releases.md#published-0520). It 
 
 Initial fish profiles remain playtest estimates. Further fishing UI/UX and animation presentation are resting, and the independent world-runtime/Replay programs remain incomplete. Publication does not establish natural sky/void reachability, ecological or reward balance, every optional combination, remote latency, GPU behavior, or sustained cost.
 
+## Combined first-release candidate
+
+The unpublished `0.53.0-construction-dev.1` candidate combines the direct-source updates below with the two Carry On repairs and the Linear Bearing copied-material layer repair. Its runtime SHA-256 is `b554e46508aa2133caf915a9fb82fcd51d335ec4a3d6d8a03ffd415ca57810a9`. The final source passes 958 Java checks and 47 tooling checks; these are automated checks, separate from the native scopes below.
+
+Original, enabled, and explicit-Off controls cover failed Carry On spawn/mount custody and passenger snapshots for bee/chicken placements. Separate actual placing-client and receiving-client controls cover movement and retirement, with an arranged opposite endpoint rather than simultaneous authenticated TCP clients. Paid cauldron/fire-charge actions, selected cake/lily state and costs, bubble behavior, potion depletion, and lantern contact retain their exact component evidence; final fitting and broader animation work remain deferred.
+
+The five construction providers account for 90 block types, 87 items, and 42 model/core groups. Source coverage is broader than native coverage: final terrain submissions and inspected frames cover representative transparent/opaque, partial-shape, pipe, CT-neighbor, and Aeroworks frame/panel paths. Linear Bearing’s glass now uses copied-material render layers; matched explicit-Off controls restore its original placeholder artwork. A real Create bearing rotates and returns the selected specimen with exact saved material data, and the affected current Euphoria frames and resource reload complete. This does not qualify every kinetic renderer, state, moving backface fit, shader, or driver.
+
+The pack’s four exports pass archive, embedded-asset, side, exact candidate, engine/bootstrap, and parent-resource checks. Shader Lab reproduces all three qualified outputs. This is local candidate delivery; hosted/public release and installed-instance updates remain separate. The reproduced SSRD opaque-wall visibility limitation below remains unresolved, and no absence of temporal flicker or performance claim follows from these checks.
+
 ## Direct-source successor candidate
 
 The unpublished `0.53.0-direct-source-dev.2` runtime has SHA-256 `4b9471b2ad573f48b30b97c7efce974256c9d17779bc2bdc9841800083795e16`. It implements the [reviewed direct-source contracts](dependencies.md#direct-source-renderer-and-quest-updates) on Main based on `e42ce82d`. The required build passes 953 Java and 47 tool tests, including actual old/new Parachutist transformations, the selected Outline targets, admission/refusal cases, and native SSRD projection calculations. Those checks do not qualify every future admitted artifact.

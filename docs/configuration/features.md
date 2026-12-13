@@ -26,24 +26,27 @@ For the reviewed optional animation, input, and fishing integrations, an unsuppo
 
 Switches default to `true` unless stated below. Explicit `false` selections remain authoritative. A true setting makes an adapter eligible. Missing targets, physical-side restrictions, or disabled prerequisites leave it inactive. An active combination validates the versions below. Disabling its switch avoids that validation, its mixins, callbacks, and integration data. No switch enables a disabled prerequisite. Startup logs list active adaptations and base dependency baselines versus installed versions. Debug logs explain inactive selections and admitted adapter contracts. Unsupported-version errors identify the feature, development baseline, accepted versions, and installed version. [Dependency admission](../developers/dependencies.md) owns the range and update policy.
 
-When Colorwheel is installed, the construct distance and coverage switches additionally require Colorwheel 1.3.2, Flywheel 1.0.6, and the Iris version listed below. Without Colorwheel, their original dependencies remain unchanged. The [rendering contract](../developers/rendering/constructs.md#distant-constructs-with-shaders) describes the separate embedded-visual hooks.
+When Colorwheel is installed, the construct distance and coverage switches additionally require Colorwheel [1.3.2,1.4.0), Flywheel 1.0.6, and the Iris version listed below. Without Colorwheel, their original dependencies remain unchanged. The [rendering contract](../developers/rendering/constructs.md#distant-constructs-with-shaders) describes the separate embedded-visual hooks.
 
 ## Additional gameplay and presentation switches
 
 These switches follow the same startup and explicit-Off rules. The [compatibility reference](../compatibility.md) and in-game **Information** supply supported version contracts; an accepted range does not mean every release has been tested.
 
-| Switch                                   | Effect                                                           | Prerequisites and side                                     |
-| ---------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
-| `fwa.sable_frames`                       | Keep animated block surfaces in the moving structure's frame     | Client; Fancy World Animations, Sable, and Sable Companion |
-| `starcatcher.team_catches`               | Preserve the native team catch update route                      | Both sides; Starcatcher 4.4 and FTB Teams                  |
-| `distant_horizons.generic_rendering`     | Use the supported generic rendering path on affected platforms   | Client; Distant Horizons 3.4.1                             |
-| `hoofprint.storage_lifecycle`            | Avoid reentrant creation of the same map storage entry           | Client; Hoofprint, Surveyor, and Connector                 |
-| `ssrd.distant_horizons_projection`       | Match distant terrain depth to the moving-structure projection   | Client; SSRD 1.8.8 and Distant Horizons 3.4.1              |
-| `punchy_moves.tavern_shaker_pose`        | Coordinate the body pose with Tavern's active shaker action      | Client; Punchy! Moves and Kaleidoscope Tavern              |
-| `punchy_moves.cookery_carry_pose`        | Coordinate body motion with Cookery's carried item               | Client; Punchy! Moves and Kaleidoscope Cookery             |
-| `punchy_moves.exposure_selfie_pose`      | Retain the camera pose during an Exposure selfie                 | Client; Punchy! Moves and Exposure                         |
-| `punchy_moves.damage_aware_landing_face` | Distinguish a landing reaction from actual injury                | Client; Punchy! Moves and Punchy! Expressions              |
-| `parachutist.skin_layer_coverage`        | Hide suit-covered outer clothing layers while wearing a wingsuit | Client; Parachutist and 3D Skin Layers                     |
+| Switch                                   | Effect                                                           | Prerequisites and side                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `fwa.sable_frames`                       | Keep animated block surfaces in the moving structure's frame     | Client; Fancy World Animations, Sable, and Sable Companion                              |
+| `starcatcher.team_catches`               | Preserve the native team catch update route                      | Both sides; Starcatcher 4.4 and FTB Teams                                               |
+| `distant_horizons.generic_rendering`     | Use the supported generic rendering path on affected platforms   | Client; Distant Horizons 3.4.1                                                          |
+| `hoofprint.storage_lifecycle`            | Avoid reentrant creation of the same map storage entry           | Client; Hoofprint, Surveyor, and Connector                                              |
+| `ssrd.distant_horizons_projection`       | Match distant terrain depth to the moving-structure projection   | Client; SSRD 1.8.8 and DH [3.4.0,3.5.0); yields to native projection in SSRD 2.1.1-beta |
+| `punchy_moves.tavern_shaker_pose`        | Coordinate the body pose with Tavern's active shaker action      | Client; Punchy! Moves and Kaleidoscope Tavern                                           |
+| `punchy_moves.cookery_carry_pose`        | Coordinate body motion with Cookery's carried item               | Client; Punchy! Moves and Kaleidoscope Cookery                                          |
+| `punchy_moves.exposure_selfie_pose`      | Retain the camera pose during an Exposure selfie                 | Client; Punchy! Moves and Exposure                                                      |
+| `punchy_moves.damage_aware_landing_face` | Distinguish a landing reaction from actual injury                | Client; Punchy! Moves and Punchy! Expressions                                           |
+| `carryon.stack_custody`                  | Keep carrying an entity after native spawn or mount refuses      | Common; Carry On 2.2.6 exactly; Minecraft 1.21.1                                        |
+| `carryon.player_passengers`              | Send native stack updates to the player carrying the stack       | Common; Carry On [2.2.6,2.3.0); Minecraft 1.21.1                                        |
+| `linear_bearing.copycat_materials`       | Render the slippery Copycat with its copied material’s layers    | Client; Linear Bearing [1.3.5,1.4.0), Create [6.0.10,6.1.0), Minecraft 1.21.1           |
+| `parachutist.skin_layer_coverage`        | Hide suit-covered outer clothing layers while wearing a wingsuit | Client; Parachutist and 3D Skin Layers                                                  |
 
 ## Switch reference
 
