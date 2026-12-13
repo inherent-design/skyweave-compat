@@ -4,7 +4,56 @@ import json
 import re
 import shutil
 import zipfile
+import tomllib
 from pathlib import Path
+
+
+def stage_ftb_successor(source, run):
+    """Replace the reviewed pair only between closed JVMs in the owned quest fixture."""
+    source, run = Path(source), Path(run)
+    pair = {'ftblibrary': ('ftb-library-neoforge', '2101.1.39'),
+            'ftbquests': ('ftb-quests-neoforge', '2101.1.38')}
+    prepared, originals, report = {}, {}, {}
+    for identity, (artifact, baseline) in pair.items():
+        candidate = source / f'{artifact}-2101.1.41.jar'
+        if candidate.is_symlink() or not candidate.is_file() or candidate.stat().st_size > 32 * 1024 * 1024:
+            raise ValueError('Expected a bounded regular FTB successor: ' + str(candidate))
+        payload = candidate.read_bytes()
+        with zipfile.ZipFile(candidate) as archive:
+            mods = tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode())['mods']
+        if len(mods) != 1 or (mods[0]['modId'], mods[0]['version']) != (identity, '2101.1.41'):
+            raise ValueError('FTB successor identity differs: ' + identity)
+        prepared[identity] = candidate
+        report[identity] = {'source': str(candidate), 'afterSha256': hashlib.sha256(payload).hexdigest()}
+    for original in (run / 'mods').glob('*.jar'):
+        if not original.resolve(strict=True).is_file():
+            raise ValueError('Quest fixture input must resolve to a regular archive')
+        with zipfile.ZipFile(original) as archive:
+            if 'META-INF/neoforge.mods.toml' not in archive.namelist():
+                continue
+            mods = tomllib.loads(archive.read('META-INF/neoforge.mods.toml').decode()).get('mods', [])
+        for mod in mods:
+            identity = mod['modId']
+            if identity not in pair:
+                continue
+            if identity in originals or mod['version'] != pair[identity][1]:
+                raise ValueError('Expected one original FTB baseline: ' + identity)
+            originals[identity] = original
+            report[identity]['beforeSha256'] = hashlib.sha256(original.read_bytes()).hexdigest()
+            report[identity]['beforeSource'] = str(original.resolve(strict=True))
+    if originals.keys() != pair.keys():
+        raise ValueError('The original FTB pair is incomplete')
+    for candidate in prepared.values():
+        if (run / 'mods' / candidate.name).exists():
+            raise ValueError('FTB successor destination already exists')
+    for candidate in prepared.values():
+        destination = run / 'mods' / candidate.name
+        copy_owned(candidate, destination, run)
+    for original in originals.values():
+        # Native probe inputs are read-only links. Remove only the owned entry,
+        # never its source payload, after validating both complete replacements.
+        original.unlink()
+    return report
 
 
 def nested_compile_archives(files, destination):

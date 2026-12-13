@@ -14,6 +14,7 @@ import org.joml.Matrix4f;
 
 /** Bounded renderer controls and observations in the marked resource fixture only. */
 public final class ClientDistanceProbe {
+    public static String targetBody;
     public static boolean captureNext;
     public static boolean captureLodNext;
     public static boolean captureActual;
@@ -71,7 +72,9 @@ public final class ClientDistanceProbe {
                 if (player == null) throw new IllegalStateException("Fixture player disconnected");
                 report.add("ships", ships(player.serverLevel()));
                 var requested = (Map<?, ?>) Class.forName("net.ranold.ssrd.ssrd").getField("playerRequestedRanges").get(null);
-                if (requested.get(player) instanceof Number range) report.addProperty("range", range);
+                Object value = requested.get(player.getUUID());
+                if (value == null) value = requested.get(player); // Legacy SSRD used the player object.
+                if (value instanceof Number range) report.addProperty("range", range);
                 return report;
             } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
         }).join();

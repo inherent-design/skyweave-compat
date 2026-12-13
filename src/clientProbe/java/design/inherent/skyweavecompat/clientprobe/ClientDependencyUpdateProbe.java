@@ -21,12 +21,16 @@ final class ClientDependencyUpdateProbe {
     private int ticks;
     private ClientDiegesisEmfProbe emf;
     private ClientShaderUpdateProbe shader;
+    private ClientDirectSourceRenderProbe rendering;
+    private ClientDirectSourceUiProbe ui;
+    private ClientDirectSourceLandingProbe landing;
+    private JsonObject renderingProof, uiProof, landingProof;
     private JsonObject emfAbsence;
 
     ClientDependencyUpdateProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("sodium-qualification.json")))
             throw new IllegalStateException("Missing disposable dependency fixture marker");
-        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing")) throw new IllegalArgumentException("Unknown dependency fixture");
         NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
@@ -57,7 +61,7 @@ final class ClientDependencyUpdateProbe {
                     ProbeStateFiles.write(FMLPaths.GAMEDIR.get().resolve("emf-absence-proof.json"), emfAbsence.toString());
                 }
                 opened = true;
-                if (scene.equals("shader") && Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))) {
+                if ((scene.equals("shader") || scene.equals("rendering") || scene.equals("ui") || scene.equals("landing")) && Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))) {
                     mc.createWorldOpenFlows().openWorld("main-update-review", () -> finish(failed("Owned shader world did not reopen")));
                     return;
                 }
@@ -69,6 +73,36 @@ final class ClientDependencyUpdateProbe {
                 return;
             }
             if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks < 40) return;
+            if (scene.equals("landing")) {
+                if (landing == null) landing = new ClientDirectSourceLandingProbe();
+                var proof = landing.tick();
+                if (proof != null) finish(proof);
+                return;
+            }
+            if (scene.equals("ui")) {
+                if (ui == null) ui = new ClientDirectSourceUiProbe();
+                var proof = ui.tick();
+                if (proof != null) finish(proof);
+                return;
+            }
+            if (scene.equals("rendering") && Boolean.getBoolean("skyweave_compat.probe.ssrdVisibility")) {
+                if (rendering == null) rendering = new ClientDirectSourceRenderProbe();
+                var proof = rendering.tick(); if (proof != null) finish(proof); return;
+            }
+            if (scene.equals("rendering")) {
+                if (uiProof == null) {
+                    if (ui == null) ui = new ClientDirectSourceUiProbe();
+                    uiProof = ui.tick();
+                } else if (landingProof == null) {
+                    if (landing == null) landing = new ClientDirectSourceLandingProbe();
+                    landingProof = landing.tick();
+                } else {
+                    if (rendering == null) rendering = new ClientDirectSourceRenderProbe();
+                    renderingProof = rendering.tick();
+                    if (renderingProof != null) { renderingProof.add("landing", landingProof); renderingProof.add("ui", uiProof); finish(renderingProof); }
+                }
+                return;
+            }
             if (scene.equals("shader")) {
                 if (shader == null) shader = new ClientShaderUpdateProbe();
                 var proof = shader.tick();
@@ -82,7 +116,10 @@ final class ClientDependencyUpdateProbe {
             else if (ticks > 1200) throw new AssertionError(proof);
         } catch (Throwable failure) {
             failure.printStackTrace();
-            var proof = new JsonObject();proof.addProperty("passed", false);proof.addProperty("error", failure.toString());finish(proof);
+            var proof = new JsonObject();proof.addProperty("passed", false);proof.addProperty("error", failure.toString());
+            if (uiProof != null) proof.add("completedUi", uiProof);
+            if (landingProof != null) proof.add("completedLanding", landingProof);
+            finish(proof);
         }
     }
 

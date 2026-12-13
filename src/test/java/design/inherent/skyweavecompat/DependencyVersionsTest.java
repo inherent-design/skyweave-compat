@@ -210,11 +210,14 @@ class DependencyVersionsTest {
                 var versions = new HashMap<String, String>();
                 for (var active : enabled.values().entrySet())
                     if (active.getValue()) versions.putAll(FeatureSelection.dependencies(active.getKey()));
-                assertTrue(FeatureSelection.select(enabled, versions, true).enabled(feature), feature.key);
+                var baselineSelection = FeatureSelection.select(enabled, versions, true);
+                if (feature == Feature.SSRD_DH_PROJECTION)
+                    assertEquals(FeatureSelection.InactiveKind.EXTERNAL, baselineSelection.reasons().get(feature).kind());
+                else assertTrue(baselineSelection.enabled(feature), feature.key);
                 var unsupported = owner.equals("iris") ? "1.8.14+mc1.21.1" : "3.3.4";
                 versions.put(owner, unsupported);
                 String diagnostic;
-                if (feature == Feature.HAND_EFFECTS || feature == Feature.HELD_MATERIALS) {
+                if (OptionalAdapterPolicy.earlyInactive(feature)) {
                     var unavailable = assertUnavailable(() -> FeatureSelection.select(enabled, versions, true), feature.key);
                     diagnostic = unavailable.describe(feature);
                 } else {

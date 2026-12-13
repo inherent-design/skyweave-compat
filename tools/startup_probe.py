@@ -1363,7 +1363,7 @@ def main():
                                 if canopy_curio:
                                     expected += ['class/com/diggydwarff/parachutist/CuriosCompat$1.class']
                                 break
-                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk or args.parachutist_wingsuit in {'assembly', 'environment', 'entity-reload'}) and 'accessories_compat_layer.curios_bindings' in args.enable:
+                if (args.parachutist_equipment or args.parachutist_equipment_use or args.parachutist_body_flight or args.wingsuit_session_root or args.parachutist_equipment_disk or args.parachutist_wingsuit in {'assembly', 'environment', 'entity-reload', 'crafting', 'recipe-viewer'}) and 'accessories_compat_layer.curios_bindings' in args.enable:
                     expected += ['class/top/theillusivec4/curios/common/data/CuriosEntityManager.class',
                                  'class/io/wispforest/accessories/data/EntitySlotLoader.class']
                 if any('SKYBOUND_CANOPY_HANDOFF' in line for line in report['active_lines']):

@@ -35,6 +35,14 @@ public final class WingsuitPolicyProbe {
                 original = input.readAllBytes();
             }
             var before = node(original);
+            if (name.equals("client.ParachuteLayer")) {
+                var nativeRender = before.methods.stream().filter(m -> m.name.equals("render")
+                        && m.desc.contains("AbstractClientPlayer")).findFirst().orElseThrow();
+                assertEquals(Integer.parseInt(args[1]), java.util.Arrays.stream(nativeRender.instructions.toArray())
+                        .filter(i -> i instanceof MethodInsnNode call && call.owner.equals("net/minecraft/client/model/geom/ModelPart")
+                                && call.name.equals("render") && call.desc.endsWith("VertexConsumer;II)V")).count(),
+                        "the original native renderer must match the selected legacy/successor control");
+            }
             var after = node(transformer.transformClassBytes(target, target, original));
             var changed = switch (name) {
                 case "ParachuteState" -> java.util.Set.of("equipped", "set", "invalidEnvironment");
@@ -55,7 +63,7 @@ public final class WingsuitPolicyProbe {
                 if (changed.contains(method.name) && (!name.equals("client.ParachuteLayer") || method.desc.contains("AbstractClientPlayer"))
                         && (!method.name.equals("onInteractEntityAt") || method.desc.contains("world/phys/Vec3;"))) {
                     assertNotEquals(body(method), body(actual), target + "." + method.name + " guard missing");
-                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? method.name.equals("onItemRightClick") ? 3 : 1 : name.equals("client.ParachuteLayer") ? 7
+                    int injections = name.equals("net.neoforged.neoforge.common.CommonHooks") ? method.name.equals("onItemRightClick") ? 3 : 1 : name.equals("client.ParachuteLayer") ? 2
                             : name.equals("ParachuteItem") && method.name.equals("appendHoverText") ? 3 : 1;
                     assertEquals(injections, java.util.Arrays.stream(actual.instructions.toArray())
                             .filter(i -> i instanceof MethodInsnNode call && call.name.contains("skyweave$")).count(),

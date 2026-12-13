@@ -21,8 +21,11 @@ abstract class ClientDistanceActualMixin {
             double x, double y, double z, CallbackInfo ci) {
         if (!ClientDistanceProbe.captureActual || layer != RenderType.solid()
                 || IrisApi.getInstance().isRenderingShadowPass()) return;
+        var body = ((dev.ryanhcode.sable.sublevel.render.vanilla.VanillaChunkedSubLevelRenderData)(Object)this).getSubLevel();
+        if (ClientDistanceProbe.targetBody != null && !body.getUniqueId().toString().equals(ClientDistanceProbe.targetBody)) return;
         ClientDistanceProbe.captureActual = false;
         var row = new JsonObject();
+        row.addProperty("bodyId", body.getUniqueId().toString());
         for (String name : new String[]{"far", "skyweaveConstructOcclusion"}) {
             int location = GL20.glGetUniformLocation(shader.getId(), name);
             if (location >= 0) row.addProperty(name, name.equals("far")

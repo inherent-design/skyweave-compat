@@ -34,7 +34,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public boolean enabled(Feature feature) { return active.contains(feature); }
 
     private static Map<String, String> constructInstanceDependencies() {
-        return Map.of("colorwheel", "1.3.2+mc1.21.1", "flywheel", "1.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
+        return Map.of("colorwheel", "1.3.3+mc1.21.1", "flywheel", "1.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
     }
 
     /** Metadata only; this must remain usable while reporting a foreign class-loading failure. */
@@ -153,6 +153,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             }
             if (!incompatible.isEmpty()) {
                 reasons.put(feature, new Reason(InactiveKind.INCOMPATIBLE, incompatible));
+                continue;
+            }
+            if (feature == Feature.SSRD_DH_PROJECTION && "2.1.1-beta".equals(mods.get("ssrd"))) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("SSRD's native Distant Horizons projection")));
                 continue;
             }
             if (feature == Feature.FRAMEBUFFER && mods.containsKey("veil_iris_fix"))
@@ -276,7 +280,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     public static Map<String, String> dependencies(Feature feature) {
         return switch (feature) {
             case DH_GENERIC_RENDERING -> Map.of("distanthorizons", "3.4.1");
-            case SSRD_DH_PROJECTION -> Map.of("ssrd", "1.8.8", "distanthorizons", "3.4.1");
+            case SSRD_DH_PROJECTION -> Map.of("ssrd", "2.1.1-beta", "distanthorizons", "3.4.1");
             case GRASSRISE_SODIUM_BACKEND -> GrassriseBackend.DEPENDENCIES;
             case ACCESSORIES_SODIUM_PREVIEW -> Map.of("accessories", "1.1.0-beta.54+1.21.1", "sodium", "0.8.14-beta.3+mc1.21.1");
             case EASY_ANVILS_FREE_REPAIRS -> Map.of("easyanvils", "21.1.0");
@@ -331,22 +335,22 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case MOVES_EXPOSURE_SELFIE -> Map.of("punchy_moves", "1.1", "exposure", "1.9.21");
             case MOVES_NATIVE_USE_ARMS -> Map.of("punchy_moves", "1.1", "minecraft", "1.21.1");
             case MOVES_UMBRELLA_POSE -> Map.of("punchy_moves", "1.1", "artifacts", "13.2.5", "minecraft", "1.21.1");
-            case MOVES_CANOPY_POSE -> Map.of("punchy_moves", "1.1", "parachutist", "1.1.0", "minecraft", "1.21.1");
+            case MOVES_CANOPY_POSE -> Map.of("punchy_moves", "1.1", "parachutist", "1.2.0", "minecraft", "1.21.1");
             case MOVES_GRAPPLE_POSE -> Map.of("punchy_moves", "1.1", "grapplemod", "1.1+1.21.1.neoforge", "minecraft", "1.21.1");
             case MOVES_UMBRELLA_GLIDE_POSE -> Map.of("punchy_moves", "1.1", "artifacts", "13.2.5", "minecraft", "1.21.1");
             case MOVES_LANDING_FACE -> Map.of("punchy_moves", "1.1", "punchy_expressions", "1.0.9", "minecraft", "1.21.1");
-            case WINGSUIT_SKIN_COVERAGE -> Map.of("parachutist", "1.1.0", "skinlayers3d", "1.11.4", "minecraft", "1.21.1");
+            case WINGSUIT_SKIN_COVERAGE -> Map.of("parachutist", "1.2.0", "skinlayers3d", "1.11.4", "minecraft", "1.21.1");
             case HELD_MATERIALS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "punchy", "3.2b");
-            case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.4.0+mc1.21.1");
+            case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.3.3+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
             case WAYFINDER -> Map.of();
             case WAYFINDER_DH -> Map.of("distanthorizons", "3.4.1");
-            case FTB_ITEM_FILTERS -> Map.of("ftbquests", "2101.1.38");
+            case FTB_ITEM_FILTERS -> Map.of("ftbquests", "2101.1.41");
             case C2ME_SEARCH -> Map.of("c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");
             case C2ME_CLIENT_LIGHT -> Map.of("c2me", "0.4.0-alpha.0.124+1.21.1", "c2me_notickvd", "0.4.0-alpha.0.124+1.21.1");
             case NETHER_ACCESS -> Map.of();
             case HOOFPRINT_ZOOM, HOOFPRINT_STORAGE -> Map.of("hoofprint", "1.3.0_1.21", "surveyor", "1.2.4_1.21", "connector", "2.0.0-beta.17+1.21.1");
-            case FTB_CREATIVE_RETURN -> Map.of("ftblibrary", "2101.1.39");
+            case FTB_CREATIVE_RETURN -> Map.of("ftblibrary", "2101.1.41");
             case LITHOSTITCHED_STRUCTURES -> Map.of("sky_archipelago", "1.4", "lithostitched", "1.8.1");
             case YUNG_STRUCTURES -> Map.of("sky_archipelago", "1.4", "yungsapi", "1.21.1-NeoForge-5.1.9");
             case YUNG_MINESHAFTS -> Map.of("sky_archipelago", "1.4", "yungsapi", "1.21.1-NeoForge-5.1.9", "bettermineshafts", "1.21.1-NeoForge-5.1.1");
@@ -355,9 +359,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case DYNAMIC_WATERS -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4");
             case DYNAMIC_WATERS_SABLE -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4", "sable", "2.0.6");
             case SABLE_CLIMATE -> Map.of("sky_archipelago", "1.4", "sable", "2.0.6");
-            case CONSTRUCT_DISTANCE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
-            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.1");
-            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "1.8.8", "sable", "2.0.6", "distanthorizons", "3.4.1");
+            case CONSTRUCT_DISTANCE -> Map.of("ssrd", "2.1.1-beta", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
+            case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "2.1.1-beta", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.1");
+            case CONSTRUCT_COVERAGE -> Map.of("ssrd", "2.1.1-beta", "sable", "2.0.6", "distanthorizons", "3.4.1");
             case MACAW_LANTERN -> Map.of("mcwbridges", "3.1.2");
             case MACAW_LANTERN_SABLE -> Map.of("mcwbridges", "3.1.2", "sable", "2.0.6");
             case MACAW_GLASS -> Map.of("mcwwindows", "2.4.2");
@@ -384,14 +388,14 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
             case VILLAGE_CLEARANCE, VILLAGE_PLACEMENT -> Map.of("sky_archipelago", "1.4", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case PRESSURE -> Map.of("sable", "2.0.6");
-            case SKYBOUND_CANOPY_HANDOFF -> Map.of("grapplemod", "1.1+1.21.1.neoforge", "parachutist", "1.1.0");
+            case SKYBOUND_CANOPY_HANDOFF -> Map.of("grapplemod", "1.1+1.21.1.neoforge", "parachutist", "1.2.0");
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
-            case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Map.of("parachutist", "1.1.0");
-            case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1");
-            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.1.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
+            case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Map.of("parachutist", "1.2.0");
+            case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.2.0", "curios", "9.6.1+1.21.1");
+            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.2.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
             case PARACHUTIST_CREATE_BASIN -> Map.of("create", "6.0.10");
             case PARACHUTIST_RECIPES -> Map.of("emi", "1.1.24+1.21.1+neoforge");
-            case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.1.0");
+            case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.2.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
             case DIEGESIS_EMF_SCAN -> Map.of("diegesis", "1.0.0-beta.25", "minecraft", "1.21.1");
@@ -416,7 +420,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_BOOTSTRAP -> Map.of("linearbearing", "1.3.5");
             case LINEAR_CARRIAGE, LINEAR_TRANSMISSION -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6", "simulated", "1.3.3");
             case LINEAR_GYRO -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "sable", "2.0.6");
-            case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.87+mc1.21.1");
+            case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.92+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
             case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.1");
             case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.1", "sky_archipelago", "1.4");
@@ -425,11 +429,11 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FRAMEBUFFER -> Map.of("veil", "4.3.2", "iris", "1.8.14-beta.1+mc1.21.1");
             case TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW -> Map.of("iris", "1.8.14-beta.1+mc1.21.1");
             case MATERIAL_IDS, SINGLE_BLOCK_PASSES -> Map.of("sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "sodium", "0.8.13+mc1.21.1");
-            case COLORWHEEL_SAMPLERS -> Map.of("colorwheel", "1.3.2+mc1.21.1", "iris", "1.8.14-beta.1+mc1.21.1", "flywheel", "1.0.6");
-            case COLORWHEEL_MATERIALS -> Map.of("colorwheel", "1.3.2+mc1.21.1");
-            case LIGHTING_LIFECYCLE -> Map.of("sabledynlights", "2.0.1", "lambdynlights", "4.8.11+1.21.1", "create", "6.0.10");
+            case COLORWHEEL_SAMPLERS -> Map.of("colorwheel", "1.3.3+mc1.21.1", "iris", "1.8.14-beta.1+mc1.21.1", "flywheel", "1.0.6");
+            case COLORWHEEL_MATERIALS -> Map.of("colorwheel", "1.3.3+mc1.21.1");
+            case LIGHTING_LIFECYCLE -> Map.of("sabledynlights", "2.0.1", "lambdynlights", "4.8.12+1.21.1", "create", "6.0.10");
             case GRASSRISE_SHADERS -> Map.of("grassrise_better_lighting", "2.0.0", "iris", "1.8.14-beta.1+mc1.21.1", "sodium", "0.8.13+mc1.21.1");
-            case SODIUM_LIGHTING -> Map.of("sabledynlights", "2.0.1", "lambdynlights", "4.8.11+1.21.1",
+            case SODIUM_LIGHTING -> Map.of("sabledynlights", "2.0.1", "lambdynlights", "4.8.12+1.21.1",
                     "sodium", "0.8.13+mc1.21.1", "create", "6.0.10");
             case MODEL_DATA -> Map.of("sable", "2.0.6");
         };
@@ -576,7 +580,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PRESSURE -> List.of("DimensionPhysicsMixin");
                 case PARACHUTIST_RED_BULL, PARACHUTIST_BACKPACK, PARACHUTIST_RECIPES -> List.of();
                 case PARACHUTIST_CREATE_BASIN -> List.of("parachutist.CanopyBasinRecipeMixin");
-                case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> List.of("parachutist.ResponsiveDeploymentMixin");
+                case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> List.of("parachutist.ResponsiveDeploymentMixin",
+                        "1.1.0".equals(installed.get("parachutist"))
+                                ? "parachutist.ResponsiveGroundLegacyMixin" : "parachutist.ResponsiveGroundMixin");
                 case PARACHUTIST_EQUIPMENT -> {
                     var hooks = new ArrayList<>(List.of("parachutist.CanopySourceOwnerMixin", "parachutist.ParachuteStateMixin", "parachutist.ParachuteItemMixin",
                             "parachutist.WingsuitRigMixin",
@@ -711,6 +717,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (enabled(Feature.STRUCTURE_LOCATION) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");
         if (client && (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_OCCLUSION)))
             result.addAll(List.of("client.ConstructDrawMixin", "client.ConstructBufferMixin", "client.ConstructProgramMixin"));
+        if (client && enabled(Feature.CONSTRUCT_DISTANCE) && "2.1.1-beta".equals(installed.get("ssrd")))
+            result.add("client.SsrdShaderFarMixin");
         if (client && installed.containsKey("colorwheel")) {
             if (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_COVERAGE))
                 result.addAll(List.of("client.ConstructColorwheelDrawMixin", "client.ConstructEmbeddingMixin",

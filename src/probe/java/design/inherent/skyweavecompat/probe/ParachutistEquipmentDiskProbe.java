@@ -115,7 +115,8 @@ final class ParachutistEquipmentDiskProbe {
                 check(name.equals("legacy-chest") ? policy ? WingsuitState.equipped(player).isEmpty()
                         : WingsuitState.equipped(player) == chest : WingsuitState.equipped(player) == body,
                         "Native loaded source selection differs");
-                var expectedCanopy = policy ? ItemStack.EMPTY : name.equals("legacy-back") ? back
+                // Current policy keeps an attached Body canopy; legacy Chest/Back items remain stored but inactive.
+                var expectedCanopy = policy ? WingsuitRig.parachute(body) : name.equals("legacy-back") ? back
                         : WingsuitRig.parachute(WingsuitState.equipped(player));
                 check(ItemStack.matches(ParachuteState.equipped(player), expectedCanopy),
                         "Native loaded canopy selection differs");

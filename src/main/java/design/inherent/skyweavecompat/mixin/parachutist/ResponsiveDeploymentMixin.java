@@ -5,10 +5,8 @@ import com.diggydwarff.parachutist.ParachuteState;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import design.inherent.skyweavecompat.parachutist.ResponsiveDeployment;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,11 +24,6 @@ abstract class ResponsiveDeploymentMixin {
     private static float skyweave$airborneEligibility(float original) {
         // Change only this eligibility read, never the actor's fall distance or physics.
         return 1.0F;
-    }
-    @WrapOperation(method = "invalidEnvironment", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/player/Player;onGround()Z"), require = 1, allow = 1)
-    private static boolean skyweave$groundQuery(Player player, Operation<Boolean> original) {
-        return original.call(player) && !ResponsiveDeployment.queryingGround(player);
     }
     @Inject(method = "reset", at = @At("HEAD"), require = 1, allow = 1)
     private static void skyweave$clearRequest(ServerPlayer player, CallbackInfo callback) { ResponsiveDeployment.clear(player); }

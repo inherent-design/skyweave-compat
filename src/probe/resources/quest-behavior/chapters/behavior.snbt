@@ -31,7 +31,7 @@
     {
       id: "1100000000000005"
       tasks: [{ id: "1200000000000005", type: "checkmark" }]
-      rewards: [{ id: "1300000000000005", type: "item", item: { id: "minecraft:diamond" }, count: 2, team_reward: false, auto: "disabled" }]
+      rewards: [{ id: "1300000000000005", type: "item", item: { id: "minecraft:diamond", components: { "minecraft:custom_data": { "skyweave_qualification": "ftb-upgrade" } } }, count: 2, team_reward: false, auto: "disabled" }]
     }
   ]
 }

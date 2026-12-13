@@ -15,7 +15,7 @@ import tomllib
 import re
 from contextlib import closing
 from pathlib import Path
-from fixture_files import copy_owned, stage_configs
+from fixture_files import copy_owned, stage_configs, stage_ftb_successor
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -30,6 +30,7 @@ parser.add_argument('--java', default='java')
 parser.add_argument('--heap', choices=['4G', '6G', '8G'], default='4G', help='Maximum Java heap; distributed island scans need 6G')
 parser.add_argument('--samples', type=int, default=12, help='Layouts per seed')
 parser.add_argument('--reopen', action='store_true', help='Reopen generated samples and require unchanged ore counts or village starts')
+parser.add_argument('--quest-upgrade-mods', type=Path, help='With --quests --reopen, replace the closed .38/.39 FTB pair with reviewed .41 artifacts from this read-only directory before the same world reopens')
 parser.add_argument('--composition-contract-guard', action='store_true', help='After a successful village reopen, require startup refusal for a changed authored contract')
 parser.add_argument('--ocean-fringes', action='store_true', help='With --perimeter, verify parent ocean materials through native surface/features')
 parser.add_argument('--world-output', type=Path, help='Keep a successful disposable world at a new path for isolated client inspection')
@@ -175,6 +176,8 @@ if args.search_config and args.search_fixture == 'resumable': parser.error('--se
 if args.search_fixture == 'selectors' and args.search_planning: parser.error('--search-fixture selectors and --search-planning are independent checks')
 if args.require_fractured_overlap and not args.overlap: parser.error('--require-fractured-overlap requires --overlap')
 if args.quests and args.minimal: parser.error('--quests requires the installed FTB runtime')
+if args.quest_upgrade_mods and not (args.quests and args.reopen):
+    parser.error('--quest-upgrade-mods requires --quests --reopen')
 if args.placement_followup_controls and not args.village_pools:
     parser.error('--placement-followup-controls requires --village-pools')
 if args.policy_disabled and not args.access: parser.error('--policy-disabled requires --access')
@@ -958,6 +961,13 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
         first_identity = identity_path.read_bytes() if identity_path.is_file() else None
         if first.get('complete') is False:
             raise SystemExit(f'Native check failed before reopening; diagnostics: {report}')
+        if args.quest_upgrade_mods:
+            (output / (name + '-before-upgrade.json')).write_text(json.dumps(first, indent=2) + '\n')
+            world = run / 'probe-world'
+            members = list(world.rglob('*'))
+            if len(members) > 4096 or any(p.is_symlink() for p in members) or sum(p.stat().st_size for p in members if p.is_file()) > 256 * 1024 * 1024:
+                raise ValueError('Closed quest baseline exceeds its bounded flat-world snapshot')
+            shutil.copytree(world, output / (name + '-before-world'), ignore=shutil.ignore_patterns('session.lock'))
         if args.structures or args.surface_structures:
             (run / 'structure-witnesses.json').write_text(json.dumps(first))
         report.unlink()
@@ -968,6 +978,9 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
             command.insert(1,f'-Dneighbors.probe.selectorFocusZ={focus["z"]}')
         # Keep first-boot evidence if the fresh reopened consumer fails to finish.
         try:
+            if args.quest_upgrade_mods:
+                upgrade = stage_ftb_successor(args.quest_upgrade_mods, run)
+                (output / (name + '-upgrade-inputs.json')).write_text(json.dumps(upgrade, indent=2) + '\n')
             launch(output / (name + '-reopen.log'))
         except BaseException:
             failed=json.loads(report.read_text()) if report.exists() else {'complete':False,'nativeProbeReportMissing':True}

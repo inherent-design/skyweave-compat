@@ -14,7 +14,10 @@ import org.apache.maven.artifact.versioning.VersionRange;
 public final class DependencyVersions {
     private DependencyVersions() {}
 
-    public record Contract(String developedAgainst, Set<String> exactVersions, String stableRange) {
+    public record Contract(String developedAgainst, Set<String> exactVersions, String stableRange, String stableSuffix) {
+        public Contract(String developedAgainst, Set<String> exactVersions, String stableRange) {
+            this(developedAgainst, exactVersions, stableRange, "");
+        }
         public Contract { exactVersions = Set.copyOf(exactVersions); }
         public boolean accepts(String installed) {
             if (installed == null) return false;
@@ -22,16 +25,19 @@ public final class DependencyVersions {
             if (stableRange == null) return false;
             // Maven places the next family's prereleases below its final release. They are
             // not part of our stable API-family admission, nor are snapshots or build aliases.
-            if (!installed.matches("[0-9]+(?:\\.[0-9]+)*")) return false;
+            if (!installed.endsWith(stableSuffix)) return false;
+            String stable = installed.substring(0, installed.length() - stableSuffix.length());
+            if (!stable.matches("[0-9]+(?:\\.[0-9]+)*")) return false;
             try {
-                return VersionRange.createFromVersionSpec(stableRange).containsVersion(new DefaultArtifactVersion(installed));
+                return VersionRange.createFromVersionSpec(stableRange).containsVersion(new DefaultArtifactVersion(stable));
             } catch (InvalidVersionSpecificationException invalid) {
                 throw new IllegalStateException("Invalid Skyweave: Compatibility Patches dependency range: " + stableRange, invalid);
             }
         }
         public String accepted() {
             String exact = String.join(", ", exactVersions.stream().sorted().toList());
-            return stableRange == null ? exact : (exact.isEmpty() ? "" : exact + " or ") + "stable " + stableRange;
+            return stableRange == null ? exact : (exact.isEmpty() ? "" : exact + " or ") + "stable " + stableRange
+                    + (stableSuffix.isEmpty() ? "" : " with " + stableSuffix);
         }
         public String describe(String id, String installed) {
             return id + ": developed against " + developedAgainst + "; accepts " + accepted()
@@ -47,6 +53,16 @@ public final class DependencyVersions {
 
     public static Contract contract(String id, String baseline) {
         return switch (id) {
+            // Reviewed consumer contracts; suffixes identify this game's artifacts exactly.
+            case "parachutist" -> new Contract(baseline, exact(baseline, "1.1.0").exactVersions(), "[1.2.0,1.3.0)");
+            case "colorwheel" -> new Contract(baseline, Set.of(baseline), "[1.3.2,1.4.0)", "+mc1.21.1");
+            case "lambdynlights" -> new Contract(baseline, Set.of(baseline), "[4.8.11,4.9.0)", "+1.21.1");
+            case "ponder" -> new Contract(baseline, Set.of(baseline), "[1.0.87,1.1.0)", "+mc1.21.1");
+            case "hmioutline" -> new Contract(baseline, exact(baseline, "2.4.0+mc1.21.1").exactVersions(), "[2.3.3,2.4.0)", "+mc1.21.1");
+            case "ftblibrary" -> new Contract(baseline, Set.of(baseline), "[2101.1.39,2101.2)");
+            case "ftbquests" -> new Contract(baseline, Set.of(baseline), "[2101.1.38,2101.2)");
+            // The selected beta changes both projection and wire behavior: no beta-family guess.
+            case "ssrd" -> exact(baseline, "1.8.8", "2.1.1-beta");
             // Architectury is a presence/API prerequisite, not a private injection target.
             case "distanthorizons" -> new Contract(baseline, Set.of(), "[3.4.0,3.5.0)");
             case "architectury" -> new Contract(baseline, Set.of(), "[13.0.12,14)");

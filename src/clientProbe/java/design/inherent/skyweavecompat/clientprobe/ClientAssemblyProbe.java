@@ -26,12 +26,27 @@ final class ClientAssemblyProbe {
             if (id != null) throw new IllegalStateException("Platform already assembled");
             var playerId = mc.player.getUUID();
             id = server.submit(() -> {
-                var level = server.overworld(); var origin = new BlockPos(24,120,0);
+                var level = server.overworld();
+                int xOrigin = command.has("originX") ? command.get("originX").getAsInt() : 24;
+                if (Math.abs(xOrigin) > 512) throw new IllegalArgumentException("Fixture origin exceeds 512");
+                var origin = new BlockPos(xOrigin,120,0);
                 var blocks = new ArrayList<BlockPos>();
                 for (int x=-4;x<=4;x++) for (int z=-4;z<=4;z++) {
                     var pos = origin.offset(x,0,z); blocks.add(pos); level.setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), 2);
                 }
+                if (command.has("visibilityDetails") && command.get("visibilityDetails").getAsBoolean()) {
+                    for (var block : java.util.List.of(Blocks.CHEST, Blocks.CAMPFIRE)) {
+                        var pos = origin.offset(block == Blocks.CHEST ? -2 : 2, 1, 0);
+                        if (!level.getBlockState(pos).isAir()) throw new IllegalStateException("Occupied visibility detail position");
+                        level.setBlock(pos, block.defaultBlockState(), 3); blocks.add(pos);
+                    }
+                }
                 var body = SubLevelAssemblyHelper.assembleBlocks(level,origin,blocks,BoundingBox3i.from(blocks));
+                if (command.has("forceLoad") && command.get("forceLoad").getAsBoolean()) {
+                    boolean added = SubLevelContainer.getContainer(level).addForceLoadTicket(body,
+                            dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicketType.COMMAND_FORCED, net.minecraft.util.Unit.INSTANCE);
+                    if (!added) throw new IllegalStateException("Owned assembly loading ticket not added");
+                }
                 body.logicalPose().orientation().rotationY(Math.PI/3); body.updateBoundingBox();
                 var center = body.getPlot().getCenterBlock();
                 var world = body.logicalPose().transformPosition(center.getCenter());

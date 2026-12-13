@@ -60,15 +60,25 @@ final class DeploymentProbe {
             report.addProperty("passed", false); report.addProperty("error", failure.toString()); failure.printStackTrace();
         } finally { ParachuteConfig.DEPLOYMENT_TICKS.set(opening); }
         report.add("cases", cases);
-        report.addProperty("scope", "Original native toggle/set and event bus with arranged Curios FakePlayer source and explicit actor tick counts; no physical H, client prediction, elapsed jump physics or full playing cohort claim");
+        report.addProperty("scope", "Original native toggle/set and event bus with arranged real support blocks, Curios FakePlayer source and explicit actor tick counts; no physical H, client prediction, elapsed jump physics or full playing cohort claim");
         try { Files.writeString(FMLPaths.GAMEDIR.get().resolve("deployment-proof.json"), report.toString()); }
         catch (Exception failure) { throw new IllegalStateException(failure); }
     }
     private void fresh() {
         ParachuteState.reset(player); body.setStackInSlot(0, rig); player.tickCount = 100;
         player.stopRiding(); player.stopFallFlying(); player.getAbilities().flying = false;
-        player.setOnGround(false); player.fallDistance = 0; player.setDeltaMovement(0, .3, 0);
+        airborne(); player.fallDistance = 0; player.setDeltaMovement(0, .3, 0);
         player.setPos(200.5, 100, 200.5);
+    }
+    private static final net.minecraft.core.BlockPos SUPPORT = new net.minecraft.core.BlockPos(200, 99, 200);
+    private void ground() {
+        player.serverLevel().setBlockAndUpdate(SUPPORT, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        player.setPos(200.5, 100, 200.5); player.setOnGround(true);
+        check(!player.level().noCollision(player, player.getBoundingBox().move(0, -.1, 0)), "Arranged ground has no native support collision");
+    }
+    private void airborne() {
+        player.serverLevel().setBlockAndUpdate(SUPPORT, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        player.setOnGround(false);
     }
     private void tick(int value) {
         player.tickCount = value; NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
@@ -84,39 +94,39 @@ final class DeploymentProbe {
         check(Double.isFinite(player.getDeltaMovement().y), "Native ascent output nonfinite"); mark("ascending-zero-fall-native-movement");
         tick(101); ParachuteState.toggle(player); check(ParachuteState.deployed(player), "Successful-toggle debounce lost");
         tick(105); ParachuteState.toggle(player); check(!ParachuteState.deployed(player), "Native close after five ticks refused"); mark("successful-open-close-debounce");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player);
+        fresh(); ground(); ParachuteState.toggle(player);
         check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() != null
                 && !player.getPersistentData().contains("parachutist.last_toggle"), "Ground attempt consumed debounce or opened");
         check(player.onGround() && ParachuteState.invalidEnvironment(player), "Scoped ground query changed or escaped native ground state");
-        player.setOnGround(false); tick(101);
+        airborne(); tick(101);
         check(ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "Takeoff event did not consume exactly one request");
         tick(102); check(ParachuteState.deployed(player), "Buffered open became a queued close"); mark("ground-to-takeoff-three-tick-buffer");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); tick(102); player.setOnGround(false); tick(103);
+        fresh(); ground(); ParachuteState.toggle(player); tick(102); airborne(); tick(103);
         check(ParachuteState.deployed(player), "Third-tick takeoff was refused"); mark("third-tick-takeoff-boundary");
-        fresh(); player.setOnGround(true); player.getPersistentData().putInt("parachutist.last_toggle", 70); ParachuteState.toggle(player);
+        fresh(); ground(); player.getPersistentData().putInt("parachutist.last_toggle", 70); ParachuteState.toggle(player);
         check(player.getPersistentData().getInt("parachutist.last_toggle") == 70, "Failed attempt changed previous native debounce value"); mark("failed-attempt-retains-old-native-timestamp");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); tick(102); ParachuteState.toggle(player);
+        fresh(); ground(); ParachuteState.toggle(player); tick(102); ParachuteState.toggle(player);
         tick(104); check(owner().skyweave$deploymentRequest() == null && !ParachuteState.deployed(player), "Repeated H extended request expiry");
-        player.setOnGround(false); tick(105); check(!ParachuteState.deployed(player), "Expired request opened on a later jump"); mark("expiry-no-refresh-no-later-jump");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); body.setStackInSlot(0, rig.copy());
-        player.setOnGround(false); tick(101); check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "Pending source replacement admitted"); mark("source-identity-replacement-cancels");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); body.setStackInSlot(0, ItemStack.EMPTY);
-        player.setOnGround(false); tick(101); check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "Pending source loss admitted"); mark("source-loss-cancels");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player);
+        airborne(); tick(105); check(!ParachuteState.deployed(player), "Expired request opened on a later jump"); mark("expiry-no-refresh-no-later-jump");
+        fresh(); ground(); ParachuteState.toggle(player); body.setStackInSlot(0, rig.copy());
+        airborne(); tick(101); check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "Pending source replacement admitted"); mark("source-identity-replacement-cancels");
+        fresh(); ground(); ParachuteState.toggle(player); body.setStackInSlot(0, ItemStack.EMPTY);
+        airborne(); tick(101); check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "Pending source loss admitted"); mark("source-loss-cancels");
+        fresh(); ground(); ParachuteState.toggle(player);
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
         check(owner().skyweave$deploymentRequest() == null, "Logout retained pending request"); mark("native-logout-event-cancels");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); ParachuteState.reset(player);
+        fresh(); ground(); ParachuteState.toggle(player); ParachuteState.reset(player);
         check(owner().skyweave$deploymentRequest() == null, "Native reset retained request"); mark("native-reset-cancels");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player);
+        fresh(); ground(); ParachuteState.toggle(player);
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
         check(owner().skyweave$deploymentRequest() == null, "Dimension event retained request"); mark("native-dimension-event-cancels");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); player.getAbilities().flying = true; tick(101);
+        fresh(); ground(); ParachuteState.toggle(player); player.getAbilities().flying = true; tick(101);
         check(owner().skyweave$deploymentRequest() == null && !ParachuteState.deployed(player), "Creative flight pending request retained"); mark("invalid-environment-cancels");
         fresh(); player.getAbilities().flying = true; ParachuteState.toggle(player);
         check(!ParachuteState.deployed(player) && !player.getPersistentData().contains("parachutist.last_toggle"), "Invalid environment admitted/spent debounce"); mark("invalid-immediate-attempt-no-debounce");
-        fresh(); body.setStackInSlot(0, ItemStack.EMPTY); player.setOnGround(true); ParachuteState.toggle(player);
+        fresh(); body.setStackInSlot(0, ItemStack.EMPTY); ground(); ParachuteState.toggle(player);
         check(owner().skyweave$deploymentRequest() == null, "Missing source armed deployment"); mark("missing-source-no-buffer");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); player.setHealth(0); check(!player.isAlive(), "Fixture did not become dead"); tick(101);
+        fresh(); ground(); ParachuteState.toggle(player); player.setHealth(0); check(!player.isAlive(), "Fixture did not become dead"); tick(101);
         check(owner().skyweave$deploymentRequest() == null, "Death retained request"); mark("death-cancels");
     }
     private void original() {
@@ -125,7 +135,7 @@ final class DeploymentProbe {
         player.fallDistance = 1; tick(101); ParachuteState.toggle(player);
         check(!ParachuteState.deployed(player), "OFF lost native failed-attempt debounce");
         tick(105); ParachuteState.toggle(player); check(ParachuteState.deployed(player), "OFF native falling deployment unavailable"); mark("off-native-falling-after-five-ticks");
-        fresh(); player.setOnGround(true); ParachuteState.toggle(player); player.setOnGround(false); player.fallDistance = 1; tick(106);
+        fresh(); ground(); ParachuteState.toggle(player); airborne(); player.fallDistance = 1; tick(106);
         check(!ParachuteState.deployed(player) && owner().skyweave$deploymentRequest() == null, "OFF acquired automatic buffered deployment"); mark("off-no-takeoff-buffer");
     }
     private void mark(String value) { cases.add(value); }

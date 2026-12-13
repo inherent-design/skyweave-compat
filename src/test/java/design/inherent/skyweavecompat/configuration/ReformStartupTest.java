@@ -80,11 +80,11 @@ class ReformStartupTest {
         }
     }
 
-    @Test void incompatibleOptionalVersionCannotBeEnabledThroughTheStore() throws Exception {
-        var feature = Feature.FTB_CREATIVE_RETURN;
+    @Test void incompatibleQuestAuthorityCannotBeEnabledThroughTheStore() throws Exception {
+        var feature = Feature.FTB_ITEM_FILTERS;
         var path = properties(feature.key + "=false\n");
         var active = FeatureSettings.read(new StringReader(Files.readString(path)));
-        var store = ReformDocuments.startup(root, active, Map.of("ftblibrary", "9.0"), true);
+        var store = ReformDocuments.startup(root, active, Map.of("ftbquests", "9.0"), true);
         // Definition defaults must stay valid when explicit false admits an otherwise
         // unsupported optional dependency. A field's omitted-key fallback is distinct.
         assertTrue(feature.defaultEnabled);

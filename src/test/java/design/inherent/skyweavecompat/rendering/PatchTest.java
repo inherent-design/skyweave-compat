@@ -30,6 +30,7 @@ public final class PatchTest {
         Mixins.addConfiguration("iris-nametag-test.mixins.json");
         Mixins.addConfiguration("iris-outline-original-test.mixins.json");
         Mixins.addConfiguration("rendering-test.mixins.json");
+        Mixins.addConfiguration("direct-source-rendering-test.mixins.json");
         Mixins.addConfiguration("dh-projection-test.mixins.json");
         Mixins.addConfiguration("veil-input-test.mixins.json");
         Mixins.addConfiguration("easy-anvils-test.mixins.json");
@@ -115,6 +116,14 @@ public final class PatchTest {
         assertEquals(1, calls(method(generic, "postRender"), "skyweave$unsupportedCleanup"));
         var projection = transformed(service, transformer, "com.seibel.distanthorizons.core.util.RenderUtil");
         assertEquals(1, calls(method(projection, "setDhProjectionMatrix"), "skyweave$projection"));
+        var nativeFar = transformed(service, transformer, "net.ranold.ssrd.client.ShaderFar");
+        assertEquals(1, calls(method(nativeFar, "lift"), "skyweave$nativeFarOwner"));
+        for (String target : java.util.List.of("MoldRenderer", "GlowHalo")) {
+            var outline = transformed(service, transformer, "net.hmioutline.render." + target);
+            assertEquals(1, calls(method(outline, "beginHand"), "skyweave$nativeHandOwner"));
+            assertEquals(1, calls(method(outline, "endHand"), "skyweave$nativeHandOwner"));
+        }
+        transformed(service, transformer, "net.hmioutline.render.OutlineLayers");
         var definitionOwner = transformed(service, transformer, "com.seibel.distanthorizons.core.render.RenderBufferHandler");
         assertTrue(definitionOwner.interfaces.contains("design/inherent/skyweavecompat/mixin/dh/CoverageRenderDefinitionAccess"));
         var conversion = transformed(service, transformer, "com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer");

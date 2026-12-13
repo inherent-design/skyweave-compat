@@ -39,7 +39,8 @@ import static org.lwjgl.opengl.GL30C.*;
 
 /** Bounded real hand/lifecycle scenes. Requires its own profile marker; no installed instance access. */
 public final class ClientHandEffectsProbe {
-    private static final String WORLD = "rendering-integration-review";
+    private static final boolean COMMON = Boolean.getBoolean("skyweave_compat.probe.handEffects.commonWorld");
+    private static final String WORLD = COMMON ? "main-update-review" : "rendering-integration-review";
     private static final Map<String, Integer> DRAWS = new TreeMap<>();
     private static final Map<String, JsonObject> TARGETS = new TreeMap<>();
     private static int compositeFrame = -1, compositesInFrame, shadowColorWrites;
@@ -50,11 +51,30 @@ public final class ClientHandEffectsProbe {
     private final String shader = System.getProperty("skyweave_compat.probe.handEffects.shader", "off");
     private boolean opened, prepared, stopped;
     private int tick;
+    private net.minecraft.nbt.CompoundTag originalPlayer;
+    private Object originalLightMode;
+    private final Map<String,Object> originalOutline = new java.util.LinkedHashMap<>();
+    private JsonObject recovery;
+    private net.minecraft.world.entity.player.ChatVisiblity originalChatVisibility;
+    private static double reviewX() { return COMMON ? 256.5 : .5; }
+    private static double reviewZ() { return COMMON ? 128.5 : .5; }
     private CompletableFuture<?> pending;
     private final ClientFrameTiming timing = Boolean.getBoolean("skyweave_compat.probe.handEffects.cost") ? new ClientFrameTiming() : null;
 
     ClientHandEffectsProbe() {
         if (!Files.isRegularFile(root.resolve("rendering-review-fixture.json"))) throw new IllegalStateException("Missing disposable rendering marker");
+        if (COMMON && (!Files.isRegularFile(root.resolve("direct-source-hand-fixture.json")) || !Files.isRegularFile(root.resolve("saves/" + WORLD + "/level.dat")))) throw new IllegalStateException("Missing declared common hand fixture/world");
+        if (COMMON && Files.exists(root.resolve("direct-source-hand-recovery.json"))) {
+            try {
+                var file = root.resolve("direct-source-hand-recovery.json");
+                if (Files.isSymbolicLink(file) || Files.size(file) > 1_048_576) throw new IllegalStateException("Bounded own recovery required");
+                recovery = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                if (!recovery.get("owner").getAsString().equals("skyweave-direct-source-hand-recovery")) throw new IllegalStateException("Foreign recovery owner");
+                originalPlayer = net.minecraft.nbt.TagParser.parseTag(recovery.get("originalPlayerNbt").getAsString());
+                report.addProperty("originalPlayerNbt", originalPlayer.toString());
+                report.addProperty("recoverySourceProofSha256", recovery.get("sourceProofSha256").getAsString());
+            } catch (Exception failure) { throw new IllegalStateException("Cannot admit own hand fixture recovery", failure); }
+        }
         if (!shader.equals("off") && (!shader.endsWith(".zip") || shader.contains("/") || shader.contains("\\")
                 || !(shader.startsWith("Complementary ") || shader.startsWith("BSL_"))))
             throw new IllegalArgumentException("Expected the pinned supported-GPU shader chain or off");
@@ -87,9 +107,32 @@ public final class ClientHandEffectsProbe {
             if (pending != null) { if (!pending.isDone()) return; pending.join(); pending = null; }
             if (!prepared) {
                 prepared = true;
+                if (COMMON && originalOutline.isEmpty()) {
+                    var type = Class.forName("net.hmioutline.config.OutlineConfig"); var config = type.getMethod("get").invoke(null);
+                    for (var field : type.getFields()) if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                        Object value = recovery == null ? field.get(config) : new Gson().fromJson(recovery.getAsJsonObject("originalOutlinePreferences").get(field.getName()), field.getGenericType());
+                        originalOutline.put(field.getName(), value);
+                    }
+                    report.add("originalOutlinePreferences", new Gson().toJsonTree(originalOutline));
+                }
                 Files.writeString(root.resolve("saves/" + WORLD + "/.rendering-review-world"), "owned rendering fixture\n");
+                if (COMMON && originalChatVisibility == null) {
+                    originalChatVisibility = mc.options.chatVisibility().get();
+                    mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+                    report.addProperty("visualChatHidden", true);
+                }
                 server(player -> {
-                    player.teleportTo(.5, -60, .5); player.setYRot(0); player.setXRot(0);
+                    if (COMMON) {
+                        for (int x = 254; x <= 258; x++) for (int z = 126; z <= 130; z++) for (int y = -60; y <= -57; y++)
+                            if (!player.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x,y,z)).isAir()) throw new IllegalStateException("Owned hand review area is occupied");
+                        report.addProperty("commonStationAirBaseline", true);
+                    }
+                    if (COMMON && originalPlayer == null) {
+                        originalPlayer = player.saveWithoutId(new net.minecraft.nbt.CompoundTag()).copy();
+                        report.addProperty("originalPlayerNbt", originalPlayer.toString());
+                    }
+                    if (COMMON && originalPlayer != null && !originalPlayer.getUUID("UUID").equals(player.getUUID())) throw new IllegalStateException("Recovery actor differs");
+                    player.teleportTo(reviewX(), -60, reviewZ()); player.setYRot(0); player.setXRot(0);
                     player.setGameMode(GameType.SURVIVAL);
                     player.serverLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, player.getServer());
                     player.serverLevel().setDayTime(6000);
@@ -107,7 +150,11 @@ public final class ClientHandEffectsProbe {
                 case 145 -> capture("glow-off");
                 case 155 -> setting("glow", true);
                 case 180 -> capture("glow-on");
+                case 185 -> { if (COMMON) gear(Items.TORCH, null, false); }
                 case 190 -> setting("runes", false);
+                case 195 -> { if (COMMON) { capture("lighting-before-disable"); requireLightCount(true); setLighting(false); } }
+                case 205 -> { if (COMMON) { capture("lighting-disabled"); requireLightCount(false); } }
+                case 210 -> { if (COMMON) { setLighting(true); gear(Items.DIAMOND_SWORD, null, false); } }
                 case 215 -> capture("runes-off");
                 case 225 -> { setting("runes", true); gear(Items.DIAMOND_SWORD, Items.GLASS, false); }
                 case 250 -> capture("mixed-hands");
@@ -144,7 +191,7 @@ public final class ClientHandEffectsProbe {
                 case 740 -> capture("resource-reload");
                 case 750 -> server(player -> player.teleportTo(player.getServer().getLevel(Level.NETHER), .5, 140, .5, Set.of(), 0, 0));
                 case 780 -> capture("nether");
-                case 790 -> server(player -> player.teleportTo(player.getServer().overworld(), .5, -60, .5, Set.of(), 0, 0));
+                case 790 -> server(player -> player.teleportTo(player.getServer().overworld(), reviewX(), -60, reviewZ(), Set.of(), 0, 0));
                 case 820 -> capture("overworld-return");
                 case 830 -> { var server = mc.getSingleplayerServer(); server.halt(false); prepared = opened = false; mc.disconnect(new TitleScreen()); }
                 case 870 -> capture("reconnect");
@@ -235,11 +282,34 @@ public final class ClientHandEffectsProbe {
         if (name.startsWith("spectator") && mc.gameMode.getPlayerMode() != GameType.SPECTATOR)
             throw new IllegalStateException("Spectator fixture did not reach the client");
         row.addProperty("width", mc.getWindow().getWidth()); row.addProperty("height", mc.getWindow().getHeight());
+        if (COMMON) {
+            var light = Class.forName("dev.lambdaurora.lambdynlights.LambDynLights");
+            var instance = light.getMethod("get").invoke(null); var config = light.getField("config").get(instance);
+            row.addProperty("nativeLightCount", (Integer)light.getMethod("getLightSourcesCount").invoke(instance));
+            row.addProperty("nativeLightLevel", (Double)light.getMethod("getDynamicLightLevel", net.minecraft.core.BlockPos.class).invoke(instance, mc.player.blockPosition().above()));
+            row.addProperty("nativeLightMode", config.getClass().getMethod("getDynamicLightsMode").invoke(config).toString());
+            row.addProperty("flywheelBackend", (String)Class.forName("dev.engine_room.flywheel.impl.BackendManagerImpl").getMethod("getBackendString").invoke(null));
+        }
         row.add("draws", new Gson().toJsonTree(DRAWS)); row.add("targets", new Gson().toJsonTree(TARGETS));
         row.addProperty("shadowColorWrites", shadowColorWrites);
         if (shadowColorWrites != 0) throw new IllegalStateException("Effect wrote into an Iris shadow pass");
         samples.add(row); save();
-        Screenshot.grab(mc.gameDirectory, "hand-effects-" + name + ".png", mc.getMainRenderTarget(), ignored -> {});
+        if (!COMMON || Set.of("effects-off", "effects-on", "lighting-disabled", "mixed-hands", "thirdperson-armor", "shader-reload", "nether", "reconnect").contains(name))
+            Screenshot.grab(mc.gameDirectory, "hand-effects-" + name + ".png", mc.getMainRenderTarget(), ignored -> {});
+    }
+
+    private void setLighting(boolean restore) throws Exception {
+        var light = Class.forName("dev.lambdaurora.lambdynlights.LambDynLights");
+        var instance = light.getMethod("get").invoke(null); var config = light.getField("config").get(instance);
+        var mode = Class.forName("dev.lambdaurora.lambdynlights.DynamicLightsMode");
+        if (originalLightMode == null) originalLightMode = config.getClass().getMethod("getDynamicLightsMode").invoke(config);
+        Object value = restore ? originalLightMode : mode.getField("OFF").get(null);
+        config.getClass().getMethod("setDynamicLightsMode", mode).invoke(config, value);
+    }
+    private void requireLightCount(boolean positive) throws Exception {
+        var light = Class.forName("dev.lambdaurora.lambdynlights.LambDynLights");
+        double level = (Double)light.getMethod("getDynamicLightLevel", net.minecraft.core.BlockPos.class).invoke(light.getMethod("get").invoke(null), Minecraft.getInstance().player.blockPosition().above());
+        if (positive ? level <= 0 : level != 0) throw new IllegalStateException("Native light level differs for disabled control: " + level);
     }
 
     private static final class StateFailure extends RuntimeException {}
@@ -320,6 +390,29 @@ public final class ClientHandEffectsProbe {
     }
     private void stop() {
         stopped = true;
+        try {
+            if (COMMON && originalPlayer != null) {
+                if (originalLightMode != null) setLighting(true);
+                var type = Class.forName("net.hmioutline.config.OutlineConfig"); var config = type.getMethod("get").invoke(null);
+                for (var entry : originalOutline.entrySet()) type.getField(entry.getKey()).set(config, entry.getValue());
+                for (var entry : originalOutline.entrySet()) if (!java.util.Objects.equals(type.getField(entry.getKey()).get(config), entry.getValue())) throw new IllegalStateException("Outline preference restoration differs");
+                report.addProperty("outlinePreferencesRestored", true);
+                var mc = Minecraft.getInstance(); var server = mc.getSingleplayerServer();
+                if (server == null || mc.player == null) throw new IllegalStateException("Common player restoration requires its live owner");
+                server.submit(() -> {
+                    var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    player.load(originalPlayer.copy()); player.setGameMode(GameType.byId(originalPlayer.getInt("playerGameType")));
+                    player.teleportTo(server.overworld(), player.getX(), player.getY(), player.getZ(), Set.of(), player.getYRot(), player.getXRot());
+                    player.inventoryMenu.broadcastFullState();
+                    var after = player.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    for (String key : List.of("Inventory", "EnderItems", "SelectedItemSlot", "XpLevel", "XpP", "XpTotal", "Health", "abilities", "NeoForgeData", "NeoForgeAttachments", "playerGameType"))
+                        if (!java.util.Objects.equals(originalPlayer.get(key), after.get(key))) throw new IllegalStateException("Common player restoration differs at " + key);
+                }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+                report.addProperty("commonPlayerInventoryRestored", true);
+                if (originalChatVisibility != null) mc.options.chatVisibility().set(originalChatVisibility);
+                report.addProperty("commonChatVisibilityRestored", mc.options.chatVisibility().get() == originalChatVisibility);
+            }
+        } catch (Exception failure) { report.addProperty("complete", false); report.addProperty("restoreFailure", failure.toString()); }
         try { save(); } catch (Exception failure) { throw new IllegalStateException(failure); }
         Minecraft.getInstance().stop();
     }

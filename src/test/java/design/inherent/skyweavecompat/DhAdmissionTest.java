@@ -28,7 +28,7 @@ class DhAdmissionTest {
         assertFalse(FeatureSelection.select(only(feature, true), mods, false).enabled(feature));
         assertFalse(FeatureSelection.select(only(feature, true), Map.of("distanthorizons", "3.4.0"), true).enabled(feature));
         var wrong = Map.of("ssrd", "1.8.8", "distanthorizons", "3.3.3");
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature, true), wrong, true));
+        AdmissionAssertions.assertUnavailable(() -> FeatureSelection.select(only(feature, true), wrong, true));
         assertFalse(FeatureSelection.select(only(feature, false), wrong, true).enabled(feature));
     }
 }

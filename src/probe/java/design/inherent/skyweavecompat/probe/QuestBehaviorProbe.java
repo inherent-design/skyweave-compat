@@ -86,6 +86,18 @@ final class QuestBehaviorProbe {
             check((Boolean)call(team, "isRewardClaimed", owner.getUUID(), teamReward), "Team claim lost on restart");
             check((Boolean)call(team, "isRewardClaimed", member.getUUID(), personalReward), "Personal claim lost on restart");
             check((Boolean)call(team, "isRewardClaimed", owner.getUUID(), overflowReward), "Overflow claim lost on restart");
+            if (report.has("componentReward")) {
+                var expected = ItemStack.parseOptional(server.registryAccess(),
+                        net.minecraft.nbt.TagParser.parseTag(report.get("componentReward").getAsString()));
+                check(!expected.isEmpty() && ItemStack.matches(expected, owner.getInventory().getItem(0)),
+                        "Native reward components or count changed on upgrade/reopen");
+                int before = inventory(owner, Items.DIAMOND) + drops(owner, Items.DIAMOND);
+                call(team, "claimReward", owner, overflowReward, false);
+                check(inventory(owner, Items.DIAMOND) + drops(owner, Items.DIAMOND) == before
+                                && ItemStack.matches(expected, owner.getInventory().getItem(0)),
+                        "Fresh-process duplicate claim changed reward custody");
+                report.addProperty("reloadedRewardComponentsAndDuplicateRefusal", true);
+            }
             report.addProperty("reloadedPartyClaims", true);
         } else {
             var personal = data(member);
@@ -153,12 +165,28 @@ final class QuestBehaviorProbe {
             call(team, "claimReward", owner, overflowReward, false);
             check(inventory(owner, Items.DIAMOND) + drops(owner, Items.DIAMOND) == after, "Overflow reward could be claimed twice");
             report.addProperty("nativeOverflowConservesReward", true);
+            var reward = owner.serverLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(8)).stream()
+                    .filter(entity -> entity.getItem().is(Items.DIAMOND)).findFirst().orElseThrow();
+            var custom = reward.getItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            check(custom != null && custom.copyTag().getString("skyweave_qualification").equals("ftb-upgrade"),
+                    "Native reward delivery lost its item component");
+            // Free one fixture slot, then use the native pickup operation on the actual reward.
+            owner.getInventory().setItem(0, ItemStack.EMPTY);
+            reward.setNoPickUpDelay();
+            reward.playerTouch(owner);
+            check(reward.isRemoved() && inventory(owner, Items.DIAMOND) == 2 && drops(owner, Items.DIAMOND) == 0,
+                    "Native reward pickup changed quantity or left a duplicate");
+            report.addProperty("componentReward", owner.getInventory().getItem(0).save(server.registryAccess()).toString());
             call(team, "saveIfChanged");
             report.addProperty("complete", true);
             Files.writeString(saved, new GsonBuilder().setPrettyPrinting().create().toJson(report));
         }
         server.getPlayerList().remove(member); server.getPlayerList().remove(owner);
         call(file, "saveNow");
+        var versions = new JsonObject();
+        for (String id : List.of("ftblibrary", "ftbquests", "ftbteams"))
+            versions.addProperty(id, net.neoforged.fml.ModList.get().getModContainerById(id).orElseThrow().getModInfo().getVersion().toString());
+        report.add("executedProviders", versions);
         report.addProperty("evidence", "Native FTB server APIs/events and GameTest-style players; no real client network/GUI claim implied");
         Files.writeString(output, new GsonBuilder().setPrettyPrinting().create().toJson(report));
     }

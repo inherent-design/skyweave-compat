@@ -25,6 +25,8 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".CanopyFlareWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.directSourceFlare") && configProvider("parachutist", "1.2.0");
+        if (Boolean.getBoolean("skyweave_compat.probe.directSourceRendering")) return Set.of("ClientDistanceRenderMixin", "ClientDistanceActualMixin", "ClientDistanceLodMixin").contains(mixin.substring(mixin.lastIndexOf('.') + 1));
         if (mixin.endsWith(".ConstructionDoorFilterWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")
                 && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("skyweave_compat", "0.50.0-construction-dev.15");
         if (mixin.endsWith(".ConstructionDoorMeshWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")

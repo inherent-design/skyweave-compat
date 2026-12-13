@@ -1,0 +1,1 @@
+{"required":true,"package":"design.inherent.skyweavecompat.mixin.client","compatibilityLevel":"JAVA_21","client":["SsrdShaderFarMixin","OutlineGlowAccess","OutlineMoldAccess","OutlineLayersAccess","OutlineVanillaHandMixin"],"injectors":{"defaultRequire":1}}

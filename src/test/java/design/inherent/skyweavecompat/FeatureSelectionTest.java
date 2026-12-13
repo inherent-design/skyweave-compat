@@ -918,7 +918,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of(), true).active().isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("ftblibrary", "future"), false).active().isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("ftblibrary", "future"), true).active().isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("ftblibrary", "future"), true));
+        assertUnavailable(() -> FeatureSelection.select(only(feature), Map.of("ftblibrary", "future"), true));
     }
 
     @Test void hutSupportHookRequiresTheQualifiedOptionalMod() {
@@ -1363,7 +1363,7 @@ class FeatureSelectionTest {
         assertFalse(FeatureSelection.select(only(Feature.MATERIAL_IDS), versions, true)
                 .enabled(Feature.COLORWHEEL_MATERIALS));
         assertFalse(FeatureSelection.select(settings, versions, false).enabled(Feature.COLORWHEEL_MATERIALS));
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+        assertUnavailable(() -> FeatureSelection.select(settings, versions, true));
     }
 
     @Test void journalFeaturesNeedOnlyQuestlogAndRespectPhysicalSides() {
@@ -1408,7 +1408,7 @@ class FeatureSelectionTest {
         versions.replaceAll((id, version) -> "unsupported");
         assertTrue(FeatureSelection.select(only(), versions, true).active().isEmpty());
         assertTrue(FeatureSelection.select(settings, versions, false).active().isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+        assertUnavailable(() -> FeatureSelection.select(settings, versions, true));
     }
 
     @Test void sodiumLightingNeedsEveryBridgeButNotSableOrShaders() {
@@ -1425,7 +1425,7 @@ class FeatureSelectionTest {
         versions.replaceAll((id, version) -> "unsupported");
         assertTrue(FeatureSelection.select(only(), versions, true).active().isEmpty());
         assertTrue(FeatureSelection.select(settings, versions, false).active().isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings, versions, true));
+        assertUnavailable(() -> FeatureSelection.select(settings, versions, true));
     }
 
     private static FeatureSettings only(Feature... features) {
