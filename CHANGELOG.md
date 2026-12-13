@@ -2,6 +2,23 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.53.0
+
+### Features
+
+- **dependencies:** Adapt reviewed renderer and equipment updates
+
+### Fixes
+
+- **interface:** Align feedback and project guidance
+- **carryon:** Retain entity custody and sync player passengers
+- **rendering:** Preserve copied material layers
+
+### Documentation
+
+- **project:** Expand the public description
+- Reconcile combined candidate guidance
+
 ## 0.52.0
 
 ### Features
