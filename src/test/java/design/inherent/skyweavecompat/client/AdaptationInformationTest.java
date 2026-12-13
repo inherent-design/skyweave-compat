@@ -11,6 +11,40 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AdaptationInformationTest {
+    @Test void informationRetainsFeatureSpecificProviderAdmission() {
+        var feature = Feature.ROPE_CONNECTOR_RANGES;
+        var values = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var item : Feature.values()) values.put(item, false);
+        values.put(feature, true);
+        var selection = FeatureSelection.select(new FeatureSettings(values),
+                Map.of("create_aeronautics_throwable_rope_connector", "0.5.1", "simulated", "1.3.3"), true);
+        assertTrue(selection.enabled(feature));
+        var information = AdaptationInformation.dependencyFact(feature,
+                "create_aeronautics_throwable_rope_connector", selection, Map.of()).value().getString();
+        assertTrue(information.contains("accepts 0.4.3, 0.5.1;"), information);
+        assertTrue(information.contains("installed 0.5.1"), information);
+        assertFalse(information.contains("0.5.2"), information);
+    }
+
+    @Test void informationIncludesOnlyPresentConditionalProviders() {
+        var feature = Feature.EFFORTLESS_HISTORY_CUSTODY;
+        var values = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var item : Feature.values()) values.put(item, false);
+        values.put(feature, true);
+        var settings = new FeatureSettings(values);
+        var without = FeatureSelection.select(settings, Map.of("effortlessbuilding", "4.2"), false);
+        assertTrue(without.enabled(feature));
+        assertFalse(without.dependencyDescriptions(feature).containsKey("offgrid"));
+        var with = FeatureSelection.select(settings,
+                Map.of("effortlessbuilding", "4.2", "offgrid", "1.0.7+1.21.1"), false);
+        assertTrue(with.enabled(feature));
+        var fact = AdaptationInformation.dependencyFact(feature, "offgrid", with, Map.of()).value().getString();
+        assertTrue(fact.contains("installed 1.0.7+1.21.1"), fact);
+        assertTrue(with.describe(feature).contains(fact), "Information and diagnostics must use the same facts");
+        assertThrows(UnsupportedOperationException.class,
+                () -> with.dependencyDescriptions(feature).put("extra", "not a provider"));
+    }
+
     @Test void cachedChoicesKeepDraftSavedLoadedAndMissingDependencyDistinct() {
         var feature = Feature.BETTER_COMBAT_MINING_USE;
         var values = new EnumMap<Feature, Boolean>(Feature.class);

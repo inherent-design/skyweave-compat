@@ -14,6 +14,16 @@ Build the separate observers only for an affected native fixture:
 
 Probe JARs are not release contents. Tests, native startup, gameplay effects, screenshots, and measured cost establish different facts. [Verification](verification.md) records executed artifacts, results, and limits.
 
+## Choose the runtime and batch
+
+Choose the smallest real consumer that can establish the changed behavior. Reuse an owned runtime and world for a coherent provider/configuration cohort when the existing runner supports it. Keep personal installations, unrelated saves, current/fallback inputs, and accepted negatives intact; an idle fixture is not automatically disposable.
+
+Use a small manifest of related cases rather than a separate copied environment for every variant. A case needs acknowledged setup, the original action or consumer, useful observations, and reset/retirement checks. An A → B → A sequence and an intentional dirty-state refusal can expose state leakage that repeated identical passes miss. Shared mechanisms justify representative coverage; materially different owners and formats need their own checks.
+
+Relaunch the stopped fixture when code, providers, startup switches, or a fresh-process claim changes. A resource reload proves only its declared reload boundary. Preserve each session's inputs and results rather than overwriting old PID/log controls or weakening a runner's freshness checks to permit reuse. The minimum startup probe below deliberately uses its temporary server; it is not a shared-world gameplay fixture.
+
+After a native run, collect the whole wrapper outcome and verify the exact owned process has retired. A child exit of zero does not establish that the wrapper or semantic assertions passed. Release graphical access promptly through the desktop coordinator, then inspect retained reports and images; do not hold the desktop for headless review. Human pause and intentionally live user games take precedence over another test.
+
 ## Run a minimum installation
 
 Use an existing server runtime as read-only library input, an exact Compat artifact, and its admitted re:form library. Output must be a selected owned case directory:

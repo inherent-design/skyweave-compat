@@ -1,15 +1,34 @@
-# Configuration and save upgrades
+# Updating and recovery
 
 [Configuration overview](../configuration.md)
 
-## Release identity and existing saves
+Update the stopped installation, then confirm that its settings and saved worlds open as expected. A newer JAR, a successful file save, and compatible world generation are different checks.
 
-Skyweave: Compatibility Patches uses `skyweave_compat` resources and configuration filenames. Saved registry references must match the installed resources. Existing saves are not automatically converted, and old names are not aliases. A deliberate namespace migration must update saved references as well as the generation marker filename; changing a marker alone does not migrate a save. The generation guard verifies the recorded settings and rejects incompatible terrain configuration.
+## Before updating
 
-The interior noise salt `create_sky_compat:interiors` remains an opaque deterministic input so the same seed retains its terrain algorithm. DH's `create-sky-lod-world-id` marker and `csky_` cache key format remain persistence contracts, preserving existing cache discovery. They are not public resource aliases. Other serialized owned IDs, including grave recovery metadata, use `skyweave_compat`. They do not gain old-namespace aliases or automatic saved-data conversion.
+1. Read the destination release's [update notes](../../RELEASE_NOTES.md) and required mod versions. Keep a matching client/server cohort for shared gameplay.
+2. Stop the game or server normally. Preserve a recoverable copy of its worlds, configuration, and current working mod files.
+3. Replace the selected runtime files through the pack or installation procedure. Keep customized settings; do not replace them with defaults just to make startup succeed.
+4. Start the installation and inspect any loader, configuration, or generation-identity error. For a refused update, return to the matching prior files and configuration before reopening the save.
+
+Do not remove a mod that owns saved items or block entities merely because Compat's adapter can be switched Off. The upstream saved-data requirements remain.
 
 ## Configuration directory
 
-Compat-owned settings live in `config/skyweave/`, retaining their existing filenames and formats. Managed shader recipes live in `config/skyweave/shaders/recipes/`; shader caches and generated shaderpacks retain their separate locations. Other mods keep their own native configuration paths, including files exposed by Compat's settings screen.
+Compat-owned settings belong in `config/skyweave/`. Other mods keep their own settings paths, including those exposed by Compat's editor. Startup switches require a full process restart; other documents state their own application requirement.
 
-If an older installation still has these files directly under `config/`, stop the client/server and move its `skyweave_compat-*` settings into this folder without replacing customized values. Move `config/skyweave-shaders/recipes/` to `config/skyweave/shaders/recipes/`. Resolve conflicting copies before starting. Startup reports unmigrated owned files instead of silently replacing them with defaults. The folder change alone does not change terrain settings or saved-world generation identity. Pack updates must move stopped instances explicitly rather than overwrite customized settings with defaults.
+An older installation may have `skyweave_compat-*` files directly under `config/`. With the process stopped, move those settings into `config/skyweave/`, preserving their filenames, formats, and customized values. Also move `config/skyweave-shaders/recipes/` to `config/skyweave/shaders/recipes/` when present.
+
+Resolve conflicting copies before starting. Startup reports unmigrated owned files rather than replacing them with defaults. Moving these folders does not change generation settings, convert a world, or migrate shader caches and generated shaderpacks.
+
+If a reload fails, keep the last valid policy and correct the source named in the result. If a write's outcome is uncertain, inspect the saved file before retrying. [The configuration workflow](../configuration.md#edit-and-save-settings) explains draft, saved, and running values.
+
+## Release identity and existing saves
+
+Compat records the generation settings used by a marked island save and rejects incompatible changes. Saving another profile, disabling terrain, or changing the marker alone does not convert the existing terrain. Follow the relevant [island-world instructions](islands.md) and retain the matching settings with the save.
+
+Resource and registry references use `skyweave_compat`. Earlier names are not automatic aliases; a separately selected namespace migration must update the saved references as well as the marker filename.
+
+Some older-looking identifiers deliberately remain persistence contracts. The interior noise salt `create_sky_compat:interiors` is a deterministic input; DH uses `create-sky-lod-world-id` and the `csky_` cache-key format. Keep those values with their owning save or cache instead of renaming them for presentation. Other owned serialized IDs, including grave recovery metadata, use `skyweave_compat`.
+
+A valid update preserves what is already stored; it does not reconstruct previously lost items, turn old fishing grades into exact measurements, or regenerate old chunks. [Feature-specific guides](../README.md) describe their own recovery boundaries.

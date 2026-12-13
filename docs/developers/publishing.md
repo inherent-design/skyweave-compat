@@ -2,6 +2,12 @@
 
 This guide prepares and verifies a release. Commit, push, tag, upload, and publication require the user's selection; a successful build grants none of them. Pack pins and client/server installation are separate operations.
 
+## Choose the delivery boundary
+
+A source-only change can finish with an authorized commit and Main push after its checks pass. That starts the Main check workflow; it does not create a release, upload to a provider, update a pack, or restart an instance. Do not add a tag when only commit/push was selected.
+
+A separately selected release promotes the exact checked Main artifacts through the procedure below. Installation is another operation with its own stopped-state, data-preservation, and post-launch checks. The release record must describe only the steps actually completed.
+
 ## Prepare the release inputs
 
 1. Select the source revision and `mod_version`. Reconcile installation requirements, defaults, migration notes, metadata, and [credits](../../CREDITS.md) with that revision.
@@ -68,7 +74,7 @@ Use the same project identity and artifact contract on each selected provider. P
 | Field                     | Source or selection                                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Name                      | Skyweave: Compatibility Patches                                                                                     |
-| Short description         | Optional terrain, gameplay, and rendering fixes for supported Minecraft mods                                        |
+| Short description         | Use [the canonical project description](project-description.md), adapted only for the host’s field limit            |
 | Project type              | Mod; choose relevant categories offered by the provider                                                             |
 | Long description          | Adapt the README's purpose, highlights, requirements, and configuration path; link the full compatibility reference |
 | Game and loader           | The selected artifact's actual Minecraft and NeoForge metadata                                                      |

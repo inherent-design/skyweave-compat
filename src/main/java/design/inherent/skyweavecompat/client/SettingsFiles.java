@@ -48,18 +48,18 @@ final class SettingsFiles {
                 }).toList())));
         Path ownedDirectory = ConfigLocations.ownedDirectory(root);
         entries.add(action("folder", text("open_folder"), Component.literal(ownedDirectory.toString()), () -> {
-            if (!Files.isDirectory(ownedDirectory)) throw new PolicyRefusal("settings.folder_missing", "The config folder is unavailable");
+            if (!Files.isDirectory(ownedDirectory)) throw new PolicyRefusal("settings.folder_missing", text("files_folder_missing").getString());
             Util.getPlatform().openFile(ownedDirectory.toFile());
-            return requested(ownedDirectory);
+            return requested(ownedDirectory, text("open_folder"));
         }));
         for (var file : SettingsCatalog.FILES) {
             var path = ConfigLocations.file(root, file.filename());
             entries.add(action("file/" + file.filename(), text("files_open_named", file.filename()),
                     Component.literal(path.toString()), () -> {
                         if (!Files.isRegularFile(path)) throw new PolicyRefusal("settings.file_missing",
-                                "The file has not been created: " + path);
+                                text("files_missing", path).getString());
                         Util.getPlatform().openFile(path.toFile());
-                        return requested(path);
+                        return requested(path, text("open_file"));
                     }));
         }
         operations.freeze();
@@ -84,9 +84,9 @@ final class SettingsFiles {
                 result -> result);
     }
 
-    private static OperationScreen.Outcome requested(Path path) {
+    private static OperationScreen.Outcome requested(Path path, Component action) {
         return new OperationScreen.Outcome(text("files_open_requested"),
-                List.of(new OperationScreen.Detail(text("open_file"), Component.literal(path.toString()))));
+                List.of(new OperationScreen.Detail(action, Component.literal(path.toString()))));
     }
 
     private static Component text(String key, Object... arguments) {

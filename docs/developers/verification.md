@@ -2,7 +2,7 @@
 
 Current implementation coverage is summarized below. Historical results retain their original source and limits; they are not a universal compatibility claim.
 
-Use this index to find executed checks, exact artifacts, and their limits. [Testing](testing.md) explains how to run an affected fixture; [development guides](README.md#find-the-contract) own current behavior. A test recipe, source inspection, normal startup, gameplay effect, screenshot, and performance measurement establish different facts.
+Use this index to find executed checks, exact artifacts, and their limits. [Testing](testing.md) explains how to run an affected fixture; [development guides](README.md#settings-and-supported-dependencies) own current behavior. A test recipe, source inspection, normal startup, gameplay effect, screenshot, and performance measurement establish different facts.
 
 ## Find evidence
 
@@ -21,14 +21,18 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The fishing/recovery implementation and public re:form 0.8 adoption have scoped technical acceptance. [Gameplay](verification/gameplay.md) records fishing landings, specimen data, grave recovery, and canopy handoff; [settings](verification/settings.md) records public resolution, save/fresh-JVM, explicit focus, and private-provider refusal; [rendering](verification/rendering.md) records the selected renderer/content cohort. Their original artifacts and class-carry comparisons remain distinct. The current release's build, hosted promotion, and public downloads require their own delivery record.
+The published baseline is [0.52.0](verification/releases.md#published-0520). It includes the selected furniture policy and earlier fishing, recovery, dependency, shader, and settings work. Main can contain later unpublished edits; build identity comes from the checked-out source, not this status summary.
 
-Initial physical fish values remain playtest estimates. Complex catalogue UI, animation followups, and independently paused world-runtime/replay work are not completed by this release. Arranged native fixtures do not establish every optional combination, remote latency, population balance, or performance.
+[Fishing records](verification/releases.md#fishing-phase-e-candidate) cover the arranged catch, recapture, measurement, collection, reload, opt-out, fresh-process, and server controls. [Furniture records](verification/gameplay.md#furniture-policy-startup-and-restart) cover startup/restart, configuration stability, and the exercised transformations. [Settings](verification/settings.md) and [rendering](verification/rendering.md) retain their original tested inputs and carry boundaries.
+
+Initial fish profiles remain playtest estimates. Further fishing UI/UX and animation presentation are resting, and the independent world-runtime/Replay programs remain incomplete. Publication does not establish natural sky/void reachability, ecological or reward balance, every optional combination, remote latency, GPU behavior, or sustained cost.
 
 ## Published maintenance baselines
 
 | Release                                                                           | Main changes and evidence                                                                                                                                                                                                                                    |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [0.52.0](verification/releases.md#published-0520)                                 | Furniture-policy startup/restart, five transformation targets on both physical sides, 944 Java/43 tooling checks, and six verified public assets. Wider machinery/recovery/balance remains playtest scope.                                                   |
+| [0.51.0](verification/releases.md#published-0510)                                 | Fishing consolidation, reviewed dependency/shader changes, and the installed-metadata diagnostics correction; 942 Java/43 tooling checks and public artifact promotion. Earlier native results retain their tested versions.                                 |
 | [0.49.1](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.49.1) | Accessories/Sodium preview ON/OFF controls and twelve Easy Anvils server cases. The server cases use arranged native actors, not authenticated TCP or a physical client. Runtime SHA-256 `3b5fc74cd98ec93bbf30f0cdda1bcdbcdb0e866b62cc6d31ca388cb4824c70e2`. |
 | [0.49.0](verification/release-049.md)                                             | DH 3.4 migration, SSRD projection, macOS generic-renderer repair, and Veil modifier handling, with their reduced-cohort limits.                                                                                                                              |
 | [0.48.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.48.0) | Public-provider resolution, three-platform matching outputs, artifact promotion, checksums, and saved-settings controls. Runtime SHA-256 `9b0215ce349ca52eec8dfe09df461ecd78061f32c3b1101df8852bc636cabb20`.                                                 |
@@ -205,26 +209,8 @@ Existing fragment links remain available here. Follow the topic link for the ori
 
 [Input, inventory, and other interactions](verification/gameplay.md)
 
-## Reviewed dependency and shader candidate
+<a id="reviewed-dependency-and-shader-candidate"></a>
+<a id="fishing-phase-e-candidate"></a>
+<a id="public-release-preflight"></a>
 
-Unpublished `0.50.0-main-updates-dev.1` (`fc910b2863ad0662b6b1a38cf6ea0de8ed240f7f2fd2abe619c927edcf70d8c1`) passes 927 Java tests, 43 tooling checks, required check/build, both probe compilations, and 35 packet-I/O checks. The optional selector has strict literal-cohort, Off, absence, side, prerequisite, incompatible-version, and mandatory-refusal controls. Source comparison with the prior Main candidate retains 1,446 shipping classes byte-for-byte, changes 20, adds four, and removes none; that comparison does not requalify untouched subsystems.
-
-Real Diegesis beta.25 queries retain `Long.MIN_VALUE` and incorrectly return false with EMF/resource present when Off. With the repair On, the first native query detects the resource and writes its own timestamp; actual resource withdrawal and native refresh clear the result. A fresh EMF-absent process retains false/unset behavior. These are native global resource-presence/timer checks, not per-player resolved-model, station, or cookbook persistence acceptance. The initial observer missed Diegesis's lazy owner discovery; that negative remains separate from the corrected original/corrected controls.
-
-All three recipes match author versus cold-recipient bytes and warm checks. The older 1.11.6 handler remains reproducible, while an engine/handler mismatch refuses without overwriting verified output. Actual Apple Silicon Iris/Colorwheel instancing passes new Euphoria initial/disabled/reopened phases, with no OpenGL error and two viewed captures. The retained bench uses older unrelated providers and three omitted EMF-required client providers for the absence control. A first world attempt failed because the isolated fixture disabled the existing Veil/Sodium fluid-normal repair; enabling that unchanged repair and reopening the same owned world passes. All accepted native wrappers exit normally and exact owned PIDs/access are retired. No WindLink, current Grassrise transform, DH LOD, other-GPU, cost, full-current-pack, personal-instance, or public-release result is inferred.
-
-## Fishing Phase E candidate
-
-Unpublished `0.51.0-fishing-e-dev.10` (`7dc166fc015e2a6759518715b4db476ee57c9ad9772082993d79def1d71f6d4e`) passes 941 Java tests, 43 tooling checks, required check/build, both probe compilations, and 35 packet-I/O checks. The canonical implementation targets HOF 1.1.4, Starcatcher 4.4, and Tide 2.1.1. SC5 remains design-only.
-
-The shared owned world passes heterogeneous Tide/Starcatcher/dirty-state/return cases, authoritative catch feedback, one native tooltip, and wide/narrow collection navigation with retained search, caret, focus, scroll, and parent return. Actual feedback reads `Length 28.28 cm Weight 2.59 lb` with gray labels, white values, and shadow. The current IrisSearch 1.9.0 collection route passes. Original Mistback Chub model and texture display is observed separately from animation fitting.
-
-A real released Starcatcher entity is selected by native seek, hooked, fought, and landed with the same specimen identity, measurements, and native components. Arranged native-service controls pass Giant upper-band mapping, Golden retention, no second Golden roll on primary recapture, buckets, processed remainders, old items, and opaque future-data custody. Rejected releases retain the item and spawn nothing. Five native data-reload stages cover valid replacement, malformed/invalid rejection, retained prior policy, and original-byte repair. A startup opt-out retains saved data, native writers, and absent E channels. A fresh dev.10 JVM reads the closed writer's exact inventory, records, and counters without another landing.
-
-Dedicated dev.10 startup passes with the selected fishing providers and exact expected loaded transformations. Optional absence retains its earlier dev.9 control; the dev.10 changes do not broaden that result. Starcatcher 4's existing nested client-screen diagnostic also reproduces with the immutable prerequisite candidate; normal startup succeeds, but this is not a zero-side-warning or signed-guide server qualification.
-
-All accepted native wrappers exit normally, exact owned PIDs are absent, and desktop access retires before readback. Retained negatives include lost release components and hook identity before their corrections, fixture rounding/order/admission mistakes, and original UI observations. Evidence does not establish natural bite rates, sky/void reachability, ecological or reward balance, TCP latency, every optional combination, animation fitting, shaders/GPU cost, or full-current-pack gameplay. Further UI/UX review is resting; post-E animation work belongs to #6 Phase 2.
-
-## Public release preflight
-
-The release preparation preserves the completed Fishing Phase E source and its recorded native limits. A new diagnostics regression reproduces the construction-coverage null-version failure before the fix; passing the original installed metadata into both owner projections corrects reporting without changing admission or runtime hooks. The required local check/build and client-probe compilation pass with 942 Java tests and 43 tooling checks. Hosted three-platform checks and public artifact verification remain separate release gates.
+[Dependency, fishing, and release-preflight records](verification/releases.md#pre-release-dependency-and-fishing-records) preserve their original subjects and limitations. They are historical stages of the published deliveries above, not pending release gates.

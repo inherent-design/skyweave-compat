@@ -1,9 +1,11 @@
-# Project description
+# Project descriptions
 
-Use this short description for the GitHub repository:
+Use this short description for GitHub:
 
-> Optional fixes and adaptations for Minecraft mods.
+> Optional compatibility fixes for Minecraft mods.
 
-The [README](../../README.md) owns player requirements, installation, configuration, compatibility, and support. The mod-menu description also explains that each adaptation has a switch and the Create: Skyweave modpack is optional. Keep machine identifiers, artifact names, required dependencies, and runtime admission unchanged when editing descriptive copy.
+The mod-menu description adds the covered systems, Config entry point, required re:form library, and optional relationship to Create: Skyweave. Keep it consistent with the actual loader metadata and the [player README](../../README.md), which owns installation, supported requirements, first use, and help.
 
-Provider listings have separate publication authority. A repository-description edit does not publish a mod or update a listing on another service.
+For a separately selected distribution listing, adapt that journey to the host: state the game/loader target and required library before download, describe useful integrations without implying all content mods are mandatory, and link supported versions and update instructions. Use complete public URLs rather than repository-relative links. [Publishing](publishing.md#modrinth-and-curseforge-listings) owns provider fields, artifact roles, disclosures, and verification.
+
+Editing descriptive copy does not change machine IDs, filenames, loader requirements, runtime admission, or installed versions. A GitHub description update is separate from publishing a mod or editing another service's listing.

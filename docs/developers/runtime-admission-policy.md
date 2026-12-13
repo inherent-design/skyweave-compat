@@ -1,8 +1,8 @@
 # Shared runtime dependency policy
 
-Keep exact build/test inputs while allowing compatible installed updates to run without requiring a consumer release solely for a version-number change. This policy applies to re:form, Lootr: Styled, Skyweave: Compatibility Patches, and Cooking: The Book. Each repository owns its implementation, supported targets, source, release, and evidence; this is shared guidance, not a shared runtime service or a new dependency.
+Keep exact build/test inputs while allowing compatible installed updates to run without requiring a consumer release solely for a version-number change. Compat uses these principles alongside re:form, Lootr: Styled, and Cooking: The Book. Each repository retains its own implementation, source, releases, and evidence; reading this policy does not change another consumer.
 
-This document selects the maintenance policy. It does not claim that existing adapters already implement automatic admission, preflight, inactivity, aggregation, or recovery. [Compat's dependency guide](dependencies.md) describes its present implementation. Owners adopt the policy through bounded changes, preserving existing opt-outs and safety boundaries.
+This guide describes maintenance decisions. [Dependency admission](dependencies.md) records Compat's implemented contracts, including the optional units that can become inactive before hooks are selected. Broader preflight, automatic admission, and recovery require their own implementation and evidence; the policy alone supplies none of them.
 
 ## Separate three contracts
 

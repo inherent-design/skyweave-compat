@@ -1,39 +1,49 @@
-# Configuration
+# Configure Compat
 
-Open **Mods → Skyweave: Compatibility Patches → Config** to browse settings by system and gameplay task. Provider names remain visible in the relevant sections and information. Each document keeps its draft while you search, navigate, or inspect details. Most settings belong to the local installation; an authorized singleplayer world has a separate **This world** policy editor.
+Open **Mods → Skyweave: Compatibility Patches → Config**. Browse by gameplay task or search by setting or provider name. The editor keeps each document's draft while you search, open Information, or navigate between its fields.
 
-## Choose a task
+## Choose what to change
 
-| Task                                                                 | Guide                                                    |
-| -------------------------------------------------------------------- | -------------------------------------------------------- |
-| Enable or disable an adaptation                                      | [Startup switches](configuration/features.md)            |
-| Configure wingsuits, canopies, or shared Use input                   | [Equipment and movement](configuration/equipment.md)     |
-| Configure sickle and right-click harvesting behavior                 | [Harvesting and food](configuration/harvesting.md)       |
-| Configure fishing pools, species recognition, or specimen estimates  | [Fishing](configuration/fishing.md)                      |
-| Teleport, search for structures, or reload server policy             | [Operator tools](configuration/operator-tools.md)        |
-| Change island geometry, interiors, outlines, or sky                  | [Island terrain](configuration/islands.md)               |
-| Configure rivers, lakes, oceans, snow, or climate                    | [Water and climate](configuration/water-and-climate.md)  |
-| Tune villages and other structures                                   | [Structure placement](configuration/structures.md)       |
-| Configure a journal, map, renderer, encounter, or combat integration | [Integration preferences](configuration/integrations.md) |
-| Upgrade an existing configuration or saved world                     | [Upgrading](configuration/upgrading.md)                  |
+- [Startup adaptations](configuration/features.md): enable or disable individual fixes.
+- [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), [fishing](configuration/fishing.md), and [furniture](configuration/furniture.md): gameplay and item interactions.
+- [Integration preferences](configuration/integrations.md): journals, maps, combat input, graphics, and animation.
+- [Managed shader recipes](configuration/shaders.md): inspect or rebuild pack-provided shader outputs.
+- [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structure placement](configuration/structures.md): generation and environment.
+- [Operator tools](configuration/operator-tools.md): discovery, searches, and running server policies.
+
+Use [updating and recovery](configuration/upgrading.md) before changing an existing installation or save. The [compatibility reference](compatibility.md) lists the supported mod combinations.
 
 ## Edit and save settings
 
-Read the details beneath a setting to see where it applies and when a change takes effect. Open **Information** for its full explanation. Client, server, and world settings have different scopes; a common file is not automatically synchronized between installations.
+1. Open the document for your task. Check the setting's scope and application requirement; **Information** provides dependencies, related settings, and details.
+2. Edit the draft. Invalid input remains available for correction rather than silently reverting to a default.
+3. Review and save the current document. A startup document uses **Save for restart**; another document may save through its mod's own settings system.
+4. Read the result, then perform the stated reload, world reopen, or restart. A file write and a changed running setting are separate outcomes.
 
-**Document actions…** affects the entire current document, including fields hidden by search or navigation. **Defaults** puts the declared defaults into the draft. **Restore loaded choices** puts the choices loaded at startup into the draft. **Revert** restores the editor’s observed starting values. **Reload saved** reads the saved file and retains unsaved edits for conflict review. These actions do not save. If a file changes elsewhere or editing permission is lost, a stale save can be refused while the draft remains available.
+**Document actions…** targets the whole current document, including fields hidden by search. These actions prepare or read a draft; they do not save it:
 
-Save controls name their effect. **Save for restart** writes choices for the next game/server process. **Save native settings** saves through the selected mod’s settings system. A write can succeed while applying the change remains pending or fails. Read the retained result before retrying an uncertain write.
+| Action                     | Draft source                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| **Defaults**               | The document's declared defaults                                                          |
+| **Restore loaded choices** | Startup switch choices loaded by the current game process, including explicit Off choices |
+| **Revert**                 | Values observed when this editor opened                                                   |
+| **Reload saved**           | The saved source, with unsaved edits retained for conflict review                         |
 
-Opening a page does not create missing files. Opening a file or folder asks the operating system to display it; the result cannot confirm that another application appeared. Invalid keys, duplicate JSON fields, and oversized or unsupported startup/profile files are rejected rather than replaced with defaults.
+Some documents provide only the actions their settings owner supports. An individual startup switch's **Default** removes its explicit override; that differs from restoring the entire document's loaded choices.
 
-## Local files and world policy
+If saving fails, keep the draft and inspect the retained result. A stale source or lost permission can refuse a save; an uncertain write needs inspection of the saved file before another attempt. A result may report that saving succeeded while application failed or remains pending.
 
-Compat-owned files live under `config/skyweave/`; delegated mods keep their native locations. The [startup file](configuration/features.md#adaptation-switches) controls immutable adapter selection. Restart the full game/server after changing it. Other files retain their own reload or restart requirements.
+Opening a page does not create a missing file. Opening a file or folder asks the operating system to display it and cannot confirm that another application appeared. Invalid keys, duplicate fields, and unsupported or oversized source files are reported rather than replaced with defaults.
 
-**This world → Edit world policies** requires a running singleplayer world and operator permission. It edits Wayfinder and structure-search policy through the actual server owner; local files do not administer a remote server. A connected server administrator uses the [policy commands](configuration/operator-tools.md#server-policy-reload). Saved generation settings retain their [world-identity checks](configuration/upgrading.md#release-identity-and-existing-saves); saving never converts or regenerates an existing world.
+## Local settings and running policies
 
-[Developer binding contracts](developers/configuration.md) describe shared owners, validation, and persistence. [Interface writing](developers/interface.md) owns wording and composition conventions.
+Compat-owned files live under `config/skyweave/`; other mods keep their own configuration paths. [Startup switches](configuration/features.md#adaptation-switches) select adapters once per process, so they require a full game/server restart. Other documents retain their own application requirements.
+
+The normal Config workspace edits local preferences and installation defaults. A common file is not automatically synchronized with clients, and editing a client copy does not administer a remote server.
+
+During singleplayer play, **This world → Edit world policies** opens the running Wayfinder and structure-search policies. It requires operator permission and reports persistence separately from application. A remote administrator uses the [server-policy commands](configuration/operator-tools.md#server-policy-reload).
+
+Generation settings stay bound to their save's [generation identity](configuration/upgrading.md#release-identity-and-existing-saves). Saving different values does not convert, repair, or regenerate existing terrain.
 
 ## Reference links
 

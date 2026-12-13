@@ -54,21 +54,33 @@ final class ShaderOperation {
 
     ClientWorkflowLayout.Action<List<ShaderWorkspace.Status>> action() {
         return new ClientWorkflowLayout.Action<>(rebuild.id(), text("shaders.rebuild"), text("shaders.rebuild_help"),
-                () -> operations.hasActiveOperations() ? Optional.of(Component.literal("Shader assembly is still running")) : Optional.empty(),
+                () -> operations.hasActiveOperations() ? Optional.of(text("shaders.busy")) : Optional.empty(),
                 () -> operations.submit(rebuild, OperationDescriptor.EntryPoint.GUI, true), context::isOpen,
                 ShaderOperation::outcome);
     }
 
     ClientWorkflowLayout.Action<List<ShaderWorkspace.Status>> statusAction() {
         return new ClientWorkflowLayout.Action<>(status.id(), text("shaders.status"), text("shaders.status_help"),
-                () -> operations.hasActiveOperations() ? Optional.of(Component.literal("Shader assembly is still running")) : Optional.empty(),
+                () -> operations.hasActiveOperations() ? Optional.of(text("shaders.busy")) : Optional.empty(),
                 () -> operations.submit(status, OperationDescriptor.EntryPoint.GUI, true), context::isOpen, ShaderOperation::outcome);
     }
 
     private static OperationScreen.Outcome outcome(List<ShaderWorkspace.Status> states) {
-        return new OperationScreen.Outcome(states.stream().map(state -> new OperationScreen.Detail(
-                Component.literal(clip(state.id(), 128)),
-                Component.literal(clip(state.state() + " " + state.output() + " " + state.detail(), 4000)))).toList());
+        if (states.isEmpty()) return new OperationScreen.Outcome(text("shaders.empty"), List.of());
+        return new OperationScreen.Outcome(states.stream().map(state -> {
+            var status = switch (state.state()) {
+                case "cached", "built", "restored", "retained", "failed", "disabled", "verified" ->
+                        text("shaders." + state.state());
+                default -> Component.translatable("skyweave_compat.settings.shaders.unknown", clip(state.state(), 128));
+            };
+            var detail = status.copy();
+            if (!state.output().isBlank()) detail.append("\n").append(Component.translatable(
+                    "skyweave_compat.settings.shaders.output", clip(state.output(), 1024)));
+            if (!state.detail().isBlank()) detail.append("\n").append(Component.translatable(
+                    "skyweave_compat.settings.shaders.reason", clip(state.detail(), 4000)));
+            return new OperationScreen.Detail(Component.literal(clip(state.id(), 128)),
+                    Component.literal(clip(detail.getString(), 4000)));
+        }).toList());
     }
 
     private static String clip(String value, int limit) {

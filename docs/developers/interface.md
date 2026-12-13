@@ -1,55 +1,75 @@
 # Interface writing and composition
 
-Describe the setting's observable purpose in familiar words. Use sentence case, complete sentences in help, and the same captions in editing, review, commands, and diagnostics. Keep serialized keys, enum values, translation keys, and diagnostic codes stable when changing presentation. Exact IDs and paths belong in technical details unless they help the user act.
+Start with the player's task and the result they need to understand. Use familiar words, sentence case, complete help sentences, and the same names in controls, help, commands, and results. Keep stable IDs, translation keys, interpolation arguments, serialized values, and diagnostic codes separate from editable prose.
 
-Keep gameplay feedback in the player's context. A catch notification should identify the fish and show its useful measurements; put calibration, specimen IDs, and diagnostic detail in the collection or advanced tooltip. Reuse the existing presentation and preference when its facts can be corrected, and preserve progression messages separately. Do not join unrelated facts with dot separators. Use ordinary punctuation, separate lines, or labeled details as appropriate.
+<a id="actions-and-outcomes"></a>
 
-## Actions and outcomes
+## Describe actions and outcomes
 
-Name an action for its actual effect. Inspecting, editing, validating, saving, applying, reloading, and verifying are separate operations. Defaults stages the declared defaults; Restore loaded choices stages the process's loaded startup selection. Neither saves. Revert restores the editor's observed starting values. Reload saved reads the source and retains dirty edits for conflict review. A successful save establishes persistence, not a changed running adapter or a verified gameplay effect.
+Name an action for its effect: Inspect, Edit, Validate, Save, Apply, Reload, and Verify are different operations. Keep action labels short; explain surprising consequences near the affected control.
 
-Use short outcome-first feedback. For example, “Settings saved; application failed” preserves both results. Explain the affected setting or document, useful cause, and available recovery. Keep confirmed partial saves and uncertain writes explicit; if persistence is unknown, offer inspection before another write. A cancellation request does not establish rollback or completed shutdown. Inspect result opens the retained result without repeating the operation.
+**Defaults** stages declared defaults. **Restore loaded choices** stages startup choices captured by the current process. **Revert** restores the editor's observed starting values, and **Reload saved** reads the saved source while retaining dirty edits for conflict review. None of those actions saves a file.
 
-Keep errors available near the affected control after a notification disappears. Preserve the draft, invalid raw input, caret, and keyboard focus. Unavailable, missing, invalid, stale, and deliberately disabled values need distinct explanations. Diagnostics and Retry remain available through the existing owner; do not manufacture defaults, an editor, or successful availability after a failed read. Recovery actions require current authority and source checks.
+Lead feedback with the outcome and affected target. “Settings saved; application failed” retains two distinct results. Keep useful causes, completed effects, uncertainty, and an available recovery action; inspect an uncertain write before retrying it. A cancellation request proves neither rollback nor completed shutdown.
+
+Keep actionable errors available near their control after a notification disappears. Preserve the draft, invalid raw input, selection, caret, and focus. An ordinary “Inventory full” need not repeat a procedure, but a failed or partial write must not disappear behind routine success feedback.
+
+Use Inspect result to open retained facts, not to repeat the operation. Missing, empty, unavailable, invalid, stale, unknown, and deliberately Off states have different meanings. Do not invent a default, successful observation, or usable Retry route when the owner cannot provide one.
+
+## Bind presentation to facts
+
+Trace consequential text from its producer through selection and normalization to the renderer. Use structured facts rather than parsing translated captions or treating a nonempty string as proof that an operation ran. A fabricated complete report tests rendering, not whether the real producer supplies the data.
+
+`FeatureSelection` owns each feature's dependency contract. Information uses that same feature-specific description, including reviewed alternatives; a generic baseline description must not contradict the admission decision. Keep exact IDs, provider versions, paths, and causes available in technical disclosure when they help diagnosis.
+
+Routine facts should be quiet and readable. Show the outcome before its output path and diagnostic reason; separate a retained verified output from a successful rebuild. An empty result list alone does not distinguish an unattempted operation from absent input.
+
+Gameplay feedback stays in the player's context. Catch feedback identifies the fish and useful measurements; calibration, specimen IDs, and model provenance belong in collection detail or advanced information. Preserve the selected `Length XX.XX cm Weight XX.XX lb` wording, gray labels, white values, and shadow. Keep progression messages distinct and avoid ornamental dot separators.
 
 ## Facts, context, and information
 
-Use quiet icon-and-text facts below the measured entry for routine applicability and application timing. re:form owns their rendering, wrapping, tooltips, narration, and optional labeled-facts preference. Keep pending application and failure guidance on a separate persistent status line. Color or an icon supplements text; it does not replace the meaning. Derive compact facts and detailed information from the same catalog and captured editor/startup observations.
+re:form owns the rendering, wrapping, tooltips, narration, and optional labeled-facts preference. Compat supplies field meaning and captured observations. Put routine applicability and application timing below the entry, pending/failure state on a persistent status line, and supporting details in Information.
 
-Keep these dimensions separate:
+| Dimension                 | What it explains                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Physical applicability    | Client, server, or both installations; common does not imply synchronized files                                        |
+| Editing context           | Local preferences, next-server defaults, or an authorized running world's policy; a world is not a third physical side |
+| Application requirement   | Live apply, resource reload, world reopen, process restart, or new world; mixed or unverified timing stays explicit    |
+| Observed state            | Draft, last observed saved choice, loaded startup choice, and running selection                                        |
+| Availability and recovery | Missing providers, unsupported versions, denied context, failed operations, and the action actually available          |
 
-| Dimension                 | What it explains                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Physical applicability    | Whether the adaptation runs on the client, server, or both installations. Common does not imply synchronized files.                                    |
-| Editing context           | Whether the document edits local preferences, next-server defaults, or an authorized running world's policy. A world is not a third physical side.     |
-| Application requirement   | Whether saved values need a live apply, resource reload, world reopen, process restart, or new world. Mixed or unverified timing must remain explicit. |
-| Observed state            | The edited draft, last observed saved choice, loaded startup choice, and running selection. A saved choice awaiting restart is not effective yet.      |
-| Availability and recovery | Missing dependencies, denied context or permission, failed operations, and the safe action actually available now.                                     |
+Derive compact facts and detailed Information from the same catalog and editor/startup observations. Do not repeat every fact in field help: help explains purpose, facts give routine conditions, and Information supplies dependency decisions, related settings, exact identities, and recovery.
 
-Compat's multi-document configuration opens Home within persistent navigation. A sole-document surface may enter that document directly through the public initial-destination API; a redundant Home is not required. Keep the local workspace subtitle empty; guarded running-world destinations retain their context and permission checks. A local common file does not administer a remote server. Explain installation or world scope where it matters rather than repeating it above every group.
+The multi-document Config workspace opens Home within persistent navigation. A sole-document surface can enter that document through the public initial-destination API. Keep the local subtitle empty; guarded world destinations retain context and permission checks. A local common file does not administer a remote server.
 
-The Information action retains its detailed sidebar and compact shared-panel behavior. Short facts do not replace that disclosure. Put purpose in field help, routine applicability/timing in facts, and dependency decisions, related settings, exact identities, and recovery details in contextual information. Say each fact once. Inspection never saves, activates an adapter, or reads a file during rendering.
-
-## Responsive composition and ownership
-
-re:form owns shared controls, navigation, focus, review, conflict handling, and measured layout. Compat declares field purpose, grouping, complete domains, permissions, facts, and application semantics. Use the shared text/control columns when measured content fits; stack in reading order at narrow widths without reducing the font. Keep descriptions, controls, and their footers together. Title and navigation share an aligned baseline. Keep essential help visible, support keyboard operation and narration, and preserve the same owner and draft through reflow and disclosure.
-
-Do not change a schema, field order, or runtime value to obtain a caption or layout. Do not add a second renderer, editor, or persistence path for an alias or auxiliary view. Match controls to the whole accepted domain, including precision, units, sentinels, and open endpoints. Friendly captions must preserve invalid or unknown input for repair. The [binding contract](configuration.md) owns definitions, storage, native callbacks, and shared owners.
+Information retains its detailed sidebar and compact shared-panel behavior. Opening it must not save, activate an adapter, read files during rendering, or replace the original editor owner.
 
 ## Choose controls and groups
 
-Choose a control from the value's meaning and complete accepted domain. Use independent toggles for independent switches, choices for finite alternatives, numeric inputs for exact quantities, and the original collection or structural editor for compound data. Keep precision, units, open endpoints, and sentinels visible and valid; a slider or friendly caption does not redefine storage or validation.
+Choose controls by value semantics and the complete accepted domain. Independent switches use independent toggles, finite alternatives use choices, exact quantities use numeric input, and collections or structures retain their appropriate editors. Preserve precision, units, open endpoints, and sentinels; a slider or friendly label does not redefine validation.
 
-Group by the player's task, system, and relevant application boundary. Keep provider names available for attribution and search without forcing the player to understand dependency architecture. Use a shared row or compound control only when the values have a real relationship, such as ordered endpoints or coordinated variants. Keep independently saved documents in explicit destinations beneath their task; shared task membership must not make the target of Save, Defaults, or Retry ambiguous. Similar types, nearby declarations, and available horizontal space are insufficient reasons. Independent budgets remain independent even inside one group.
+Group by the player's task, system, and relevant application timing. Keep provider names available for search and attribution without making dependency architecture the primary navigation. Use a compound control only when values have a real relationship, such as ordered endpoints or coordinated variants; nearby declarations, matching types, and spare width are not enough.
 
-Compose through public form and navigation APIs. Retain one original owner, draft, history, save route, and recovery path across aliases, disclosure, and auxiliary controls. Keep the actual parent, lifetime, active document, and focus through opening, closing, resize, and reflow. A focused scalar helper can borrow its existing control; complex structures and complete-document review retain their shared full editor. Verify affected invalid input, narrow/reflow, save/reopen, and recovery paths rather than relying on a successful mount or screenshot alone.
+Keep independently saved documents in explicit destinations. Sharing a task must not make the target of Save, Defaults, or Retry ambiguous. Independent budgets remain independent within a group.
 
-## Maintained documentation
+<a id="responsive-composition-and-ownership"></a>
 
-Write reusable procedures against the checked-in properties, commands, and owning contracts. Keep versions where they specify an actual API floor, admission range, exact private hook, migration boundary, or historical observation. Keep exact executed artifacts and results in [verification](verification.md); published release history remains unchanged. Link to each fact's owner instead of repeating a release narrative throughout the guides.
+## Preserve layout and lifetime
 
-Summarize current verification coverage and limits before linking original historical records at an immutable revision. Keep per-candidate transcripts in the task store instead of accumulating them in maintained guides.
+Compose through public re:form APIs. It owns shared controls, navigation, focus, review, conflict handling, and measured layout; Compat owns domains, permissions, facts, and application semantics. Do not add a second renderer, draft, history, or save path to obtain a different caption or auxiliary view.
 
-Distinguish implemented behavior, proposed policy, source inspection, automated checks, native execution, visual observations, and user acceptance. A supported version window is an admission attempt, not proof that every binary or feature has been tested. Keep limitations useful and attributable. Remove filler, repeated cautions, implementation-first explanations, and private task vocabulary from routine copy.
+Use shared text/control columns when they fit and stack in reading order at narrow widths without shrinking the font. Keep each label, control, help, facts, and status together through wrapping. Color and icons supplement readable text.
 
-These rules share the action, outcome, and recovery conventions in [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/developers/interface.md). They apply to Compat's own semantics; sibling application behavior and release authority remain separate.
+Preserve the actual parent, active document, draft, focus, and lifetime through opening, closing, disclosure, and resize. A focused scalar helper can reuse its control; structural editing and complete-document review retain their original editor. Check invalid input, narrow/reflow, save/reopen, and recovery when those paths change. A successful mount or screenshot alone does not establish them.
+
+<a id="maintained-documentation"></a>
+
+## Review writing and evidence
+
+Keep ordinary prose in short connected paragraphs, usually about two sentences. Use lists for parallel actions and tables for real comparisons. Remove filler, repeated caveats, dramatic fragments, and implementation vocabulary that does not help the reader decide.
+
+Maintain one complete explanation for each task or contract and link supporting detail. This does not assign documents to people or make repeated subject matter disposable: accepted decisions, verification, and checkpoints have distinct provenance.
+
+Keep procedures current. Use versions for pins, admission ranges, migrations, or actual historical observations; [verification](verification.md) owns tested subjects and limits. Label source reconstruction, automated checks, native execution, visible output, and user acceptance accurately. Supported admission is an attempt, not proof that every matching binary was tested.
+
+These principles also inform [Lootr: Styled's interface guide](https://github.com/inherent-design/lootr-styled/blob/main/docs/developers/interface.md). Apply the writing principles to Compat's own model rather than importing sibling product behavior or release authority.

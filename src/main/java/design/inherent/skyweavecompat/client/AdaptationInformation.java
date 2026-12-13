@@ -8,7 +8,6 @@ import design.inherent.reform.minecraft.client.ClientForm;
 import design.inherent.reform.minecraft.client.ClientEntryFacts;
 import design.inherent.reform.minecraft.client.FormEntryFacts;
 import design.inherent.reform.minecraft.client.FormInformation;
-import design.inherent.skyweavecompat.DependencyVersions;
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.FeatureSelection;
 import design.inherent.skyweavecompat.FeatureSettings;
@@ -51,13 +50,8 @@ final class AdaptationInformation {
             facts.add(fact("fallback", on(feature.defaultEnabled)));
             facts.add(fact("scope", settings(feature == Feature.BLUEMAP ? "dedicated"
                     : FeatureSelection.clientOnly(feature) ? "client" : "both")));
-            FeatureSelection.dependencies(feature).entrySet().stream().sorted(Map.Entry.comparingByKey())
-                    .forEach(dependency -> {
-                        var contract = DependencyVersions.contract(dependency.getKey(), dependency.getValue());
-                        facts.add(new FormInformation.Fact(
-                                text("dependency", modNames.getOrDefault(dependency.getKey(), dependency.getKey())),
-                                Component.literal(contract.describe(dependency.getKey(), selection.installed().get(dependency.getKey())))));
-                    });
+            selection.dependencyDescriptions(feature).keySet().forEach(id ->
+                    facts.add(dependencyFact(feature, id, selection, modNames)));
             var related = new ArrayList<FormInformation.Related>();
             var prerequisite = FeatureSelection.prerequisite(feature);
             if (prerequisite != null) {
@@ -81,6 +75,12 @@ final class AdaptationInformation {
                     view.baseline().flatMap(tree -> enabled(tree, feature)), view.changedAt(path), modNames);
             return new ClientEntryFacts(declared.get(path).facts(), status);
         }));
+    }
+
+    static FormInformation.Fact dependencyFact(Feature feature, String id,
+            FeatureSelection selection, Map<String, String> names) {
+        return new FormInformation.Fact(text("dependency", names.getOrDefault(id, id)),
+                Component.literal(selection.describeDependency(feature, id)));
     }
 
     /** Observations only: no validation, source IO, selection, or runtime application. */

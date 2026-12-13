@@ -38,7 +38,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     }
 
     /** Metadata only; this must remain usable while reporting a foreign class-loading failure. */
-    public String describe(Feature feature) {
+    public Map<String, String> dependencyDescriptions(Feature feature) {
         var contracts = new java.util.TreeMap<>(dependencies(feature));
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && installed.containsKey("flashback_neoforge_fixed"))
             contracts.put("flashback_neoforge_fixed", "1.0.19");
@@ -61,9 +61,19 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (feature == Feature.YUNG_STRUCTURES)
             for (var target : design.inherent.skyweavecompat.configuration.YungReplacementBindings.TARGETS)
                 if (installed.containsKey(target.mod())) contracts.put(target.mod(), target.version());
-        return feature.key + " [" + String.join("; ", contracts.entrySet().stream()
-                .map(entry -> dependencyContract(feature, entry.getKey(), entry.getValue()).describe(entry.getKey(), installed.get(entry.getKey())))
-                .toList()) + "]";
+        contracts.replaceAll((id, baseline) -> dependencyContract(feature, id, baseline).describe(id, installed.get(id)));
+        return java.util.Collections.unmodifiableMap(contracts);
+    }
+
+    public String describe(Feature feature) {
+        return feature.key + " [" + String.join("; ", dependencyDescriptions(feature).values()) + "]";
+    }
+
+    /** The same feature-specific contract used for admission, formatted for inspection. */
+    public String describeDependency(Feature feature, String id) {
+        var description = dependencyDescriptions(feature).get(id);
+        if (description == null) throw new IllegalArgumentException("Dependency is not declared by " + feature.key + ": " + id);
+        return description;
     }
 
     public static FeatureSelection select(FeatureSettings settings, Map<String, String> mods, boolean client) {

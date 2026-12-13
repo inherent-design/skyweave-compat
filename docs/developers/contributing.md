@@ -1,23 +1,52 @@
 # Contributing
 
-Follow [development guidance](README.md) and the repository's ownership, license, optional-provider, and native-qualification boundaries. Before landing implementation changes, run `./gradlew check build`, the affected probes, and the Markdown checks. Keep personal instances, game runs, secrets, downloaded dependencies, and private captures out of commits.
+Use Java 21 and the checked-in Gradle wrapper from the repository root. [The developer index](README.md) helps you find the implementation contract for the change; [AGENTS.md](../../AGENTS.md) records durable repository rules.
 
-Install the pinned formatting, workflow-validation, and release-history tools with `mise install`. The normal Gradle checks remain usable without git-cliff; `mise run check:changelog` additionally exercises the real Git/git-cliff integration.
+## Make and check a change
 
-## Documentation and interface copy
+1. Inspect the relevant code, configuration, tests, and provider contract. Preserve unrelated work and user data.
+2. Keep the change with its existing owner. Runtime hooks belong here; pack-specific tuning, static resources, and composed artwork retain their own producers.
+3. Run `./gradlew --no-daemon check build` for implementation changes and the [affected fixtures](testing.md) for behavior that a unit test cannot establish.
+4. Review the final source/generated diff and record actual commands, inputs, outcomes, and unrun limits. Do not infer gameplay, visuals, or performance from compilation alone.
 
-Follow [interface writing](interface.md). Keep maintained procedures current, give each fact one owner, and preserve contracts and published history. Versions belong in pins, ranges, migration boundaries, or executed evidence. Run `mise run format:markdown` and `mise run format:markdown:check`; check local paths, anchors, and examples against source. Documentation-only edits do not require unrelated game scenes.
+Keep personal worlds, instance state, secrets, downloaded dependencies, and private captures out of commits. Probe JARs are development tools, not release contents.
 
-## Dependency maintenance
+<a id="documentation-and-interface-copy"></a>
 
-Use the [runtime dependency policy](runtime-admission-policy.md) and [Compat contracts](dependencies.md). Exact build/test pins and pack selections differ from runtime admission. Review private hooks, qualifiers, prerequisites, and failure boundaries before widening a range. Preserve opt-outs and requested values. Qualify changed activation and recovery; do not swallow transformation failures or bypass mandatory persistence/security contracts to permit startup.
+## Documentation and interface changes
+
+Follow [interface writing](interface.md). Start from the reader's ordinary task, trace consequential claims to source, and finish each document's rewrite, assessment, and revision before moving to the next. Existing material that is accurate and useful can remain unchanged.
+
+Keep player/server guides under `docs/` and implementation, contribution, testing, publishing, research, and verification under `docs/developers/`. Avoid competing full explanations while retaining distinct contracts, accepted rationale, and attributable verification. Preserve public links and published history.
+
+Install the pinned tools with `mise install`. Run `mise run format:markdown` and `mise run format:markdown:check`, then check affected paths, anchors, commands, and examples. Documentation-only edits need no unrelated game scenes. Executable copy changes need their producer, state, placeholders, and failure paths checked as well as their wording.
+
+<a id="dependency-maintenance"></a>
+
+## Dependencies and adapters
+
+[Runtime admission policy](runtime-admission-policy.md) and [dependency contracts](dependencies.md) distinguish reproducible build pins, supported runtime attempts, and exact pack selections. Review actual private hooks, qualifiers, prerequisites, and failure boundaries before changing a range. A version-number change alone does not prove compatibility or justify refusing an otherwise supported public API.
+
+Keep explicit Off choices and safe optional absence. Preserve entered failures, saved identity, permissions, and item custody; do not swallow transformation failures or disable mandatory protection to make startup succeed. [Adapter maintenance](adapters.md) covers update and retirement checks.
+
+## Attribution and artwork
+
+Original project work uses Apache-2.0. Preserve incorporated LGPL-3.0-only rendering headers, BlueMap's MIT notice, and all other terms identified by [NOTICE](../../NOTICE). Update [credits](../../CREDITS.md) from actual source or metadata when incorporating work. Calling an installed API is distinct from redistributing its implementation; build-tool notices retain their separate purpose.
+
+[branding/logo.aseprite](../../branding/logo.aseprite) and [branding/header.aseprite](../../branding/header.aseprite) are empty starter canvases, not finished art. Edit the Aseprite sources and export selected mod-menu artwork to `src/main/resources/logo.png`; only the PNG is packaged. Keep `logoBlur=false` for crisp pixels.
+
+The mod includes its own client assets and embedded data packs, while separately authored resource ZIPs can supply admitted lantern grips or canopy icons. Resource Patches, Visual Patches, pack artwork, and their licenses remain with the pack's authoring tools.
 
 ## Commit messages and release history
 
-Use `type(scope): summary`, for example `fix(audio): admit the patched upstream engine`. Supported types are `feat`, `fix`, `perf`, `refactor`, `docs`, `build`, `ci`, `test`, `style`, `chore`, and `revert`. Mark incompatible changes with `!` or a `BREAKING CHANGE:` footer. Keep the existing proportional commit-body convention described in [AGENTS.md](../../AGENTS.md).
+Use `type(scope): summary`. Supported types are `feat`, `fix`, `perf`, `refactor`, `docs`, `build`, `ci`, `test`, `style`, `chore`, and `revert`. Mark an incompatible change with `!` or a `BREAKING CHANGE:` footer. Follow [AGENTS.md](../../AGENTS.md#documentation-and-delivery) for the proportional commit-body convention.
 
-Pinned git-cliff checks every new commit after the convention-adoption boundary (`a4274e1c`), including the current release commits. Five accepted pre-guidance commit identities retain their original subjects through explicit native parser rules; they are not a general exception for new messages. Historical commits and published changelog sections stay unchanged. Release preparation uses `chore(release): ...`, which is excluded from user-facing notes unless it is a breaking change. Generate the new entry and tag body through the [publishing procedure](publishing.md); do not compose a second release history by hand. Run `mise run check:changelog` before landing changes to this procedure.
+Pinned git-cliff checks new commits after `a4274e1c`. Five explicitly recorded pre-guidance subjects retain their original identities; they are not exceptions for new messages. Preserve historical commits and published changelog sections. Generate new entries through [publishing](publishing.md) rather than maintaining a second history. Run `mise run check:changelog` when changing that procedure; ordinary Gradle checks do not require git-cliff.
 
-## Release checks
+<a id="release-checks"></a>
 
-Run `mise run check:ci` after workflow changes. `mod-workflows.json` owns the shared tooling pin and required commands; regenerate its wrappers with that exact tooling revision and check them before committing. Main runs the full three-platform checks once; a release tag prepares a draft from retained artifacts of successful Main push checks for that exact commit. Finish those checks before tagging. The [publishing procedure](publishing.md) owns local validation, source selection, missing-artifact recovery, and publication. Do not add a second Gradle build to the tag workflow or silently use a different commit.
+## Delivery and workflows
+
+Commit, push, tagging, publication, and instance updates each require the user's selection. `mod-workflows.json` owns the shared tooling pin, required commands, and artifact contract. After a reviewed workflow change, regenerate its wrappers with the exact selected tooling revision and run `mise run check:ci`.
+
+A release promotes retained artifacts from successful Main push checks for the exact source commit. It does not rebuild on the tag or use a different commit's successful run. [Publishing](publishing.md) describes preparation, verification, and recovery; a green build alone does not authorize a release.
