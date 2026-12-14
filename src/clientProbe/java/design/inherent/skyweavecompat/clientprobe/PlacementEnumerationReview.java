@@ -28,15 +28,24 @@ final class PlacementEnumerationReview {
                 .filter(method -> method.getName().equals("getBlockModelSupplier")).findFirst().orElseThrow();
         supplier.setAccessible(true);
         var result = new JsonObject(); var rounds = new JsonArray(); result.add("rounds", rounds);
+        long expectedKeys = 0;
+        try (var allTypes = (Stream<?>) types.invoke(null)) {
+            for (var kind : allTypes.toList()) try (var allEntries = (Stream<?>) created.invoke(kind)) {
+                for (var entry : allEntries.toList()) expectedKeys += ((Block)newBlock.invoke(entry)).getStateDefinition().getPossibleStates().size();
+            }
+        }
+        int limit = (int)Math.min(expectedKeys + 1, 4000000L);
+        result.addProperty("expectedKeysFromNativeStates", expectedKeys);
+        result.addProperty("diagnosticKeyLimit", limit);
         for (int round = 0; round < 3; round++) {
             try (var pack = (PackResources) resourceClass.getConstructor().newInstance()) {
-                var nativeKeys = new Fingerprint(); long begin = System.nanoTime();
+                var nativeKeys = new Fingerprint(limit); long begin = System.nanoTime();
                 try {
                     pack.listResources(PackType.CLIENT_RESOURCES, "additionalplacements", "models",
-                            (id, input) -> nativeKeys.add(id.toString(), input.getClass().getName()));
-                } catch (EnumerationLimit limit) { nativeKeys.limited = true; }
+                            (id, input) -> nativeKeys.add(id.toString(), input));
+                } catch (EnumerationLimit boundReached) { nativeKeys.limited = true; }
                 long nativeNanos = System.nanoTime() - begin;
-                var alternativeKeys = new Fingerprint(); begin = System.nanoTime();
+                var alternativeKeys = new Fingerprint(limit); begin = System.nanoTime();
                 try (var allTypes = (Stream<?>) types.invoke(null)) {
                     for (var kind : allTypes.toList()) try (var allEntries = (Stream<?>) created.invoke(kind)) {
                         for (var entry : allEntries.toList()) {
@@ -46,22 +55,24 @@ final class PlacementEnumerationReview {
                                 for (var property : state.getProperties()) path.append(name(state, property)).append('/');
                                 path.append("model.json");
                                 var input = supplier.invoke(pack, block, state);
-                                alternativeKeys.add(path.toString(), input.getClass().getName());
+                                alternativeKeys.add(path.toString(), input);
                             }
                         }
                     }
-                } catch (EnumerationLimit limit) { alternativeKeys.limited = true; }
+                } catch (EnumerationLimit boundReached) { alternativeKeys.limited = true; }
                 long alternativeNanos = System.nanoTime() - begin;
                 var row = new JsonObject(); row.addProperty("nativeKeys", nativeKeys.count);
                 row.addProperty("alternativeKeys", alternativeKeys.count);
                 row.addProperty("nativePrefixOnly", nativeKeys.limited);
                 row.addProperty("alternativePrefixOnly", alternativeKeys.limited);
                 row.addProperty("nativeSha256", nativeKeys.finish()); row.addProperty("alternativeSha256", alternativeKeys.finish());
+                row.addProperty("nativeSampledJsonSha256", nativeKeys.finishJson());
+                row.addProperty("alternativeSampledJsonSha256", alternativeKeys.finishJson());
                 row.addProperty("nativeNanos", nativeNanos); row.addProperty("alternativeNanos", alternativeNanos);
                 rounds.add(row);
             }
         }
-        result.addProperty("scope", "At most 250000 keys per diagnostic walk; partial prefixes are explicit. Reflection and digest overhead included, not launch throughput or full JSON equivalence");
+        result.addProperty("scope", "Bound derived from actual native state counts, capped at 4000000 keys; partial prefixes explicit. Ordered keys/supplier classes and every 50000th JSON sampled; reflection/digest overhead included, not launch throughput");
         return result;
     }
 
@@ -71,15 +82,25 @@ final class PlacementEnumerationReview {
 
     private static final class Fingerprint {
         private final MessageDigest digest;
+        private final MessageDigest jsonDigest;
+        private final int limit;
         private int count;
         private boolean limited;
-        Fingerprint() throws Exception { digest = MessageDigest.getInstance("SHA-256"); }
-        void add(String path, String supplier) {
-            if (count == 250000) throw new EnumerationLimit();
+        Fingerprint(int limit) throws Exception { this.limit = limit; digest = MessageDigest.getInstance("SHA-256"); jsonDigest = MessageDigest.getInstance("SHA-256"); }
+        void add(String path, Object supplier) {
+            if (count == limit) throw new EnumerationLimit();
             count++;
-            digest.update((path + "\0" + supplier + "\n").getBytes(StandardCharsets.UTF_8));
+            digest.update((path + "\0" + supplier.getClass().getName() + "\n").getBytes(StandardCharsets.UTF_8));
+            if (count == 1 || count % 50000 == 0) {
+                try (var input = (java.io.InputStream)((net.minecraft.server.packs.resources.IoSupplier<?>)supplier).get()) {
+                    byte[] bytes = input.readNBytes(65537);
+                    if (bytes.length > 65536) throw new IllegalStateException("AP diagnostic JSON exceeds 64 KiB: " + path);
+                    jsonDigest.update((path + "\0").getBytes(StandardCharsets.UTF_8)); jsonDigest.update(bytes);
+                } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            }
         }
         String finish() { return HexFormat.of().formatHex(digest.digest()); }
+        String finishJson() { return HexFormat.of().formatHex(jsonDigest.digest()); }
     }
     private static final class EnumerationLimit extends RuntimeException {}
 }

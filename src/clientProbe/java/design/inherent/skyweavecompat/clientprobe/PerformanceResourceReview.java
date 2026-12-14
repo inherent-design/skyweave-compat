@@ -70,7 +70,7 @@ final class PerformanceResourceReview {
         return result;
     }
 
-    private static JsonObject punchyResolution() throws Exception {
+    static JsonObject punchyResolution() throws Exception {
         var type = Class.forName("punchy.client.bedrockitems.BedrockItemSystem");
         var system = type.getMethod("get").invoke(null);
         var definitions = type.getDeclaredField("definitions"); definitions.setAccessible(true);
@@ -100,7 +100,7 @@ final class PerformanceResourceReview {
             for (int side = -1; side < 6; side++)
                 for (var quad : pass.getQuads(state, side < 0 ? null : Direction.values()[side], RandomSource.create(42), ModelData.EMPTY, null)) {
                     var sprite = quad.getSprite().contents().name().toString();
-                    require(!sprite.equals("minecraft:missingno"), "Missing sprite in selected native geometry");
+                    require(!sprite.equals("minecraft:missingno"), "Missing sprite in selected native geometry: " + (state != null ? state : stack.getItem()));
                     digest.update((sprite + ":" + quad.getDirection() + ":" + quad.getTintIndex()
                             + ":" + Arrays.toString(quad.getVertices())).getBytes(StandardCharsets.UTF_8)); count++;
                 }

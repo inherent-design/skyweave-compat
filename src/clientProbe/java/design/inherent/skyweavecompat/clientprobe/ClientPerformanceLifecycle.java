@@ -30,6 +30,7 @@ final class ClientPerformanceLifecycle {
     private final Path climateControl;
     private final boolean resourceReview;
     private final boolean placementReview;
+    private final boolean punchyReview;
     private final JsonObject report = new JsonObject();
     private final JsonArray rows = new JsonArray();
     private final long deadline = System.nanoTime() + 720_000_000_000L;
@@ -55,6 +56,7 @@ final class ClientPerformanceLifecycle {
             climateControl = Path.of(input.get("climateControlJar").getAsString());
             resourceReview = input.has("resourceReview") && input.get("resourceReview").getAsBoolean();
             placementReview = input.has("placementReview") && input.get("placementReview").getAsBoolean();
+            punchyReview = input.has("punchyReview") && input.get("punchyReview").getAsBoolean();
             check(climateControl.isAbsolute() && Files.isRegularFile(climateControl), "Climate control is missing");
             imageId = "perf17_" + UUID.fromString(input.get("runId").getAsString()).toString().replace("-", "");
             check(!ModList.get().isLoaded("skyweave_prison"), "Unpublished Prison must not enter performance qualification");
@@ -83,6 +85,7 @@ final class ClientPerformanceLifecycle {
                 if (!profileCaptured) {
                     report.add("profile", ClientFixtureProfile.capture());
                     if (placementReview) report.add("placementEnumeration", PlacementEnumerationReview.compare());
+                    if (punchyReview) report.add("punchyResolution", PerformanceResourceReview.punchyResolution());
                     profileCaptured = true;
                 }
                 report.addProperty("state", "ready_for_recording"); write();
