@@ -202,8 +202,7 @@ public enum Feature {
     QUESTLOG_INTERFACE("questlog.interface"),
     QUESTLOG_NOTIFICATIONS("questlog.notifications"),
     QUESTLOG_REWARD_VALIDATION("questlog.reward_validation"),
-    FLASHBACK_KEYFRAME_HISTORY("flashback.keyframe_history"),
-    ADDITIONAL_PLACEMENT_RESOURCES("additionalplacements.resource_enumeration");
+    FLASHBACK_KEYFRAME_HISTORY("flashback.keyframe_history");
 
     public final String key;
     public final boolean defaultEnabled;

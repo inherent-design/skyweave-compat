@@ -268,7 +268,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case ADDITIONAL_PLACEMENT_RESOURCES -> true;
             case FWA_JUKEBOXES, FWA_CAULDRONS, SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS, CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW,
                     VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION, BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES,
                     MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES,
@@ -325,7 +324,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
             case GRAPPLE_SABLE_WORLD_LIFECYCLE -> Map.of("grapplemodcompat_sable", "1.0+1.21.1.neoforge", "sable", "2.0.6");
             case COPYCATS_SERVER_LIFECYCLE -> Map.of("copycats", "3.0.11+mc.1.21.1-neoforge");
-            case ADDITIONAL_PLACEMENT_RESOURCES -> Map.of("additionalplacements", "3.0.1", "minecraft", "1.21.1");
             case EXPOSURE_SERVER_LIFECYCLE, EXPOSURE_KEY_MODIFIERS -> Map.of("exposure", "1.9.21");
             case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
@@ -522,7 +520,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case CNM_KEY_MODIFIERS -> List.of("client.input.CnmShapeInputMixin");
                 case GRAPPLE_SABLE_WORLD_LIFECYCLE -> List.of("lifecycle.GrappleSableWorldsMixin");
                 case COPYCATS_SERVER_LIFECYCLE -> List.of("lifecycle.CopycatsServerSupplierMixin");
-                case ADDITIONAL_PLACEMENT_RESOURCES -> List.of("client.AdditionalPlacementResourcesMixin");
                 case EXPOSURE_SERVER_LIFECYCLE -> List.of("exposure.ExposureServerAccessor", "exposure.ExposureRepositoryAccessor");
                 case EXPOSURE_KEY_MODIFIERS -> List.of("client.input.ExposureMappedKeysMixin", "client.input.ExposureViewfinderInputMixin");
 

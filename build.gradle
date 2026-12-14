@@ -151,7 +151,6 @@ dependencies {
     compileOnly('maven.modrinth:offgrid:LwHREOwC') { transitive = false }
     compileOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
-    compileOnly('maven.modrinth:additional-placements:ykbYfnDs') { transitive = false }
     testRuntimeOnly('maven.modrinth:additional-placements:ykbYfnDs') { transitive = false }
     compileOnly('maven.modrinth:chalk-mod:KaChwzyu') { transitive = false }
     constructionSource('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
@@ -398,7 +397,6 @@ tasks.register('verifyUpstream') {
          'accessories-compat-layer': '837a2c80a7b481d9ba44770cdec2d8d41f0e0900497e5338bcf4c6f048fb9f1e',
          'curios': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
          'copycats': 'eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759',
-         'additional-placements': 'ec65dd9529453e58db75cd33d39898ec398784777a85e94e15c0733f02e980fc',
          'punchy-fpa': 'e2257ab2440117360a520cb7dd76cf7f697950b557562591b971d87c91d2f544',
          'punchymoves': '355c85102d5d4fa9c9f15168ed1aacc7d4741a9891612b2a1f2b1e87d2f65550',
          'surveyor': '4c4534517021e5b7212346e25510123944558e5b0fcf1d605189548b6811a6a0',
