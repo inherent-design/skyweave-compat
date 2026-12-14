@@ -2,6 +2,35 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.53.1
+
+### Fixes
+
+- **exposure:** Release the stopped server repository
+- **lifecycle:** Release retired Grapple and Copycats worlds
+
+### Performance
+
+- **climate:** Reuse the current sample for surface fallback
+- **resources:** Retain native AP enumeration after measurement
+
+### Documentation
+
+- **release:** Record public 0.53.0 delivery
+- **performance:** Record lifetime repairs and measured dispositions
+- **performance:** Align player feedback and delivered history
+
+### Tests
+
+- **performance:** Compare resource reload and AP enumeration
+- **performance:** Sample AP block families deterministically
+- **performance:** Bound native Punchy resolution measurements
+- **performance:** Bind the inspected Punchy resolver visibility
+- **performance:** Preserve bounded diagnostic results
+- **performance:** Derive AP bounds from registered states
+- **resources:** Compare the original AP body in one JVM
+- **resources:** Match identifier work in AP comparisons
+
 ## 0.53.0
 
 ### Features
