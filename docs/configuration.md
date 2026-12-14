@@ -5,6 +5,7 @@ Open **Mods → Skyweave: Compatibility Patches → Config**. Browse by gameplay
 ## Choose what to change
 
 - [Startup adaptations](configuration/features.md): enable or disable individual fixes.
+- [Performance adaptations](configuration/performance.md): session cleanup and climate reuse without changing gameplay.
 - [Equipment](configuration/equipment.md), [harvesting](configuration/harvesting.md), [fishing](configuration/fishing.md), and [furniture](configuration/furniture.md): gameplay and item interactions.
 - [Integration preferences](configuration/integrations.md): journals, maps, combat input, graphics, and animation.
 - [Managed shader recipes](configuration/shaders.md): inspect or rebuild pack-provided shader outputs.

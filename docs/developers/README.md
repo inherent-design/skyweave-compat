@@ -27,6 +27,7 @@ Use the [integration API guide](integration-api.md) to locate bindings and exten
 - [Interface writing](interface.md): actions, facts, feedback, controls, and responsive composition.
 - [Dependency contracts](dependencies.md) and [runtime admission policy](runtime-admission-policy.md): exact build inputs, accepted runtime versions, optional fallback, and refusal.
 - [Adapter maintenance](adapters.md): updating a provider, checking overlapping fixes, and qualifying retirement.
+- [Performance and session lifetime](performance.md): stopped-server references, climate reuse, generated resources, and measured acceptance.
 - [Input ownership](input.md): shortcuts, text focus, modifiers, and release behavior.
 
 ## Gameplay and interactions

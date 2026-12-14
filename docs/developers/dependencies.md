@@ -128,3 +128,7 @@ No input, option setter, preference file, or default is changed. Absence, explic
 `linear_bearing.copycat_materials` is an independent default-on client adaptation for Minecraft 1.21.1. It admits stable LinearBearing `[1.3.5,1.4.0)` and Create `[6.0.10,6.1.0)` as bounded compatibility attempts; the current native evidence uses 1.3.5 and 6.0.10. Missing providers, explicit Off, unsupported versions, and dedicated servers leave the hook inactive before its foreign model target is selected.
 
 The adapter changes only the layer list of LinearBearing’s existing copied-material model. Delivered material data selects that material model’s native layers; missing data retains the inherited placeholder path. Material application, saved contents, CT policy, friction, simulation, and item presentation remain native. The native OFF control restores the original glass-placeholder failure while preserving stone, rather than silently retaining the repair after opt-out.
+
+## Performance and lifetime adapters
+
+[Performance contracts](performance.md#runtime-contracts) record the Exposure, Grapple/Sable, and Copycats private-target gates and native fallback.

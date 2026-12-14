@@ -17,6 +17,8 @@ Use this index to find executed checks, exact artifacts, and their limits. [Test
 | Which crops, containers, processing, and harvesting paths ran?       | [Food and harvesting](verification/harvesting.md)                             |
 | Which input, inventory, encounter, and other interactions ran?       | [Gameplay interactions](verification/gameplay.md)                             |
 
+[Performance and session lifetime](verification/performance.md) records the focused world-close, climate, generated-resource, and configuration trials.
+
 Records keep their original inputs and chronology. Later results can close a named delivery gate without rerunning every earlier feature. Private experiments and paused programs do not become shipped behavior merely because a newer release exists. Historical `.git/captures/` citations identify original evidence; they do not require new output there or guarantee that every disposable fixture remains available.
 
 ## Current implementation and release boundary
