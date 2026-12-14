@@ -28,6 +28,8 @@ final class ClientPerformanceLifecycle {
     private final String world;
     private final String imageId;
     private final Path climateControl;
+    private final boolean resourceReview;
+    private final boolean placementReview;
     private final JsonObject report = new JsonObject();
     private final JsonArray rows = new JsonArray();
     private final long deadline = System.nanoTime() + 720_000_000_000L;
@@ -36,6 +38,9 @@ final class ClientPerformanceLifecycle {
     private int phase, ticks, cycle;
     private UUID photographer;
     private boolean profileCaptured;
+    private int resourcesCycle = -1;
+    private CompletableFuture<Void> resourceReload;
+    private JsonObject resourcesBeforeReload;
 
     ClientPerformanceLifecycle() {
         try {
@@ -48,6 +53,8 @@ final class ClientPerformanceLifecycle {
             output = Path.of(input.get("output").getAsString());
             check(output.isAbsolute() && Files.isDirectory(output) && !Files.exists(output.resolve("result.json")), "Use a fresh prepared output directory");
             climateControl = Path.of(input.get("climateControlJar").getAsString());
+            resourceReview = input.has("resourceReview") && input.get("resourceReview").getAsBoolean();
+            placementReview = input.has("placementReview") && input.get("placementReview").getAsBoolean();
             check(climateControl.isAbsolute() && Files.isRegularFile(climateControl), "Climate control is missing");
             imageId = "perf17_" + UUID.fromString(input.get("runId").getAsString()).toString().replace("-", "");
             check(!ModList.get().isLoaded("skyweave_prison"), "Unpublished Prison must not enter performance qualification");
@@ -73,17 +80,39 @@ final class ClientPerformanceLifecycle {
             ticks++;
             if (phase == 0) {
                 if (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen)) return;
-                if (!profileCaptured) { report.add("profile", ClientFixtureProfile.capture()); profileCaptured = true; }
+                if (!profileCaptured) {
+                    report.add("profile", ClientFixtureProfile.capture());
+                    if (placementReview) report.add("placementEnumeration", PlacementEnumerationReview.compare());
+                    profileCaptured = true;
+                }
                 report.addProperty("state", "ready_for_recording"); write();
                 if (!Files.isRegularFile(output.resolve("start.json"))) return;
                 open(mc); return;
             }
             if (phase == 1) {
                 if (mc.level == null || mc.player == null || mc.screen != null || ticks < 100) return;
+                if (resourceReview && resourcesCycle != cycle) {
+                    resourcesCycle = cycle;
+                    var sample = PerformanceResourceReview.capture(mc, "world-" + cycle);
+                    rows.add(sample);
+                    if (cycle == 0) {
+                        resourcesBeforeReload = sample;
+                        resourceReload = mc.reloadResourcePacks(); phase = 5; ticks = 0; return;
+                    }
+                }
                 var server = mc.getSingleplayerServer();
                 check(server != null, "Expected the named integrated performance server");
                 pending = CompletableFuture.supplyAsync(() -> observe(server), server);
                 phase = 2; ticks = 0; return;
+            }
+            if (phase == 5) {
+                if (!resourceReload.isDone() || mc.getOverlay() != null || ticks < 40) return;
+                resourceReload.join(); resourceReload = null;
+                var sample = PerformanceResourceReview.capture(mc, "after-reload");
+                for (var key : java.util.List.of("blocks", "items", "winningResources"))
+                    check(sample.get(key).equals(resourcesBeforeReload.get(key)), "Native resource reload changed " + key);
+                sample.addProperty("sameSelectedGeometryAndWinningResources", true); rows.add(sample);
+                resourcesBeforeReload = null; phase = 1; ticks = 0; return;
             }
             if (phase == 2) {
                 if (ticks < 100) return;
