@@ -159,13 +159,25 @@ final class ClientPerformanceLifecycle {
         try {
             var provider = Class.forName("com.copycatsplus.copycats.utility.LogicalSidedProvider").getDeclaredField("server");
             provider.setAccessible(true);
-            check(((java.util.function.Supplier<?>)provider.get(null)).get() == server, "Copycats native supplier lost the active server");
+            var nativeSupplier = (java.util.function.Supplier<?>) provider.get(null);
+            check(nativeSupplier.get() == server, "Copycats native supplier lost the active server");
+            boolean weakCapture = false;
+            for (var field : nativeSupplier.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true); var value = field.get(nativeSupplier);
+                check(!(value instanceof MinecraftServer)
+                        && !(value instanceof net.neoforged.neoforge.event.server.ServerStartingEvent),
+                        "Copycats supplier still captures a strong server owner");
+                weakCapture |= value instanceof WeakReference<?>;
+            }
+            check(weakCapture, "Copycats weak server capture was not installed");
             var module = Class.forName("com.weaversworkshop.grapplemod.compat.sable.SableCompatModule");
             var instance = module.getMethod("getInstance").invoke(null);
             var journal = module.getDeclaredField("lastSeen"); journal.setAccessible(true);
             var map = (java.util.Map<?, ?>)journal.get(instance);
             check(map instanceof java.util.WeakHashMap && map.containsKey(server.overworld()), "Grapple/Sable active world tracking differs");
             row.addProperty("copycatsActiveServerRetained", true);
+            row.addProperty("copycatsSupplierCapturesWeakReference", true);
             row.addProperty("grappleActiveWorldJournalRetained", true);
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Native lifetime ownership observation failed", failure); }
         if (cycle == 0) {

@@ -31,8 +31,10 @@ final class PlacementEnumerationReview {
         for (int round = 0; round < 3; round++) {
             try (var pack = (PackResources) resourceClass.getConstructor().newInstance()) {
                 var nativeKeys = new Fingerprint(); long begin = System.nanoTime();
-                pack.listResources(PackType.CLIENT_RESOURCES, "additionalplacements", "models",
-                        (id, input) -> nativeKeys.add(id.toString(), input.getClass().getName()));
+                try {
+                    pack.listResources(PackType.CLIENT_RESOURCES, "additionalplacements", "models",
+                            (id, input) -> nativeKeys.add(id.toString(), input.getClass().getName()));
+                } catch (EnumerationLimit limit) { nativeKeys.limited = true; }
                 long nativeNanos = System.nanoTime() - begin;
                 var alternativeKeys = new Fingerprint(); begin = System.nanoTime();
                 try (var allTypes = (Stream<?>) types.invoke(null)) {
@@ -48,16 +50,18 @@ final class PlacementEnumerationReview {
                             }
                         }
                     }
-                }
+                } catch (EnumerationLimit limit) { alternativeKeys.limited = true; }
                 long alternativeNanos = System.nanoTime() - begin;
                 var row = new JsonObject(); row.addProperty("nativeKeys", nativeKeys.count);
                 row.addProperty("alternativeKeys", alternativeKeys.count);
+                row.addProperty("nativePrefixOnly", nativeKeys.limited);
+                row.addProperty("alternativePrefixOnly", alternativeKeys.limited);
                 row.addProperty("nativeSha256", nativeKeys.finish()); row.addProperty("alternativeSha256", alternativeKeys.finish());
                 row.addProperty("nativeNanos", nativeNanos); row.addProperty("alternativeNanos", alternativeNanos);
                 rounds.add(row);
             }
         }
-        result.addProperty("scope", "Diagnostic order/key/supplier-class comparison; reflection and digest overhead included, not launch throughput or JSON equivalence");
+        result.addProperty("scope", "At most 250000 keys per diagnostic walk; partial prefixes are explicit. Reflection and digest overhead included, not launch throughput or full JSON equivalence");
         return result;
     }
 
@@ -68,11 +72,14 @@ final class PlacementEnumerationReview {
     private static final class Fingerprint {
         private final MessageDigest digest;
         private int count;
+        private boolean limited;
         Fingerprint() throws Exception { digest = MessageDigest.getInstance("SHA-256"); }
         void add(String path, String supplier) {
-            if (++count > 250000) throw new IllegalStateException("AP diagnostic exceeds its 250000-resource bound");
+            if (count == 250000) throw new EnumerationLimit();
+            count++;
             digest.update((path + "\0" + supplier + "\n").getBytes(StandardCharsets.UTF_8));
         }
         String finish() { return HexFormat.of().formatHex(digest.digest()); }
     }
+    private static final class EnumerationLimit extends RuntimeException {}
 }
