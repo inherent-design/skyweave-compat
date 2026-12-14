@@ -30,6 +30,8 @@ require_conventional = false
 split_commits = false
 protect_breaking_commits = true
 commit_parsers = [
+    # Prototype retired before publication after matched measurements.
+    { sha = "60d3eef19e2f2ab1978e94b474d7f4ab92c462a7", skip = true },
     { message = '^Merge ', skip = true },
     { message = '^feat(\([^)]+\))?!?:', group = "Features" },
     { message = '^fix(\([^)]+\))?!?:', group = "Fixes" },
