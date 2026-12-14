@@ -56,17 +56,17 @@ final class PlacementEnumerationReview {
                         for (var entry : allEntries.toList()) {
                             var id = (ResourceLocation) newId.invoke(entry); var block = (Block) newBlock.invoke(entry);
                             for (var state : block.getStateDefinition().getPossibleStates()) {
-                                var path = new StringBuilder("additionalplacements:models/block/").append(id.getPath()).append('/');
+                                var path = new StringBuilder("models/block/").append(id.getPath()).append('/');
                                 for (var property : state.getProperties()) path.append(name(state, property)).append('/');
                                 path.append("model.json");
                                 var input = supplier.invoke(pack, block, state);
-                                alternativeKeys.add(path.toString(), input);
+                                alternativeKeys.add(ResourceLocation.fromNamespaceAndPath("additionalplacements", path.toString()).toString(), input);
                             }
                         }
                     }
                 } catch (EnumerationLimit boundReached) { alternativeKeys.limited = true; }
                 long alternativeNanos = System.nanoTime() - begin;
-                var referenceKeys = new Fingerprint(limit);
+                var referenceKeys = new Fingerprint(limit); begin = System.nanoTime();
                 try (var allTypes = (Stream<?>) types.invoke(null)) {
                     for (var kind : allTypes.toList()) try (var allEntries = (Stream<?>) created.invoke(kind)) {
                         for (var entry : allEntries.toList()) {
@@ -75,7 +75,7 @@ final class PlacementEnumerationReview {
                             var properties = new java.util.ArrayList<>(state.getProperties());
                             String prefix = "models/block/" + id.getPath() + "/";
                             java.util.function.BiConsumer<String, BlockState> output = (path, generated) -> {
-                                try { referenceKeys.add("additionalplacements:" + path + ".json", supplier.invoke(pack, block, generated)); }
+                                try { referenceKeys.add(ResourceLocation.fromNamespaceAndPath("additionalplacements", path + ".json").toString(), supplier.invoke(pack, block, generated)); }
                                 catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
                             };
                             if (properties.isEmpty()) originalWalker.invoke(pack, state, properties, 1, prefix, output);
@@ -83,6 +83,7 @@ final class PlacementEnumerationReview {
                         }
                     }
                 } catch (EnumerationLimit boundReached) { referenceKeys.limited = true; }
+                long referenceNanos = System.nanoTime() - begin;
                 var row = new JsonObject(); row.addProperty("nativeKeys", nativeKeys.count);
                 row.addProperty("alternativeKeys", alternativeKeys.count);
                 row.addProperty("nativePrefixOnly", nativeKeys.limited);
@@ -97,6 +98,7 @@ final class PlacementEnumerationReview {
                 row.addProperty("nativeSampledJsonSha256", nativeKeys.finishJson());
                 row.addProperty("alternativeSampledJsonSha256", alternativeKeys.finishJson());
                 row.addProperty("nativeNanos", nativeNanos); row.addProperty("alternativeNanos", alternativeNanos);
+                row.addProperty("referenceNanos", referenceNanos);
                 rounds.add(row);
             }
         }
