@@ -27,6 +27,9 @@ final class PlacementEnumerationReview {
         var supplier = java.util.Arrays.stream(resourceClass.getDeclaredMethods())
                 .filter(method -> method.getName().equals("getBlockModelSupplier")).findFirst().orElseThrow();
         supplier.setAccessible(true);
+        var originalWalker = resourceClass.getDeclaredMethod("parseBlockstates", BlockState.class,
+                java.util.List.class, int.class, String.class, java.util.function.BiConsumer.class);
+        originalWalker.setAccessible(true);
         var result = new JsonObject(); var rounds = new JsonArray(); result.add("rounds", rounds);
         result.addProperty("streamingAdapterPresent", java.util.Arrays.stream(resourceClass.getDeclaredMethods())
                 .anyMatch(method -> method.getName().contains("skyweave$reuseNativeStates")));
@@ -63,11 +66,33 @@ final class PlacementEnumerationReview {
                     }
                 } catch (EnumerationLimit boundReached) { alternativeKeys.limited = true; }
                 long alternativeNanos = System.nanoTime() - begin;
+                var referenceKeys = new Fingerprint(limit);
+                try (var allTypes = (Stream<?>) types.invoke(null)) {
+                    for (var kind : allTypes.toList()) try (var allEntries = (Stream<?>) created.invoke(kind)) {
+                        for (var entry : allEntries.toList()) {
+                            var id = (ResourceLocation)newId.invoke(entry); var block = (Block)newBlock.invoke(entry);
+                            var state = block.defaultBlockState();
+                            var properties = new java.util.ArrayList<>(state.getProperties());
+                            String prefix = "models/block/" + id.getPath() + "/";
+                            java.util.function.BiConsumer<String, BlockState> output = (path, generated) -> {
+                                try { referenceKeys.add("additionalplacements:" + path + ".json", supplier.invoke(pack, block, generated)); }
+                                catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+                            };
+                            if (properties.isEmpty()) originalWalker.invoke(pack, state, properties, 1, prefix, output);
+                            else originalBody(originalWalker, pack, state, properties, properties.getFirst(), prefix, output);
+                        }
+                    }
+                } catch (EnumerationLimit boundReached) { referenceKeys.limited = true; }
                 var row = new JsonObject(); row.addProperty("nativeKeys", nativeKeys.count);
                 row.addProperty("alternativeKeys", alternativeKeys.count);
                 row.addProperty("nativePrefixOnly", nativeKeys.limited);
                 row.addProperty("alternativePrefixOnly", alternativeKeys.limited);
                 row.addProperty("nativeAdapterObservedInCallback", nativeKeys.adapterObserved);
+                row.addProperty("referenceKeys", referenceKeys.count);
+                row.addProperty("referencePrefixOnly", referenceKeys.limited);
+                row.addProperty("referenceAdapterObservedInCallback", referenceKeys.adapterObserved);
+                row.addProperty("referenceSha256", referenceKeys.finish());
+                row.addProperty("referenceSampledJsonSha256", referenceKeys.finishJson());
                 row.addProperty("nativeSha256", nativeKeys.finish()); row.addProperty("alternativeSha256", alternativeKeys.finish());
                 row.addProperty("nativeSampledJsonSha256", nativeKeys.finishJson());
                 row.addProperty("alternativeSampledJsonSha256", alternativeKeys.finishJson());
@@ -77,6 +102,15 @@ final class PlacementEnumerationReview {
         }
         result.addProperty("scope", "Bound derived from actual native state counts, capped at 4000000 keys; partial prefixes explicit. Ordered keys/supplier classes and every 50000th JSON sampled; reflection/digest overhead included, not launch throughput");
         return result;
+    }
+
+    /** Enter AP's unchanged recursive body below index zero, where the adapter deliberately yields. */
+    private static <T extends Comparable<T>> void originalBody(java.lang.reflect.Method walker, Object pack,
+            BlockState state, java.util.List<Property<?>> properties, Property<T> first, String prefix,
+            java.util.function.BiConsumer<String, BlockState> output) throws ReflectiveOperationException {
+        for (var value : first.getAllValues().toList())
+            walker.invoke(pack, state.setValue(first, value.value()), properties, 1,
+                    prefix + first.getName(value.value()) + "/", output);
     }
 
     private static <T extends Comparable<T>> String name(BlockState state, Property<T> property) {

@@ -31,6 +31,7 @@ final class ClientPerformanceLifecycle {
     private final boolean resourceReview;
     private final boolean placementReview;
     private final boolean punchyReview;
+    private final boolean resourceOnly;
     private final JsonObject report = new JsonObject();
     private final JsonArray rows = new JsonArray();
     private final long deadline = System.nanoTime() + 720_000_000_000L;
@@ -57,6 +58,7 @@ final class ClientPerformanceLifecycle {
             resourceReview = input.has("resourceReview") && input.get("resourceReview").getAsBoolean();
             placementReview = input.has("placementReview") && input.get("placementReview").getAsBoolean();
             punchyReview = input.has("punchyReview") && input.get("punchyReview").getAsBoolean();
+            resourceOnly = input.has("resourceOnly") && input.get("resourceOnly").getAsBoolean();
             check(climateControl.isAbsolute() && Files.isRegularFile(climateControl), "Climate control is missing");
             imageId = "perf17_" + UUID.fromString(input.get("runId").getAsString()).toString().replace("-", "");
             check(!ModList.get().isLoaded("skyweave_prison"), "Unpublished Prison must not enter performance qualification");
@@ -87,6 +89,10 @@ final class ClientPerformanceLifecycle {
                     if (placementReview) report.add("placementEnumeration", PlacementEnumerationReview.compare());
                     if (punchyReview) report.add("punchyResolution", PerformanceResourceReview.punchyResolution());
                     profileCaptured = true;
+                }
+                if (resourceOnly) {
+                    report.addProperty("scope", "Title-only AP enumeration and original-body reference; no world entry or lifecycle acceptance");
+                    report.addProperty("state", "pass_resource_enumeration_only"); write(); phase = 9; mc.stop(); return;
                 }
                 report.addProperty("state", "ready_for_recording"); write();
                 if (!Files.isRegularFile(output.resolve("start.json"))) return;
