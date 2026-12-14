@@ -25,10 +25,14 @@ final class PerformanceResourceReview {
         var result = new JsonObject(); result.addProperty("stage", stage);
         var blocks = new JsonArray(); var items = new JsonArray();
         for (var namespace : List.of("additionalplacements", "copycats", "minecraft", "kaleidoscope_cookery")) {
+            var perClass = new java.util.HashMap<Class<?>, Integer>();
             var selected = BuiltInRegistries.BLOCK.keySet().stream()
                     .filter(id -> id.getNamespace().equals(namespace))
-                    .filter(id -> !id.getPath().contains("air"))
-                    .sorted().limit(namespace.equals("additionalplacements") ? 48 : 12).toList();
+                    .filter(id -> !List.of("air", "cave_air", "void_air").contains(id.getPath()))
+                    .sorted()
+                    .filter(id -> !namespace.equals("additionalplacements")
+                            || perClass.merge(BuiltInRegistries.BLOCK.get(id).getClass(), 1, Integer::sum) <= 4)
+                    .limit(namespace.equals("additionalplacements") ? 48 : 12).toList();
             for (var id : selected) {
                 var states = BuiltInRegistries.BLOCK.get(id).getStateDefinition().getPossibleStates();
                 for (int index : new int[]{0, states.size() / 2, states.size() - 1}) {
