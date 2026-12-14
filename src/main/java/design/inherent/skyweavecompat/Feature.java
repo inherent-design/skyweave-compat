@@ -32,6 +32,8 @@ public enum Feature {
     SABLE_TRANSFER_RETIREMENT("sable.transfer_retirement"),
     SUBTLE_CAULDRON_PARTICLES("subtle_effects.fwa_cauldron_particles", false),
     TOUCH_CAULDRONS("touch_n_motion.amendments_cauldrons", false),
+    GRAPPLE_SABLE_WORLD_LIFECYCLE("grapplemod.sable_world_lifecycle"),
+    COPYCATS_SERVER_LIFECYCLE("copycats.server_lifecycle"),
     EXPOSURE_SERVER_LIFECYCLE("exposure.server_lifecycle"),
     EXPOSURE_KEY_MODIFIERS("exposure.keybinding_modifiers"),
 

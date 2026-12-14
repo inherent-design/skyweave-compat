@@ -205,6 +205,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.GRAPPLE_SABLE_WORLD_LIFECYCLE && id.equals("sable"))
+            return new DependencyVersions.Contract(baseline, java.util.Set.of(baseline), "[2.0.6,2.1.0)");
         if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
                 id.equals("linearbearing")?"[1.3.5,1.4.0)":"[6.0.10,6.1.0)");
         if (feature == Feature.ROPE_CONNECTOR_RANGES && id.equals("create_aeronautics_throwable_rope_connector") && baseline.equals("0.4.3"))
@@ -320,6 +322,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case BETTER_COMBAT_MINING_USE -> Map.of("bettercombat", "2.4.0+1.21.1");
             case COMBAT_ATTACK_PITCH -> Map.of("bettercombat", "2.4.0+1.21.1", "playeranimator", "2.0.4+1.21.1");
             case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
+            case GRAPPLE_SABLE_WORLD_LIFECYCLE -> Map.of("grapplemodcompat_sable", "1.0+1.21.1.neoforge", "sable", "2.0.6");
+            case COPYCATS_SERVER_LIFECYCLE -> Map.of("copycats", "3.0.11+mc.1.21.1-neoforge");
             case EXPOSURE_SERVER_LIFECYCLE, EXPOSURE_KEY_MODIFIERS -> Map.of("exposure", "1.9.21");
             case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
@@ -514,6 +518,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case INVMOVE_SNEAK_RELEASE -> List.of("client.input.InvMoveScreenExitMixin");
                 case VEIL_KEY_MODIFIERS -> List.of("client.input.VeilEditorInputMixin");
                 case CNM_KEY_MODIFIERS -> List.of("client.input.CnmShapeInputMixin");
+                case GRAPPLE_SABLE_WORLD_LIFECYCLE -> List.of("lifecycle.GrappleSableWorldsMixin");
+                case COPYCATS_SERVER_LIFECYCLE -> List.of("lifecycle.CopycatsServerSupplierMixin");
                 case EXPOSURE_SERVER_LIFECYCLE -> List.of("exposure.ExposureServerAccessor", "exposure.ExposureRepositoryAccessor");
                 case EXPOSURE_KEY_MODIFIERS -> List.of("client.input.ExposureMappedKeysMixin", "client.input.ExposureViewfinderInputMixin");
 

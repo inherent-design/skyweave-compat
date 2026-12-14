@@ -27,6 +27,7 @@ final class ClientPerformanceLifecycle {
     private final Path output;
     private final String world;
     private final String imageId;
+    private final Path climateControl;
     private final JsonObject report = new JsonObject();
     private final JsonArray rows = new JsonArray();
     private final long deadline = System.nanoTime() + 720_000_000_000L;
@@ -34,6 +35,7 @@ final class ClientPerformanceLifecycle {
     private WeakReference<MinecraftServer> stopped = new WeakReference<>(null);
     private int phase, ticks, cycle;
     private UUID photographer;
+    private boolean profileCaptured;
 
     ClientPerformanceLifecycle() {
         try {
@@ -45,6 +47,8 @@ final class ClientPerformanceLifecycle {
             check(Files.isDirectory(FMLPaths.GAMEDIR.get().resolve("saves").resolve(world)), "Performance test world is missing");
             output = Path.of(input.get("output").getAsString());
             check(output.isAbsolute() && Files.isDirectory(output) && !Files.exists(output.resolve("result.json")), "Use a fresh prepared output directory");
+            climateControl = Path.of(input.get("climateControlJar").getAsString());
+            check(climateControl.isAbsolute() && Files.isRegularFile(climateControl), "Climate control is missing");
             imageId = "perf17_" + UUID.fromString(input.get("runId").getAsString()).toString().replace("-", "");
             check(!ModList.get().isLoaded("skyweave_prison"), "Unpublished Prison must not enter performance qualification");
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(
@@ -69,6 +73,7 @@ final class ClientPerformanceLifecycle {
             ticks++;
             if (phase == 0) {
                 if (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen)) return;
+                if (!profileCaptured) { report.add("profile", ClientFixtureProfile.capture()); profileCaptured = true; }
                 report.addProperty("state", "ready_for_recording"); write();
                 if (!Files.isRegularFile(output.resolve("start.json"))) return;
                 open(mc); return;
@@ -122,7 +127,21 @@ final class ClientPerformanceLifecycle {
         check(server.overworld().getSeed() == 17122026L, "Performance world seed differs");
         var repository = ExposureServer.exposureRepository();
         var row = new JsonObject(); row.addProperty("cycle", cycle);
+        try {
+            var provider = Class.forName("com.copycatsplus.copycats.utility.LogicalSidedProvider").getDeclaredField("server");
+            provider.setAccessible(true);
+            check(((java.util.function.Supplier<?>)provider.get(null)).get() == server, "Copycats native supplier lost the active server");
+            var module = Class.forName("com.weaversworkshop.grapplemod.compat.sable.SableCompatModule");
+            var instance = module.getMethod("getInstance").invoke(null);
+            var journal = module.getDeclaredField("lastSeen"); journal.setAccessible(true);
+            var map = (java.util.Map<?, ?>)journal.get(instance);
+            check(map instanceof java.util.WeakHashMap && map.containsKey(server.overworld()), "Grapple/Sable active world tracking differs");
+            row.addProperty("copycatsActiveServerRetained", true);
+            row.addProperty("grappleActiveWorldJournalRetained", true);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Native lifetime ownership observation failed", failure); }
         if (cycle == 0) {
+            try { row.add("climateReuse", ClimateReuseReview.compare(server, climateControl)); }
+            catch (Exception failure) { throw new IllegalStateException("Native climate equivalence failed", failure); }
             var player = server.getPlayerList().getPlayers().getFirst(); photographer = player.getUUID();
             var data = new ExposureData(2, 2, new byte[]{0, 1, 2, 3},
                     ExposureData.EMPTY.getPaletteId(), ExposureData.Tag.EMPTY);

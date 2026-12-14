@@ -183,6 +183,7 @@ dependencies {
     compileOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
     testRuntimeOnly('maven.modrinth:curios:8lywiRts') { transitive = false }
     compileOnly('maven.modrinth:copycats:zLlVJXf0') { transitive = false }
+    testRuntimeOnly('maven.modrinth:copycats:zLlVJXf0') { transitive = false }
     testRuntimeOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     testRuntimeOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
