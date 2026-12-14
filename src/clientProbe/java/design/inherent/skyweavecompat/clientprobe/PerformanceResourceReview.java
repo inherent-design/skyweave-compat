@@ -74,7 +74,7 @@ final class PerformanceResourceReview {
         var type = Class.forName("punchy.client.bedrockitems.BedrockItemSystem");
         var system = type.getMethod("get").invoke(null);
         var definitions = type.getDeclaredField("definitions"); definitions.setAccessible(true);
-        var method = type.getMethod("resolveDefinition", ItemStack.class);
+        var method = type.getDeclaredMethod("resolveDefinition", ItemStack.class); method.setAccessible(true);
         var stacks = new java.util.ArrayList<ItemStack>();
         for (var id : List.of("minecraft:iron_sword", "minecraft:torch", "minecraft:stick", "minecraft:book")) {
             var stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))); stacks.add(stack);
