@@ -28,6 +28,8 @@ final class PlacementEnumerationReview {
                 .filter(method -> method.getName().equals("getBlockModelSupplier")).findFirst().orElseThrow();
         supplier.setAccessible(true);
         var result = new JsonObject(); var rounds = new JsonArray(); result.add("rounds", rounds);
+        result.addProperty("streamingAdapterPresent", java.util.Arrays.stream(resourceClass.getDeclaredMethods())
+                .anyMatch(method -> method.getName().contains("skyweave$reuseNativeStates")));
         long expectedKeys = 0;
         try (var allTypes = (Stream<?>) types.invoke(null)) {
             for (var kind : allTypes.toList()) try (var allEntries = (Stream<?>) created.invoke(kind)) {
@@ -65,6 +67,7 @@ final class PlacementEnumerationReview {
                 row.addProperty("alternativeKeys", alternativeKeys.count);
                 row.addProperty("nativePrefixOnly", nativeKeys.limited);
                 row.addProperty("alternativePrefixOnly", alternativeKeys.limited);
+                row.addProperty("nativeAdapterObservedInCallback", nativeKeys.adapterObserved);
                 row.addProperty("nativeSha256", nativeKeys.finish()); row.addProperty("alternativeSha256", alternativeKeys.finish());
                 row.addProperty("nativeSampledJsonSha256", nativeKeys.finishJson());
                 row.addProperty("alternativeSampledJsonSha256", alternativeKeys.finishJson());
@@ -86,10 +89,13 @@ final class PlacementEnumerationReview {
         private final int limit;
         private int count;
         private boolean limited;
+        private boolean adapterObserved;
         Fingerprint(int limit) throws Exception { this.limit = limit; digest = MessageDigest.getInstance("SHA-256"); jsonDigest = MessageDigest.getInstance("SHA-256"); }
         void add(String path, Object supplier) {
             if (count == limit) throw new EnumerationLimit();
             count++;
+            if (count == 1) adapterObserved = StackWalker.getInstance().walk(frames -> frames
+                    .anyMatch(frame -> frame.getMethodName().contains("skyweave$reuseNativeStates")));
             digest.update((path + "\0" + supplier.getClass().getName() + "\n").getBytes(StandardCharsets.UTF_8));
             if (count == 1 || count % 50000 == 0) {
                 try (var input = (java.io.InputStream)((net.minecraft.server.packs.resources.IoSupplier<?>)supplier).get()) {

@@ -77,6 +77,7 @@ public final class SettingsCatalog {
         DH_CLIENT(Category.MAPS, "distant_horizons"), SABLE_CLIENT(Category.RENDERING, "sable"),
         GRASSRISE(Category.RENDERING, "grassrise"), VEIL(Category.RENDERING, "veil"), IRIS(Category.RENDERING, "iris"),
         PUNCHY(Category.RENDERING, "punchy"),
+        ADDITIONAL_PLACEMENTS(Category.RENDERING, "additionalplacements"),
         FWA(Category.RENDERING, "fwa"),
         AMENDMENTS(Category.RENDERING, "amendments"),
         AMENDMENTS_INTERACTIONS(Category.MACHINES, "amendments"),
@@ -331,6 +332,7 @@ public final class SettingsCatalog {
             case EXPOSURE_KEY_MODIFIERS -> Group.EXPOSURE_INPUT;
             case EXPOSURE_SERVER_LIFECYCLE -> Group.EXPOSURE_STORAGE;
             case COPYCATS_SERVER_LIFECYCLE -> Group.COPYCATS_STORAGE;
+            case ADDITIONAL_PLACEMENT_RESOURCES -> Group.ADDITIONAL_PLACEMENTS;
             case GRAPPLE_SABLE_WORLD_LIFECYCLE -> Group.SKYBOUND;
 
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
