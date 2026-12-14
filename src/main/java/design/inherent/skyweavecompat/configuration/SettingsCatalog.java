@@ -63,6 +63,7 @@ public final class SettingsCatalog {
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
         EXPOSURE_INPUT(Category.INTERFACE, "exposure"),
+        EXPOSURE_STORAGE(Category.INVENTORY, "exposure"),
         MOVES_INPUT(Category.INTERFACE, "punchy_moves"), FLASHBACK(Category.AUDIO, "flashback"),
         EFFORTLESS_INPUT(Category.INTERFACE, "effortlessbuilding"),
         POWER_GRID_INPUT(Category.INTERFACE, "powergrid"),
@@ -327,6 +328,7 @@ public final class SettingsCatalog {
             case AMENDMENTS_DYE_HEAT -> Group.AMENDMENTS_INTERACTIONS;
             case TOUCH_CAULDRONS -> Group.TOUCH;
             case EXPOSURE_KEY_MODIFIERS -> Group.EXPOSURE_INPUT;
+            case EXPOSURE_SERVER_LIFECYCLE -> Group.EXPOSURE_STORAGE;
 
             case MOVES_KEY_MODIFIERS -> Group.MOVES_INPUT;
             case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;

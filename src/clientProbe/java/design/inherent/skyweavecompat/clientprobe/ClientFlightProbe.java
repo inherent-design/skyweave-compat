@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (System.getProperty("skyweave_compat.probe.performanceLifecycle") != null) { new ClientPerformanceLifecycle(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.humanReviewPark")) { new ClientReviewPark(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.humanLanternInspection")) { new ClientLanternInspection(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.animationReview")) { new ClientAnimationReviewProbe(); return; }

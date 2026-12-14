@@ -7,6 +7,7 @@ final class OptionalAdapterPolicy {
     private OptionalAdapterPolicy() {}
     // No terrain, saved-world identity, recovery, loader or mandatory-platform relaxation.
     private static final Set<Feature> EARLY_INACTIVE = Set.of(
+            Feature.EXPOSURE_SERVER_LIFECYCLE,
             Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
             Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.FWA_SABLE_FRAMES, Feature.MOVES_NATIVE_USE_ARMS,
             Feature.MOVES_UMBRELLA_POSE, Feature.MOVES_CANOPY_POSE, Feature.MOVES_GRAPPLE_POSE, Feature.MOVES_UMBRELLA_GLIDE_POSE,
