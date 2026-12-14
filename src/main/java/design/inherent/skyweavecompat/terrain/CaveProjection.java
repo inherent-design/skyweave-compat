@@ -48,7 +48,7 @@ public final class CaveProjection {
             var selected = select(generator,multiNoise,new Climate.TargetPoint(point.temperature(), point.humidity(),
                     point.continentalness(), point.erosion(), depth, point.weirdness()));
             return selected.is(Biomes.LUSH_CAVES) || selected.is(Biomes.DRIPSTONE_CAVES) || selected.is(Biomes.DEEP_DARK)
-                    ? selected : surfaceFallback(generator,multiNoise,qx,qy,qz,sampler);
+                    ? selected : surfaceFallback(generator,multiNoise,point);
         }
     }
 
@@ -62,6 +62,11 @@ public final class CaveProjection {
         // Outside/body-surface selection replaces depth only; even Y-sensitive foreign
         // parameter data retains the other five physical quart coordinates.
         var point=sampler.sample(qx,qy,qz);
+        return surfaceFallback(generator,source,point);
+    }
+
+    private static Holder<Biome> surfaceFallback(SkyIslandChunkGenerator generator,MultiNoiseBiomeSource source,
+            Climate.TargetPoint point) {
         return select(generator,source,new Climate.TargetPoint(point.temperature(),point.humidity(),
                 point.continentalness(),point.erosion(),0,point.weirdness()));
     }
