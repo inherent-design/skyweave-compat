@@ -2,6 +2,12 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.54.0
+
+### Features
+
+- Add prison and native settings
+
 ## 0.53.1
 
 ### Fixes

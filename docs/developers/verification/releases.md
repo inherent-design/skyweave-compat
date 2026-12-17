@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Release 0.54.0 qualification
+
+[Release 0.54.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.54.0) includes the Prison foundation module `0.1.0-dev.2`, native mod → host → feature settings navigation, current operator defaults, and removal of the retired optional animation adapters. The required re:form contract remains the public 0.8.0 artifact; unreleased framework changes and private world-runtime work are excluded.
+
+The qualified local runtime has SHA-256 `79d1f04c6fe39424b5b18ea05e5b25e0ed95f17129bd03256759a7a058f896b6`. Its unchanged Prison module has SHA-256 `3d0f58b252e2764aa2ed07c927091d5869b11bf7b4bc13b47e2736e3decbed29`. The final implementation passes 945 Java tests and 47 tooling tests. Two minimum-client launches cover catalog navigation, editing/saving, fresh-process reopening, layout, full Information, and brief field feedback on public re:form 0.8.0. [Prison qualification](prison.md) retains the original foundation, travel, save/reopen, inventory, and grave-recovery scope; unchanged module bytes carry that evidence without claiming a new full-pack campaign.
+
+The tag workflow promotes the exact successful three-platform Main artifacts. The public release manifest and checksum files own the final source/run/artifact identities and package hashes; local qualification does not substitute for that promotion. Compare promoted runtime/module bodies with the local qualification before pack intake. These checks do not establish full-pack GPU, multiplayer, performance, arbitrary protection interoperability, or completion of future Prison stages.
+
 ## Published 0.53.1
 
 [Public 0.53.1](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.53.1) identifies source `ac7a5f3e7bbfb154cb9eb2af09bddfde3ceff643` and is marked a prerelease. Its release notes record stopped-server repository and retired Grapple/Copycats world cleanup, current climate-sample reuse, and retention of native Additional Placements enumeration after measurement. That public record does not publish the later Main catalog, upkeep, or Prison candidate.

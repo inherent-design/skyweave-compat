@@ -24,7 +24,7 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The recorded public baseline is [0.53.1](verification/releases.md#published-0531), which follows 0.53.0 with server/world retirement and measured resource/climate maintenance. Main's 0.54.0 candidate is unpublished. Its local build and bundled Prison foundation have separate limits. The rejected single-page prototype and its framework failure are retained in [settings qualification](verification/settings.md#unpublished-0540-catalog); the native mod-first replacement requires its own qualification. Build identity comes from the checked-out source, not this status summary.
+Release 0.54.0 combines the guarded Prison foundation, the native mod → host → feature settings catalog, and the selected optional-animation cleanup. [Release qualification](verification/releases.md#release-0540-qualification) separates its local/native checks from exact-source hosted artifact promotion. The rejected single-page prototype remains historical in [settings qualification](verification/settings.md#unpublished-0540-catalog); it is excluded from this release. Build identity and public delivery provenance come from the selected source and release manifest.
 
 [Fishing records](verification/releases.md#fishing-phase-e-candidate) cover the arranged catch, recapture, measurement, collection, reload, opt-out, fresh-process, and server controls. [Furniture records](verification/gameplay.md#furniture-policy-startup-and-restart) cover startup/restart, configuration stability, and the exercised transformations. [Settings](verification/settings.md) and [rendering](verification/rendering.md) retain their original tested inputs and carry boundaries.
 
