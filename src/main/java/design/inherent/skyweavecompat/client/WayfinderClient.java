@@ -13,13 +13,16 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /** Deliberate world-only input and a single progressively evaluated server-authorized ray. */
 public final class WayfinderClient {
-    private final KeyMapping key = new KeyMapping("key.skyweave_compat.wayfinder",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F12,
+    private final KeyMapping key = new KeyMapping("key.skyweave_compat.wayfinder",
+            KeyConflictContext.UNIVERSAL, KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X,
             "key.categories.skyweave_compat");
     private boolean held;
     private Job job;

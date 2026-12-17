@@ -53,12 +53,6 @@ versionRange="[0,)"
 side="CLIENT"
 
 [[dependencies.skyweave_compat]]
-modId="punchy_moves"
-type="optional"
-versionRange="[0,)"
-side="CLIENT"
-
-[[dependencies.skyweave_compat]]
 modId="effortlessbuilding"
 type="optional"
 versionRange="[0,)"

@@ -11,6 +11,7 @@ Compat repairs interactions between supported gameplay, equipment, world-generat
 - **Graphics:** connected glass, held items, shaders, distant terrain, and rendering on moving structures
 - **Island worlds:** an optional world preset with island-relative resources, climate, water, and structure placement
 - **Server administration:** permission-controlled terrain discovery, structure searches, and server-policy settings
+- **Pack content in development:** the [prison foundation](https://github.com/inherent-design/skyweave-compat/blob/main/docs/prison.md) adds connected rooms and personal return nodes with Skyweave: Resource Patches. Operator test access is available; natural entrances and challenges remain later work.
 
 You do not need every supported mod. Check [mod compatibility](https://github.com/inherent-design/skyweave-compat/blob/main/docs/compatibility.md) for the integrations you want; the [switch reference](https://github.com/inherent-design/skyweave-compat/blob/main/docs/configuration/features.md) lists their prerequisites, sides, and defaults.
 
@@ -33,7 +34,7 @@ Follow the requirements and update notes included with your downloaded release; 
 
 ## Choose adaptations and settings
 
-Open **Mods → Skyweave: Compatibility Patches → Config**. Browse by gameplay task or search by setting or provider name.
+Open **Mods → Skyweave: Compatibility Patches → Config**. Choose a mod, then Client, Server, or World, and a feature or settings entry. The original menu, search, field controls, Preferences/Fixes/Tuning sections, and document actions remain in use.
 
 Open **Information** beside an entry to check its required mods, installed versions, applicability, and when saved changes take effect. Missing providers and unsupported combinations can leave an adaptation inactive; enabling its switch does not install those mods.
 

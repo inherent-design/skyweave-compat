@@ -1,0 +1,20 @@
+{
+  "block.skyweave_prison.return_node": "Return node",
+  "skyweave_prison.authoring.result": "Prison authoring: %s",
+  "skyweave_prison.authoring.failed": "Prison authoring failed: %s",
+  "skyweave_prison.travel.inert": "This return node is inactive for you. Visit its destination and ask an operator to check your test state.",
+  "skyweave_prison.travel.stale": "This destination no longer matches its saved mapping. Ask an operator to inspect the return node.",
+  "skyweave_prison.travel.attachment": "Prison travel accepts players and gear only. Set down carried blocks or entities, and dismount before trying again.",
+  "skyweave_prison.travel.carry_guard_unavailable": "Prison travel is unavailable while the Carry On safety check is disabled or unsupported. Ask an operator to restore the supported guard.",
+  "skyweave_prison.travel.unavailable": "The destination could not be prepared. No crossing was committed; inspect the destination before trying again.",
+  "skyweave_prison.travel.busy": "Prison travel is busy. Wait, or use /prison cancel to cancel your pending crossing.",
+  "skyweave_prison.travel.preparing": "Preparing the destination. Stay where you are; move away or use /prison cancel to cancel.",
+  "skyweave_prison.travel.cancelled": "Travel cancelled.",
+  "skyweave_prison.travel.timeout": "Destination preparation timed out. No crossing was committed. Try again after the area is ready.",
+  "skyweave_prison.travel.unsafe": "No safe arrival space is available. Ask an operator to clear the mapped landing.",
+  "skyweave_prison.travel.denied": "Travel was refused by a world rule. Check destination access before trying again.",
+  "skyweave_prison.travel.arrived": "Arrived.",
+  "skyweave_prison.travel.uncertain": "The crossing did not finish at the expected position. Ask an operator to inspect your location before trying again.",
+  "skyweave_prison.travel.client": "Your client does not support this prison content connection. Update the client pack before entering.",
+  "skyweave_prison.travel.failed": "Prison travel could not start: %s"
+}

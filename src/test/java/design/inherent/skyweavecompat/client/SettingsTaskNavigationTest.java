@@ -29,23 +29,59 @@ class SettingsTaskNavigationTest {
         assertNotEquals(crop.route(), file.route(), "The native file retains its own owner");
     }
 
-    @Test void independentDocumentsKeepSeparateDestinationsWithinTheirTask() {
-        var path = List.of(new ClientWorkflowLayout.Category(DocumentId.parse("test:task"),
-                Component.literal("Maps"), Component.empty()));
-        var a = placement("a", "features", "a");
-        var b = placement("b", "features", "b");
-        var file = placement("file", "preferences", "value");
-        var groups = List.of(new ClientWorkflowLayout.Group(path, List.of(a, file), List.of()),
-                new ClientWorkflowLayout.Group(path, List.of(b), List.of()));
-        var forms = List.of(unavailable("features"), unavailable("preferences"));
-        var composed = ClientSettingsMenus.coalesce(ClientSettingsMenus.documentDestinations(groups, forms));
-        assertDoesNotThrow(() -> new ClientWorkflowLayout(composed, List.of()));
-        assertEquals(2, composed.size());
-        assertEquals(List.of(a, b), composed.getFirst().placements());
-        assertEquals(List.of(file), composed.getLast().placements());
-        assertEquals(path.getFirst(), composed.getFirst().path().getFirst());
-        assertNotEquals(composed.getFirst().path().getLast().id(), composed.getLast().path().getLast().id());
-        assertTrue(composed.stream().allMatch(group -> group.placements().stream().map(ClientWorkflowLayout.Placement::route).distinct().count() == 1));
+    @Test void nativeModHostRoutesCoverEverySwitchOnceAndKeepOriginalDocumentOwners() {
+        var catalog = design.inherent.skyweavecompat.configuration.IntegrationCatalog.load();
+        var forms = new java.util.LinkedHashMap<String, design.inherent.reform.minecraft.client.ClientForm>();
+        for (var file : design.inherent.skyweavecompat.configuration.SettingsCatalog.FILES)
+            forms.put(file.filename(), unavailableId(DocumentId.parse(file.id())));
+        var groups = ClientSettingsMenus.integrationGroups(catalog, forms, ignored -> List.of(), entry -> Component.literal(entry.id()));
+        assertDoesNotThrow(() -> new ClientWorkflowLayout(groups, List.of()));
+        var actual = new java.util.HashSet<String>();
+        for (var group : groups) {
+            assertEquals(2, group.path().size(), "Only mod and host precede the original field/file leaf");
+            assertTrue(group.path().getFirst().id().path().startsWith("catalog/mod/"));
+            for (var placement : group.placements()) {
+                assertFalse(placement.id().path().startsWith("documents/"));
+                if (!placement.id().path().startsWith("features/")) continue;
+                String key = placement.id().path().substring("features/".length());
+                assertTrue(actual.add(key), "Each switch has one native route");
+                var entry = catalog.entry(key);
+                assertEquals("catalog/mod/" + entry.primary(), group.path().getFirst().id().path());
+                assertEquals("catalog/mod/" + entry.primary() + "/" + entry.host().id(), group.path().getLast().id().path());
+                assertEquals(DocumentId.parse("skyweave_compat:features"), placement.route());
+                assertEquals(FieldPath.ROOT.field(key), placement.field().orElseThrow());
+                assertEquals("skyweave_compat.settings.fixes", ((net.minecraft.network.chat.contents.TranslatableContents)
+                        placement.section().orElseThrow().title().getContents()).getKey());
+            }
+        }
+        assertEquals(java.util.Arrays.stream(design.inherent.skyweavecompat.Feature.values())
+                .map(feature -> feature.key).collect(java.util.stream.Collectors.toSet()), actual);
+        for (var file : design.inherent.skyweavecompat.configuration.SettingsCatalog.FILES) {
+            if (file.filename().equals(design.inherent.skyweavecompat.FeatureSettings.FILE)) continue;
+            assertEquals(1, groups.stream().flatMap(group -> group.placements().stream())
+                    .filter(item -> item.route().toString().equals(file.id())).count(), "Reduced fixture keeps one original file route: " + file.id());
+        }
+    }
+
+    @Test void clientPreferencesDoNotMoveTheServerSwitchOrCreateAnotherDocument() {
+        var catalog = design.inherent.skyweavecompat.configuration.IntegrationCatalog.load();
+        var forms = new java.util.LinkedHashMap<String, design.inherent.reform.minecraft.client.ClientForm>();
+        for (var file : design.inherent.skyweavecompat.configuration.SettingsCatalog.FILES)
+            forms.put(file.filename(), unavailableId(DocumentId.parse(file.id())));
+        var groups = ClientSettingsMenus.integrationGroups(catalog, forms, ignored -> List.of(), entry -> Component.literal(entry.id()));
+        var preferences = groups.stream().filter(group -> group.placements().stream()
+                .anyMatch(item -> item.route().toString().equals("skyweave_compat:wayfinder_client"))).findFirst().orElseThrow();
+        var startup = groups.stream().filter(group -> group.placements().stream()
+                .anyMatch(item -> item.id().path().equals("features/navigation.wayfinder"))).findFirst().orElseThrow();
+        assertTrue(preferences.path().getLast().id().path().endsWith("/client"));
+        assertTrue(startup.path().getLast().id().path().endsWith("/server"));
+        assertNotEquals(preferences.placements().getFirst().route(), startup.placements().getFirst().route());
+    }
+
+    private static design.inherent.reform.minecraft.client.ClientForm unavailableId(DocumentId route) {
+        return design.inherent.reform.minecraft.client.ClientForm.of(route, Component.literal(route.toString()),
+                () -> new design.inherent.reform.minecraft.client.ClientForm.Availability(false, false, Component.literal("Fixture")),
+                parent -> { throw new UnsupportedOperationException("Layout construction must not open an editor"); }, Optional.empty());
     }
 
     private static design.inherent.reform.minecraft.client.ClientForm unavailable(String route) {

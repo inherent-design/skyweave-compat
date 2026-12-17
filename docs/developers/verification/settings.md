@@ -2,6 +2,32 @@
 
 [Evidence index](../verification.md) · [Run an affected fixture](../testing/settings-and-input.md)
 
+## Example-based copy follow-up
+
+The unpublished Main runtime `79d1f04c6fe39424b5b18ea05e5b25e0ed95f17129bd03256759a7a058f896b6` removes the repeated staged-inactive document banner and names BlueMap’s own viewer explicitly. The ordinary copy pass reviews all 183 feature summaries, shortens 180 while retaining their original detailed Information, and revises 46 field descriptions and 21 document descriptions. Stable keys, field aliases, interpolation arguments, bounds, sentinels, dependencies, and original owners remain intact. Required checks pass 928 Compat and 17 Prison Java tests, plus 47 tooling tests.
+
+A two-JVM native minimum-client regression passes on exact public re:form 0.8.0. Actual composition confirms the BlueMap viewer title and banner-free document help. BlueMap Information reports “Unavailable on this side” and “Dedicated server”; the retained full Wayfinder explanation, dirty draft, guarded context, save, CRLF source preservation, and fresh false readback pass. All three original wide/narrow/high-GUI frames were reviewed. Both JVMs exit zero, and all observed processes and matching desktop access retire.
+
+This does not qualify a remote server’s BlueMap state or change default navigation styling. Shared dependency-summary reflow and disclosure for hidden-only children were handed to re:form; the old empty expander remains visible on the pinned provider. No dependency guard was removed, no toolkit translation was blanked, and no library upgrade or personal-instance update was performed. Future whole-entry highlighting and a public document/schema viewer remain design follow-ups.
+
+## Native mod-first menu candidate
+
+The selected C runtime `b6aa3348cec2d4ca8173836a702442aa7a5bf5c0c645f828ee3a53a97c3c1285` restores original native forms and mod → host → feature/settings navigation, with the original section split. Required checks pass 926 Compat Java tests, 17 Prison Java tests, and 47 tooling tests. The rejected custom-browser state classes and their obsolete tests are removed; native route coverage and distinct owner/host tests replace that presentation model. Other runtime classes and all twelve shader classes are byte-identical to the prior candidate; the bundled Prison module is unchanged.
+
+A retained minimum client on exact public re:form 0.8.0 passes the actual Configure journey in two fresh JVMs. Its declared layout contains all 183 switch aliases exactly once, 204 placements, 56 groups, and 22 original document owners. Native category/search actions, the original toggle and Information, the missing-world guard and return with the dirty draft, and three wide/narrow/high-GUI captures pass. All three original frames were inspected. Save reports `SAVED / STAGED`, preserves the original escaped property and CRLF comment, and the next JVM reads the saved false value. Both clients exit zero; all observed processes and matching desktop access retire before result/image review.
+
+This qualifies the affected native menu path on the pinned baseline without a re:form 0.8.1 or 0.8.2 upgrade. It does not establish hardware input, every optional owner, full-pack GPU behavior, multiplayer, or cost. Earlier title, search-selector, and owned-screenshot-name fixture refusals retain their actual scope and are not product failures or positive runs. The independent framework field-part failure below remains valid for the rejected prototype.
+
+## Unpublished 0.54.0 catalog
+
+The single-page candidate below was rejected by the owner. The selected replacement uses the normal mod → host → feature workflow and original forms; its current build/native results are separate from this retained failure. The independent framework defect remains valid, but no framework fix is assumed to qualify the replacement.
+
+The local Main runtime `560f1fac867a760aacf09a4a2c04ca77732ccdcda317822aa24320825a954efc` passes required check/build, both probe builds, 928 Compat Java tests, 17 Prison Java tests, and 47 tooling checks. It uses public re:form 0.8.0, SHA-256 `75b5f4c7b526f3c1df150894ce14117b5de311693b4aef54e3cc2f1777c2b2c4`. These are local results; no 0.54.0 publication or hosted promotion is claimed.
+
+The actual native Configure catalog enumerates all 183 compiled features and exercises empty and participating-mod search through its original host/mod lists. Earlier observer failures confused the separate settings-search input and the Client versus Server Wayfinder matches; those assumptions were corrected without changing product behavior. Selecting Server → Minecraft → Wayfinder then reproducibly fails when its inline field mounts. The original admitted cause is `PolicyRefusal: Field parts must belong to this mounted field.`, from re:form's `MountedUiTree.fieldParts`. The original field, schema, and editor are retained; no duplicate owner or replacement persistence path is introduced.
+
+This blocked the rejected single-page candidate. The documented document-component path does not admit those field families, and exact-root scope checks also exclude the retained inspector branch. The framework owner has the original cause and source-fit findings; no framework change or consumer workaround is applied here. That candidate’s inline editing, saving, fresh-JVM readback, and final layout images remain unqualified. Each failed fixture and its owned processes retired before desktop release and cause review; fixture termination after an assertion is not a normal-close result. Historical workflow results below retain their original navigation and artifacts.
+
 ## Release copy and navigation
 
 Local `0.50.0` preparation passes 793 Java and 43 tool tests. Only `SettingsCatalog` changes among 1,348 shipping classes: Fishing joins the existing harvesting task, retaining its feature keys and document owner. Three English values update that task caption and shorten restart/synchronization help.

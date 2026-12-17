@@ -42,12 +42,6 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
             design.inherent.skyweavecompat.accessories.CuriosBindingAdjuster.register();
         if (OptionalIntegrations.enabled(Feature.VEIL_SODIUM_NORMALS))
             design.inherent.skyweavecompat.rendering.VeilFluidNormalsAdjuster.register();
-        if (OptionalIntegrations.enabled(Feature.LANTERN_GRIP))
-            org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
-                    design.inherent.skyweavecompat.client.MovesHeldItemSelector.class,"skyweave");
-        if (OptionalIntegrations.enabled(Feature.MOVES_CAPE_ATTACHMENTS))
-            org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
-                    design.inherent.skyweavecompat.client.cape.PlayerAnimatorCapeSelector.class, "skyweave");
         if (OptionalIntegrations.enabled(Feature.SUBTLE_CAULDRON_PARTICLES))
             org.spongepowered.asm.mixin.injection.selectors.TargetSelector.register(
                     design.inherent.skyweavecompat.client.fwa.SubtleCauldronSelector.class, "skyweave");

@@ -42,6 +42,8 @@ Linear Bearing scenes use `python3 tools/generate_ponder.py`; Gradle checks gene
 
 ## Worlds, maps, and rendering
 
+- [Prison content](prison.md): the separately owned content module, editable pack data, personal node authority, and guarded travel.
+
 - [Island generation](terrain.md) and [terrain variation](terrain-variation.md): geometry, structures, materials, climate, water, and saved identity.
 - [Wayfinder](wayfinder.md) and [delivery generation](delivery.md): discovery, authority, endpoint custody, and retirement.
 - [Distant Horizons](lod.md), [chunk unloading](chunk-unloading.md), and [lighting](lighting.md): cache identity, callbacks, resource lifetime, and moving lights.

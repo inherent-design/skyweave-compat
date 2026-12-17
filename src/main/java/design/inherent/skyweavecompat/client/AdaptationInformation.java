@@ -65,7 +65,8 @@ final class AdaptationInformation {
                         related.add(new FormInformation.Related(form.document(), FieldPath.ROOT,
                                 Component.translatable(file.labelKey())));
                     });
-            return new FormInformation.Subject(Component.translatable(entry.summaryKey()), facts, related,
+            return new FormInformation.Subject(Component.translatableWithFallback(
+                    "skyweave_compat.settings.detail." + feature.key, Component.translatable(entry.summaryKey()).getString()), facts, related,
                     Optional.of(feature.key)).withTechnicalDetails(FormInformation.TechnicalDetails.DISCLOSURE);
         }).withEntryFacts(FormEntryFacts.of(definition, declared.keySet(), (path, view) -> {
             var feature = Arrays.stream(Feature.values()).filter(value -> path.equals(FieldPath.ROOT.field(value.key)))
@@ -106,7 +107,7 @@ final class AdaptationInformation {
         return Optional.empty();
     }
 
-    private static Optional<Boolean> enabled(DraftTree tree, Feature feature) {
+    static Optional<Boolean> enabled(DraftTree tree, Feature feature) {
         var path = FieldPath.ROOT.field(feature.key);
         if (!tree.contains(path)) return Optional.of(feature.defaultEnabled);
         var node = tree.at(path);

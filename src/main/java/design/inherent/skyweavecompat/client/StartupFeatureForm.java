@@ -31,6 +31,8 @@ final class StartupFeatureForm {
                 Optional.of(ReformDocuments.selectedStartup(store.schema(), active)));
     }
 
+    design.inherent.reform.definition.Schema<FeatureSettings> schema() { return binding.schema(); }
+
     ClientForm form(Map<String, ClientForm> relatedForms) {
         var title = Component.translatable(SettingsCatalog.file(FeatureSettings.FILE).labelKey());
         var options = new ClientFormOptions<FeatureSettings>(FormPresentation.EMPTY.withCatalog(SettingsCatalog.startupCatalog()), Map.of())

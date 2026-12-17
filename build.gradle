@@ -93,6 +93,8 @@ sourceSets.main.runtimeClasspath += sourceSets.bootstrap.output
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 dependencies {
+    compileOnly project(':prison')
+    testRuntimeOnly project(':prison')
     parachutistLegacy('curse.maven:parachutist-1736997:9365528') { transitive = false }
     bootstrapCompileOnly('net.neoforged.fancymodloader:loader:4.0.45') { transitive = false }
     bootstrapCompileOnly('cpw.mods:modlauncher:11.0.5') { transitive = false }
@@ -107,10 +109,6 @@ dependencies {
     compileOnly('maven.modrinth:moonlight:8J2Epu7B') { transitive = false }
     compileOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
-    compileOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
-    testRuntimeOnly('maven.modrinth:punchy-fpa:UdhuOSin') { transitive = false }
-    compileOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
-    testRuntimeOnly('maven.modrinth:punchymoves:v5lZ9SXt') { transitive = false }
     compileOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     testRuntimeOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
     compileOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
@@ -256,6 +254,7 @@ tasks.named('processBootstrapResources') { dependsOn startupDefaults }
 def bootstrapMetadata = tasks.register('bootstrapMetadata') {
     def destination = layout.buildDirectory.file('generated/bootstrap/META-INF/jarjar/metadata.json')
     inputs.property 'version', project.version
+    inputs.property 'prison_version', prison_version
     outputs.file destination
     doLast {
         def target = destination.get().asFile
@@ -264,6 +263,11 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
             identifier: [group: project.group.toString(), artifact: 'skyweave-compat-bootstrap'],
             version: [range: "[${project.version}]", artifactVersion: project.version.toString()],
             path: "META-INF/jarjar/skyweave-compat-bootstrap-${project.version}.jar",
+            isObfuscated: false
+        ], [
+            identifier: [group: project.group.toString(), artifact: 'skyweave-prison'],
+            version: [range: "[${prison_version}]", artifactVersion: prison_version.toString()],
+            path: "META-INF/jarjar/skyweave-prison-${prison_version}.jar",
             isObfuscated: false
         ]]]) + '\n', 'UTF-8')
     }
@@ -274,6 +278,7 @@ tasks.named('jar', Jar) {
     from 'LICENSE', 'NOTICE'
     from('licenses') { into 'licenses' }
     from(bootstrapJar.flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
+    from(project(':prison').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(layout.buildDirectory.dir('generated/bootstrap'))
 }
 tasks.named('sourcesJar', Jar) {
@@ -281,7 +286,10 @@ tasks.named('sourcesJar', Jar) {
     from 'LICENSE', 'NOTICE'
     from('licenses') { into 'licenses' }
     from sourceSets.bootstrap.allSource
+    from('prison/src') { into 'prison/src' }
+    from('prison/build.gradle') { into 'prison' }
 }
+tasks.named('check') { dependsOn ':prison:check' }
 tasks.register('preparePackagedClient') {
     group = 'verification'
     description = 'Prepare native launch inputs for disposable packaged-client probes without launching Minecraft.'
@@ -397,8 +405,6 @@ tasks.register('verifyUpstream') {
          'accessories-compat-layer': '837a2c80a7b481d9ba44770cdec2d8d41f0e0900497e5338bcf4c6f048fb9f1e',
          'curios': '84188457b9ef22e74113f1856fca7ffeb1195445627bfdf976f2e3006f0f3f5b',
          'copycats': 'eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759',
-         'punchy-fpa': 'e2257ab2440117360a520cb7dd76cf7f697950b557562591b971d87c91d2f544',
-         'punchymoves': '355c85102d5d4fa9c9f15168ed1aacc7d4741a9891612b2a1f2b1e87d2f65550',
          'surveyor': '4c4534517021e5b7212346e25510123944558e5b0fcf1d605189548b6811a6a0',
          'macaws-bridges': '070b817d3282760d9789b22ce13779613c8b558e02012fd5884d343175d88fd9',
          'fusion-connected-textures': '8038ec768a3695873d0fc1c1cf9ca008dbc5d9581a8d77b3a1cd708c767dc89a',
@@ -692,18 +698,6 @@ tasks.register('framebufferServerProbe', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 
-// Original pinned cape cache and Moves attachment; only the external frame clock is controlled.
-['Original': [], 'Repaired': ['repaired']].each { suffix, controlArgs ->
-    def capeTask = tasks.register("capeOwnership${suffix}Probe", JavaExec) {
-        dependsOn 'testClasses'
-        classpath = sourceSets.test.runtimeClasspath
-        mainClass = 'design.inherent.skyweavecompat.client.cape.CapeNativeProbe'
-        maxHeapSize = '512m'
-        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
-        args controlArgs
-    }
-    tasks.named('check') { dependsOn capeTask }
-}
 tasks.register('verifyIris') {
     inputs.files(configurations.compileClasspath)
     doLast {

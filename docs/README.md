@@ -19,6 +19,7 @@
 - [Water and climate](configuration/water-and-climate.md): rivers, lakes, oceans, snow, and temperature.
 - [Structure placement](configuration/structures.md): villages, underground structures, and island-relative placement.
 - [Operator tools](configuration/operator-tools.md): terrain discovery, structure searches, and server policy commands.
+- [Prison foundation](prison.md): temporary operator access, personal return nodes, mapping repair, and recovery for the pack content in development.
 - [Updating and recovery](configuration/upgrading.md): preserve configuration, saved-world identity, and a working fallback.
 
 Local files, a running singleplayer world's policy, and a remote server's policy are separate targets. The configuration guide explains which one you are editing and when its saved values take effect.

@@ -12,16 +12,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SettingsEntryMetadataTest {
+    @Test void documentHelpDoesNotDependOnRuntimeAdmission() {
+        for (var source : JsonSettings.FILES) {
+            var entry = SettingsCatalog.file(source.filename());
+            var help = SettingsPresentation.documentHelp(entry);
+            assertInstanceOf(net.minecraft.network.chat.contents.TranslatableContents.class, help.getContents());
+            assertEquals(entry.summaryKey(), ((net.minecraft.network.chat.contents.TranslatableContents) help.getContents()).getKey());
+            assertEquals(0, help.getSiblings().size(), "No changing inactivity banner: " + source.filename());
+        }
+    }
+
     @Test void startupFactsFollowOriginalFeaturePathsWithoutCreatingAnotherSettingsOwner() {
         var options = SettingsEntryMetadata.startup();
         assertEquals(Feature.values().length, options.size());
-        var cape = options.get(FieldPath.ROOT.field(Feature.MOVES_CAPE_ATTACHMENTS.key));
-        assertEquals(2, cape.facts().size());
-        assertEquals(ClientEntryMetadata.Kind.APPLICABILITY, cape.facts().getFirst().kind());
-        assertEquals(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT, cape.facts().getLast().kind());
-        assertEquals(ClientEntryFacts.Icon.RESTART, cape.facts().getLast().icon());
-        assertEquals("Restart Minecraft", cape.facts().getLast().text().getString());
-        assertFalse(options.containsKey(ReformDocuments.path(Feature.MOVES_CAPE_ATTACHMENTS.key)),
+        var hand = options.get(FieldPath.ROOT.field(Feature.HAND_EFFECTS.key));
+        assertEquals(2, hand.facts().size());
+        assertEquals(ClientEntryMetadata.Kind.APPLICABILITY, hand.facts().getFirst().kind());
+        assertEquals(ClientEntryMetadata.Kind.APPLICATION_REQUIREMENT, hand.facts().getLast().kind());
+        assertEquals(ClientEntryFacts.Icon.RESTART, hand.facts().getLast().icon());
+        assertEquals("Restart Minecraft", hand.facts().getLast().text().getString());
+        assertFalse(options.containsKey(ReformDocuments.path(Feature.HAND_EFFECTS.key)),
                 "Startup feature names are literal field keys, not nested paths");
     }
 

@@ -6,8 +6,6 @@
 
 [Delivery generation](delivery.md) owns ADQ's default-on structure-search dispatch, native status admission, request and ticket custody, lifecycle, and qualification limits. Keep distance, endpoint loading, and landing adapters separately selectable.
 
-Requalify Punchy’s [held materials](rendering/items.md#held-bottle-materials) and Moves’ [Touch’n Motion bridge](rendering/items.md#moves-and-touchn-motion) through their owning fixtures. Each adapter has its own dependency gate and native consumer.
-
 [Input ownership](input.md) owns the IPN text-input repair, primary/alternative keybind identity, native focus and slot geometry, release cleanup, and optional EMI search API. It changes no inventory defaults or server policy.
 
 The default-on [Curios binding bridge](../configuration/features.md#adaptation-switches) is for the pinned Accessories stack. Curios 9.6.1 separates direct entity parsing from the later `buildEntitySlotsWithTags` resolver. The existing layer intercepts the older read method and suppresses Curios's native event registration. Compat retargets that layer's capture to the resolved entity-builder map in that later method, invokes Curios's resolver on the server tag event, and merges the result into the freshly loaded Accessories map through the layer's converter. The native Accessories synchronization path publishes the resulting slots. Each reload starts from current input, and server shutdown releases the adapter's captured bindings. When upgrading either dependency, disable the bridge in a disposable fixture and verify direct and tag-based assignments, reload removal, and equipped inventory synchronization through both APIs before retiring it. [Curios entity-tag lifecycle](https://github.com/TheIllusiveC4/Curios/pull/657).
@@ -126,14 +124,12 @@ Recheck the exact `closeGui(Z)V → Minecraft.setScreen(Screen)` invocation, cre
 
 Generation inputs cannot be saved beneath a running integrated world. Preserve the draft and fresh-world confirmation; visual, audio, and force settings retain their own application timing. A source-water block alone does not prove a working outlet: check fluid ticks and saved reopening. Recheck both physical sides of Sable’s typed bridge, including native force/frame ownership.
 
-## Bow mesh handoff
-
-`punchy.modefite_bow_handoff` admits only the pinned Punchy/Modefite client APIs. Inspect both providers when updating: Modefite’s `UseDurationFloat.getValue` and `ItemModelResolver.resolveModel`, Punchy’s actual `renderItemInHand` signature, and the active clip’s mesh-start events. Punchy’s first-person held-item path normally requests **third-person display transforms**. A display enum or first-person camera alone does not identify the rendered actor. The adapter carries the actual local actor/arm only through that native draw; ordinary third-person, GUI, ground, and unrelated entity/item evaluations remain native.
-
-The model gate reads the current animation’s event, not a fixed delay or a second charge clock. Both the native Modefite resolver and Compat’s definition compiler carry actual model-evaluation context. Scope restoration is unconditional; nothing persists between draws or sessions. Preserve exclusions, disabled Punchy, both hands, handedness, enchantment branches, native release/charge and projectile behavior. Requalify effective resources, actual rendered before/after nocking, direct model queries, interruption, reload, and observer presentation separately. A correct explicit model query can coexist with a wrong actual draw.
-
 ## Optional snow consumers
 
 `snow_real_magic.island_climate` wraps `Hooks.placeFeatureExtra` and the world-bound cold/melting helpers. `snow_under_trees.island_climate` wraps `SnowUnderTrees.canSnow`, including both precipitation classification and its separate temperature predicate. Each requires active `terrain.climate` and its exact optional provider version; explicit false selects no target hook. They reuse `SurfaceClimateScope` and the existing admitted-world/natural-contributor mapping, including marked-reference idempotence and the established missing-context policy. Simple Snowy Fix’s existing native `Biome.shouldSnow` path remains a control; it does not need another adapter for these seams.
 
 On updates, inspect real method descriptors, SRM’s extra-placement/configuration gates, recurring cold and melting consumers, tree-manager selection, fuzzy biome selection, and actual layer/support ownership. Preserve native block/light/collision coordinates and every weather/snowlogging/gameplay option. Prove real warm and cold outcomes, provider absence/OFF, valid foreign worlds, nested scope restoration, and no query-triggered chunk loading. Keep the existing generation guard for invalid generator/type combinations; a negative startup receipt is not a successfully loaded foreign world. Use complete quart/chunk halos when controlling a native fuzzy-biome fixture, and verify the actual receiver instead of assuming the edited palette was selected.
+
+<a id="bow-mesh-handoff"></a>
+
+The former player-rig integrations are absent from Main. Historical qualification remains in the verification history; archived source is retained on the modpack’s `punched-3D` branch.

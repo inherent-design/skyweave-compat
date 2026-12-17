@@ -232,11 +232,6 @@ public final class PatchTest {
         assertTrue(incomingViewReads.getFirst().getNext() instanceof MethodInsnNode call
                 && call.owner.equals("org/joml/Matrix4f") && call.name.equals("mul")
                 && call.desc.equals("(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;"));
-        var overlay = transformed(service, transformer, "punchymoves.client.animation.ItemAnimationBindings");
-        assertEquals(1, calls(method(overlay, "parseOverlays"), "skyweave$boneName"));
-        assertEquals(0, calls(method(overlay, "parseOverlays"), "normalize"));
-        assertTrue(overlay.methods.stream().filter(m -> !m.name.equals("parseOverlays"))
-                .anyMatch(m -> calls(m, "normalize") > 0), "action/group normalization retains its native owner");
         var attack = transformed(service, transformer, "net.bettercombat.client.animation.AttackAnimationSubStack");
         assertEquals(1, calls(method(attack, "<init>"), "skyweave$attackPitch"));
         var modifier = transformed(service, transformer, "dev.kosmx.playerAnim.api.layered.modifier.AdjustmentModifier");

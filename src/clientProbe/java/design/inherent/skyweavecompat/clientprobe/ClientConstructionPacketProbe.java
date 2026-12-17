@@ -27,6 +27,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Reuses the task-owned world; native local-channel packet checks, not physical gestures. */
 final class ClientConstructionPacketProbe {
     private static final String WORLD = System.getProperty("neighbors.probe.constructionWorld", "construction-review");
+    private final boolean prisonBench = WORLD.equals("prison-foundation");
+    private PrisonFoundationJourney prison;
     private final boolean commonBench = WORLD.equals("animation-packet-flat");
     private JsonObject commonOwnership, initialRoster;
     private net.minecraft.nbt.ListTag borrowedInventory;
@@ -69,14 +71,15 @@ final class ClientConstructionPacketProbe {
             Path root = mc.gameDirectory.toPath().toRealPath();
             Path source = Path.of(System.getenv("SKYWEAVE_PACKET_REQUEST")).toAbsolutePath().normalize();
             request = AnimationPacketIO.read(root, source.toString());
-            if (!WORLD.equals("construction-review") && !commonBench) throw new IllegalArgumentException("Unsupported owned construction world");
+            if (!WORLD.equals("construction-review") && !commonBench && !prisonBench) throw new IllegalArgumentException("Unsupported owned construction world");
             output = Path.of(request.get("sessionDirectory").getAsString()).toRealPath();
             var marker = com.google.gson.JsonParser.parseString(Files.readString(root.resolve("building-authoring-fixture.json"))).getAsJsonObject();
             if (!"construction7".equals(marker.get("owner").getAsString()) || !output.startsWith(root.resolve("packet-sessions"))
                     || !source.getParent().equals(output) || Files.exists(output.resolve("native-result.json"))
-                    || !Files.isRegularFile(root.resolve(commonBench ? "copycat-common-world.json" : "saves/" + WORLD + "/.construction7-world.json")))
+                    || !prisonBench && !Files.isRegularFile(root.resolve(commonBench ? "copycat-common-world.json" : "saves/" + WORLD + "/.construction7-world.json")))
                 throw new IllegalArgumentException("Exact owned construction bench/world and fresh packet session required");
             planned = request.getAsJsonObject("plan").getAsJsonArray("cases");
+            if (prisonBench) prison = new PrisonFoundationJourney(mc, request, root, output, this::requireDesktopAccess);
             if (commonBench) {
                 Path ownership = root.resolve("copycat-common-world.json");
                 if (Files.isSymbolicLink(ownership) || Files.size(ownership) > 4096) throw new IllegalArgumentException("Invalid common-world declaration");
@@ -92,6 +95,7 @@ final class ClientConstructionPacketProbe {
             if (done) return;
             try { requireDesktopAccess(); }
             catch (Throwable failure) { fail(failure); return; }
+            if (prisonBench && prison != null) try { prison.renderFrame(); } catch (Throwable failure) { fail(failure); }
             if (replay != null) try { replay.renderFrame(); } catch (Throwable failure) { fail(failure); }
             if (emi != null) try { emi.renderFrame(); } catch (Throwable failure) { fail(failure); }
             if (collision != null && collision.needsCapture() && mc.screen == null && mc.getOverlay() == null && mc.isWindowActive()) {
@@ -188,11 +192,16 @@ final class ClientConstructionPacketProbe {
                 if (!(mc.screen instanceof TitleScreen)) return;
                 opened = true;
                 if (commonBench) initialRoster = CopycatCoverageRoster.capture();
+                if (prisonBench) { prison.openWorld(); return; }
                 mc.createWorldOpenFlows().openWorld(WORLD, () -> fail(new IllegalStateException("Owned saved world did not open")));
                 return;
             }
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
             if (!mc.isWindowActive()) throw new IllegalStateException("Construction review interrupted by window focus loss");
+            if (!initialized && prisonBench) {
+                if (mc.screen != null) return;
+                if (!prison.initialize()) return; initializedFrom = snapshot(); initialized = true; step = 0; waited = 0; return;
+            }
             if (!initialized) {
                 if (++startupWaited % 40 == 0) status("startup-wait");
                 if (startupWaited > 240) throw new IllegalStateException("Owned actor did not become ready: screen="
@@ -383,7 +392,7 @@ final class ClientConstructionPacketProbe {
                 return;
             }
             if (++waited % 100 == 0) status("transition");
-            if (waited > (index < planned.size() && java.util.Set.of("recipe_viewer_ready", "shader_pack_transition", "emi_groups_journey").contains(planned.get(index).getAsJsonObject().get("id").getAsString()) ? 1200 : 240)) throw new IllegalStateException("Native construction transition did not settle: case=" + index + " step=" + step);
+            if (waited > (prisonBench ? 1200 : index < planned.size() && java.util.Set.of("recipe_viewer_ready", "shader_pack_transition", "emi_groups_journey").contains(planned.get(index).getAsJsonObject().get("id").getAsString()) ? 1200 : 240)) throw new IllegalStateException("Native construction transition did not settle: case=" + index + " step=" + step);
             if (step == -1) {
                 if (!snapshot().equals(planned.get(0).getAsJsonObject().get("baseline"))) return;
                 step = 0; waited = 0;
@@ -400,9 +409,10 @@ final class ClientConstructionPacketProbe {
                     current.addProperty("actionStarted", false); current.addProperty("status", "blocked");
                     blocked = true; rows.add(current); current = null; index++; waited = 0; return;
                 }
-                if (!java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "ultramarine_content", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "ultramarine_chisel_journey", "hofurniture_storage_journey", "hofurniture_door_storage", "ultramarine_woodworking_journey", "refurbished_powered_workbench", "chalk_symbol_authority", "ultramarine_kiln_journey", "ultramarine_kiln_automation", "ultramarine_kiln_components", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "create_bearing_linear", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
+                if (!(prisonBench && PrisonFoundationJourney.CASES.contains(id)) && !java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "ultramarine_content", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "ultramarine_chisel_journey", "hofurniture_storage_journey", "hofurniture_door_storage", "ultramarine_woodworking_journey", "refurbished_powered_workbench", "chalk_symbol_authority", "ultramarine_kiln_journey", "ultramarine_kiln_automation", "ultramarine_kiln_components", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "create_bearing_linear", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
                     throw new IllegalArgumentException("Unsupported construction client case: " + id);
                 current.addProperty("actionStarted", true);
+                if (prisonBench) { prison.start(id); step = 110; waited = 0; return; }
                 if (id.equals("construction_replay_consumer")) { replay = new ConstructionReplayJourney(mc, this::requireDesktopAccess, output, request.getAsJsonObject("plan").getAsJsonObject("replaySource"), request.getAsJsonObject("plan").get("replayDhExpected").getAsBoolean()); step = 101; waited = 0; return; }
                 if (id.equals("construction_replay_seek")) { replay = new ConstructionReplayJourney(mc, this::requireDesktopAccess, output); step = 101; waited = 0; return; }
                 if (id.equals("sable_collision_custody")) { collision = new ConstructionCollisionJourney(mc, this::requireDesktopAccess); step = 100; waited = 0; frames = 0; return; }
@@ -504,6 +514,11 @@ final class ClientConstructionPacketProbe {
                     player.inventoryMenu.sendAllDataToRemote(); return null;
                 });
                 step = id.startsWith("input_cnm_") ? 30 : 1; waited = 0; return;
+            }
+            if (step == 110) {
+                var checks = prison.tick(current);
+                if (checks != null) finishObservation(checks);
+                return;
             }
             if (step == 121) {
                 int previous = emi.phase(); var checks = emi.tick(current);
@@ -910,6 +925,7 @@ final class ClientConstructionPacketProbe {
     }
 
     private void resetPlayer() {
+        if (prisonBench) { prison.reset(); return; }
         var player = actor(); if (!player.isAlive()) throw new IllegalStateException("Dead actor requires an explicit native respawn; refusing fixture reset");
         player.closeContainer(); player.stopUsingItem(); player.getInventory().clearContent();
         player.inventoryMenu.setCarried(ItemStack.EMPTY); player.getInventory().selected = 0;
@@ -923,6 +939,7 @@ final class ClientConstructionPacketProbe {
     }
 
     private JsonObject snapshot() throws Exception {
+        if (prisonBench) return prison.snapshot();
         JsonObject result = server(() -> {
             var player = actor(); var value = new JsonObject(); int count = 0;
             for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) count += player.getInventory().getItem(slot).getCount();
@@ -953,6 +970,7 @@ final class ClientConstructionPacketProbe {
 
     private void fail(Throwable failure) {
         if (done) return;
+        if (prisonBench && prison != null) prison.stopInput();
         done = true;
         if (current != null) {
             boolean started = current.has("actionStarted") && current.get("actionStarted").getAsBoolean();

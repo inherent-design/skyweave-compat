@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="Apache-2.0"
+[[mods]]
+modId="skyweave_prison"
+version="${version}"
+displayName="Skyweave: Prison"
+authors="inherent.design contributors"
+displayURL="https://github.com/inherent-design/skyweave-compat"
+description='''A prison labyrinth and personal return nodes for Create: Skyweave. Content registers with Skyweave: Resource Patches; that pack supplies the dimension and generation profile. Operator test access is available; natural entrances and challenges are not included.'''
+[[mixins]]
+config="skyweave_prison.mixins.json"
+[[dependencies.skyweave_prison]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.skyweave_prison]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.265,21.2)"
+side="BOTH"

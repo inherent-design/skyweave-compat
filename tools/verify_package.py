@@ -15,6 +15,7 @@ reform_sha256 = sys.argv[4]
 reform_maximum = sys.argv[5]
 reform_development_exception = sys.argv[6]
 reform_range = f'[{reform_minimum},{reform_maximum})'
+prison_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('prison_version='))
 with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar') as jar:
     names = set(jar.namelist())
     metadata = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
@@ -56,19 +57,34 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
     assert 'packs/pressure/data/skyweave_compat/dimension_physics/islands_v1.json' in names
     assert 'seedrenderer' not in deps
     assert not any('/skyweavecompat/lod/' in n or '/mixin/lod/' in n or '/clientprobe/' in n for n in names)
+    assert b'punchy' not in jar.read('design/inherent/skyweavecompat/Feature.class')
+    assert not any('Moves' in n or 'MaterialPunchyMixin' in n for n in names), 'Retired player-rig code leaked into the artifact'
     with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-sources.jar') as sources:
         for notice in ['LICENSE', 'NOTICE', 'licenses/LICENSE.txt', 'licenses/LICENSE.LESSER.txt', 'licenses/BlueMap-MIT.txt']:
             expected = (root / notice).read_bytes()
             assert jar.read(notice) == expected and sources.read(notice) == expected, notice
     bootstrap_path = f'META-INF/jarjar/skyweave-compat-bootstrap-{version}.jar'
-    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n != bootstrap_path) for n in names)
+    prison_path = f'META-INF/jarjar/skyweave-prison-{prison_version}.jar'
+    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path}) for n in names)
     assert json.loads(jar.read('META-INF/jarjar/metadata.json')) == {'jars': [{
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-compat-bootstrap'},
         'version': {'range': f'[{version}]', 'artifactVersion': version},
         'path': bootstrap_path, 'isObfuscated': False,
+    }, {
+        'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-prison'},
+        'version': {'range': f'[{prison_version}]', 'artifactVersion': prison_version},
+        'path': prison_path, 'isObfuscated': False,
     }]}
     assert jar.read(bootstrap_path) == (root / f'build/libs/skyweave-compat-bootstrap-{version}.jar').read_bytes()
-    # The sole nested payload is our independently compiled early-loader code, never upstream JARs.
+    assert jar.read(prison_path) == (root / f'prison/build/libs/skyweave-prison-{prison_version}.jar').read_bytes()
+    with zipfile.ZipFile(io.BytesIO(jar.read(prison_path))) as prison:
+        entries = prison.namelist()
+        assert len(entries) == len(set(entries))
+        assert prison.testzip() is None
+        assert tomllib.loads(prison.read('META-INF/neoforge.mods.toml').decode())['mods'][0]['modId'] == 'skyweave_prison'
+        assert all(name.startswith('design/inherent/skyweaveprison/') for name in entries if name.endswith('.class'))
+        assert not any(name.startswith('data/') for name in entries), 'The pack owns dimension adoption/data'
+    # Both nested payloads are independently compiled project modules, never upstream JARs.
     with zipfile.ZipFile(io.BytesIO(jar.read(bootstrap_path))) as bootstrap:
         entries = bootstrap.namelist()
         assert len(entries) == len(set(entries)), 'Duplicate bootstrap entries'

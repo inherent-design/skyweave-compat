@@ -5,14 +5,15 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import java.util.LinkedHashMap;
 
-/** Uses loader metadata only; safe before game and optional mod classes load. */
+/** Uses loader metadata and prison bytecode checks before defining optional mod classes. */
 public final class OptionalIntegrations {
     private OptionalIntegrations() {}
 
     private static final class Startup {
         static final java.util.Map<String, String> VERSIONS = versions();
         static final FeatureSettings SETTINGS = load();
-        static final FeatureSelection SELECTION = FeatureSelection.select(SETTINGS, VERSIONS, FMLEnvironment.dist.isClient());
+        static final FeatureSelection SELECTION = design.inherent.skyweavecompat.prison.PrisonReadiness.prepare(
+                FeatureSelection.select(SETTINGS, VERSIONS, FMLEnvironment.dist.isClient()));
         private static FeatureSettings load() {
             try {
                 return FeatureSettings.loadStartup(FMLPaths.CONFIGDIR.get());

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "design.inherent.skyweaveprison.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["TravelBoundaryMixin", "PlayerTeleportBoundaryMixin", "FluidBoundaryMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

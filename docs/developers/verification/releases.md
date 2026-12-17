@@ -4,6 +4,10 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Published 0.53.1
+
+[Public 0.53.1](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.53.1) identifies source `ac7a5f3e7bbfb154cb9eb2af09bddfde3ceff643` and is marked a prerelease. Its release notes record stopped-server repository and retired Grapple/Copycats world cleanup, current climate-sample reuse, and retention of native Additional Placements enumeration after measurement. That public record does not publish the later Main catalog, upkeep, or Prison candidate.
+
 ## Published 0.53.0
 
 [Public 0.53.0](https://github.com/inherent-design/skyweave-compat/releases/tag/v0.53.0) identifies exact Main/tag source `4aea079a5454775d282d970b23e5e03c10e9ff7f`. [All three hosted checks](https://github.com/inherent-design/skyweave-compat/actions/runs/49127078878) passed, and [the tag workflow](https://github.com/inherent-design/skyweave-compat/actions/runs/49127817089) promoted their retained artifacts without rebuilding. The manifest binds run attempt 1 and the three immutable artifact IDs. The existing caller does not enable the shared security scanner; no new scanner result is claimed.

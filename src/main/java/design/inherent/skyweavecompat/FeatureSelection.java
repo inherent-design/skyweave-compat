@@ -53,8 +53,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             contracts.put("inventoryprofilesnext", "2.2.5");
             contracts.put("libipn", "6.6.3");
         }
-        if (feature == Feature.MOVES_CAPE_ATTACHMENTS && installed.containsKey("playeranimator"))
-            contracts.put("playeranimator", "2.0.4+1.21.1");
         if (feature == Feature.PARACHUTIST_EQUIPMENT
                 && installed.containsKey("simulated")) contracts.putAll(ropeDependencies(installed));
         if (feature == Feature.LINEAR_BOOTSTRAP && installed.containsKey("linearbearingsfix")) contracts.put("linearbearingsfix", "1.0.3");
@@ -87,7 +85,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             Feature prerequisite = prerequisite(feature);
             if (feature == Feature.GRASSRISE_SHADERS && GrassriseBackend.portedPath(mods.get("sodium")))
                 prerequisite = Feature.GRASSRISE_SODIUM_BACKEND;
-            if (feature == Feature.LANTERN_GRIP && !active.contains(Feature.ITEM_DEFINITIONS)) prerequisite = Feature.ITEM_DEFINITIONS;
             if (prerequisite != null && !active.contains(prerequisite)) {
                 reasons.put(feature, new Reason(InactiveKind.PREREQUISITE, List.of(prerequisite.key))); continue;
             }
@@ -112,9 +109,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
-            if (feature == Feature.MOVES_CAPE_ATTACHMENTS && mods.containsKey("playeranimator"))
-                required.put("playeranimator", "2.0.4+1.21.1");
-            if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && mods.containsKey("flashback_neoforge_fixed"))
+                if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && mods.containsKey("flashback_neoforge_fixed"))
                 required.put("flashback_neoforge_fixed", "1.0.19");
             if (feature == Feature.PARACHUTIST_EQUIPMENT
                     && mods.containsKey("simulated")) required.putAll(ropeDependencies(mods));
@@ -178,10 +173,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static Feature prerequisite(Feature feature) {
         return switch (feature) {
-            case MOVES_UMBRELLA_GLIDE_POSE -> Feature.MOVES_UMBRELLA_POSE;
             case PARACHUTIST_BACKPACK, PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Feature.PARACHUTIST_EQUIPMENT;
             case PARACHUTIST_RECIPES, PARACHUTIST_CREATE_BASIN -> Feature.PARACHUTIST_BACKPACK;
-            case MOVES_CAPE_ATTACHMENTS -> Feature.MOVES_TOUCH_MOTION;
             case DELIVERY_STRUCTURE_SEARCH -> Feature.DELIVERY_CHUNKS;
             case WAYFINDER_DH -> Feature.WAYFINDER;
             case MURK_WATER -> Feature.TERRAIN;
@@ -191,7 +184,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, DYNAMIC_WATERS, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, VILLAGE_PLACEMENT, PRESSURE, DELIVERY_DISTANCE,
                     DELIVERY_CHUNKS, DELIVERY_LANDING -> Feature.TERRAIN;
             case SUBTLE_CAULDRON_PARTICLES -> Feature.FWA_CAULDRONS;
-            case LANTERN_GRIP -> Feature.MOVES_OVERLAY_BONES;
             case COLORWHEEL_MATERIALS -> Feature.MATERIAL_IDS;
             case DYNAMIC_WATERS_SABLE -> Feature.DYNAMIC_WATERS;
             case SABLE_CLIMATE, SNOW_REAL_MAGIC_CLIMATE, SNOW_UNDER_TREES_CLIMATE -> Feature.CLIMATE;
@@ -207,13 +199,21 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
         if (feature == Feature.GRAPPLE_SABLE_WORLD_LIFECYCLE && id.equals("sable"))
             return new DependencyVersions.Contract(baseline, java.util.Set.of(baseline), "[2.0.6,2.1.0)");
+        if (feature == Feature.PRISON_CARRYON_TRAVELLERS || feature == Feature.PRISON_CREATE_PROTECTION || feature == Feature.PRISON_SABLE_PROTECTION) {
+            if (id.equals("carryon")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[2.2.6,2.3.0)");
+            if (id.equals("create")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[6.0.10,6.1.0)");
+            if (id.equals("sable")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[2.0.6,2.1.0)");
+            if (id.equals("sablecompanion")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[1.6.0,1.7.0)");
+            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline,"0.1.0"),"[0.1.0,0.2.0)");
+            return DependencyVersions.exact(baseline);
+        }
         if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
                 id.equals("linearbearing")?"[1.3.5,1.4.0)":"[6.0.10,6.1.0)");
         if (feature == Feature.ROPE_CONNECTOR_RANGES && id.equals("create_aeronautics_throwable_rope_connector") && baseline.equals("0.4.3"))
             return DependencyVersions.exact(baseline, "0.5.1");
         if (feature == Feature.WINGSUIT_SKIN_COVERAGE && id.equals("skinlayers3d") && baseline.equals("1.11.4"))
             return DependencyVersions.exact(baseline, "1.12.0");
-        if (feature == Feature.COOKERY_DOUGH_GESTURES || feature == Feature.KIWI_WHEEL_SENSITIVITY_SAVE) return DependencyVersions.exact(baseline);
+        if (feature == Feature.KIWI_WHEEL_SENSITIVITY_SAVE) return DependencyVersions.exact(baseline);
         if (switch (feature) {
             case FISHING_SPECIES, FISHING_POPULATIONS, FISHING_TIDE_VOID, FISHING_MEASUREMENTS, FISHING_TEAM_CATCHES -> true;
             default -> false;
@@ -268,18 +268,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     public static boolean clientOnly(Feature feature) {
         return switch (feature) {
-            case FWA_JUKEBOXES, FWA_CAULDRONS, SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS, CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW,
-                    VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION, BETTER_COMBAT_MINING_USE, LANTERN_GRIP, COMBAT_ATTACK_PITCH, MOVES_OVERLAY_BONES,
-                    MOVES_CAPE_ATTACHMENTS, C2ME_CLIENT_LIGHT, BOW_MODEL_HANDOFF, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES,
-                    AMENDMENTS_CAULDRON_MODELS, WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, MOVES_KEY_MODIFIERS, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS,
-                    CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, LINEAR_COPYCAT_MATERIALS, MOVES_TOUCH_MOTION, HAND_EFFECTS, HELD_MATERIALS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE,
-                    GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES,
-                    INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW,
-                    NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS,
-                    COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF,
-                    FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES, MOVES_CANOPY_POSE, MOVES_GRAPPLE_POSE, MOVES_UMBRELLA_GLIDE_POSE, MOVES_LANDING_FACE,
-                    WINGSUIT_SKIN_COVERAGE, DIEGESIS_EMF_SCAN, FWA_SABLE_FRAMES, COOKERY_DOUGH_GESTURES, CREATE_PACKAGE_GESTURES, EXPOSURE_KEY_MODIFIERS, MOVES_TAVERN_SHAKER, MOVES_COOKERY_CARRY, MOVES_EXPOSURE_SELFIE,
-                    MOVES_NATIVE_USE_ARMS, MOVES_UMBRELLA_POSE, KIWI_WHEEL_SENSITIVITY_SAVE, HOOFPRINT_STORAGE, FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
+            case FWA_JUKEBOXES, FWA_CAULDRONS, SUBTLE_CAULDRON_PARTICLES, TOUCH_CAULDRONS, CNM_KEY_MODIFIERS, OFFGRID_FUSION_CONNECTIONS, OFFGRID_SODIUM_CONNECTIONS, ACCESSORIES_SODIUM_PREVIEW, VEIL_KEY_MODIFIERS, VEIL_SODIUM_NORMALS, GRASSRISE_SODIUM_BACKEND, SSRD_DH_PROJECTION, BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH, C2ME_CLIENT_LIGHT, FLASHBACK_DH_LEVELS, FLASHBACK_SOUND_RECORDING, FLASHBACK_KEYFRAME_HISTORY, FLASHBACK_RECORDING_ACTIONS, PARACHUTIST_RECIPES, AMENDMENTS_CAULDRON_MODELS, WAYFINDER_DH, MAIN_MENU_IDENTITY, IPN_TEXT_INPUT, INVMOVE_SNEAK_RELEASE, EFFORTLESS_KEY_MODIFIERS, POWER_GRID_KEY_MODIFIERS, CREATE_COPYCAT_BACKFACES, COPYCATS_BACKFACES, LINEAR_COPYCAT_MATERIALS, HAND_EFFECTS, MODEL_ROTATIONS, ITEM_DEFINITIONS, CONSTRUCT_COVERAGE, GRASSRISE_SHADERS, HOOFPRINT_ZOOM, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT, CONFECTIONERY_BACKFACES, BUBBLE_GUM_BACKFACES, ORNATE_GRATE_BACKFACES, INDUSTRIAL_GRATING_BACKFACES, MACAW_GLASS, CONSTRUCT_DISTANCE, CONSTRUCT_OCCLUSION, SHADER_PATCHES, TEXT_DISPLAY_LIGHTING, NAMETAG_LIGHTING, TEXT_DISPLAY_SHADOW, NAMETAG_SHADOW, CREATE_BACKFACES, FUSION_BACKFACES, CREATE_WINDOWS, RECHISELED_GLASS, AUDIO_TIMELINE, LINEAR_PONDER, COLORWHEEL_SAMPLERS, COLORWHEEL_MATERIALS, LIGHTING_LIFECYCLE, SODIUM_LIGHTING, DH_NETWORK_REQUESTS, DH_GENERIC_RENDERING, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_HANDOFF, FRAMEBUFFER, MATERIAL_IDS, MODEL_DATA, SINGLE_BLOCK_PASSES, WINGSUIT_SKIN_COVERAGE, DIEGESIS_EMF_SCAN, FWA_SABLE_FRAMES, EXPOSURE_KEY_MODIFIERS, KIWI_WHEEL_SENSITIVITY_SAVE, HOOFPRINT_STORAGE, FTB_CREATIVE_RETURN, QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS -> true;
             default -> false;
         };
     }
@@ -309,29 +298,26 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case CARRYON_STACK_CUSTODY, CARRYON_PLAYER_PASSENGERS -> Map.of("carryon", "2.2.6", "minecraft", "1.21.1");
+            case PRISON_CARRYON_TRAVELLERS -> Map.of("carryon", "2.2.6", "skyweave_prison", "0.1.0-dev.2", "minecraft", "1.21.1");
+            case PRISON_CREATE_PROTECTION -> Map.of("create", "6.0.10", "skyweave_prison", "0.1.0-dev.2", "minecraft", "1.21.1");
+            case PRISON_SABLE_PROTECTION -> Map.of("sable", "2.0.6", "sablecompanion", "1.6.0", "skyweave_prison", "0.1.0-dev.2", "minecraft", "1.21.1");
             case REFURBISHED_CONTENT_POLICY -> Map.of("refurbished_furniture", "1.0.22");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");
             case IPN_TEXT_INPUT -> Map.of("inventoryprofilesnext", "2.2.5", "libipn", "6.6.3");
             case KIWI_WHEEL_SENSITIVITY_SAVE -> Map.of("minecraft", "1.21.1", "kiwi", "15.8.7+neoforge");
             case INVMOVE_SNEAK_RELEASE -> Map.of("invmove", "0.9.3");
-            case COOKERY_DOUGH_GESTURES -> Map.of("punchy", "3.2c", "punchy_moves", "1.1", "kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
-            case CREATE_PACKAGE_GESTURES -> Map.of("punchy", "3.2c", "punchy_moves", "1.1", "create", "6.0.10");
-            case LANTERN_GRIP -> Map.of("punchy_moves", "1.0.9b", "punchy", "3.2b", "modefite", "1.0.1+1.21.1");
-            case MOVES_OVERLAY_BONES -> Map.of("punchy_moves", "1.0.9b");
             case BETTER_COMBAT_MINING_USE -> Map.of("bettercombat", "2.4.0+1.21.1");
             case COMBAT_ATTACK_PITCH -> Map.of("bettercombat", "2.4.0+1.21.1", "playeranimator", "2.0.4+1.21.1");
             case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
             case GRAPPLE_SABLE_WORLD_LIFECYCLE -> Map.of("grapplemodcompat_sable", "1.0+1.21.1.neoforge", "sable", "2.0.6");
             case COPYCATS_SERVER_LIFECYCLE -> Map.of("copycats", "3.0.11+mc.1.21.1-neoforge");
             case EXPOSURE_SERVER_LIFECYCLE, EXPOSURE_KEY_MODIFIERS -> Map.of("exposure", "1.9.21");
-            case MOVES_KEY_MODIFIERS -> Map.of("punchy_moves", "1.0.9b");
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
             case CNM_KEY_MODIFIERS -> Map.of("clutternomore", "3.1.5+1.21.1");
             case POWER_GRID_KEY_MODIFIERS -> Map.of("powergrid", "0.6.2");
             case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.8+neoforge");
             case SNOW_UNDER_TREES_CLIMATE -> Map.of("snowundertrees", "1.7");
-            case BOW_MODEL_HANDOFF -> Map.of("punchy", "3.2b", "modefite", "1.0.1+1.21.1");
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Map.of("modefite", "1.0.1+1.21.1");
             case RCH_EXPANDED_CROPS, RCH_HOE_FOOTPRINTS -> Map.of("rightclickharvest", "4.7.2+1.21.1", "jamlib", "1.3.6+1.21.1", "architectury", "13.0.12");
             case PATROL_CHANCE -> Map.of();
@@ -339,18 +325,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.30");
             case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
             case MURK_WATER -> Map.of("variantsandventures", "1.0.30", "sky_archipelago", "1.4");
-            case MOVES_TOUCH_MOTION, MOVES_CAPE_ATTACHMENTS -> Map.of("punchy_moves", "1.0.9b", "touch_n_motion", "1.0.5");
-            case MOVES_TAVERN_SHAKER -> Map.of("punchy_moves", "1.1", "kaleidoscope_tavern", "1.2.0-neoforge+mc1.21.1");
-            case MOVES_COOKERY_CARRY -> Map.of("punchy_moves", "1.1", "kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
-            case MOVES_EXPOSURE_SELFIE -> Map.of("punchy_moves", "1.1", "exposure", "1.9.21");
-            case MOVES_NATIVE_USE_ARMS -> Map.of("punchy_moves", "1.1", "minecraft", "1.21.1");
-            case MOVES_UMBRELLA_POSE -> Map.of("punchy_moves", "1.1", "artifacts", "13.2.5", "minecraft", "1.21.1");
-            case MOVES_CANOPY_POSE -> Map.of("punchy_moves", "1.1", "parachutist", "1.2.0", "minecraft", "1.21.1");
-            case MOVES_GRAPPLE_POSE -> Map.of("punchy_moves", "1.1", "grapplemod", "1.1+1.21.1.neoforge", "minecraft", "1.21.1");
-            case MOVES_UMBRELLA_GLIDE_POSE -> Map.of("punchy_moves", "1.1", "artifacts", "13.2.5", "minecraft", "1.21.1");
-            case MOVES_LANDING_FACE -> Map.of("punchy_moves", "1.1", "punchy_expressions", "1.0.9", "minecraft", "1.21.1");
             case WINGSUIT_SKIN_COVERAGE -> Map.of("parachutist", "1.2.0", "skinlayers3d", "1.11.4", "minecraft", "1.21.1");
-            case HELD_MATERIALS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "punchy", "3.2b");
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.3.3+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
             case WAYFINDER -> Map.of();
@@ -486,26 +461,15 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case ITEM_DEFINITIONS -> List.of("client.definitions.DefinitionLoadingMixin", "client.definitions.DefinitionBakeryMixin",
                         "client.definitions.DefinitionBindingMixin", "client.definitions.DefinitionRegistryMixin",
                         "client.definitions.DefinitionResolverMixin", "client.definitions.DefinitionRenderingMixin");
-                case LANTERN_GRIP -> List.of("client.LanternGripMixin");
-                case MOVES_OVERLAY_BONES -> List.of("client.MovesOverlayBoneMixin");
                 case BETTER_COMBAT_MINING_USE -> List.of("client.BetterCombatMiningResetMixin", "client.BetterCombatResetProvenanceMixin", "client.BetterCombatUseGateMixin");
                 case COMBAT_ATTACK_PITCH -> List.of("client.CombatAdjustmentAccess", "client.CombatPitchMixin", "client.CombatArmViewMixin");
-                case MOVES_TOUCH_MOTION -> List.of("client.MovesTouchMotionApiMixin", "client.TouchMotionCapeInvoker");
-                case MOVES_TAVERN_SHAKER -> List.of("client.TavernShakerPoseMixin");
-                case MOVES_COOKERY_CARRY -> List.of("client.CookeryCarryPoseMixin");
-                case MOVES_EXPOSURE_SELFIE -> List.of("client.ExposureSelfiePoseMixin");
-                case MOVES_LANDING_FACE -> List.of("client.face.LandingFaceCuesAccess", "client.face.LandingFaceObserverMixin");
                 case WINGSUIT_SKIN_COVERAGE -> List.of("client.WingsuitOuterClothesMixin", "client.WingsuitVoxelClothesMixin");
-                case COOKERY_DOUGH_GESTURES, CREATE_PACKAGE_GESTURES, MOVES_NATIVE_USE_ARMS, MOVES_UMBRELLA_POSE, MOVES_CANOPY_POSE, MOVES_GRAPPLE_POSE, MOVES_UMBRELLA_GLIDE_POSE -> List.of();
-                case MOVES_CAPE_ATTACHMENTS -> {
-                    var cape = new ArrayList<>(List.of("client.cape.MovesCapeCarryMixin", "client.cape.CapeLayerScopeMixin",
-                            "client.cape.TouchCapeCarryMixin", "client.cape.TouchCapeStateAccess", "client.cape.TouchCapeSnapshotMixin"));
-                    if (installed.containsKey("playeranimator")) cape.add("client.cape.PlayerAnimatorCapeBodyMixin");
-                    yield cape;
-                }
                 case COOKERY_DISABLE_SICKLE -> List.of("inventory.CookeryDisableSickleMixin");
                 case CARRYON_STACK_CUSTODY -> List.of("inventory.CarryOnStackCustodyMixin");
                 case CARRYON_PLAYER_PASSENGERS -> List.of("inventory.CarryOnPlayerPassengersMixin");
+                case PRISON_CARRYON_TRAVELLERS -> List.of("prison.CarryOnPrisonProtectionMixin");
+                case PRISON_CREATE_PROTECTION -> List.of("prison.CreatePrisonProtectionMixin");
+                case PRISON_SABLE_PROTECTION -> List.of("prison.SablePrisonProtectionMixin");
                 case REFURBISHED_CONTENT_POLICY -> List.of("inventory.RefurbishedItemUseMixin", "inventory.RefurbishedPlacementMixin", "inventory.RefurbishedTickMixin", "inventory.RefurbishedElectricityMixin", "inventory.RefurbishedLinkMixin");
                 case COOKERY_OPTIONAL_FURNITURE_TAGS -> List.of("inventory.CookeryOptionalFurnitureTagsMixin");
                 case COOKERY_MILLSTONE -> List.of("inventory.CookeryMillstoneInputMixin");
@@ -523,17 +487,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case EXPOSURE_SERVER_LIFECYCLE -> List.of("exposure.ExposureServerAccessor", "exposure.ExposureRepositoryAccessor");
                 case EXPOSURE_KEY_MODIFIERS -> List.of("client.input.ExposureMappedKeysMixin", "client.input.ExposureViewfinderInputMixin");
 
-                case MOVES_KEY_MODIFIERS -> List.of("client.input.MovesBindingsMixin", "client.input.MovesKeyboardScopeMixin",
-                        "client.input.MovesPerspectiveDispatchMixin", "client.input.MovesNativePerspectiveMixin", "client.input.MovesSavedModifiersMixin",
-                        "client.input.MovesEmoteAccess", "client.input.MovesEmoteActivityMixin", "client.input.MovesKeyReleaseAccess");
                 case POWER_GRID_KEY_MODIFIERS -> List.of("client.input.PowerGridBindingsMixin", "client.input.PowerGridRegistrationMixin",
                         "client.input.PowerGridEditorMixin", "client.input.PowerGridWireAccess", "client.input.PowerGridKeyAccess",
                         "client.input.PowerGridDispatchMixin", "client.input.PowerGridWindowMixin");
                 case EFFORTLESS_KEY_MODIFIERS -> List.of("client.input.EffortlessHistoryMixin", "client.input.EffortlessKeysAccess", "client.input.EffortlessHeldMixin",
                         "client.input.EffortlessKeyboardMixin", "client.input.EffortlessMouseMixin", "client.input.EffortlessRadialMixin",
                         "client.input.EffortlessWindowMixin");
-                case HELD_MATERIALS -> List.of("client.materials.MaterialHandsAccess", "client.materials.MaterialIrisMixin",
-                        "client.materials.MaterialPunchyMixin", "client.materials.MaterialItemMixin");
                 case HAND_EFFECTS -> List.of("client.OutlineLayersAccess", "client.OutlineGlowAccess", "client.OutlineMoldAccess",
                         "client.OutlineShaderCacheAccess", "client.OutlineVanillaHandMixin", "client.OutlineIrisLifecycleMixin",
                         "client.OutlineIrisHandMixin", "client.OutlineIrisShaderMixin");
@@ -584,7 +543,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         "water.WaterGeneratorMixin", "water.WaterFieldMixin", "water.WaterEnvelopeMixin",
                         "water.WaterBiomeMixin", "water.WaterFlowMixin", "water.WaterOceanFlowMixin", "water.WaterProjectionMixin", "water.WaterStoreMixin", "water.WaterColumnQueryMixin", "water.WaterCutOwnershipMixin", "water.WaterRepairMixin");
                 case DYNAMIC_WATERS_SABLE -> List.of("water.WaterSableMixin");
-                case BOW_MODEL_HANDOFF -> List.of("client.bow.BowModelContextMixin", "client.bow.BowUseDurationMixin", "client.bow.PunchyBowRenderContextMixin");
                 case SABLE_CLIMATE -> List.of("SableClimateMixin");
                 case SNOW_REAL_MAGIC_CLIMATE -> List.of("snow.SnowExtraClimateMixin", "snow.SnowRuntimeClimateMixin");
                 case SNOW_UNDER_TREES_CLIMATE -> List.of("snow.TreeSnowClimateMixin");
@@ -758,10 +716,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if(installed.containsKey("simulated") && enabled(Feature.PARACHUTIST_EQUIPMENT))
             result.addAll(List.of("parachutist.WingsuitRopeStateMixin", "parachutist.WingsuitRopePacketMixin",
                     "parachutist.WingsuitRopeCorrectionMixin"));
-        if (client && (enabled(Feature.MOVES_NATIVE_USE_ARMS) || enabled(Feature.MOVES_UMBRELLA_POSE)))
-            result.add("client.NativeUseArmPoseMixin");
-        if (client && (enabled(Feature.MOVES_CANOPY_POSE) || enabled(Feature.MOVES_GRAPPLE_POSE) || enabled(Feature.MOVES_UMBRELLA_GLIDE_POSE)))
-            result.addAll(List.of("client.AerialLocomotionSignalMixin", "client.AerialBodyPoseMixin"));
         return List.copyOf(result);
     }
 }

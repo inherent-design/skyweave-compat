@@ -6,16 +6,17 @@ Use this index to find executed checks, exact artifacts, and their limits. [Test
 
 ## Find evidence
 
-| Question                                                             | Records                                                                       |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Which source, assets, checksums, and hosted checks were delivered?   | [Release artifacts](verification/releases.md) and the published release below |
-| Which settings owners, save/reopen, layout, and admission paths ran? | [Settings and dependencies](verification/settings.md)                         |
-| What was generated, saved, reopened, or protected?                   | [Generation and climate](verification/world-generation.md)                    |
-| Which model, shader, cape, and renderer paths were observed?         | [Rendering and animation](verification/rendering.md)                          |
-| Which searches, targets, or delivery structures were exercised?      | [Navigation and delivery](verification/discovery.md)                          |
-| Which equipment, canopy, and saved-item boundaries were covered?     | [Equipment](verification/equipment.md)                                        |
-| Which crops, containers, processing, and harvesting paths ran?       | [Food and harvesting](verification/harvesting.md)                             |
-| Which input, inventory, encounter, and other interactions ran?       | [Gameplay interactions](verification/gameplay.md)                             |
+| Question                                                                      | Records                                                                       |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Which source, assets, checksums, and hosted checks were delivered?            | [Release artifacts](verification/releases.md) and the published release below |
+| Which settings owners, save/reopen, layout, and admission paths ran?          | [Settings and dependencies](verification/settings.md)                         |
+| What was generated, saved, reopened, or protected?                            | [Generation and climate](verification/world-generation.md)                    |
+| Which prison foundation routes, personal state, protection, and recovery ran? | [Prison foundation](verification/prison.md)                                   |
+| Which model, shader, cape, and renderer paths were observed?                  | [Rendering and animation](verification/rendering.md)                          |
+| Which searches, targets, or delivery structures were exercised?               | [Navigation and delivery](verification/discovery.md)                          |
+| Which equipment, canopy, and saved-item boundaries were covered?              | [Equipment](verification/equipment.md)                                        |
+| Which crops, containers, processing, and harvesting paths ran?                | [Food and harvesting](verification/harvesting.md)                             |
+| Which input, inventory, encounter, and other interactions ran?                | [Gameplay interactions](verification/gameplay.md)                             |
 
 [Performance and session lifetime](verification/performance.md) records the focused world-close, climate, generated-resource, and configuration trials.
 
@@ -23,7 +24,7 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The published baseline is [0.53.0](verification/releases.md#published-0530). It adds the reviewed dependency updates, Carry On custody/passenger repairs, and Linear Bearing material-layer correction to the earlier furniture, fishing, recovery, shader, and settings work. Main can contain later unpublished edits; build identity comes from the checked-out source, not this status summary.
+The recorded public baseline is [0.53.1](verification/releases.md#published-0531), which follows 0.53.0 with server/world retirement and measured resource/climate maintenance. Main's 0.54.0 candidate is unpublished. Its local build and bundled Prison foundation have separate limits. The rejected single-page prototype and its framework failure are retained in [settings qualification](verification/settings.md#unpublished-0540-catalog); the native mod-first replacement requires its own qualification. Build identity comes from the checked-out source, not this status summary.
 
 [Fishing records](verification/releases.md#fishing-phase-e-candidate) cover the arranged catch, recapture, measurement, collection, reload, opt-out, fresh-process, and server controls. [Furniture records](verification/gameplay.md#furniture-policy-startup-and-restart) cover startup/restart, configuration stability, and the exercised transformations. [Settings](verification/settings.md) and [rendering](verification/rendering.md) retain their original tested inputs and carry boundaries.
 

@@ -38,27 +38,10 @@ class AnimationFeatureSelectionTest {
         }
     }
 
-    @Test void lanternAssetsAndHookWithdrawWithEitherRequiredAdapterOrProvider() {
-        var values = new EnumMap<Feature, Boolean>(Feature.class);
-        for (var f : Feature.values()) values.put(f, f == Feature.LANTERN_GRIP
-                || f == Feature.MOVES_OVERLAY_BONES || f == Feature.ITEM_DEFINITIONS);
-        var mods = FeatureSelection.dependencies(Feature.LANTERN_GRIP);
-        assertTrue(FeatureSelection.select(new FeatureSettings(values), mods, true).enabled(Feature.LANTERN_GRIP));
-        assertFalse(FeatureSelection.select(new FeatureSettings(values), mods, false).enabled(Feature.LANTERN_GRIP));
-        for (var dependency : new Feature[]{Feature.LANTERN_GRIP, Feature.MOVES_OVERLAY_BONES, Feature.ITEM_DEFINITIONS}) {
-            var disabled = new EnumMap<>(values); disabled.put(dependency, false);
-            var selected = FeatureSelection.select(new FeatureSettings(disabled), mods, true);
-            assertFalse(selected.enabled(Feature.LANTERN_GRIP));
-            assertFalse(selected.mixins(true).contains("client.LanternGripMixin"));
-        }
-        for (String provider : mods.keySet()) {
-            var absent = new HashMap<>(mods); absent.remove(provider);
-            assertFalse(FeatureSelection.select(new FeatureSettings(values), absent, true).enabled(Feature.LANTERN_GRIP));
-        }
-    }
+
 
     @Test void animationAdaptersHaveIndependentExactClientAdmissionAndOptOuts() {
-        for (var feature : new Feature[]{Feature.MOVES_OVERLAY_BONES, Feature.COMBAT_ATTACK_PITCH}) {
+        for (var feature : new Feature[]{Feature.COMBAT_ATTACK_PITCH}) {
             var values = new EnumMap<Feature, Boolean>(Feature.class);
             for (var f : Feature.values()) values.put(f, f == feature);
             var settings = new FeatureSettings(values);
@@ -72,8 +55,7 @@ class AnimationFeatureSelectionTest {
                 assertUnavailable(() -> FeatureSelection.select(settings, future, true));
             }
             values.put(feature, false);
-            assertTrue(FeatureSelection.select(new FeatureSettings(values), Map.of("punchy_moves", "future",
-                    "bettercombat", "future", "playeranimator", "future"), true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(new FeatureSettings(values), Map.of("bettercombat", "future", "playeranimator", "future"), true).mixins(true).isEmpty());
         }
     }
 }

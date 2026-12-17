@@ -1,0 +1,2387 @@
+{
+  "priority": [
+    "sky_archipelago",
+    "create",
+    "copycats",
+    "iris",
+    "sodium",
+    "sable",
+    "distanthorizons",
+    "dynamicwaters",
+    "minecraft"
+  ],
+  "mods": {
+    "accessories": "Accessories",
+    "accessories_compat_layer": "Accessories Curios Compat Layer",
+    "aeronautics_delivery_quests": "aeronautics_delivery_quests",
+    "aeronautics_utility_objects": "aeronautics_utility_objects",
+    "amendments": "Amendments",
+    "analogaudio": "Analog Audio",
+    "analoglib": "Analog Library",
+    "architectury": "Architectury",
+    "bettercombat": "Better Combat",
+    "betterdeserttemples": "YUNG’s Better Desert Temples",
+    "betterjungletemples": "YUNG’s Better Jungle Temples",
+    "bettermineshafts": "bettermineshafts",
+    "betteroceanmonuments": "YUNG’s Better Ocean Monuments",
+    "bettervillage": "Better Village",
+    "betterwitchhuts": "betterwitchhuts",
+    "bits_n_bobs": "bits_n_bobs",
+    "bluemap": "bluemap",
+    "c2me": "C2ME",
+    "c2me_notickvd": "C2ME no-tick view distance",
+    "c2me_rewrites_chunkio": "C2ME chunk I/O",
+    "carryon": "Carry On",
+    "chalk": "Chalk",
+    "climbable_ropes": "Climbable Ropes",
+    "clutternomore": "Clutter No More",
+    "colorwheel": "colorwheel",
+    "connector": "Sinytra Connector",
+    "copycats": "Copycats+",
+    "create": "Create",
+    "create_aeronautics_throwable_rope_connector": "Throwable Rope Connector",
+    "create_confectionery": "create_confectionery",
+    "create_redstone_additions": "create_redstone_additions",
+    "createredstonelinkgui": "createredstonelinkgui",
+    "curios": "Curios",
+    "diegesis": "Diegesis",
+    "distanthorizons": "Distant Horizons",
+    "dndecor": "dndecor",
+    "dynamicwaters": "Dynamic Waters",
+    "easyanvils": "Easy Anvils",
+    "effortlessbuilding": "effortlessbuilding",
+    "emi": "EMI",
+    "entity_model_features": "Entity Model Features",
+    "euphoria_patcher": "Euphoria Patches",
+    "exposure": "Exposure",
+    "flashback": "Flashback",
+    "flashback_neoforge_fixed": "Flashback NeoForge Fixed",
+    "flywheel": "Flywheel",
+    "ftblibrary": "ftblibrary",
+    "ftbquests": "FTB Quests",
+    "ftbteams": "FTB Teams",
+    "fusion": "Fusion",
+    "fwa": "fwa",
+    "grapplemod": "Grappling Hook Mod: Skybound",
+    "grapplemodcompat_sable": "grapplemodcompat_sable",
+    "grassrise_better_lighting": "grassrise_better_lighting",
+    "handson_fishing": "Hands-On Fishing",
+    "hmioutline": "Outline Effects",
+    "hoofprint": "Hoofprint",
+    "inventoryprofilesnext": "Inventory Profiles Next",
+    "invmove": "invmove",
+    "iris": "Iris",
+    "jade": "jade",
+    "jamlib": "JamLib",
+    "kaleidoscope_cookery": "Kaleidoscope Cookery",
+    "kiwi": "kiwi",
+    "lambdynlights": "LambDynamicLights",
+    "libipn": "libIPN",
+    "libraryferret": "Library Ferret",
+    "linearbearing": "Linear Bearing",
+    "linearbearingsfix": "Linear Bearings Fix",
+    "lithostitched": "lithostitched",
+    "mcwbridges": "Macaw’s Bridges",
+    "mcwwindows": "mcwwindows",
+    "minecraft": "Minecraft",
+    "modefite": "Modefite",
+    "moonlight": "Moonlight",
+    "offgrid": "Offgrid",
+    "parachutist": "Parachutist",
+    "playeranimator": "Player Animator",
+    "ponder": "Ponder",
+    "powergrid": "powergrid",
+    "quark": "Quark",
+    "questlog": "Questlog",
+    "rechiseled": "Rechiseled",
+    "refurbished_furniture": "MrCrayfish’s Furniture Mod: Refurbished",
+    "rightclickharvest": "RightClickHarvest",
+    "sable": "Sable",
+    "sable_beyond": "sable_beyond",
+    "sablecompanion": "Sable Companion",
+    "sabledynlights": "sabledynlights",
+    "simulated": "Create Simulated",
+    "skinlayers3d": "3D Skin Layers",
+    "sky_archipelago": "Sky Archipelago",
+    "skyvillages": "skyvillages",
+    "skyweave_prison": "Skyweave: Prison",
+    "snowrealmagic": "snowrealmagic",
+    "snowundertrees": "snowundertrees",
+    "sodium": "Sodium",
+    "ssrd": "ssrd",
+    "starcatcher": "Starcatcher",
+    "subtle_effects": "subtle_effects",
+    "surveyor": "surveyor",
+    "tide": "tide",
+    "touch_n_motion": "touch_n_motion",
+    "travelersbackpack": "Traveler’s Backpack",
+    "ultramarine": "Ultramarine",
+    "variantsandventures": "Variants & Ventures",
+    "veil": "veil",
+    "yigd": "You’re in Grave Danger",
+    "yungsapi": "yungsapi"
+  },
+  "integrations": [
+    {
+      "feature": "interface.main_menu_identity",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rightclickharvest.hoe_footprints",
+      "host": "server",
+      "primary": "rightclickharvest",
+      "mods": [
+        "architectury",
+        "jamlib",
+        "minecraft",
+        "rightclickharvest"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rightclickharvest.expanded_crops",
+      "host": "server",
+      "primary": "rightclickharvest",
+      "mods": [
+        "architectury",
+        "jamlib",
+        "kaleidoscope_cookery",
+        "minecraft",
+        "rightclickharvest"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.disable_sickle",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "kaleidoscope_cookery",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "carryon.stack_custody",
+      "host": "server",
+      "primary": "carryon",
+      "mods": [
+        "carryon",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "carryon.player_passengers",
+      "host": "server",
+      "primary": "carryon",
+      "mods": [
+        "carryon",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "refurbished_furniture.content_policy",
+      "host": "server",
+      "primary": "refurbished_furniture",
+      "mods": [
+        "minecraft",
+        "refurbished_furniture"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.optional_furniture_tags",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "carryon",
+        "kaleidoscope_cookery",
+        "minecraft",
+        "quark"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.millstone_insertion",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "kaleidoscope_cookery",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.projectile_visibility",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.flexible_flour",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "create",
+        "kaleidoscope_cookery",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.lunch_bag_copies",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "kaleidoscope_cookery",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kaleidoscope_cookery.steamer_contents",
+      "host": "server",
+      "primary": "kaleidoscope_cookery",
+      "mods": [
+        "kaleidoscope_cookery",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.range_limits",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.mounted_transfers",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.loaded_queries",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "c2me",
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.mounted_custody",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.player_custody",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.machine_custody",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.deployer_placement",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.deployer_refunds",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "throwable_rope_connector.deployer_admission",
+      "host": "server",
+      "primary": "create_aeronautics_throwable_rope_connector",
+      "mods": [
+        "create",
+        "create_aeronautics_throwable_rope_connector",
+        "minecraft",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "inventory_profiles_next.text_input_protection",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "emi",
+        "inventoryprofilesnext",
+        "libipn",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "kiwi.wheel_sensitivity_save",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "kiwi",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "invmove.sneak_release",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "invmove",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "bettercombat.mining_item_use",
+      "host": "client",
+      "primary": "bettercombat",
+      "mods": [
+        "bettercombat",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "better_combat.attack_pitch",
+      "host": "client",
+      "primary": "bettercombat",
+      "mods": [
+        "bettercombat",
+        "minecraft",
+        "playeranimator"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "veil.keybinding_modifiers",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "minecraft",
+        "veil"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "amendments.redstone_tweaks_cauldrons",
+      "host": "client",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "minecraft",
+        "moonlight"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "amendments.dye_cauldron_heat",
+      "host": "server",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "minecraft",
+        "moonlight"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fwa.amendments_cauldrons",
+      "host": "client",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "fwa",
+        "minecraft",
+        "moonlight"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fwa.amendments_jukeboxes",
+      "host": "client",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "fwa",
+        "minecraft",
+        "moonlight"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fwa.sable_frames",
+      "host": "client",
+      "primary": "sable",
+      "mods": [
+        "fwa",
+        "minecraft",
+        "sable",
+        "sablecompanion"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "sable.transfer_retirement",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "subtle_effects.fwa_cauldron_particles",
+      "host": "client",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "fwa",
+        "minecraft",
+        "moonlight",
+        "subtle_effects"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "touch_n_motion.amendments_cauldrons",
+      "host": "client",
+      "primary": "amendments",
+      "mods": [
+        "amendments",
+        "minecraft",
+        "moonlight",
+        "touch_n_motion"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "grapplemod.sable_world_lifecycle",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "grapplemod",
+        "grapplemodcompat_sable",
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "copycats.server_lifecycle",
+      "host": "server",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "exposure.server_lifecycle",
+      "host": "server",
+      "primary": "exposure",
+      "mods": [
+        "exposure",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "exposure.keybinding_modifiers",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "exposure",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "effortlessbuilding.keybinding_modifiers",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "effortlessbuilding",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "powergrid.keybinding_modifiers",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "minecraft",
+        "powergrid"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "bettervillage.configuration_writes",
+      "host": "server",
+      "primary": "bettervillage",
+      "mods": [
+        "bettervillage",
+        "libraryferret",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "minecraft.patrol_probability",
+      "host": "world",
+      "primary": "minecraft",
+      "mods": [
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "minecraft.chunk_unload_ownership",
+      "host": "world",
+      "primary": "minecraft",
+      "mods": [
+        "c2me",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "variantsandventures.spawner_emissions",
+      "host": "world",
+      "primary": "variantsandventures",
+      "mods": [
+        "minecraft",
+        "variantsandventures"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "variantsandventures.lithostitched_trials",
+      "host": "world",
+      "primary": "variantsandventures",
+      "mods": [
+        "lithostitched",
+        "minecraft",
+        "variantsandventures"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "navigation.wayfinder",
+      "host": "server",
+      "primary": "minecraft",
+      "mods": [
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "navigation.wayfinder_dh",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.preset",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.ore_placement",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.relative_carvers",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.cave_biomes",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.ancient_cities",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.spawn_landing",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.structure_location",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.structure_command",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "c2me.structure_search",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "c2me",
+        "c2me_rewrites_chunkio",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "minecraft.nether_access",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.structure_distribution",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.village_support",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "lithostitched.island_structures",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "lithostitched",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "yungsapi.island_structures",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "betterdeserttemples",
+        "betterjungletemples",
+        "bettermineshafts",
+        "betteroceanmonuments",
+        "betterwitchhuts",
+        "minecraft",
+        "sky_archipelago",
+        "yungsapi"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "bettermineshafts.island_placement",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "bettermineshafts",
+        "minecraft",
+        "sky_archipelago",
+        "yungsapi"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "betterwitchhuts.island_support",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "betterwitchhuts",
+        "minecraft",
+        "sky_archipelago",
+        "yungsapi"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.altitude_habitats",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.water_animal_spawns",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "dynamicwaters",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "variantsandventures.local_water",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago",
+        "variantsandventures"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.climate",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "dynamicwaters",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "snow_real_magic.island_climate",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago",
+        "snowrealmagic"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "snow_under_trees.island_climate",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago",
+        "snowundertrees"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "terrain.sable_climate",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sable",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "dynamic_waters.island_hydrology",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "dynamicwaters",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "dynamic_waters.store_integrity",
+      "host": "world",
+      "primary": "dynamicwaters",
+      "mods": [
+        "dynamicwaters",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "dynamic_waters.decode_integrity",
+      "host": "world",
+      "primary": "dynamicwaters",
+      "mods": [
+        "dynamicwaters",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "dynamic_waters.sable_currents",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "dynamicwaters",
+        "minecraft",
+        "sable",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "dynamic_waters.beyond_force_owner",
+      "host": "world",
+      "primary": "dynamicwaters",
+      "mods": [
+        "dynamicwaters",
+        "minecraft",
+        "sable",
+        "sable_beyond"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.island_cloud_height",
+      "host": "client",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.island_void_visuals",
+      "host": "client",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "iris.island_environment",
+      "host": "client",
+      "primary": "sky_archipelago",
+      "mods": [
+        "iris",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "flashback.action_transactions",
+      "host": "client",
+      "primary": "flashback",
+      "mods": [
+        "flashback",
+        "flashback_neoforge_fixed",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "villages.clearance",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "architectury",
+        "minecraft",
+        "sky_archipelago",
+        "skyvillages"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "villages.placement",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "architectury",
+        "minecraft",
+        "sky_archipelago",
+        "skyvillages"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "sable.island_pressure",
+      "host": "world",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sable",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "grapplemod.shared_use",
+      "host": "server",
+      "primary": "grapplemod",
+      "mods": [
+        "grapplemod",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "grapplemod.canopy_handoff",
+      "host": "server",
+      "primary": "grapplemod",
+      "mods": [
+        "grapplemod",
+        "minecraft",
+        "parachutist"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.red_bull_removal",
+      "host": "server",
+      "primary": "parachutist",
+      "mods": [
+        "minecraft",
+        "parachutist"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.equipment",
+      "host": "server",
+      "primary": "parachutist",
+      "mods": [
+        "climbable_ropes",
+        "create",
+        "curios",
+        "minecraft",
+        "parachutist",
+        "sable",
+        "simulated",
+        "veil"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.responsive_deployment",
+      "host": "server",
+      "primary": "parachutist",
+      "mods": [
+        "curios",
+        "minecraft",
+        "parachutist"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.backpack_canopy",
+      "host": "server",
+      "primary": "parachutist",
+      "mods": [
+        "curios",
+        "minecraft",
+        "parachutist",
+        "travelersbackpack"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "sable.punch_admission",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "c2me",
+        "minecraft",
+        "sable",
+        "veil"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "skybound.packet_admission",
+      "host": "server",
+      "primary": "grapplemod",
+      "mods": [
+        "grapplemod",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.create_basin_crafting",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "create",
+        "curios",
+        "minecraft",
+        "parachutist",
+        "travelersbackpack"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.recipe_viewer",
+      "host": "client",
+      "primary": "parachutist",
+      "mods": [
+        "curios",
+        "emi",
+        "minecraft",
+        "parachutist",
+        "travelersbackpack"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "delivery.horizontal_distance",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "aeronautics_delivery_quests",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "delivery.chunk_loading",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "aeronautics_delivery_quests",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "delivery.structure_search",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "aeronautics_delivery_quests",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "delivery.village_landing",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "aeronautics_delivery_quests",
+        "architectury",
+        "minecraft",
+        "sky_archipelago",
+        "skyvillages"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "analog_audio.movement_registration",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "analogaudio",
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "yigd.construct_recovery",
+      "host": "server",
+      "primary": "yigd",
+      "mods": [
+        "minecraft",
+        "sable",
+        "yigd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "yigd.inventory_restoration",
+      "host": "server",
+      "primary": "yigd",
+      "mods": [
+        "inventoryprofilesnext",
+        "libipn",
+        "minecraft",
+        "yigd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fishing.species_recognition",
+      "host": "server",
+      "primary": "handson_fishing",
+      "mods": [
+        "handson_fishing",
+        "minecraft",
+        "starcatcher"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fishing.local_populations",
+      "host": "world",
+      "primary": "handson_fishing",
+      "mods": [
+        "handson_fishing",
+        "minecraft",
+        "starcatcher",
+        "tide"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fishing.tide_void_boundary",
+      "host": "world",
+      "primary": "handson_fishing",
+      "mods": [
+        "handson_fishing",
+        "minecraft",
+        "tide"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fishing.physical_measurements",
+      "host": "server",
+      "primary": "handson_fishing",
+      "mods": [
+        "handson_fishing",
+        "minecraft",
+        "starcatcher",
+        "tide"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "starcatcher.team_catches",
+      "host": "server",
+      "primary": "starcatcher",
+      "mods": [
+        "ftbteams",
+        "minecraft",
+        "starcatcher"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "analog_audio.playback_timeline",
+      "host": "client",
+      "primary": "analogaudio",
+      "mods": [
+        "analogaudio",
+        "analoglib",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "transmission_linkage.interactions",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "aeronautics_utility_objects",
+        "create",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "transmission_linkage.joint_bodies",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "aeronautics_utility_objects",
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "transmission_linkage.jade",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "aeronautics_utility_objects",
+        "create",
+        "jade",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "redstone_link_gui.interactions",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "createredstonelinkgui",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "redstone_link_gui.relocation",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "create",
+        "createredstonelinkgui",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "redstone_link_gui.ship_access",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "create",
+        "createredstonelinkgui",
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "accessories.sodium_preview",
+      "host": "client",
+      "primary": "sodium",
+      "mods": [
+        "accessories",
+        "minecraft",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "easyanvils.zero_cost_repairs",
+      "host": "server",
+      "primary": "easyanvils",
+      "mods": [
+        "easyanvils",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "accessories_compat_layer.curio_break",
+      "host": "server",
+      "primary": "accessories",
+      "mods": [
+        "accessories",
+        "accessories_compat_layer",
+        "curios",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "accessories_compat_layer.curios_bindings",
+      "host": "server",
+      "primary": "accessories",
+      "mods": [
+        "accessories",
+        "accessories_compat_layer",
+        "curios",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "redstone_additions.logic",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "create",
+        "create_redstone_additions",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.bootstrap",
+      "host": "server",
+      "primary": "linearbearing",
+      "mods": [
+        "linearbearing",
+        "linearbearingsfix",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.carriage",
+      "host": "server",
+      "primary": "linearbearing",
+      "mods": [
+        "create",
+        "linearbearing",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.transmission",
+      "host": "server",
+      "primary": "linearbearing",
+      "mods": [
+        "create",
+        "linearbearing",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.gyro_sensor",
+      "host": "server",
+      "primary": "linearbearing",
+      "mods": [
+        "create",
+        "linearbearing",
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.ponder",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "linearbearing",
+        "minecraft",
+        "ponder",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.jade",
+      "host": "server",
+      "primary": "linearbearing",
+      "mods": [
+        "create",
+        "jade",
+        "linearbearing",
+        "minecraft",
+        "sable",
+        "simulated"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "linear_bearing.copycat_materials",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "linearbearing",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.client_completion",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.generic_rendering",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.render_resources",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.distant_shadows",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "distanthorizons",
+        "iris",
+        "minecraft",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.network_requests",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.executor_lifecycle",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.update_queue",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.parent_material_updates",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.client_handoff",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.shutdown",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.world_cache",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.sqlite_long_paths",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "distant_horizons.initialization",
+      "host": "server",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "flashback.synthetic_sounds",
+      "host": "client",
+      "primary": "flashback",
+      "mods": [
+        "flashback",
+        "flashback_neoforge_fixed",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "flashback.distant_horizons_levels",
+      "host": "client",
+      "primary": "flashback",
+      "mods": [
+        "distanthorizons",
+        "flashback",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "bluemap.viewer",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "bluemap",
+        "minecraft",
+        "sky_archipelago"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "surveyor.structure_starts",
+      "host": "server",
+      "primary": "sky_archipelago",
+      "mods": [
+        "minecraft",
+        "sky_archipelago",
+        "surveyor"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "hoofprint.zoom",
+      "host": "client",
+      "primary": "hoofprint",
+      "mods": [
+        "connector",
+        "hoofprint",
+        "minecraft",
+        "surveyor"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "hoofprint.storage_lifecycle",
+      "host": "client",
+      "primary": "hoofprint",
+      "mods": [
+        "connector",
+        "hoofprint",
+        "minecraft",
+        "surveyor"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.veil_framebuffer",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft",
+        "veil"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "veil.sodium_fluid_normals",
+      "host": "client",
+      "primary": "sodium",
+      "mods": [
+        "accessories_compat_layer",
+        "minecraft",
+        "sodium",
+        "veil"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.text_display_shadow_pass",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.nametag_shadow_pass",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.text_display_lighting",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.nametag_lighting",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "ssrd.distant_horizons_projection",
+      "host": "client",
+      "primary": "distanthorizons",
+      "mods": [
+        "distanthorizons",
+        "minecraft",
+        "ssrd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.construct_distance",
+      "host": "client",
+      "primary": "sable",
+      "mods": [
+        "colorwheel",
+        "flywheel",
+        "iris",
+        "minecraft",
+        "sable",
+        "ssrd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.construct_occlusion",
+      "host": "client",
+      "primary": "sable",
+      "mods": [
+        "distanthorizons",
+        "iris",
+        "minecraft",
+        "sable",
+        "ssrd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.construct_coverage",
+      "host": "client",
+      "primary": "sable",
+      "mods": [
+        "colorwheel",
+        "distanthorizons",
+        "flywheel",
+        "iris",
+        "minecraft",
+        "sable",
+        "ssrd"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "parachutist.skin_layer_coverage",
+      "host": "client",
+      "primary": "parachutist",
+      "mods": [
+        "minecraft",
+        "parachutist",
+        "skinlayers3d"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "diegesis.emf_initial_scan",
+      "host": "client",
+      "primary": "diegesis",
+      "mods": [
+        "diegesis",
+        "entity_model_features",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "iris.hand_effects",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "hmioutline",
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "modefite.model_rotations",
+      "host": "client",
+      "primary": "modefite",
+      "mods": [
+        "minecraft",
+        "modefite"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "modefite.item_definitions",
+      "host": "client",
+      "primary": "modefite",
+      "mods": [
+        "minecraft",
+        "modefite"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.construct_material_ids",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft",
+        "sable",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.colorwheel_samplers",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "colorwheel",
+        "flywheel",
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.colorwheel_materials",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "colorwheel",
+        "iris",
+        "minecraft",
+        "sable",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.single_block_model_data",
+      "host": "client",
+      "primary": "sable",
+      "mods": [
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rendering.single_block_passes",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft",
+        "sable",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "macaw.bridge_lantern_shape",
+      "host": "server",
+      "primary": "mcwbridges",
+      "mods": [
+        "mcwbridges",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "macaw.bridge_lantern_sable",
+      "host": "server",
+      "primary": "mcwbridges",
+      "mods": [
+        "mcwbridges",
+        "minecraft",
+        "sable"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "macaw.glass_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "create",
+        "mcwwindows",
+        "minecraft"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "confectionery.block_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "create",
+        "create_confectionery",
+        "minecraft"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "linear_bearing.bubble_gum_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "create",
+        "linearbearing",
+        "minecraft"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "dndecor.grate_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "create",
+        "dndecor",
+        "minecraft"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "bits_n_bobs.grating_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "bits_n_bobs",
+        "copycats",
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "rendering.shader_patches",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "euphoria_patcher",
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "create.glass_backfaces",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "copycats",
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "create.copycat_backfaces",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "copycats.glass_backfaces",
+      "host": "client",
+      "primary": "copycats",
+      "mods": [
+        "copycats",
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "fusion.glass_backfaces",
+      "host": "client",
+      "primary": "fusion",
+      "mods": [
+        "copycats",
+        "create",
+        "fusion",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "create.window_culling",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "rechiseled.glass_culling",
+      "host": "client",
+      "primary": "rechiseled",
+      "mods": [
+        "minecraft",
+        "rechiseled"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "clutternomore.rechiseled_units",
+      "host": "server",
+      "primary": "clutternomore",
+      "mods": [
+        "clutternomore",
+        "minecraft",
+        "rechiseled"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "clutternomore.key_modifiers",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "clutternomore",
+        "emi",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "effortlessbuilding.history_custody",
+      "host": "server",
+      "primary": "offgrid",
+      "mods": [
+        "effortlessbuilding",
+        "minecraft",
+        "offgrid"
+      ],
+      "conditionalPrimary": true
+    },
+    {
+      "feature": "chalk.symbol_commit",
+      "host": "server",
+      "primary": "chalk",
+      "mods": [
+        "chalk",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "ultramarine.kiln_output_components",
+      "host": "server",
+      "primary": "ultramarine",
+      "mods": [
+        "minecraft",
+        "ultramarine"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "offgrid.captured_drops",
+      "host": "server",
+      "primary": "offgrid",
+      "mods": [
+        "minecraft",
+        "offgrid"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "offgrid.sodium_connections",
+      "host": "client",
+      "primary": "sodium",
+      "mods": [
+        "minecraft",
+        "offgrid",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "offgrid.fusion_connections",
+      "host": "client",
+      "primary": "fusion",
+      "mods": [
+        "fusion",
+        "minecraft",
+        "offgrid"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "lighting.lifecycle",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "lambdynlights",
+        "minecraft",
+        "sabledynlights"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "lighting.sodium",
+      "host": "client",
+      "primary": "sodium",
+      "mods": [
+        "create",
+        "lambdynlights",
+        "minecraft",
+        "sabledynlights",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "grassrise.sodium_backend",
+      "host": "client",
+      "primary": "sodium",
+      "mods": [
+        "grassrise_better_lighting",
+        "iris",
+        "minecraft",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "grassrise.shader_recipes",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "grassrise_better_lighting",
+        "iris",
+        "minecraft",
+        "sodium"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "c2me.client_light_updates",
+      "host": "client",
+      "primary": "c2me",
+      "mods": [
+        "c2me",
+        "c2me_notickvd",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "ftbquests.item_alternatives",
+      "host": "server",
+      "primary": "ftbquests",
+      "mods": [
+        "ftbquests",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "ftblibrary.creative_inventory_return",
+      "host": "client",
+      "primary": "minecraft",
+      "mods": [
+        "ftblibrary",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "questlog.interface",
+      "host": "client",
+      "primary": "questlog",
+      "mods": [
+        "minecraft",
+        "questlog"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "questlog.notifications",
+      "host": "client",
+      "primary": "questlog",
+      "mods": [
+        "minecraft",
+        "questlog"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "questlog.reward_validation",
+      "host": "server",
+      "primary": "questlog",
+      "mods": [
+        "minecraft",
+        "questlog"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "sable_beyond.fluid_sampling",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "minecraft",
+        "sable",
+        "sable_beyond"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "sable_beyond.fluid_bounds",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "minecraft",
+        "sable",
+        "sable_beyond"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "flashback.keyframe_history",
+      "host": "client",
+      "primary": "flashback",
+      "mods": [
+        "flashback",
+        "flashback_neoforge_fixed",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "iris.fullscreen_samplers",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "prison.carryon_travellers",
+      "host": "server",
+      "primary": "carryon",
+      "mods": [
+        "minecraft",
+        "carryon",
+        "skyweave_prison"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "prison.create_protection",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "minecraft",
+        "create",
+        "skyweave_prison"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "prison.sable_protection",
+      "host": "server",
+      "primary": "sable",
+      "mods": [
+        "minecraft",
+        "sable",
+        "sablecompanion",
+        "skyweave_prison"
+      ],
+      "conditionalPrimary": false
+    }
+  ]
+}

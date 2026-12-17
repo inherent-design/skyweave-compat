@@ -48,6 +48,10 @@ public final class SkyweaveCompat {
         // Pack data can retain this processor when its optional runtime adaptation is disabled.
         design.inherent.skyweavecompat.terrain.structure.NaturalSoilProcessor.register(modBus);
         if (selection.enabled(Feature.WAYFINDER)) design.inherent.skyweavecompat.wayfinder.Wayfinder.register(modBus);
+        if (selection.enabled(Feature.PRISON_CARRYON_TRAVELLERS)) design.inherent.skyweavecompat.prison.PrisonCarryOn.register();
+        if (selection.enabled(Feature.PRISON_CREATE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.create();
+        if (selection.enabled(Feature.PRISON_SABLE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.sable();
+        if (selection.enabled(Feature.TERRAIN) && OptionalIntegrations.loaded("skyweave_prison")) design.inherent.skyweavecompat.prison.PrisonTerrainProfiles.register();
         com.mojang.logging.LogUtils.getLogger().info("Skyweave: Compatibility Patches active adaptations: {}", selection.active());
         com.mojang.logging.LogUtils.getLogger().debug("Skyweave: Compatibility Patches inactive adaptations: {}", selection.inactive());
         if (selection.enabled(Feature.FTB_ITEM_FILTERS))

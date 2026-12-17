@@ -80,6 +80,8 @@ These links open the original record at the preserved source revision. Its artif
 
 ## Current construction material review
 
+The Copycat qualification programme remains open. The roster and representative results below do not clear every enabled block or item. In particular, Copycats+ walls were inventoried but received no wall-specific native case; shared model-wrapper membership did not establish their post, arm, junction, backface, or connected-texture behavior. Retain each recorded pass only for its actual state and consumer, and qualify missing shape-specific contracts before claiming completion.
+
 The current five-provider cohort contains Create 6.0.10, Copycats+ 3.0.11, LinearBearing 1.3.5, Aeroworks 1.5.0, and Simulated Copycats 1.3.2. Native registration/model-owner intake accounts for 90 registered block types and 87 items, including internal placeholders, the converted glass-pipe state, native model parts, and the desk/stand’s custom item models. This inventory is distinct from behavioral coverage of every possible state.
 
 Actual Sodium terrain submissions now cover native panel/slab/slope geometry, complex pipes, a heavy Simulated variant, LinearBearing, and Aeroworks frame/panel skins. The LinearBearing defect retained glass in storage but emitted its solid placeholder artwork; the narrow material-layer adapter now emits and displays the native glass sprite. Matched startup Off returns the original placeholder, while ordinary stone remains native in both cases.

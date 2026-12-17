@@ -42,14 +42,9 @@ final class SettingsPresentation {
                 .withLayout(SettingsLayout.json(source));
     }
 
-    /** Uniform local context belongs beside the document, rather than repeated on every field. */
+    /** Scope and current selection remain in entry facts and Information, not changing help. */
     static Component documentHelp(SettingsCatalog.FileEntry entry) {
-        var help = Component.translatable(entry.summaryKey()).copy();
-        var source = JsonSettings.find(entry.filename());
-        if (source == null) return help;
-        if (!NativePreferences.admitted(entry))
-            help.append("\n").append(Component.translatable("skyweave_compat.settings.staged_inactive"));
-        return help;
+        return Component.translatable(entry.summaryKey());
     }
 
     static FormPresentation nativeFields(SettingsCatalog.FileEntry entry, List<NativeFields.Field> fields) {

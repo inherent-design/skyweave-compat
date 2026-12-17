@@ -69,8 +69,6 @@ public final class DependencyVersions {
             case "architectury" -> new Contract(baseline, Set.of(), "[13.0.12,14)");
             case "fwa" -> baseline.equals("1.3.10") ? exact(baseline, "1.3.10-patch.1") : exact(baseline);
             case "questlog" -> exact(baseline, "3.5.5", "3.5.4");
-            case "punchy_moves" -> baseline.equals("1.0.9b") ? exact(baseline, "1.1") : exact(baseline);
-            case "punchy" -> baseline.equals("3.2b") ? exact(baseline, "3.2c") : exact(baseline);
             case "surveyor" -> exact(baseline, "1.2.4+1.21");
             case "hoofprint" -> exact(baseline, "1.3.0+1.21");
             // Selected successor targets are byte-identical at our existing hooks.

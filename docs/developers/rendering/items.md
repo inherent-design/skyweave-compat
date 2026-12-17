@@ -14,20 +14,6 @@ The transform applies X, then Y, then Z around the declared pixel-space origin; 
 
 On updates, inspect the exact NeoForge outer deserializer, composite child/root transform order, all item render passes and modern rotation semantics before retaining this hook. Retire it only when the selected native or Modefite loader supplies equivalent behavior. Keep an actual native single-axis/converted-geometry comparison, multi-axis math controls, mixed legacy elements, malformed/refusal cases and client/server absence checks. A successful resource reload without nonempty geometry is insufficient. See [resource fixtures](../testing/packaged-client.md#resource-and-configuration-fixtures) and [verification](../verification/rendering.md#resource-model-rotations) for the measured scope.
 
-## Held bottle materials
-
-`iris.held_materials` requires the physical client, Iris `1.8.14-beta.1+mc1.21.1` and Punchy `3.2b`. Its startup switch belongs to **Rendering → Iris** and is independent of Outline Effects, Modefite and the combat adapters. Missing dependencies or explicit false select no material hooks. Shader-off rendering retains the original path.
-
-The supported potion backport uses separate `minecraft:item/liquid`, `minecraft:item/honey` and `minecraft:item/dragon_liquid` sprites within ordinary static baked models. `HandMaterials` admits those materials only for Potion, Honey Bottle and Dragon's Breath when both liquid and surrounding geometry exist. Vanilla generated items, unknown geometry, custom renderers and Punchy-blacklisted hands retain their native rendering. A shared item in a blacklisted hand is excluded from splitting in both hands. This is a resource-specific material contract, not a general transparency classifier.
-
-Iris's solid hand pass evaluates Punchy's normal pose once. The adapter records final native item draw arguments for the matching player, level and resource revision. Liquid renders in that pass; glass and the remaining bottle geometry render in the later translucent hand pass using the same matrices. An ordinary translucent item in the other Punchy hand retains its whole native late draw. Arms and native animation/physics traversal are not replayed. Native transforms, tint, overlay, foil, render types and custom-renderer delegation remain with their existing consumers; no texture alpha, model coordinates, global culling or framebuffer policy is changed.
-
-When modern item definitions are also enabled, the native-only `ItemDrawScopes` bridge retains the selected leaf's bypass and immutable tint values for the copied draw stack. The late pass restores that scope instead of selecting the root again without its original entity/use context. The receipt carries identifiers and colors, not the original stack, player or level. Modefite installs the provider only for its active adaptation; Iris/Punchy can render without Modefite, and the definition renderer can run without Iris or Punchy.
-
-The frame holds at most 16 final draws, with explicit refusal if that supported bound is exceeded. Static partitions admit at most 512 quads and retain at most 32 model identities; unsupported geometry does not acquire a partition. These limits include headroom over the reviewed two-hand static models. Each frame clears after Iris's late pass and on a failed solid pass. Reload, disconnect and client level unload clear retained models and draws; level/player/resource identity changes prevent stale replay. No vertex buffer, world traversal or distant chunk work is cached.
-
-On dependency or resource updates, recheck Iris's hand eligibility and buffering order, Punchy's complete first-person pose entry and the native item-rendering continuation. Keep matched bottle and empty-glass/Builder's Tea controls across shaders off, Complementary/Euphoria and BSL, both hands, both filled hands, mixed translucent/custom-renderer hands and use poses. Verify one pose evaluation per frame, material exclusivity, native opt-out and lifecycle clearing alongside the existing hand-effects adapter. A classifier-only or late-only hand route does not repair the observed liquid-depth defect. Retire this adapter when supported upstream rendering supplies the same material and pose guarantees.
-
 ## Modern item definitions
 
 `modefite.item_definitions` is independent of the model-element rotation adapter. It is selected only for the physical client with Modefite `1.0.1+1.21.1`; explicit false and missing Modefite select no hooks. An enabled unsupported version is refused before foreign target resolution. The startup switch belongs to **Rendering → Modefite**. It changes item presentation, without creating items or changing their components or gameplay.
@@ -48,7 +34,7 @@ On updates, inspect the exact Modefite codec/property interfaces, additional-mod
 
 ## Item effects in Iris hand passes
 
-`iris.hand_effects` connects Outline Effects runtime `hmioutline` 2.4.0+mc1.21.1 to Iris 1.8.14-beta.1+mc1.21.1. Punchy is optional. Metadata-first selection excludes the hooks when either dependency is absent, unsupported, disabled, or on a dedicated server. The switch applies at game restart. Native Outline Effects settings retain their own live behavior.
+`iris.hand_effects` connects Outline Effects runtime `hmioutline` 2.4.0+mc1.21.1 to Iris 1.8.14-beta.1+mc1.21.1. It uses the native hand-rendering path. Metadata-first selection excludes the hooks when either dependency is absent, unsupported, disabled, or on a dedicated server. The switch applies at game restart. Native Outline Effects settings retain their own live behavior.
 
 Iris bypasses the ordinary hand entry used by Outline Effects. A pipeline/level frame owner enters only after Iris admits a real solid or translucent hand draw, retains the hand flag through buffered emission, and shares one native mask across both passes. The native glow composite runs once after the completed world frame only when an eligible mask was captured. Empty, hidden, spectator, skipped, and failed passes receive no synthetic composite. Native vanilla callbacks are suppressed only while this adapter owns that Iris path.
 
@@ -56,24 +42,9 @@ Shader admission compares the actual registered outline, rune, downsample, blur,
 
 For updates, inspect both mods' exact hand guards, deferred flush and callback order, registered shader identities, repeated apply/clear behavior, output attachments, and resource destruction. Requalify actual visible effects and exceptional cleanup; shader invocation counts alone do not establish appearance. Remove this adapter when the released mods provide an equivalent Iris hand lifecycle and narrow program admission.
 
-## Moves and Touch’n Motion
+<a id="held-bottle-materials"></a>
+<a id="moves-and-touchn-motion"></a>
+<a id="suspended-aerial-poses"></a>
+<a id="held-item-selector-and-retired-glider-adapters"></a>
 
-`punchy_moves.touch_n_motion` bridges Moves 1.0.9b to the released Touch’n Motion 1.0.5 client API. Moves resolves an absent `CapeFollow` helper; the released owner is `CapeAndElytra`. Compat redirects that exact lookup to a facade whose methods delegate through native invokers. Native matrix computation, pose retention, cape following, and cleanup remain in Touch’n Motion.
-
-Moves already calls the released `Posed.keep`. Its subsequent legacy `Drawn.keep` invoker targets another absent class; only that duplicate call is skipped. `applyAll`, native body/contact behavior, authored Moves animation, protected arm states, and equipment copies retain their owners. The pinned caller passes null for its unused fourth cape argument; a different contract is refused rather than silently returning an invented transform.
-
-This is a startup-selectable API repair, not a locomotion or cape engine. Keep one cape animation authority in the pack. 3D Skin Layers supplies overlay geometry separately. Another cape mod, remote-player transport, moving control frames, and arbitrary future versions need their own qualification. On updates, inspect constructor descriptors, reflection names, actual helper methods, native snapshot/foot-grounding order, overlay copies, and ownership cleanup before changing the exact version gates.
-
-## Suspended aerial poses
-
-The independent `punchy_moves.parachutist_pose`, `punchy_moves.grapple_pose`, and `punchy_moves.umbrella_glide_pose` switches use qualified native suspension queries. Deployed Parachutist canopies, Artifacts' actual `shouldGlide` result, and the current local grapple controller each retain their own lifetime and gameplay authority. Grapple controllers must be active, own this actor and level, and have the native grappling-hook type; air-friction and force-field controllers are excluded. Grounded movement remains ordinary unless the active grapple is actually ascending. Umbrella glide additionally requires the existing upright-arm adaptation; blocking closes the passive glide through Artifacts' original predicate.
-
-The bridge feeds Moves' existing external-locomotion boundary. Its original combat override, controller replacement, and owner-release transition remain in place. The native humanoid pose receives zero limb-swing speed while suspended, so original crouch, look, hand, and action callbacks still run. A render-only canopy query suppresses residual vanilla flight head tilt; it does not change entity flight flags. Native deployment already clears fall-flying, and an actor still flagged as fall-flying fails the native canopy-environment check, so no separate renderer-rotation override is needed. No body-part constants, copied animation controller, velocity, mass, inventory, world clock, or physics update is introduced. Provider readers resolve lazily after separate metadata/side/opt-out admission and read fresh actor/controller ownership.
-
-Source admission and native presentation are separate evidence. The original declared remote pose snapshots reproduce generic falling under deployed canopy and passive umbrella, with positive ordinary-fall and negative grounded controls. Changed native contexts, actual local grapple behavior, first person, remote transport, moving frames, shaders/replay, and measured cost retain their own qualification; these source controls do not claim those outcomes.
-
-## Held-item selector and retired glider adapters
-
-`MovesHeldItemSelector` identifies the exact merged Moves 1.0.9b held-item wrapper by owner, descriptor, method suffix, and `MixinMerged` origin. The lantern adapter retains this selector and its native draw continuation independently of any glider provider.
-
-The Reliable Gliders synthetic-attachment adapters are retired, including their startup keys, compile pin, and provider-bound visual probes. Their original release verification remains historical evidence. Parachutist renders wingsuit cloth and membranes through its own body layer; those consumers require independent equipment, pose, reload, tracked-actor, and shader qualification. Old synthetic held-item proof does not qualify that layer.
+The former player-rig integrations are absent from Main. Historical qualification remains in the verification history; archived source is retained on the modpack’s `punched-3D` branch.

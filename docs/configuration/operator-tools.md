@@ -4,7 +4,7 @@
 
 ## Wayfinder
 
-`navigation.wayfinder` enables the server command and native client F12 binding. `navigation.wayfinder_dh` adds client targeting through the pinned DH integration. Both switches default on and apply at process startup; DH is optional.
+`navigation.wayfinder` enables the server command and native client Mod+X binding (Command+X on macOS, Control+X elsewhere). `navigation.wayfinder_dh` adds client targeting through the pinned DH integration. Both switches default on and apply at process startup; DH is optional.
 
 The **Maps → Skyweave: Compatibility Patches** page separates live **Debug messages** from server **Wayfinder policy**. `config/skyweave/skyweave_compat-wayfinder-client.toml` is a local client preference: messages default off and change immediately on save, including while connected to a dedicated server. Only the requesting operator receives diagnostic states. It grants no permission and does not change server work limits. Minecraft Controls owns key rebinding.
 

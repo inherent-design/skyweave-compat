@@ -18,11 +18,8 @@ public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
         if (System.getProperty("skyweave_compat.probe.performanceLifecycle") != null) { new ClientPerformanceLifecycle(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.humanReviewPark")) { new ClientReviewPark(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.humanLanternInspection")) { new ClientLanternInspection(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.animationReview")) { new ClientAnimationReviewProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.furnitureReview")) { new ClientFurnitureReviewProbe(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.heldReview")) { new ClientHeldReviewProbe(); return; }
         if (!System.getProperty("neighbors.probe.constructionTcpRoot", "").isEmpty()) { new ClientConstructionTcpSession(); return; }
         if (System.getenv("SKYWEAVE_PACKET_REQUEST") != null) { new ClientConstructionPacketProbe(); return; }
 
@@ -51,7 +48,6 @@ public final class ClientFlightProbe {
         if (Boolean.getBoolean("skyweave_compat.probe.wingsuitSession")) { new ClientWingsuitSessionProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.dhLifecycle")) { new ClientDhLifecycleProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.adq")) { new ClientAdqProbe(); return; }
-        if (Boolean.getBoolean("skyweave_compat.probe.bowHandoff")) { new ClientBowHandoffProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.maintenanceStartup")) { new ClientMaintenanceStartupProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.grassrise")) {
             if (Boolean.getBoolean("skyweave_compat.probe.grassrise.modeOnly")) new ClientGrassriseBackendProbe();

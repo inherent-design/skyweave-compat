@@ -1,1 +1,45 @@
-{"required":true,"package":"design.inherent.skyweavecompat.mixin.client","compatibilityLevel":"JAVA_21","client":["ScopedLightQueryMixin","LightEngineOwnerAccessor","ServerLightViewMixin","VirtualEmissionSideMixin","DynamicLightSideMixin","SableLightStateAccessor","CreateLightSourcesAccessor","LightingLifecycleMixin","SodiumLightingMixin","ConstructMaterialMixin","ConstructMaterialReloadMixin","ConstructMaterialSectionAccess","ColorwheelMaterialMixin","ColorwheelSamplerMixin","SingleBlockModelDataMixin","SingleBlockPassMixin","TextDisplayShadowMixin","NametagShadowMixin","TextDisplayLightingMixin","NametagLightingMixin","WorldTextPipelineMixin","WorldTextShaderMixin","ConstructDrawMixin","ConstructBufferMixin","ConstructProgramMixin","ConstructShaderMixin","ConstructDepthLifecycleMixin","ConstructSamplerBudgetAccessor","OutlineIrisHandMixin","OutlineIrisLifecycleMixin","OutlineIrisShaderMixin","OutlineShaderCacheAccess","MovesOverlayBoneMixin","CombatAdjustmentAccess","CombatPitchMixin","CombatArmViewMixin"],"injectors":{"defaultRequire":1}}
+{
+  "required": true,
+  "package": "design.inherent.skyweavecompat.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ScopedLightQueryMixin",
+    "LightEngineOwnerAccessor",
+    "ServerLightViewMixin",
+    "VirtualEmissionSideMixin",
+    "DynamicLightSideMixin",
+    "SableLightStateAccessor",
+    "CreateLightSourcesAccessor",
+    "LightingLifecycleMixin",
+    "SodiumLightingMixin",
+    "ConstructMaterialMixin",
+    "ConstructMaterialReloadMixin",
+    "ConstructMaterialSectionAccess",
+    "ColorwheelMaterialMixin",
+    "ColorwheelSamplerMixin",
+    "SingleBlockModelDataMixin",
+    "SingleBlockPassMixin",
+    "TextDisplayShadowMixin",
+    "NametagShadowMixin",
+    "TextDisplayLightingMixin",
+    "NametagLightingMixin",
+    "WorldTextPipelineMixin",
+    "WorldTextShaderMixin",
+    "ConstructDrawMixin",
+    "ConstructBufferMixin",
+    "ConstructProgramMixin",
+    "ConstructShaderMixin",
+    "ConstructDepthLifecycleMixin",
+    "ConstructSamplerBudgetAccessor",
+    "OutlineIrisHandMixin",
+    "OutlineIrisLifecycleMixin",
+    "OutlineIrisShaderMixin",
+    "OutlineShaderCacheAccess",
+    "CombatAdjustmentAccess",
+    "CombatPitchMixin",
+    "CombatArmViewMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

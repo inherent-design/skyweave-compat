@@ -275,44 +275,6 @@ def verify_references(client, output):
     return result
 
 
-def verify_modifiers(client, output, expected):
-    client.act('world', slot=1)
-    client.until(lambda: client.state().get('playerReady') and client.state().get('integrated'), 'Disposable modifier world did not join')
-    client.act('focus-window')
-    client.until(lambda: client.state().get('windowActive'), 'Modifier fixture did not receive native window focus')
-    result = client.proof('modifier-proof', 'modifier-proof.json')
-    assert result['plainOpenedCamera'] and result['plainPerspectiveChanged'] and result['plainPerspectiveObserved'], result
-    assert result['wrongModifierOpenedCamera'] is (expected == 'baseline'), result
-    assert not result['wrongModifierPerspectiveChanged'], result
-    assert result['wrongModifierPerspectiveObserved'] is (expected == 'baseline'), result
-    assert result['plainPerspectiveNotifications'] == 1, result
-    assert result['wrongModifierPerspectiveNotifications'] == (1 if expected == 'baseline' else 0), result
-    admission = result['nativeAdmission']
-    for name, value in admission.items():
-        if name.startswith(('SHIFT', 'ALT', 'CONTROL')):
-            assert value, (name, result)
-    assert admission['competingModifiedCameraOpened'] is (expected == 'baseline'), result
-    if expected == 'protected':
-        assert admission['competingModifiedClickRetained'], result
-    assert admission['inactiveContextCameraOpened'] is (expected == 'baseline'), result
-    assert admission['extraModifierPlainFallbackOpened'] and admission['chatRetained'] and admission['chatTextRetained'], result
-    assert not admission['repeatOpenedCamera'], result
-    camera = result['activeCamera']
-    assert camera['nativeFreeCameraStarted'] and camera['wrongModifierKeptPerspective'], result
-    assert camera['wrongModifierKeptFreeCamera'] is (expected == 'protected'), result
-    assert camera['nativePerspectiveChanged'] and camera['nativePerspectiveStoppedFreeCamera'] and camera['publicObserverPreserved'], result
-    assert camera['nativePerspectiveNotifications'] == 1, result
-    emotes = result['emotes']
-    assert emotes['wrongModifierTriggers'] == (1 if expected == 'baseline' else 0), result
-    assert emotes['configuredTriggers'] == 1 and emotes['configuredMenuOpened'] and emotes['secondPressMenuClosed'], result
-    assert emotes['wrongModifierMenuOpened'] is (expected == 'baseline'), result
-    assert emotes['removedActiveCount'] == 0 and emotes['restoredModifiedBinding'], result
-    assert emotes['removedModifiedBindingPreservedNativeFallback'] is (expected == 'protected'), result
-    client.act('disconnect')
-    client.until(lambda: not client.state().get('integrated') and not client.state().get('playerReady'), 'Modifier world did not disconnect')
-    return result
-
-
 def verify_effortless(client, output, expected):
     client.act('world', slot=1)
     client.until(lambda: client.state().get('playerReady') and client.state().get('integrated'), 'Disposable building world did not join')
@@ -354,11 +316,7 @@ def verify_effortless(client, output, expected):
 def verify_persistence(client, output):
     client.act('modifier-persistence', save=True)
     saved = json.loads((client.root / 'modifier-persistence-proof.json').read_text())
-    assert saved['cameraEditor']['key'] == 'key.keyboard.f13' and saved['cameraEditor']['modifier'] == 'SHIFT', saved
-    assert saved['cameraToggle']['key'] == 'key.keyboard.f14' and saved['cameraToggle']['modifier'] == 'ALT', saved
-    assert saved['freeCamera']['key'] == 'key.keyboard.unknown', saved
-    assert saved['wayfinder'] == {'key': 'key.keyboard.f8', 'defaultKey': 'key.keyboard.f12'}, saved
-    assert any(line.endswith(':SHIFT') for line in saved['nativeOptions']), saved
+    assert saved['wayfinder'] == {'key': 'key.keyboard.f8', 'defaultKey': 'key.keyboard.x', 'defaultModifier': 'CONTROL'}, saved
     client.act('modifier-reload')
     client.act('modifier-persistence', save=False)
     reloaded = json.loads((client.root / 'modifier-persistence-proof.json').read_text())
@@ -426,7 +384,7 @@ def run(args):
               'disabledFeatures': args.feature_off,
               'artifacts': {path.name: digest(path) for path in artifacts},
               'scope': ('Native input consumers and saved bindings; synthetic delivery/polling as stated in each observation, no OS layout qualification'
-                        if args.suite in ('modifiers', 'effortless', 'persistence', 'powergrid')
+                        if args.suite in ('effortless', 'persistence', 'powergrid')
                         else 'Native Configure controls and owner bindings in disposable fixtures; no personal operations')}
     process = None
     with tempfile.TemporaryDirectory(prefix='skyweave-refinement-') as temporary:
@@ -440,27 +398,11 @@ def run(args):
             if digest(target) != report['artifacts'][artifact.name]:
                 raise RuntimeError('Artifact changed while staging: ' + artifact.name)
         (root / 'config-review-fixture.json').write_text('{}\n')
-        if args.suite in ('modifiers', 'effortless', 'persistence', 'powergrid'):
+        if args.suite in ('effortless', 'persistence', 'powergrid'):
             (root / 'modifier-review-fixture.json').write_text('{}\n')
         if args.suite == 'references':
             (root / 'reference-review-fixture.json').write_text('{}\n')
         (root / 'options.txt').write_text('onboardAccessibility:false\nrenderDistance:2\nsimulationDistance:2\nguiScale:2\noverrideWidth:1100\noverrideHeight:760\nmaxFps:30\n')
-        if args.suite == 'modifiers':
-            pack = root / 'resourcepacks/input-fixture'
-            files = {
-                'pack.mcmeta': {'pack': {'pack_format': 34, 'description': 'Disposable input fixture'}},
-                'assets/punchy_moves/animations/probe.animation.json': {'format_version': '1.8.0', 'animations': {
-                    'skyweave_probe': {'loop': True, 'animation_length': 1, 'bones': {'head': {'rotation': [0, 0, 0]}}}}},
-                'assets/punchy_moves/compat/probe.json': {'format_version': 2, 'emotes': {'menu_key': 'F14', 'entries': [
-                    {'id': 'skyweave_probe', 'display_name': 'Fixture emote', 'animation': 'skyweave_probe', 'keybind': 'unknown'}]}}
-            }
-            for name, value in files.items():
-                path = pack / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(json.dumps(value) + '\n')
-            report['authoredFixtureResources'] = {name: digest(pack / name) for name in files}
-            with (root / 'options.txt').open('a') as options:
-                options.write('resourcePacks:["vanilla","mod_resources","file/input-fixture"]\n')
         config = root / 'config/skyweave'
         config.mkdir(parents=True)
         (config / 'skyweave_compat-features.properties').write_text('terrain.preset=false\n' + ''.join(key + '=false\n' for key in args.feature_off))
@@ -471,7 +413,7 @@ def run(args):
                 'blockedBlocks': ['#skyweave_review:empty', 'skyweave_review:future_block', 'minecraft:stone']}))
         try:
             command = packaged_command(root, args.java, gameplay=False)
-            if args.suite in ('modifiers', 'effortless', 'persistence', 'powergrid'):
+            if args.suite in ('effortless', 'persistence', 'powergrid'):
                 with (root / 'vm.args').open('a') as vm:
                     vm.write('\n-Dskyweave_compat.probe.modifiers=true\n')
             with (args.output / 'console.log').open('wb') as console:
@@ -479,8 +421,8 @@ def run(args):
                 client = Client(root, process)
                 client.deadline = time.monotonic() + 240
                 client.ready_context()
-                if args.suite in ('modifiers', 'effortless', 'powergrid'):
-                    report['observations'] = {'modifiers': verify_modifiers, 'effortless': verify_effortless,
+                if args.suite in ('effortless', 'powergrid'):
+                    report['observations'] = {'effortless': verify_effortless,
                                               'powergrid': verify_powergrid}[args.suite](client, args.output, args.expected)
                 else:
                     report['observations'] = {'staged': verify, 'numeric': verify_numeric,
@@ -503,12 +445,7 @@ def run(args):
                     restarted = json.loads((root / 'modifier-persistence-proof.json').read_text())
                     report['restarted'] = restarted
                     expected = args.expected == 'protected'
-                    assert (restarted['cameraEditor']['key'] == 'key.keyboard.f13') is expected, restarted
-                    assert restarted['cameraEditor']['modifier'] == ('SHIFT' if expected else 'NONE'), restarted
-                    assert (restarted['cameraToggle']['key'] == 'key.keyboard.f14') is expected, restarted
-                    assert restarted['cameraToggle']['modifier'] == ('ALT' if expected else 'NONE'), restarted
-                    assert restarted['freeCamera']['key'] == 'key.keyboard.unknown', restarted
-                    assert restarted['wayfinder'] == {'key': 'key.keyboard.f8', 'defaultKey': 'key.keyboard.f12'}, restarted
+                    assert restarted['wayfinder'] == {'key': 'key.keyboard.f8', 'defaultKey': 'key.keyboard.x', 'defaultModifier': 'CONTROL'}, restarted
                     client.act('quit')
                     report['restartExit'] = process.wait(timeout=20)
                     assert report['restartExit'] == 0
@@ -543,9 +480,9 @@ if __name__ == '__main__':
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--mod', type=Path, action='append', required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--suite', choices=('staged', 'numeric', 'references', 'modifiers', 'effortless', 'persistence', 'powergrid'), default='staged')
+    parser.add_argument('--suite', choices=('staged', 'numeric', 'references', 'effortless', 'persistence', 'powergrid'), default='staged')
     parser.add_argument('--feature-off', action='append', default=[], choices=(
-        'punchy_moves.keybinding_modifiers', 'effortlessbuilding.keybinding_modifiers', 'powergrid.keybinding_modifiers'),
+        'effortlessbuilding.keybinding_modifiers', 'powergrid.keybinding_modifiers'),
         help='Explicitly disable an input adapter in this disposable fixture')
     parser.add_argument('--expected', choices=('baseline', 'protected'), default='protected')
     args = parser.parse_args()

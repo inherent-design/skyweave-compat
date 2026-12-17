@@ -1,6 +1,6 @@
 # Configure Compat
 
-Open **Mods → Skyweave: Compatibility Patches → Config**. Browse by gameplay task or search by setting or provider name. The editor keeps each document's draft while you search, open Information, or navigate between its fields.
+Open **Mods → Skyweave: Compatibility Patches → Config**. Choose a mod, then Client, Server, or World, and a feature or settings entry in the existing navigation tree. Preferences, Fixes, Tuning, and Shader recipes retain their original split. Use **Information** beside a field for detailed facts and the current document’s actions for review and saving.
 
 ## Choose what to change
 
@@ -12,11 +12,13 @@ Open **Mods → Skyweave: Compatibility Patches → Config**. Browse by gameplay
 - [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structure placement](configuration/structures.md): generation and environment.
 - [Operator tools](configuration/operator-tools.md): discovery, searches, and running server policies.
 
+BlueMap viewer settings belong to BlueMap. Its adaptation runs on dedicated servers; a client’s inactive state does not describe a remote server. Use Information for the current process’s selection and physical scope.
+
 Use [updating and recovery](configuration/upgrading.md) before changing an existing installation or save. The [compatibility reference](compatibility.md) lists the supported mod combinations.
 
 ## Edit and save settings
 
-1. Open the document for your task. Check the setting's scope and application requirement; **Information** provides dependencies, related settings, and details.
+1. Select a feature or settings entry under its mod and host. Check the setting's scope and application requirement; **Information** provides dependencies, related settings, and details.
 2. Edit the draft. Invalid input remains available for correction rather than silently reverting to a default.
 3. Review and save the current document. A startup document uses **Save for restart**; another document may save through its mod's own settings system.
 4. Read the result, then perform the stated reload, world reopen, or restart. A file write and a changed running setting are separate outcomes.

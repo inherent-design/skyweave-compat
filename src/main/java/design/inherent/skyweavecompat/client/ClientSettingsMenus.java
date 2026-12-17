@@ -24,6 +24,8 @@ import design.inherent.skyweavecompat.FeatureSettings;
 import design.inherent.skyweavecompat.OptionalIntegrations;
 import design.inherent.skyweavecompat.SkyweaveCompat;
 import design.inherent.skyweavecompat.configuration.NativeSettingsPolicy;
+import design.inherent.skyweavecompat.configuration.IntegrationCatalog;
+import design.inherent.skyweavecompat.configuration.NativeFields;
 import design.inherent.skyweavecompat.configuration.PolicyDefinitions;
 import design.inherent.skyweavecompat.configuration.SettingsCatalog;
 import java.util.ArrayList;
@@ -47,12 +49,14 @@ final class ClientSettingsMenus {
     private final StartupFeatureForm startup;
     private final NativePreferences nativePreferences;
     private final JsonPreferences json;
+    private final design.inherent.skyweavecompat.configuration.IntegrationCatalog integrations;
     private final ClientKeyBindings keys;
     private SettingsFiles files;
     private ShaderOperation shaders;
 
     ClientSettingsMenus(IEventBus bus, ModContainer container, TerrainProfileForms terrain,
             StartupFeatureForm startup, NativePreferences nativePreferences) {
+        integrations = design.inherent.skyweavecompat.configuration.IntegrationCatalog.load();
         this.terrain = terrain;
         this.startup = startup;
         this.nativePreferences = nativePreferences;
@@ -91,21 +95,18 @@ final class ClientSettingsMenus {
         var forms = new LinkedHashMap<String, ClientForm>();
         forms.put(FeatureSettings.FILE, startup.form(related));
         forms.putAll(related);
-        var groups = catalog(forms);
-        groups.add(new ClientWorkflowLayout.Group(List.of(
-                category("catalog/files", "status_files", "files_status_help")), List.of(), files.actions()));
         var controlForm = keys.form(text("controls"));
         forms.put("controls", controlForm);
+        var groups = new ArrayList<>(integrationGroups(integrations, forms, nativePreferences::fields, SettingsPresentation::documentHelp));
         groups.add(new ClientWorkflowLayout.Group(List.of(
-                category("catalog/interface", "category.interface", "category_help.interface"),
-                category("catalog/interface/task/controls", "task.controls", "task_help.controls")),
-                List.of(placement(id("controls/keys"), controlForm, controlForm.title(), Component.empty(), Optional.empty(), Set.of())
-                        .inSection(new ClientWorkflowLayout.Section(id("section/controls"), text("controls"), Component.empty())
-                                .withEyebrow(text("mod.skyweave_compat")))), List.of()));
+                category("catalog/files", "status_files", "files_status_help")), List.of(), files.actions()));
+        if (shaders != null) groups.add(new ClientWorkflowLayout.Group(
+                integrationPath(integrations, "iris", IntegrationCatalog.Host.CLIENT), List.of(),
+                List.of(shaders.action(), shaders.statusAction())));
         var reviews = terrain == null ? List.<ClientWorkflowLayout.ReviewScope>of() : List.of(terrain.review());
         var world = category("context/running_world", "running_server", "world_entry_help");
         groups.add(new ClientWorkflowLayout.Group(List.of(world), List.of(), List.of()));
-        var layout = new ClientWorkflowLayout(coalesce(documentDestinations(groups, List.copyOf(forms.values()))), reviews);
+        var layout = new ClientWorkflowLayout(coalesce(groups), reviews);
         // Custom bodies open lazily, after the workflow reference has been assigned.
         var retained = new ClientEditingWorkflow[1];
         var worldView = new ClientCustomView<>(
@@ -121,97 +122,80 @@ final class ClientSettingsMenus {
                             serverBlocked().<ClientViewContent.Entry>map(reason ->
                                     new ClientViewContent.Text("world/unavailable", text("world_unavailable"), reason)).orElse(open)));
                 });
-        retained[0] = ClientEditingWorkflow.open(parent, List.copyOf(forms.values()), layout,
-                workspace("local_files", "local_home_help", layout).withView(worldView));
+        var presentation = workspace("local_files", "local_home_help", layout).withView(worldView);
+        retained[0] = ClientEditingWorkflow.open(parent, List.copyOf(forms.values()), layout, presentation);
         return retained[0].screen();
     }
 
-    private ArrayList<ClientWorkflowLayout.Group> catalog(Map<String, ClientForm> forms) {
+    /** Native routes borrow existing forms; navigation never creates another editor or source. */
+    static List<ClientWorkflowLayout.Group> integrationGroups(IntegrationCatalog catalog, Map<String, ClientForm> forms,
+            java.util.function.Function<SettingsCatalog.FileEntry, List<NativeFields.Field>> nativeFields,
+            java.util.function.Function<SettingsCatalog.FileEntry, Component> fileHelp) {
         var groups = new ArrayList<ClientWorkflowLayout.Group>();
-        for (var page : SettingsCatalog.pages()) for (var section : page.sections()) {
-            var placements = new ArrayList<ClientWorkflowLayout.Placement>();
-            var actions = new ArrayList<ClientWorkflowLayout.Action<?>>();
-            var task = SettingsCatalog.task(page.groups().getFirst());
-            String prefix = "catalog/" + task.id();
-            for (var item : section.items()) {
-                if (item instanceof SettingsCatalog.Fix fix) {
-                    var entry = SettingsCatalog.entry(fix.feature());
-                    placements.add(placement(id("features/" + fix.feature().key), forms.get(FeatureSettings.FILE),
-                            Component.translatable(entry.labelKey()), Component.empty(),
-                            Optional.of(FieldPath.ROOT.field(fix.feature().key)), Set.of(ApplicationEffects.Timing.GAME_RESTART)));
-                } else if (item instanceof SettingsCatalog.Preference preference) {
-                    String key = switch (preference.key()) {
-                        case "images" -> "itemImages";
-                        case "symbols" -> "conditionSymbols";
-                        case "notifications" -> "notifications";
-                        default -> throw new IllegalArgumentException("Unknown journal preference");
-                    };
-                    placements.add(placement(id("journal/" + preference.key()), forms.get("skyweave_compat-journal-client.toml"),
-                            Component.translatable("skyweave_compat.journal." + preference.key()),
-                            Component.translatable("skyweave_compat.journal." + preference.key() + "_description"),
-                            Optional.of(FieldPath.ROOT.field(key)), Set.of(ApplicationEffects.Timing.OWNER_MANAGED)));
-                } else if (item instanceof SettingsCatalog.File file) {
-                    var entry = file.entry();
+        for (var mod : catalog.mods()) for (var host : IntegrationCatalog.Host.values()) {
+            var path = integrationPath(catalog, mod, host);
+            for (var kind : SettingsCatalog.SectionKind.values()) {
+                var placements = new ArrayList<ClientWorkflowLayout.Placement>();
+                if (kind == SettingsCatalog.SectionKind.FIXES) for (var item : catalog.features(host, mod, catalog.entries())) {
+                    var feature = item.feature();
+                    placements.add(placement(id("features/" + feature.key), forms.get(FeatureSettings.FILE),
+                            Component.translatable(SettingsCatalog.entry(feature).labelKey()),
+                            Component.translatable("skyweave_compat.settings.integration_participants",
+                                    String.join(", ", item.mods().stream().map(catalog::modName).toList())),
+                            Optional.of(FieldPath.ROOT.field(feature.key)), Set.of(ApplicationEffects.Timing.GAME_RESTART)));
+                }
+                for (var entry : SettingsCatalog.FILES) {
+                    if (entry.filename().equals(FeatureSettings.FILE) || entry.section() != kind) continue;
                     var form = forms.get(entry.filename());
-                    if (entry.help().equals("rendering_client") && !nativePreferences.fields(entry).isEmpty()) {
-                        nativePreferences.fields(entry).stream().filter(field -> entry.presents(page, field.key())).forEach(field ->
-                                placements.add(placement(id("files/" + page.id() + "/" + entry.help() + "/" + field.key().toLowerCase(Locale.ROOT)), form,
-                                        field.spec().getTranslationKey() == null ? Component.literal(field.key())
-                                                : Component.translatable(field.spec().getTranslationKey()),
-                                        Component.empty(),
-                                        Optional.of(NativeSettingsPolicy.path(field)), Set.of(NativeSettingsPolicy.timing(entry.timing(field.key()))))));
+                    if (form == null) throw new IllegalArgumentException("Missing original settings owner: " + entry.filename());
+                    var fields = nativeFields.apply(entry);
+                    if (entry.help().equals("rendering_client") && !fields.isEmpty()) {
+                        for (var field : fields) {
+                            var owner = catalog.entry(entry.fieldOwner(field.key()).key);
+                            if (!owner.primary().equals(mod) || host != IntegrationCatalog.Host.CLIENT) continue;
+                            var page = SettingsCatalog.page(SettingsCatalog.group(owner.feature()));
+                            placements.add(placement(id("files/" + page.id() + "/" + entry.help() + "/" + field.key().toLowerCase(Locale.ROOT)),
+                                    form, field.spec().getTranslationKey() == null ? Component.literal(field.key())
+                                            : Component.translatable(field.spec().getTranslationKey()), Component.empty(),
+                                    Optional.of(NativeSettingsPolicy.path(field)),
+                                    Set.of(NativeSettingsPolicy.timing(field.timing(entry.filename())))));
+                        }
                     } else {
-                        var documentFrame = new ClientWorkflowLayout.Section(id(section.id() + "/" + entry.help()),
-                                Component.translatable(entry.labelKey()), Component.empty()).withEyebrow(
-                                Component.translatable("skyweave_compat.settings.document_context",
-                                        text("mod." + page.label()), text(section.kind().label)));
-                        placements.add(placement(id("files/" + page.id() + "/" + entry.help()), form,
-                                Component.translatable(entry.labelKey()), SettingsPresentation.documentHelp(entry),
-                                Optional.empty(), nativePreferences.fields(entry).isEmpty()
-                                        ? Set.of(NativeSettingsPolicy.timing(entry.timing()))
-                                        : nativePreferences.fields(entry).stream().map(field -> NativeSettingsPolicy.timing(field.timing(entry.filename())))
-                                                .collect(java.util.stream.Collectors.toSet())).inSection(documentFrame));
+                        var owner = catalog.entry(entry.owners().getFirst().key);
+                        var fileHost = entry.section() == SettingsCatalog.SectionKind.PREFERENCES
+                                ? IntegrationCatalog.Host.CLIENT : owner.host();
+                        if (!owner.primary().equals(mod) || fileHost != host) continue;
+                        var timings = fields.isEmpty() ? Set.of(NativeSettingsPolicy.timing(entry.timing()))
+                                : fields.stream().map(field -> NativeSettingsPolicy.timing(field.timing(entry.filename())))
+                                        .collect(java.util.stream.Collectors.toSet());
+                        placements.add(placement(id("files/" + entry.help()), form, form.title(),
+                                fileHelp.apply(entry), Optional.empty(), timings));
                     }
-                } else if (item instanceof SettingsCatalog.ShaderWorkspace && shaders != null) {
-                    actions.add(shaders.action());
-                    actions.add(shaders.statusAction());
+                }
+                if (!placements.isEmpty()) {
+                    var section = new ClientWorkflowLayout.Section(id("section/mod/" + mod + "/" + host.id() + "/" + kind.name().toLowerCase(Locale.ROOT)),
+                            text(kind.label), Component.empty()).withEyebrow(Component.literal(catalog.modName(mod)));
+                    groups.add(new ClientWorkflowLayout.Group(path,
+                            placements.stream().map(item -> item.inSection(section)).toList(), List.of()));
                 }
             }
-            var frame = new ClientWorkflowLayout.Section(id(section.id()), text(section.kind().label),
-                    Component.empty())
-                    .withEyebrow(text("mod." + page.label()));
-            if (!placements.isEmpty() || !actions.isEmpty()) groups.add(new ClientWorkflowLayout.Group(List.of(
-                    category("catalog/" + task.category.name().toLowerCase(Locale.ROOT),
-                            "category." + task.category.name().toLowerCase(Locale.ROOT), "category_help." + task.category.name().toLowerCase(Locale.ROOT)),
-                    category(prefix, "task." + task.key, "task_help." + task.key)),
-                    placements.stream().map(placement -> placement.section().isPresent() ? placement : placement.inSection(frame)).toList(), actions));
         }
-        return groups;
+        if (forms.containsKey("controls")) {
+            var controls = forms.get("controls");
+            groups.add(new ClientWorkflowLayout.Group(integrationPath(catalog, "skyweave_compat", IntegrationCatalog.Host.CLIENT),
+                    List.of(placement(id("controls/keys"), controls, controls.title(), Component.empty(), Optional.empty(), Set.of())
+                            .inSection(new ClientWorkflowLayout.Section(id("section/controls"), text("controls"), Component.empty())
+                                    .withEyebrow(text("mod.skyweave_compat")))), List.of()));
+        }
+        return coalesce(groups);
     }
 
-    /** Tasks organize discovery; independently saved documents retain explicit action scope. */
-    static List<ClientWorkflowLayout.Group> documentDestinations(List<ClientWorkflowLayout.Group> declared,
-            List<ClientForm> forms) {
-        var titles = new LinkedHashMap<DocumentId, Component>();
-        forms.forEach(form -> titles.put(form.route(), form.title()));
-        var result = new ArrayList<ClientWorkflowLayout.Group>();
-        for (var group : declared) {
-            if (group.placements().isEmpty()) { result.add(group); continue; }
-            var owners = new LinkedHashMap<DocumentId, List<ClientWorkflowLayout.Placement>>();
-            group.placements().forEach(placement -> owners.computeIfAbsent(placement.route(), ignored -> new ArrayList<>()).add(placement));
-            for (var owner : owners.entrySet()) {
-                var path = new ArrayList<>(group.path());
-                var title = titles.get(owner.getKey());
-                if (title == null) throw new IllegalArgumentException("Task placement has no declared document: " + owner.getKey());
-                var prefix = path.isEmpty() ? "catalog" : path.getLast().id().path();
-                path.add(new ClientWorkflowLayout.Category(id(prefix + "/document/" + owner.getKey().namespace() + "/" + owner.getKey().path()),
-                        title, Component.empty()));
-                result.add(new ClientWorkflowLayout.Group(path, owner.getValue(), List.of()));
-            }
-            if (!group.actions().isEmpty())
-                result.add(new ClientWorkflowLayout.Group(group.path(), List.of(), group.actions()));
-        }
-        return List.copyOf(result);
+    private static List<ClientWorkflowLayout.Category> integrationPath(IntegrationCatalog catalog, String mod, IntegrationCatalog.Host host) {
+        var title = mod.equals("skyweave_compat") ? text("mod.skyweave_compat")
+                : Component.translatableWithFallback("skyweave_compat.settings.mod." + mod, catalog.modName(mod));
+        return List.of(new ClientWorkflowLayout.Category(id("catalog/mod/" + mod), title, Component.empty()),
+                new ClientWorkflowLayout.Category(id("catalog/mod/" + mod + "/" + host.id()),
+                        Component.translatable("skyweave_compat.catalog.host." + host.id()), Component.empty()));
     }
 
     /** One navigation destination may contain many sections, without creating another editor. */

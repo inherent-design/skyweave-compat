@@ -106,7 +106,7 @@ class SettingsCatalogTest {
         }
     }
     @Test void experimentalAnimationSettingsShareNavigationWithoutSharingSelection() {
-        for (var group : java.util.List.of(SettingsCatalog.Group.PLAYER_ANIMATION, SettingsCatalog.Group.PUNCHY, SettingsCatalog.Group.MODEFITE))
+        for (var group : java.util.List.of(SettingsCatalog.Group.PLAYER_ANIMATION, SettingsCatalog.Group.MODEFITE))
             assertEquals(SettingsCatalog.Task.ANIMATION, SettingsCatalog.task(group), group.name());
         var units = java.util.List.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.FWA_CAULDRONS,
                 Feature.FWA_JUKEBOXES, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS);

@@ -353,7 +353,7 @@ def run(java, artifacts, output, long_labels=False, layouts=False, owner_visits=
                     generation_help = [row['placementHelp'] for row in catalog['composition']
                                        if row['placement'].endswith('/generation')]
                     assert len(generation_help) == 1 and 'Restart after saving.' not in generation_help[0], 'Timing belongs in entry metadata'
-                    assert 'inactive in this session' in generation_help[0]
+                    assert 'inactive in this session' not in generation_help[0], 'State belongs in Information; ordinary help remains stable'
                     if layouts and not reopen:
                         boot['layoutScenes'] = []
                         layout_scenes(client, output, catalog, boot['layoutScenes'])

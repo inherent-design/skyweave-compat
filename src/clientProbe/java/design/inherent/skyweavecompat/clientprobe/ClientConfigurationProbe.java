@@ -327,7 +327,6 @@ final class ClientConfigurationProbe {
                         case "reform-field-proof" -> reformFieldProof(mc, command);
                         case "reform-feature-text-proof", "reform-startup-proof" -> reformStartupProof(mc);
                         case "reform-reference-proof" -> reformReferenceProof(mc);
-                        case "modifier-proof" -> ClientModifierProbe.observe(root, mc);
                         case "selected-bindings-proof" -> ClientSelectedBindingsProbe.observe(root, mc);
                         case "selected-viewer-start" -> ClientSelectedViewerProbe.start(root, mc);
                         case "radars-assembly-start" -> ClientRadarsAssemblyProbe.start(root, mc);
@@ -672,7 +671,7 @@ final class ClientConfigurationProbe {
         proof.addProperty("homeSelected", workflow.navigation().current().orElse(null)
                 instanceof design.inherent.reform.minecraft.client.ClientDestination.Home);
         var featured = new JsonArray();
-        presentation.home().orElseThrow().featured().forEach(id -> featured.add(id.toString()));
+        presentation.home().ifPresent(home -> home.featured().forEach(id -> featured.add(id.toString())));
         proof.add("homeLinks", featured);
         proof.addProperty("groups", declared.groups().size());
         proof.addProperty("placements", declared.groups().stream().mapToLong(group -> group.placements().size()).sum());
@@ -684,9 +683,13 @@ final class ClientConfigurationProbe {
         declared.groups().forEach(group -> group.placements().forEach(placement -> {
             var row = new JsonObject();
             row.addProperty("group", declared.groups().indexOf(group));
+            var path = new JsonArray();
+            group.path().forEach(category -> path.add(category.id().toString()));
+            row.add("path", path);
             row.addProperty("placement", placement.id().toString());
             row.addProperty("route", placement.route().toString());
             row.addProperty("field", placement.field().map(Object::toString).orElse(""));
+            row.addProperty("placementTitle", placement.title().getString());
             row.addProperty("placementHelp", placement.help().getString());
             placement.section().ifPresent(section -> {
                 row.addProperty("section", section.id().toString());
