@@ -2,6 +2,21 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.55.0
+
+### Features
+
+- [breaking] Retain spatial Prison and add Axiom controls
+- Port current provider integrations
+
+### Fixes
+
+- **replay:** Use Flashback 1.0.26 history codecs
+
+### Build and CI
+
+- **deps:** Adopt public re:form 0.9
+
 ## 0.54.0
 
 ### Features
