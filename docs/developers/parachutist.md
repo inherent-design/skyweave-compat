@@ -15,7 +15,9 @@ All current Parachutist switches default on when their prerequisites qualify. `F
 | `parachutist.create_basin_crafting` | Backpack adapter and Create; component-preserving basin assembly                                              |
 | `parachutist.red_bull_removal`      | Parachutist; independent drink and creative-entry removal                                                     |
 
-`ParachutistContent` owns added recipes, components, and upgrade registration. `ParachutistPacks` admits separately authored data by exact size and digest. Equipment and Red Bull policies enter the server-data repository only with their own selection; assembly icons enter the client-resource repository. Missing or mismatched files are refused with a restore-or-disable diagnostic. Turning a switch off must restore the corresponding native path after restart without removing unrelated pack resources.
+`CanopyModule` owns upgrade and recipe-serializer registration; `ParachutistContent` owns drink retirement and conditional pack registration. Canonical static files belong to the modpack's Resource Patches tree and `authoring/resource-bundles.json`, built through its shared resource producer. Do not add a second always-active recipe, tag, or icon policy to Compat or the root resource tree.
+
+`ParachutistPacks` first admits the exact qualified content under `skyweave_resource_patches/packs/<id>` in the resource JAR, using a content digest independent of ZIP metadata. It preserves the existing repository IDs and top priority. Equipment and Red Bull enter server data only with their own selection; icons enter client resources. A present but changed embedded tree is refused, without falling back to a stale external ZIP. Missing embedded directories retain the previous exact-size/SHA-256 external transport for older pack exports; the current public 0.55.0 consumer still needs those exports. Turning a switch off registers neither representation. This source migration has unit and packaged-resource checks, not a new native gameplay/reload qualification.
 
 ## Equipment and component custody
 

@@ -17,12 +17,12 @@ Compat adapts Parachutist 1.1.0 to use Curios Body wingsuits and removable canop
 
 Equipment hooks require Curios 9.6.1+1.21.1. Without it, native behavior remains and the missing provider is reported. Accessories is optional; its bridge maps Curios Body to its native `cape` slot without changing the separate `back` slot, capacities, or armor rules.
 
-The full pack policy uses these supplied files under `config/skyweave/data-packs/`:
+The full pack policy supplies conditional packs in Skyweave: Resource Patches. Main's loader prefers those qualified JAR directories; older published consumers use the matching compatibility files under `config/skyweave/data-packs/`:
 
 - `parachutist-equipment.zip`: assembly acquisition and equipment-slot data.
 - `parachutist-red-bull-removal.zip`: recipe/discovery removal.
 
-Each bundle needs its exact admitted identity and enabled switch. A missing or mismatched bundle is logged; runtime equipment restrictions still apply. Install the matching bundle rather than an unconditional duplicate removal pack. The authored assembly recipe uses wool, chain, leather, and a Simulated rope coupling, so it requires Simulated. Backpack combine/recovery recipes are selected independently with that integration.
+Each bundle needs its exact admitted identity and enabled switch. A present but mismatched JAR bundle is logged and refused rather than replaced with an older external file. When the embedded directory is absent, the exact legacy ZIP remains supported. Runtime equipment restrictions still apply if the matching data is unavailable. Install matching pack files rather than an unconditional duplicate removal pack. The authored assembly recipe uses wool, chain, leather, and a Simulated rope coupling, so it requires Simulated. Backpack combine/recovery recipes are selected independently with that integration.
 
 ### Craft and equip a canopy
 
