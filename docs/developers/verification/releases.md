@@ -338,3 +338,11 @@ All accepted native wrappers exit normally, exact owned PIDs are absent, and des
 ## Public release preflight
 
 The release preparation preserves the completed Fishing Phase E source and its recorded native limits. A new diagnostics regression reproduces the construction-coverage null-version failure before the fix; passing the original installed metadata into both owner projections corrects reporting without changing admission or runtime hooks. The required local check/build and client-probe compilation pass with 942 Java tests and 43 tooling checks. Hosted three-platform checks and public artifact verification remain separate release gates.
+
+## Flashback 1.0.26 release qualification
+
+Source review of Flashback NeoForge Fixed 1.0.26 confirms that its concrete keyframe serializer delegation replaces the existing Compat history repair. Compat reports that repair as provided by the bridge and selects no duplicate hook; the 1.0.21/1.0.24 repair remains available. Sound encoding and experimental action adapters retain their independent contracts and switches. Unknown bridge successors remain refused.
+
+A production Prism DEV run with Flashback 0.39.10 and bridge 1.0.26 passed the three concrete keyframe codecs, native undo/redo, and fresh-process save/reopen/resave equality. The history injection was absent. The unchanged sound/export implementation was reviewed against the provider delta; this release adds no new full replay, audio-device, Sable playback, or performance claim. The separate skyweave-replay programme remains paused.
+
+The final local 0.55.0 build bundles Prison 0.2.0 and public re:form 0.9.0. Required `check build probeJar clientProbeJar` passes with 946 Core and 28 Prison tests, no failures or skips. Public delivery still requires successful checked-source promotion and anonymous artifact verification; the local build alone does not publish anything.

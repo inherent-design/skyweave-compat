@@ -61,11 +61,11 @@ class FeatureSelectionTest {
         for(var feature:List.of(Feature.PRISON_CARRYON_TRAVELLERS,Feature.PRISON_CREATE_PROTECTION,Feature.PRISON_SABLE_PROTECTION)) {
             for(boolean client:List.of(false,true)) {
                 var mods=new HashMap<>(FeatureSelection.dependencies(feature));
-                for(String version:List.of("0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19","0.1.0-spatial-dev.20","0.1.0","0.1.1")) {
+                for(String version:List.of("0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19","0.1.0-spatial-dev.20","0.1.0","0.1.1","0.2.0")) {
                     mods.put("skyweave_prison",version);
                     assertTrue(FeatureSelection.select(only(feature),mods,client).enabled(feature),feature+" / "+version);
                 }
-                for(String version:List.of("0.1.0-dev.20","0.1.0-spatial-dev.21","0.2.0","unknown")) {
+                for(String version:List.of("0.1.0-dev.20","0.1.0-spatial-dev.21","0.2.1","0.2.0-dev.1","unknown")) {
                     mods.put("skyweave_prison",version);
                     assertFalse(FeatureSelection.select(only(feature),mods,client).enabled(feature));
                     assertTrue(FeatureSelection.select(only(),mods,client).active().isEmpty());

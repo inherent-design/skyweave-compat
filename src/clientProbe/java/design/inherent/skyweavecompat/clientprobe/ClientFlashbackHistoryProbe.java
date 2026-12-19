@@ -19,8 +19,23 @@ final class ClientFlashbackHistoryProbe {
     private boolean done;
 
     ClientFlashbackHistoryProbe() {
-        check(root.getFileName().toString().startsWith("skyweave-history-")
-                && Files.isRegularFile(root.resolve("flashback-history-fixture.json")), "Owned history fixture required");
+        boolean namedFixture = root.getFileName().toString().startsWith("skyweave-history-")
+                || root.getFileName().toString().equals(".minecraft")
+                    && root.getParent().getFileName().toString().startsWith("skyweave-history-");
+        var admission = root.resolve("flashback-history-fixture.json");
+        check(!Files.isSymbolicLink(admission) && Files.isRegularFile(admission), "Owned history fixture required");
+        try {
+            check(Files.size(admission) <= 4096, "Bounded history admission required");
+            var marker = JsonParser.parseString(Files.readString(admission)).getAsJsonObject();
+            String selected = System.getProperty("skyweave_compat.probe.selectedGameDirectory", "");
+            boolean selectedClient = !selected.isEmpty() && root.equals(Path.of(java.net.URI.create(selected)).toAbsolutePath().normalize())
+                    && marker.has("selectedGameDirectory") && selected.equals(marker.get("selectedGameDirectory").getAsString())
+                    && marker.has("session") && marker.get("session").getAsString().equals(
+                        System.getProperty("skyweave_compat.probe.ownedSession", ""));
+            check(namedFixture || selectedClient, "Named fixture or separately selected exact client required");
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("History fixture admission", failure);
+        }
         NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
@@ -32,8 +47,18 @@ final class ClientFlashbackHistoryProbe {
             var marker = JsonParser.parseString(Files.readString(root.resolve("flashback-history-fixture.json"))).getAsJsonObject();
             check(marker.get("owner").getAsString().equals("portfolio8-native-history"), "Wrong history fixture owner");
             String bridge = version("flashback_neoforge_fixed");
-            check(version("flashback").equals("0.39.10") && Set.of("1.0.19", "1.0.21", "1.0.24").contains(bridge), "Exact reviewed history providers required");
+            check(version("flashback").equals("0.39.10") && Set.of("1.0.19", "1.0.21", "1.0.24", "1.0.26").contains(bridge), "Exact reviewed history providers required");
             report.addProperty("core", version("flashback"));report.addProperty("bridge", bridge);
+            boolean historyHook = design.inherent.skyweavecompat.OptionalIntegrations.enabled(
+                    design.inherent.skyweavecompat.Feature.FLASHBACK_KEYFRAME_HISTORY);
+            report.addProperty("compatHistoryHook", historyHook);
+            if (bridge.equals("1.0.26")) {
+                check(!historyHook, "Upstream126 must own its history fix without a duplicate Compat hook");
+                var nativeAdapter = Class.forName("com.moulberry.flashback.keyframe.Keyframe$TypeAdapter");
+                check(Arrays.stream(nativeAdapter.getDeclaredMethods()).noneMatch(method ->
+                        method.getName().contains("nativeHistoryCodec")), "Retired history injection must be absent");
+                report.addProperty("retiredHistoryInjectionAbsent", true);
+            }
             // Use the exact global factory used by native EditorState.save/load; no substitute adapters.
             var gson = (Gson) Class.forName("com.moulberry.flashback.FlashbackGson").getField("COMPRESSED").get(null);
             var base = Class.forName("com.moulberry.flashback.keyframe.Keyframe");
@@ -75,7 +100,9 @@ final class ClientFlashbackHistoryProbe {
                 }
             }
             if (marker.has("diskMode")) {
-                report.add("disk", diskRoundtrip(gson, base, type, subjects, marker.get("diskMode").getAsString(), marker));
+                var disk = diskRoundtrip(gson, base, type, subjects, marker.get("diskMode").getAsString(), marker);
+                report.add("disk", disk);
+                check(disk.get("passed").getAsBoolean(), "Native history disk roundtrip failed: " + disk);
             }
             report.addProperty("historyFailures", failures);report.addProperty("probeCompleted", true);
             report.addProperty("scope", marker.has("diskMode")

@@ -57,12 +57,27 @@ class KeyframeHistorySelectionTest {
                 Map.of("flashback", "future", "flashback_neoforge_fixed", "1.0.21"), true));
     }
 
-    @Test void qualifiedOldBridgeKeepsItsNativeHistoryWithNoHook() {
+    @Test void qualifiedNativeBridgesOwnHistoryWithNoDuplicateHook() {
+        for (String bridge : java.util.List.of("1.0.19", "1.0.26")) {
+            var selected = FeatureSelection.select(settings(true),
+                    Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", bridge), true);
+            assertFalse(selected.enabled(HISTORY));
+            assertEquals(FeatureSelection.InactiveKind.EXTERNAL, selected.reasons().get(HISTORY).kind());
+            assertTrue(selected.mixins(true).isEmpty());
+            assertTrue(selected.describe(HISTORY).contains(bridge));
+            assertTrue(selected.reasons().get(HISTORY).details().getFirst().contains(bridge));
+        }
+    }
+
+    @Test void affectedBridgeStillSelectsRepairAndUnknownSuccessorsDoNotClaimNativeFix() {
         var selected = FeatureSelection.select(settings(true),
-                Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.19"), true);
-        assertFalse(selected.enabled(HISTORY));
-        assertEquals(FeatureSelection.InactiveKind.EXTERNAL, selected.reasons().get(HISTORY).kind());
-        assertTrue(selected.mixins(true).isEmpty());
-        assertTrue(selected.describe(HISTORY).contains("1.0.19"));
+                Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.24"), true);
+        assertTrue(selected.enabled(HISTORY));
+        assertEquals(java.util.List.of("flashback.KeyframeHistoryMixin"), selected.mixins(true));
+        for (String bridge : java.util.List.of("1.0.25", "1.0.27", "1.0.26-beta.1", "future"))
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(settings(true),
+                    Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", bridge), true));
+        assertTrue(FeatureSelection.select(settings(true),
+                Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.26"), false).mixins(false).isEmpty());
     }
 }

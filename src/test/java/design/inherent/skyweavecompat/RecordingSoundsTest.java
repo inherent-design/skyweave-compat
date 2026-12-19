@@ -35,7 +35,7 @@ class RecordingSoundsTest {
     }
 
     @Test void optionalBridgeSuccessorRetainsIndependentSoundAdmissionAndOldFallback() {
-        for (String bridge : java.util.List.of("1.0.19", "1.0.21")) {
+        for (String bridge : java.util.List.of("1.0.19", "1.0.21", "1.0.24", "1.0.26")) {
             var providers=java.util.Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
             var selected=FeatureSelection.select(new FeatureSettings(java.util.Map.of(Feature.FLASHBACK_KEYFRAME_HISTORY,false)),providers,true);
             assertTrue(selected.enabled(Feature.FLASHBACK_SOUND_RECORDING));

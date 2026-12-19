@@ -1,16 +1,8 @@
 # Prison dimension
 
-The Prison is a protected, shared labyrinth of cells, corridors, galleries, stairs, and large enclosed halls. The content module is bundled with Skyweave: Compatibility Patches and activates alongside Skyweave: Resource Patches. Use matching client and server content.
+The Prison is an alpha, protected, shared labyrinth of cells, corridors, galleries, stairs, and large enclosed halls. The content module is bundled with Skyweave: Compatibility Patches and activates alongside Skyweave: Resource Patches. Use matching client and server content.
 
 Operator commands provide temporary entry and personal return-node testing. Natural entrances, earned discovery and stabilization, seamless effects, and finished progression are not implemented. See the [developer contract](developers/prison.md) and [verification limits](developers/verification/prison.md).
-
-## Existing worlds
-
-The current source retains only `skyweave_prison:spatial_labyrinth`. The earlier `labyrinth` and `authored_labyrinth` generator codecs and template-yard commands are removed. The dimension ID remains `skyweave_prison:labyrinth`; it is distinct from its generator type.
-
-Treat this as a new-world boundary for saves containing either removed generator, including saves that have not generated Prison chunks. Their saved dimension descriptors may still require the removed codec. There is no automatic migration, terrain conversion, or fingerprint rewrite. Preserve a complete backup and the exact previous pack and mod artifacts. Recover an earlier public world with its matching Create: Skyweave 0.33.0 and Compat 0.54.0; an unpublished authored world requires its original development cohort. Do not delete a dimension folder or edit `level.dat` to force an upgrade.
-
-Spatial saves also require their original profile and layout revision. A changed profile refuses rather than reinterpreting occupied terrain. A fresh native old-save/refusal and current spatial reopen matrix remains required before a playable release is qualified.
 
 ## Prepare a return node
 

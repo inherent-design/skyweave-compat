@@ -46,7 +46,7 @@ class RecordingActionBufferTest {
             var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
             for(var value:Feature.values())choices.put(value,false);
             choices.put(feature,true);var enabled=new FeatureSettings(choices);
-            for(var bridge:List.of("1.0.19","1.0.21","1.0.24")) {
+            for(var bridge:List.of("1.0.19","1.0.21","1.0.24","1.0.26")) {
                 var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
                 var selected=FeatureSelection.select(enabled,providers,true);
                 assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));
@@ -127,7 +127,7 @@ class RecordingActionBufferTest {
         var choices=new java.util.EnumMap<Feature,Boolean>(Feature.class);
         for(var value:Feature.values())choices.put(value,false);
         choices.put(feature,true);var enabled=new FeatureSettings(choices);
-        for(var bridge:List.of("1.0.19","1.0.21","1.0.24")) {
+        for(var bridge:List.of("1.0.19","1.0.21","1.0.24","1.0.26")) {
             var providers=Map.of("flashback","0.39.10","flashback_neoforge_fixed",bridge);
             var selected=FeatureSelection.select(enabled,providers,true);
             assertTrue(selected.enabled(feature));assertTrue(selected.describe(feature).contains("installed "+bridge));

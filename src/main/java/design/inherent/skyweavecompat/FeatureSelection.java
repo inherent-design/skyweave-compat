@@ -105,7 +105,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 continue;
             }
             if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && nativeKeyframeHistory(mods)) {
-                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Flashback bridge 1.0.19 native history codecs")));
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Flashback bridge " + mods.get("flashback_neoforge_fixed") + " native history codecs")));
                 continue;
             }
             var required = new LinkedHashMap<>(dependencies(feature));
@@ -212,7 +212,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (id.equals("create")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[6.0.10,6.1.0)");
             if (id.equals("sable")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[2.0.6,2.1.0)");
             if (id.equals("sablecompanion")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[1.6.0,1.7.0)");
-            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
+            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.1.0-spatial-dev.20","0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
             return DependencyVersions.exact(baseline);
         }
         if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
@@ -266,15 +266,17 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         }
 
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && id.equals("flashback_neoforge_fixed")
-                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21", "1.0.24");
+                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.21", "1.0.24", "1.0.26");
         if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && id.equals("flashback_neoforge_fixed")
                 && baseline.equals("1.0.21")) return DependencyVersions.exact(baseline, "1.0.24");
+        if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && id.equals("flashback_neoforge_fixed")
+                && baseline.equals("1.0.19")) return DependencyVersions.exact(baseline, "1.0.26");
         return DependencyVersions.contract(id, baseline);
     }
 
     private static boolean nativeKeyframeHistory(Map<String, String> installed) {
         return "0.39.10".equals(installed.get("flashback"))
-                && "1.0.19".equals(installed.get("flashback_neoforge_fixed"));
+                && Set.of("1.0.19", "1.0.26").contains(installed.getOrDefault("flashback_neoforge_fixed", ""));
     }
 
     private static Map<String, String> ropeDependencies(Map<String, String> installed) {
@@ -315,9 +317,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case MAIN_MENU_IDENTITY -> Map.of();
             case COOKERY_DISABLE_SICKLE, COOKERY_MILLSTONE, COOKERY_OPTIONAL_FURNITURE_TAGS, COOKERY_LUNCH_BAG_COPIES, COOKERY_STEAMER_CONTENTS -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
             case CARRYON_STACK_CUSTODY, CARRYON_PLAYER_PASSENGERS -> Map.of("carryon", "2.2.6", "minecraft", "1.21.1");
-            case PRISON_CARRYON_TRAVELLERS -> Map.of("carryon", "2.2.6", "skyweave_prison", "0.1.0-spatial-dev.20", "minecraft", "1.21.1");
-            case PRISON_CREATE_PROTECTION -> Map.of("create", "6.0.10", "skyweave_prison", "0.1.0-spatial-dev.20", "minecraft", "1.21.1");
-            case PRISON_SABLE_PROTECTION -> Map.of("sable", "2.0.6", "sablecompanion", "1.6.0", "skyweave_prison", "0.1.0-spatial-dev.20", "minecraft", "1.21.1");
+            case PRISON_CARRYON_TRAVELLERS -> Map.of("carryon", "2.2.6", "skyweave_prison", "0.2.0", "minecraft", "1.21.1");
+            case PRISON_CREATE_PROTECTION -> Map.of("create", "6.0.10", "skyweave_prison", "0.2.0", "minecraft", "1.21.1");
+            case PRISON_SABLE_PROTECTION -> Map.of("sable", "2.0.6", "sablecompanion", "1.6.0", "skyweave_prison", "0.2.0", "minecraft", "1.21.1");
             case REFURBISHED_CONTENT_POLICY -> Map.of("refurbished_furniture", "1.0.22");
             case COOKERY_FLEXIBLE_FLOUR -> Map.of("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1", "create", "6.0.10");
             case ROPE_CONNECTOR_RANGES -> Map.of("create_aeronautics_throwable_rope_connector", "0.4.3", "simulated", "1.3.3");

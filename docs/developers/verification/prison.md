@@ -18,12 +18,10 @@ A prior full DEV cold reader used Core dev.18 with Prison dev.19. It reopened se
 
 Earlier foundation and authored-template checks retain their original artifacts and saved-state evidence. They do not qualify loading a removed codec with this candidate. Preserve those records and original runtimes for recovery instead of recreating the old source pipeline.
 
-## Open native and optical gates
+## Alpha release scope
 
-The upper-hall checker/void artifact remains unresolved. Read-only saved-world inspection found solid stone/deepslate behind 19 approximate sightlines; that does not establish their compiled-section, draw, or frustum behavior. The stronger current wall observer compiles, but its changed native witness is unrun. Playable-default promotion remains held pending a relevant correction or explicit disposition.
+The current DEV candidate reopened the existing spatial review world and completed five arranged views with the selected Complementary shader and with shaders off. Nine suspect wall positions were solid, received, compiled, and inside the frustum. The older prototype2 upper-wall fragment was not established as a current generator defect; its cause remains unproven. A later HUD-hidden capture timed out with an inactive window and pause screen and contributes no visual acceptance.
 
-A current native matrix must cover old saves with and without occupied Prison chunks, actionable rejection of removed codecs, exact original-artifact recovery, current spatial save/reopen, and changed-profile refusal without terrain or marker conversion. Current unit/package checks do not establish this matrix.
+This alpha release uses the existing source, generation, protection, and DEV evidence. Legacy-save migration and another optical matrix are not release requirements. The historical input registration snapshot remains scoped to its recorded cohort; dedicated Axiom controls and source review do not turn it into a new whole-pack capture.
 
-The full-pack input-registration basis is stale across the Prison/Axiom changes. Do not update its digests without the owning native capture and review. Existing dedicated Axiom and onboarding controls keep their original source scope.
-
-Broader regional grammar, earned visits and node progression, natural entrance/exit enrollment, final transition/VFX work, complete multiplayer/protection/recovery and cost qualification, and owner architectural acceptance remain outside this cleanup. No personal world was opened, converted, or deleted for it.
+Broader regional grammar, earned visits and node progression, natural entrances, final transition effects, complete multiplayer/recovery and cost qualification, and owner architectural acceptance remain outside this release. Existing review-world test writes were restored, and no new active world was created.

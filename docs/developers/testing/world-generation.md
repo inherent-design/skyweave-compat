@@ -19,7 +19,7 @@ Build the matching `probeJar` and product, then use the runner's actual `--help`
 
 `--prison-spatial-refuse-profile-change` changes only the staged saved/resource offset and requires the original generation-identity refusal. It must preserve occupied terrain, node data, the original marker, and the source snapshot. The shared `prison_fixture.py` helpers retain bounded native-NBT and resource mutation controls; they never target a personal save.
 
-The retired `--prison-yard` and `--prison-generation` scenes are not supported. Their historical results remain scoped to their original source. Removing old codecs requires separate native old-save rejection and original-runtime recovery controls, including a save with no occupied Prison chunks. Do not treat the spatial reopen pair as that compatibility matrix.
+The retired `--prison-yard` and `--prison-generation` scenes are not supported. Their historical results remain scoped to their original source.
 
 The explicit `--heap 1G` option applies only to the small standalone spatial kernel; it is not full-pack memory qualification. Retain external resource guards, a free-space reserve, exact source/cohort checks, normal stop, and actual process retirement before reading acceptance or removing disposable runtime state.
 

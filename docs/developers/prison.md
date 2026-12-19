@@ -18,10 +18,6 @@ The pack owns `authoring/prison-spatial.json` and `scripts/prison_spatial.py`. T
 
 `GenerationIdentity`, `GenerationFingerprint`, and the node ledger compare the complete saved generator, world seed, and additional provider identity. Canonical object ordering is stable; actual input changes remain meaningful. Profile mismatches refuse before terrain conversion. Keep the ordinary fingerprint size/depth limits and malformed-data behavior.
 
-Removal of the two older codecs is an intentional breaking boundary. A world may retain one in its dimension descriptors without having occupied Prison chunks. There is no selected migration. Keep personal saves untouched and require new worlds or the exact original runtime for those descriptors. The [operator guide](../prison.md#existing-worlds) describes recovery. Do not rewrite `level.dat`, markers, or existing terrain to make a test pass.
-
-Qualify both old-save cases, current spatial save/reopen, changed-profile refusal, and original artifact recovery in isolated owned fixtures before release acceptance. The spatial helper preserves complete closed snapshots, exact cohorts, fresh-process checks, and no-regeneration reader assertions. Old world data remains evidence, not an installation target.
-
 ## Personal return-node authority
 
 Layout and collision are shared. `NodeLedger` and `PrisonData` own personal visits, discovery, stabilization, awakening, mappings, and saved provenance. Current visit recording checks proximity to an already bound safe landing; it does not identify an island or credit an earlier unbound landing.
@@ -38,4 +34,4 @@ Create, Sable, and Carry On hooks are separately optional and selected before fo
 
 Source-based plan/profile iteration replaces the old template yard. Axiom is independent authoring tooling, not a dependency of the generator. No offline solver, piece catalog, imported template, or WFC pass is required. Keep future architectural grammar, natural entrances, node enrollment, VFX, and progression separate from implemented behavior.
 
-Use [world-generation fixtures](testing/world-generation.md) for closed native generation and [packaged-client fixtures](testing/packaged-client.md#spatial-walkthrough-fixture) for frames and the unresolved upper-hall artifact. The stronger wall observer distinguishes original block bodies, compiled sections, and native render state; its presence or compilation is not optical proof. [Verification](verification/prison.md) records the tested source and remaining release holds.
+Use [world-generation fixtures](testing/world-generation.md) for closed native generation and [packaged-client fixtures](testing/packaged-client.md#spatial-walkthrough-fixture) for arranged frames and rendering observations. [Verification](verification/prison.md) records the tested source and known limits.

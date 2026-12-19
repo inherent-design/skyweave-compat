@@ -24,7 +24,7 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The unpublished [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. They do not close the separate spatial Prison release gates or establish hosted/public delivery.
+The unpublished [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. Hosted/public delivery is recorded separately.
 
 Release 0.54.0 combines the guarded Prison foundation, the native mod → host → feature settings catalog, and the selected optional-animation cleanup. [Release qualification](verification/releases.md#release-0540-qualification) separates its local/native checks from exact-source hosted artifact promotion. The rejected single-page prototype remains historical in [settings qualification](verification/settings.md#unpublished-0540-catalog); it is excluded from this release. Build identity and public delivery provenance come from the selected source and release manifest.
 
