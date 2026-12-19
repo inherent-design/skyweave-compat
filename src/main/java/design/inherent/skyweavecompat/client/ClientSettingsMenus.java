@@ -15,6 +15,7 @@ import design.inherent.reform.minecraft.client.IntegratedSettings;
 import design.inherent.reform.minecraft.client.WorkspaceIdentity;
 import design.inherent.reform.owner.ApplicationEffects;
 import design.inherent.reform.presentation.DestinationId;
+import design.inherent.reform.presentation.FormSelection;
 import design.inherent.reform.presentation.ViewKey;
 import design.inherent.reform.presentation.ViewStateKey;
 import design.inherent.reform.value.ValueTypes;
@@ -260,7 +261,8 @@ final class ClientSettingsMenus {
 
     private static ClientWorkflowLayout.Placement placement(DocumentId id, ClientForm form, Component title, Component help,
             Optional<FieldPath> field, Set<ApplicationEffects.Timing> timings) {
-        return new ClientWorkflowLayout.Placement(id, form.route(), title, field, help, timings);
+        var selection = field.<FormSelection>map(FormSelection.Subtree::new).orElseGet(FormSelection.All::new);
+        return new ClientWorkflowLayout.Placement(id, form.route(), title, selection, help, timings);
     }
 
     private static ClientWorkflowLayout.Category category(String id, String label, String help) {

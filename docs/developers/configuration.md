@@ -99,6 +99,8 @@ The startup document's bulk default candidate uses this process's loaded choices
 
 Consumer tests exercise shipped re:form owners and the actual Compat codecs, specifications, and dependency rules. Shared editor/session/presentation mechanics belong to re:form; do not retain a second backend here for comparison. `verify_package.py` rejects retired class names and normal probe/upstream leakage. Historical behavior comparisons use pinned packaged artifacts, with source and runtime qualifications kept separate.
 
+Workflow placements use the 0.9 `FormSelection` API. Whole-document placements select `All`, and existing field aliases select `Subtree`; grouped mod → host → feature navigation remains unchanged. Richer page composition is available upstream but is not selected by this migration.
+
 ## Native configuration
 
 `NativeFields` inspects actual `ModConfigSpec` bindings without reading a file. `NativePreferences` waits for registrations, then binds each admitted local CLIENT/COMMON owner before client setup. It reuses one cached `ClientRegisteredSettings` across forms and shortcuts. Remote SERVER caches and caller-selected paths are outside this adapter.

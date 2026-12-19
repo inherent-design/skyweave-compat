@@ -2,6 +2,14 @@
 
 [Evidence index](../verification.md) · [Run an affected fixture](../testing/settings-and-input.md)
 
+## Public re:form 0.9 intake
+
+Local Main `0.55.0-reform090-dev.22` selects public re:form 0.9.0, SHA-256 `408ae88ffcb60a2b1f2ec03037d10f2ec068a3fb12a1e4877361ce765343b95b`, with stable `[0.9.0,0.10.0)` admission and no private exception. The old placement API first fails compilation against that exact JAR; migrating to typed `FormSelection` restores the required build and both probe JARs. All 940 Core and 28 Prison Java tests pass. The configured groups and original owner identities remain unchanged.
+
+A disposable native minimum-client check passes real field editing, numeric stepping, coupled validation, disabled-field input protection, retained draft-node identity, and paired Generation/shapes saving to the original codec. The first attempt retains its stale probe-section traversal refusal; the corrected runner observes the existing mounted fields and passes on identical product bytes. The captured native settings frame was inspected, the successful client exits zero, and every observed process and matching desktop grant retires before readback.
+
+This qualifies the affected edit/save path on Minecraft 1.21.1 and NeoForge 21.1.265. It does not establish full-pack gameplay, fresh-process settings reopen, every optional native owner, or the separate Prison release gates. Public Styled 0.6.2 and Cooking: The Book 0.3.0 have independent producer qualification; pack acquisition and native requirements are recorded by the pack intake rather than inferred from this minimum client.
+
 ## Example-based copy follow-up
 
 The unpublished Main runtime `79d1f04c6fe39424b5b18ea05e5b25e0ed95f17129bd03256759a7a058f896b6` removes the repeated staged-inactive document banner and names BlueMap’s own viewer explicitly. The ordinary copy pass reviews all 183 feature summaries, shortens 180 while retaining their original detailed Information, and revises 46 field descriptions and 21 document descriptions. Stable keys, field aliases, interpolation arguments, bounds, sentinels, dependencies, and original owners remain intact. Required checks pass 928 Compat and 17 Prison Java tests, plus 47 tooling tests.

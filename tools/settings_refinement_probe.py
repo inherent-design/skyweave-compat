@@ -15,7 +15,8 @@ from reform_workspace_probe import capture
 
 
 def field(client, path):
-    client.act('reform-select-section', field=path.split('.'))
+    # Observe the existing mounted field; a scalar is not a generated section.
+    # Section navigation can also refuse while the preceding edit is pending.
     client.act('reform-field-proof', field=path.split('.'))
     return json.loads((client.root / 'reform-field-proof.json').read_text())
 

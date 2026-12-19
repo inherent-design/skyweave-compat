@@ -102,12 +102,12 @@ class DependencyVersionsTest {
         var declaration = java.util.regex.Pattern.compile("modId=\"reform\"[\\s\\S]*?versionRange=\"([^\"]+)\"").matcher(metadata);
         assertTrue(declaration.find());
         var range = org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec(declaration.group(1));
-        for (var version : List.of(DependencyVersions.base().get("reform").developedAgainst(), "0.8.0", "0.8.99"))
+        for (var version : List.of(DependencyVersions.base().get("reform").developedAgainst(), "0.9.0", "0.9.99"))
             assertTrue(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion(version)), version);
-        for (var version : List.of("0.3.99", "0.4.0", "0.4.2", "0.4.99", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.7.0", "0.7.99", "0.9.0"))
+        for (var version : List.of("0.3.99", "0.4.0", "0.4.2", "0.4.99", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.7.0", "0.7.99", "0.8.0", "0.8.99", "0.10.0"))
             assertFalse(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion(version)), version);
-        assertFalse(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.8.0-rc.2")), "An unselected RC remains below the stable family");
-        assertTrue(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.8.0-dev.3")),
+        assertFalse(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.9.0-rc.2")), "An unselected RC remains below the stable family");
+        assertTrue(range.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.9.0-dev.3")),
                 "Maven admits this qualifier; the early guard must narrow it before adapters");
         assertFalse(DependencyVersions.base().get("reform").accepts("0.6.0-dev.2"));
         assertTrue(DependencyVersions.base().get("reform").accepts(DependencyVersions.base().get("reform").developedAgainst()));
@@ -131,14 +131,14 @@ class DependencyVersionsTest {
         var installed = new HashMap<String, String>();
         DependencyVersions.base().forEach((id, contract) -> installed.put(id, contract.developedAgainst()));
         assertDoesNotThrow(() -> DependencyVersions.requireBase(installed));
-        installed.put("reform", "0.8.0");
+        installed.put("reform", "0.9.0");
         assertDoesNotThrow(() -> DependencyVersions.requireBase(installed));
-        installed.put("reform", "0.8.7");
+        installed.put("reform", "0.9.7");
         installed.put("neoforge", "21.1.999");
         installed.put("javafml", "4.0.99");
         assertDoesNotThrow(() -> DependencyVersions.requireBase(installed));
         for (var entry : Map.of(
-                "reform", List.of("0.1.99", "0.2.0", "0.2.99", "0.3.0", "0.3.99", "0.3.0-dev.8", "0.3.0-dev.10", "0.4.0", "0.4.1", "0.4.2", "0.4.99", "0.4.2-dev.2", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.6.0-dev.2", "0.7.0", "0.7.99", "0.9.0", "0.8.0-rc.1", "0.8.0-rc.2", "0.8.0-dev.5", "0.8.0-dev.6", "0.8.0-dev.7", "0.8.7-SNAPSHOT", "0.8.7+dev", "0.7.0-rc.1", "0.7.7-SNAPSHOT", "0.7.7+dev", "0.6.0-rc.1", "0.6.7-SNAPSHOT", "0.6.7+dev", "0.5.0-rc.1", "0.5.7-SNAPSHOT", "0.5.7+dev", "0.4.0-rc.1", "0.4.7-SNAPSHOT", "0.4.7+dev", "0.4.0-dev.unselected",
+                "reform", List.of("0.1.99", "0.2.0", "0.2.99", "0.3.0", "0.3.99", "0.3.0-dev.8", "0.3.0-dev.10", "0.4.0", "0.4.1", "0.4.2", "0.4.99", "0.4.2-dev.2", "0.5.0", "0.5.99", "0.6.0", "0.6.99", "0.6.0-dev.2", "0.7.0", "0.7.99", "0.8.0", "0.8.99", "0.10.0", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-dev.1", "0.9.7-SNAPSHOT", "0.9.7+dev", "0.8.0-rc.1", "0.8.0-rc.2", "0.8.0-dev.5", "0.8.0-dev.6", "0.8.0-dev.7", "0.8.7-SNAPSHOT", "0.8.7+dev", "0.7.0-rc.1", "0.7.7-SNAPSHOT", "0.7.7+dev", "0.6.0-rc.1", "0.6.7-SNAPSHOT", "0.6.7+dev", "0.5.0-rc.1", "0.5.7-SNAPSHOT", "0.5.7+dev", "0.4.0-rc.1", "0.4.7-SNAPSHOT", "0.4.7+dev", "0.4.0-dev.unselected",
                         DependencyVersions.base().get("reform").developedAgainst() + ".unselected"),
                 "neoforge", List.of("21.1.264", "21.2.0", "21.2.0-beta.1", "22.1.1"),
                 "javafml", List.of("3.0.99", "5.0.0", "5.0.0-rc.1"),

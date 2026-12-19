@@ -691,7 +691,9 @@ final class ClientConfigurationProbe {
             row.add("path", path);
             row.addProperty("placement", placement.id().toString());
             row.addProperty("route", placement.route().toString());
-            row.addProperty("field", placement.field().map(Object::toString).orElse(""));
+            row.addProperty("field", placement.selection() instanceof design.inherent.reform.presentation.FormSelection.Subtree subtree
+                    ? subtree.path().toString() : "");
+            row.addProperty("selection", placement.selection().getClass().getSimpleName());
             row.addProperty("placementTitle", placement.title().getString());
             row.addProperty("placementHelp", placement.help().getString());
             placement.section().ifPresent(section -> {

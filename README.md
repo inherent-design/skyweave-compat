@@ -28,7 +28,7 @@ You do not need every supported mod. Check [mod compatibility](docs/compatibilit
 | Minecraft                                                     | 1.21.1                                      |
 | NeoForge                                                      | Stable 21.1.265 or later in the 21.1 series |
 | Java                                                          | 21                                          |
-| [re:form](https://github.com/inherent-design/reform/releases) | Stable 0.8.0 or later in the 0.8 series     |
+| [re:form](https://github.com/inherent-design/reform/releases) | Stable 0.9.0 or later in the 0.9 series     |
 
 1. Download Compat's runtime JAR from [releases](https://github.com/inherent-design/skyweave-compat/releases). The sources JAR and source ZIP are for development.
 2. Download the matching Minecraft/NeoForge build of re:form, then place both runtime JARs in the installation's `mods` folder.

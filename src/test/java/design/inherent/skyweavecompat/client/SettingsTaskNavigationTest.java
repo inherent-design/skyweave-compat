@@ -3,6 +3,7 @@ package design.inherent.skyweavecompat.client;
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.definition.FieldPath;
 import design.inherent.reform.minecraft.client.ClientWorkflowLayout;
+import design.inherent.reform.presentation.FormSelection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -25,6 +26,8 @@ class SettingsTaskNavigationTest {
         assertEquals(1, merged.size());
         assertEquals(List.of(crop, sickle, file), merged.getFirst().placements());
         assertSame(crop, merged.getFirst().placements().getFirst());
+        assertEquals(ClientWorkflowLayout.GroupNavigation.GROUPED, merged.getFirst().navigation(),
+                "The API migration must retain mod/host/feature navigation");
         assertEquals(crop.route(), sickle.route(), "The startup document must remain shared");
         assertNotEquals(crop.route(), file.route(), "The native file retains its own owner");
     }
@@ -49,7 +52,7 @@ class SettingsTaskNavigationTest {
                 assertEquals("catalog/mod/" + entry.primary(), group.path().getFirst().id().path());
                 assertEquals("catalog/mod/" + entry.primary() + "/" + entry.host().id(), group.path().getLast().id().path());
                 assertEquals(DocumentId.parse("skyweave_compat:features"), placement.route());
-                assertEquals(FieldPath.ROOT.field(key), placement.field().orElseThrow());
+                assertEquals(FieldPath.ROOT.field(key), assertInstanceOf(FormSelection.Subtree.class, placement.selection()).path());
                 assertEquals("skyweave_compat.settings.fixes", ((net.minecraft.network.chat.contents.TranslatableContents)
                         placement.section().orElseThrow().title().getContents()).getKey());
             }
@@ -101,6 +104,6 @@ class SettingsTaskNavigationTest {
 
     private static ClientWorkflowLayout.Placement placement(String id, String route, String field) {
         return new ClientWorkflowLayout.Placement(DocumentId.parse("test:" + id), DocumentId.parse("test:" + route),
-                Component.literal(id), Optional.of(FieldPath.ROOT.field(field)), Component.empty(), Set.of());
+                Component.literal(id), new FormSelection.Subtree(FieldPath.ROOT.field(field)), Component.empty(), Set.of());
     }
 }
