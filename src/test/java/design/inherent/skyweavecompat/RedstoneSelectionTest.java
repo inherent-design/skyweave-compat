@@ -14,7 +14,7 @@ class RedstoneSelectionTest {
     }
     @Test void guiNeedsBothTargetsAndKeepsShipIntegrationOptional() {
         var settings = only(Feature.LINK_GUI_INTERACTIONS, Feature.LINK_GUI_RELOCATION, Feature.LINK_GUI_SABLE);
-        var versions = new java.util.HashMap<>(Map.of("create", "6.0.10", "createredstonelinkgui", "1.21.1-1.9.2"));
+        var versions = new java.util.HashMap<>(Map.of("create", "6.0.10", "createredstonelinkgui", "1.21.1-1.9.3"));
         for (boolean client : new boolean[]{false, true}) {
             var result = FeatureSelection.select(settings, versions, client);
             assertTrue(result.enabled(Feature.LINK_GUI_INTERACTIONS));

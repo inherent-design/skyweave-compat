@@ -23,7 +23,7 @@ final class CauldronRecipeKernelReview {
         if (player == null || !player.getServer().isSameThread()) throw new IllegalStateException("Recipe kernel requires native server thread and owned actor");
         var version = net.neoforged.fml.ModList.get().getModContainerById("amendments")
                 .map(mod -> mod.getModInfo().getVersion().toString()).orElse("absent");
-        if (!version.equals("1.21-2.3.6")) throw new IllegalStateException("Unreviewed native cauldron recipe provider");
+        if (!version.equals("1.21-2.3.7")) throw new IllegalStateException("Unreviewed native cauldron recipe provider");
         report.addProperty("scope", "Original loaded crafting recipe manager and Amendments common recipe kernel; disposable scratch item/fluid stacks only. No player inventory, world, recipe, tag, or configuration writes. Not physical dropped-item/stirring, paid-custody, remote, or complete cauldron-recipe qualification.");
         var level = player.serverLevel();
         var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("create:wheat_flour")).orElseThrow();

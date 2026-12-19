@@ -48,7 +48,7 @@ class AnimationAdmissionPolicyTest {
         var unavailable = design.inherent.skyweavecompat.AdmissionAssertions.assertUnavailable(
                 () -> FeatureSelection.select(new FeatureSettings(values), installed, true));
         assertFalse(unavailable.enabled(Feature.AMENDMENTS_CAULDRON_MODELS));
-        for (var text : List.of("amendments.redstone_tweaks_cauldrons", "developed against 1.21-2.3.6",
+        for (var text : List.of("amendments.redstone_tweaks_cauldrons", "developed against 1.21-2.3.7",
                 "installed 1.21-2.3.2")) assertTrue(unavailable.describe(Feature.AMENDMENTS_CAULDRON_MODELS).contains(text));
         assertTrue(values.get(Feature.AMENDMENTS_CAULDRON_MODELS), "saved request is not rewritten");
     }

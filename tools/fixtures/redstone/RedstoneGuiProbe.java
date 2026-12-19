@@ -37,6 +37,9 @@ public final class RedstoneGuiProbe {
         var state = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:redstone_link")).defaultBlockState().setValue(BlockStateProperties.FACING,Direction.UP);
         
         var player = FakePlayerFactory.get(level,new GameProfile(UUID.randomUUID(),"GuiFixture"));
+        var mockConnection = player.connection.getConnection();
+        new io.netty.channel.embedded.EmbeddedChannel(mockConnection);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(mockConnection);
         player.setPos(0.5,100,2.5); player.setGameMode(GameType.SURVIVAL);
         var menu = new RedstoneLinkMenu(1,player.getInventory(),pos); player.containerMenu=menu;
         IPayloadContext context = (IPayloadContext)Proxy.newProxyInstance(IPayloadContext.class.getClassLoader(),new Class[]{IPayloadContext.class},(proxy,method,args)-> {
@@ -95,7 +98,21 @@ public final class RedstoneGuiProbe {
         RedstoneLinkMovePayload.handleServer(moved,context);
         require(!level.getBlockState(pos).isAir() && level.getBlockState(target).isAir(),"protected relocation applied");
         NeoForge.EVENT_BUS.unregister(deny);
-        RedstoneLinkMovePayload.handleServer(moved,context);
+        int oldRange = com.ggrgg.createredstonelinkgui.Config.MOVE_RANGE.get();
+        try {
+            com.ggrgg.createredstonelinkgui.Config.MOVE_RANGE.set(0);
+            require(!design.inherent.skyweavecompat.redstone.GuiRelocation.movable(level,pos), "zero move range must disable relocation");
+            RedstoneLinkMovePayload.handleServer(moved,context);
+            require(!level.getBlockState(pos).isAir() && level.getBlockState(target).isAir(), "disabled relocation mutated blocks");
+            report.addProperty("zeroRangeDisablesWithoutMutation", true);
+        } finally { com.ggrgg.createredstonelinkgui.Config.MOVE_RANGE.set(oldRange); }
+        var nativeBreaks = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.BreakEvent> countBreaks = e -> { if(e.getPos().equals(pos)) nativeBreaks.incrementAndGet(); };
+        NeoForge.EVENT_BUS.addListener(countBreaks);
+        try { RedstoneLinkMovePayload.handleServer(moved,context); }
+        finally { NeoForge.EVENT_BUS.unregister(countBreaks); }
+        require(nativeBreaks.get()==1, "native move must post exactly one protection break event");
+        report.addProperty("singleNativeBreakEvent",true);
         require(level.getBlockState(pos).isAir() && level.getBlockState(target).is(state.getBlock()),"ordinary menu-closed relocation failed");
         RedstoneLinkMovePayload.handleServer(moved,context);
         require(level.getBlockState(pos).isAir() && level.getBlockState(target).is(state.getBlock()),"repeat relocation duplicated block");

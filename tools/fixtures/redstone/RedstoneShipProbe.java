@@ -33,6 +33,9 @@ public final class RedstoneShipProbe {
     }
     public static void check(ServerLevel level,JsonObject report) {
         var player=FakePlayerFactory.get(level,new GameProfile(UUID.randomUUID(),"ShipLinkFixture"));
+        var mockConnection = player.connection.getConnection();
+        new io.netty.channel.embedded.EmbeddedChannel(mockConnection);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(mockConnection);
         player.setGameMode(GameType.SURVIVAL);
         var projected=Sable.HELPER.projectOutOfSubLevel(level,plot.getCenter());
         player.setPos(projected.x,projected.y,projected.z+2);

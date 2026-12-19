@@ -58,6 +58,8 @@ Topic recipes are argument fragments unless they show a complete command. Run fr
 
 ## Inputs, resources, and retention
 
+Physical source layers do not establish native side participation. A client-only provider can occupy `pack/mods/`; a raw copy of common files can therefore create an invalid dedicated fixture. Use the pack's supported staging/export owner or its locked placement environment, preserving authored shared resources and recording the actual fixture inventory. A side-staging refusal is not evidence of an adapter defect.
+
 Python runners require Python 3.12 or newer. `client_bootstrap.py` owns packaged-client argument files and NeoForge mod identification. Its tool checks use Java’s actual argument-file parser, including spaces, quotes, backslashes, Unicode, and empty arguments. CLI help must not launch or prepare a fixture.
 
 Use exact artifacts and fixture configuration, not mutable personal settings. A selected `--minimum-free-bytes N` reserve is independent of heap size: applicable runners check it before staging/launch and during execution, stop only their own JVM on refusal, and retain partial evidence. Choose it from measured staging/output needs and host headroom; zero disables that optional guard. It grants no cleanup authority or weaker acceptance criteria.

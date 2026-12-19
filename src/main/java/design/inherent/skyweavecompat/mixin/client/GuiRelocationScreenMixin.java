@@ -28,7 +28,8 @@ public abstract class GuiRelocationScreenMixin extends Button {
                 && mc.level != null && mc.screen instanceof AbstractLinkConfigScreen<?> screen
                 && !GuiRelocation.movable(mc.level, screen.getMenu().getPos())) {
             active = false;
-            tooltip = Component.translatable("message.skyweave_compat.redstone.move_scope");
+            tooltip = Component.translatable(com.ggrgg.createredstonelinkgui.Config.MOVE_RANGE.get() <= 0
+                    ? "message.skyweave_compat.redstone.move_disabled" : "message.skyweave_compat.redstone.move_scope");
         }
     }
 }

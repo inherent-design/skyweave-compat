@@ -2260,6 +2260,7 @@
   "skyweave_compat.settings.summary.effortlessbuilding.hide_welcome_message": "Hide the first-entry greeting.",
   "skyweave_compat:settings/features/fields/effortlessbuilding.hide_welcome_message.help": "Hide the first-entry greeting.",
   "skyweave_compat.settings.detail.effortlessbuilding.hide_welcome_message": "Hide Effortless Building’s greeting in new and existing worlds. Keep its tools, permissions, server settings, and shown-player history unchanged. Restart to change this adaptation.",
+  "message.skyweave_compat.redstone.move_disabled": "Link relocation is disabled by the server.",
   "skyweave_compat.ponder.linear_assembly.header": "Assembling a Linear Bearing",
   "skyweave_compat.ponder.linear_assembly.text_1": "Linear Casings form a passive guide. Match the bearing and casing orientations.",
   "skyweave_compat.ponder.linear_assembly.text_2": "Glue the payload together above the bearing.",

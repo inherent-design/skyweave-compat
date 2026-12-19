@@ -17,8 +17,8 @@ class AnimationFeatureSelectionTest {
             if (feature == Feature.SUBTLE_CAULDRON_PARTICLES) values.put(Feature.FWA_CAULDRONS, true);
             var settings = new FeatureSettings(values);
             var current = new HashMap<>(FeatureSelection.dependencies(feature));
-            assertEquals("1.21-2.3.6", current.get("amendments"));
-            assertEquals("1.21.1-3.9.4", current.get("moonlight"));
+            assertEquals("1.21-2.3.7", current.get("amendments"));
+            assertEquals("1.21.1-3.9.6", current.get("moonlight"));
             assertTrue(FeatureSelection.select(settings, current, true).enabled(feature));
             assertEquals(feature == Feature.AMENDMENTS_DYE_HEAT,
                     FeatureSelection.select(settings, current, false).enabled(feature));

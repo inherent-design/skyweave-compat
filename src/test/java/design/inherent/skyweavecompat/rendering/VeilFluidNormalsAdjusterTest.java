@@ -15,9 +15,10 @@ class VeilFluidNormalsAdjusterTest {
     private static final String TARGET = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.DefaultFluidRenderer";
 
     private static MethodNode handler() throws Exception {
-        try (var in = VeilFluidNormalsAdjusterTest.class.getResourceAsStream("/" + MIXIN.replace('.', '/') + ".class")) {
-            assertNotNull(in);
-            var bytes = in.readAllBytes();
+        try (var archive = new java.util.zip.ZipFile(System.getProperty("skyweave.test.legacyVeil"))) {
+            var entry = archive.getEntry(MIXIN.replace('.', '/') + ".class");
+            assertNotNull(entry);
+            var bytes = archive.getInputStream(entry).readAllBytes();
             // Released 4.3.2 and 4.4.0 ship this identical class; the actual 4.4.0 native control is separate.
             assertEquals("e1e3fb4937b53a88c1ce2e03fb1953e333b835b9ff118758eb129da72533dab3",
                     java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));

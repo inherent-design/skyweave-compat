@@ -10,6 +10,7 @@ import fr.madu59.fwa.rendering.AnimationRenderer;
 import fr.madu59.fwa.rendering.AnimationRenderingContext;
 import fr.madu59.fwa.utils.Curves;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
@@ -68,7 +69,12 @@ public final class CauldronAnimation extends LayeredCauldronAnimation {
     private boolean presenting() {
         return valid() && SettingsManager.MOD_TOGGLE.getValue() && SettingsManager.CAULDRON_STATE.getValue();
     }
-    @Override public boolean hideOriginalBlock() { return presenting(); }
+    @Override public BakedModel getStaticModel(BakedModel model) {
+        return presenting() ? super.getStaticModel(model) : model;
+    }
+    @Override protected BakedModel createStaticModel(BakedModel model) {
+        return AnimationRenderer.getInvisibleModel(model, newState);
+    }
     @Override public boolean hideOriginalBlockEntity() { return presenting(); }
     public boolean matches(CauldronSnapshot current) { return valid() && frame.samePresentation(current); }
 

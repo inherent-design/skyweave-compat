@@ -16,7 +16,7 @@ class UpdatedDependencyAdmissionTest {
     }
 
     @Test void actualUpdatedPresentationMetadataAdmitsReviewedIndependentUnits() {
-        var mods = new HashMap<>(Map.of("fwa", "1.3.10-patch.1", "amendments", "1.21-2.3.6",
+        var mods = new HashMap<>(Map.of("fwa", "1.3.17", "amendments", "1.21-2.3.6",
                 "moonlight", "1.21.1-3.9.5", "subtle_effects", "1.15.3", "touch_n_motion", "1.0.5",
                 "sable", "2.0.6", "sablecompanion", "1.6.0", "minecraft", "1.21.1", "neoforge", "21.1.265"));
         var settings = on(Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES, Feature.SUBTLE_CAULDRON_PARTICLES,

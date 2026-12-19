@@ -150,6 +150,12 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.INCOMPATIBLE, incompatible));
                 continue;
             }
+            if (feature == Feature.VEIL_SODIUM_NORMALS
+                    && "4.6.0".equals(mods.get("veil"))) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of(
+                        "Veil 4.6.0 native Sodium fluid normals")));
+                continue;
+            }
             if (feature == Feature.SSRD_DH_PROJECTION && "2.1.1-beta".equals(mods.get("ssrd"))) {
                 reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("SSRD's native Distant Horizons projection")));
                 continue;
@@ -224,13 +230,24 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 return DependencyVersions.exact(baseline, "1.1.1", "1.1.4");
             return DependencyVersions.exact(baseline);
         }
-        if (feature == Feature.FUSION_BACKFACES && id.equals("fusion") && baseline.equals("1.3.16"))
-            return DependencyVersions.exact(baseline, "1.3.17");
+        if (feature == Feature.FUSION_BACKFACES && id.equals("fusion") && baseline.equals("1.3.18"))
+            return DependencyVersions.exact(baseline, "1.3.16", "1.3.17");
         if ((feature == Feature.LINKAGE_JADE || feature == Feature.LINEAR_JADE)
                 && id.equals("jade") && baseline.equals("15.10.6+neoforge"))
             return DependencyVersions.exact(baseline, "15.11.0+neoforge");
 
-        // The custody transaction cancels a private method continuation after two native mount sites.
+        // Reviewed successor aliases retain independent feature contracts.
+        if (feature == Feature.CHALK_SYMBOL_COMMIT && id.equals("chalk"))
+            return DependencyVersions.exact(baseline, "2.0.4");
+        if (feature == Feature.SNOW_REAL_MAGIC_CLIMATE && id.equals("snowrealmagic"))
+            return DependencyVersions.exact(baseline, "12.2.8+neoforge");
+        if (feature == Feature.DIEGESIS_EMF_SCAN && id.equals("diegesis"))
+            return DependencyVersions.exact(baseline, "1.0.0-beta.25");
+        if (id.equals("variantsandventures")) return DependencyVersions.exact(baseline, "1.0.30");
+        if (feature == Feature.PARACHUTIST_BACKPACK && id.equals("travelersbackpack"))
+            return DependencyVersions.exact(baseline, "10.1.42");
+        if (feature == Feature.OFFGRID_FUSION_CONNECTIONS && id.equals("fusion"))
+            return DependencyVersions.exact(baseline, "1.3.17");
         if (feature == Feature.CARRYON_STACK_CUSTODY && id.equals("carryon"))
             return DependencyVersions.exact(baseline);
         // Private model/context and merged callback contracts: a future shared API
@@ -241,12 +258,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             default -> false;
         }) {
             // Retain only the exact prior reviewed cohort, without opening a patch family.
-            if (id.equals("amendments") && baseline.equals("1.21-2.3.6"))
-                return DependencyVersions.exact(baseline, "1.21-2.3.1");
-            if (id.equals("fwa") && baseline.equals("1.3.10"))
-                return DependencyVersions.exact(baseline, "1.3.10-patch.1");
-            if (id.equals("moonlight") && baseline.equals("1.21.1-3.9.4"))
-                return DependencyVersions.exact(baseline, "1.21.1-3.8.3", "1.21.1-3.9.5");
+            if (id.equals("amendments") && baseline.equals("1.21-2.3.7"))
+                return DependencyVersions.exact(baseline, "1.21-2.3.1", "1.21-2.3.6");
+            if (id.equals("moonlight") && baseline.equals("1.21.1-3.9.6"))
+                return DependencyVersions.exact(baseline, "1.21.1-3.8.3", "1.21.1-3.9.4", "1.21.1-3.9.5");
             return DependencyVersions.exact(baseline);
         }
 
@@ -288,13 +303,13 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FLASHBACK_KEYFRAME_HISTORY -> Map.of("flashback", "0.39.10", "flashback_neoforge_fixed", "1.0.21");
             case FLASHBACK_RECORDING_ACTIONS -> Map.of("flashback", "0.39.10");
             case FLASHBACK_DH_LEVELS -> Map.of("flashback", "0.39.10", "distanthorizons", "3.4.1");
-            case TOUCH_CAULDRONS -> Map.of("touch_n_motion", "1.0.5", "amendments", "1.21-2.3.6", "moonlight", "1.21.1-3.9.4");
-            case SUBTLE_CAULDRON_PARTICLES -> Map.of("subtle_effects", "1.15.3", "fwa", "1.3.10", "amendments", "1.21-2.3.6", "moonlight", "1.21.1-3.9.4");
+            case TOUCH_CAULDRONS -> Map.of("touch_n_motion", "1.0.5", "amendments", "1.21-2.3.7", "moonlight", "1.21.1-3.9.6");
+            case SUBTLE_CAULDRON_PARTICLES -> Map.of("subtle_effects", "1.15.3", "fwa", "1.3.17", "amendments", "1.21-2.3.7", "moonlight", "1.21.1-3.9.6");
 
             case AMENDMENTS_CAULDRON_MODELS, AMENDMENTS_DYE_HEAT -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265",
-                    "amendments", "1.21-2.3.6", "moonlight", "1.21.1-3.9.4");
-            case FWA_CAULDRONS, FWA_JUKEBOXES -> Map.of("fwa", "1.3.10", "amendments", "1.21-2.3.6", "moonlight", "1.21.1-3.9.4");
-            case FWA_SABLE_FRAMES -> Map.of("fwa", "1.3.10", "sable", "2.0.6", "sablecompanion", "1.6.0", "minecraft", "1.21.1");
+                    "amendments", "1.21-2.3.7", "moonlight", "1.21.1-3.9.6");
+            case FWA_CAULDRONS, FWA_JUKEBOXES -> Map.of("fwa", "1.3.17", "amendments", "1.21-2.3.7", "moonlight", "1.21.1-3.9.6");
+            case FWA_SABLE_FRAMES -> Map.of("fwa", "1.3.17", "sable", "2.0.6", "sablecompanion", "1.6.0", "minecraft", "1.21.1");
             case SABLE_TRANSFER_RETIREMENT -> Map.of("sable", "2.0.6", "minecraft", "1.21.1");
 
             case MAIN_MENU_IDENTITY -> Map.of();
@@ -320,15 +335,15 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case EFFORTLESS_KEY_MODIFIERS -> Map.of("effortlessbuilding", "4.2");
             case CNM_KEY_MODIFIERS -> Map.of("clutternomore", "3.1.5+1.21.1");
             case POWER_GRID_KEY_MODIFIERS -> Map.of("powergrid", "0.6.2");
-            case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.8+neoforge");
+            case SNOW_REAL_MAGIC_CLIMATE -> Map.of("snowrealmagic", "12.2.11+neoforge");
             case SNOW_UNDER_TREES_CLIMATE -> Map.of("snowundertrees", "1.7");
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Map.of("modefite", "1.0.1+1.21.1");
             case RCH_EXPANDED_CROPS, RCH_HOE_FOOTPRINTS -> Map.of("rightclickharvest", "4.7.2+1.21.1", "jamlib", "1.3.6+1.21.1", "architectury", "13.0.12");
             case PATROL_CHANCE -> Map.of();
             case CHUNK_UNLOAD_OWNER -> Map.of("minecraft", "1.21.1", "neoforge", "21.1.265");
-            case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.30");
-            case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.30","lithostitched","1.8.1");
-            case MURK_WATER -> Map.of("variantsandventures", "1.0.30", "sky_archipelago", "1.4");
+            case VARIANT_SPAWNERS -> Map.of("variantsandventures", "1.0.31");
+            case VARIANT_TRIAL_ALIASES -> Map.of("variantsandventures","1.0.31","lithostitched","1.8.1");
+            case MURK_WATER -> Map.of("variantsandventures", "1.0.31", "sky_archipelago", "1.4");
             case WINGSUIT_SKIN_COVERAGE -> Map.of("parachutist", "1.2.0", "skinlayers3d", "1.11.4", "minecraft", "1.21.1");
             case HAND_EFFECTS -> Map.of("iris", "1.8.14-beta.1+mc1.21.1", "hmioutline", "2.3.3+mc1.21.1");
             case BETTER_VILLAGE_CONFIG -> Map.of("bettervillage", "3.3.1", "libraryferret", "4.0.0");
@@ -362,16 +377,16 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case CREATE_BACKFACES -> Map.of("create", "6.0.10");
             case CREATE_COPYCAT_BACKFACES -> Map.of("create", "6.0.10");
             case COPYCATS_BACKFACES -> Map.of("create", "6.0.10", "copycats", "3.0.11+mc.1.21.1-neoforge");
-            case FUSION_BACKFACES -> Map.of("fusion", "1.3.16");
+            case FUSION_BACKFACES -> Map.of("fusion", "1.3.18");
             case CREATE_WINDOWS -> Map.of("create", "6.0.10");
             case RECHISELED_GLASS -> Map.of("rechiseled", "1.2.6");
             case EFFORTLESS_HISTORY_CUSTODY -> Map.of("effortlessbuilding", "4.2");
-            case CHALK_SYMBOL_COMMIT -> Map.of("chalk", "2.0.4");
+            case CHALK_SYMBOL_COMMIT -> Map.of("chalk", "2.0.6");
             case ULTRAMARINE_KILN_OUTPUT -> Map.of("ultramarine", "0.7");
             case RECHISELED_CONSTRUCTION_UNITS -> Map.of("rechiseled", "1.2.6", "clutternomore", "3.1.5+1.21.1");
             case OFFGRID_CAPTURED_DROPS -> Map.of("offgrid", "1.0.7+1.21.1");
             case OFFGRID_SODIUM_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.14+mc1.21.1");
-            case OFFGRID_FUSION_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.17");
+            case OFFGRID_FUSION_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.18");
             case QUESTLOG_INTERFACE, QUESTLOG_NOTIFICATIONS, QUESTLOG_REWARD_VALIDATION -> Map.of("questlog", "3.6.0");
             case TERRAIN, ORE_PLACEMENT, CARVERS, CAVE_BIOMES, ANCIENT_CITIES, SPAWN,
                     STRUCTURE_LOCATION, STRUCTURE_COMMAND, STRUCTURE_DISTRIBUTION, GROUND_SUPPORT, ALTITUDE_HABITATS, WATER_SPAWNS, CLIMATE, ISLAND_CLOUDS, ISLAND_VOID -> Map.of("sky_archipelago", "1.4");
@@ -381,13 +396,13 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case SKYBOUND_SHARED_USE -> Map.of("grapplemod", "1.1+1.21.1.neoforge");
             case PARACHUTIST_RESPONSIVE_DEPLOYMENT -> Map.of("parachutist", "1.2.0");
             case PARACHUTIST_EQUIPMENT -> Map.of("parachutist", "1.2.0", "curios", "9.6.1+1.21.1");
-            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.2.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.42");
+            case PARACHUTIST_BACKPACK -> Map.of("parachutist", "1.2.0", "curios", "9.6.1+1.21.1", "travelersbackpack", "10.1.43");
             case PARACHUTIST_CREATE_BASIN -> Map.of("create", "6.0.10");
             case PARACHUTIST_RECIPES -> Map.of("emi", "1.1.24+1.21.1+neoforge");
             case PARACHUTIST_RED_BULL -> Map.of("parachutist", "1.2.0");
             case DELIVERY_DISTANCE, DELIVERY_CHUNKS, DELIVERY_STRUCTURE_SEARCH -> Map.of("aeronautics_delivery_quests", "1.1.1");
             case DELIVERY_LANDING -> Map.of("aeronautics_delivery_quests", "1.1.1", "skyvillages", "1.0.6", "architectury", "13.0.12");
-            case DIEGESIS_EMF_SCAN -> Map.of("diegesis", "1.0.0-beta.25", "minecraft", "1.21.1");
+            case DIEGESIS_EMF_SCAN -> Map.of("diegesis", "1.0.0-beta.28", "minecraft", "1.21.1");
             case FISHING_TEAM_CATCHES -> Map.of("starcatcher", "4.4-NEOFORGE-1.21.1", "ftbteams", "2101.1.12");
 
             case FISHING_SPECIES -> Map.of("handson_fishing", "1.1.3", "starcatcher", "4.4-NEOFORGE-1.21.1");
@@ -401,8 +416,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINKAGE_INTERACTIONS -> Map.of("aeronautics_utility_objects", "0.2.9", "create", "6.0.10", "sable", "2.0.6", "simulated", "1.3.3");
             case LINKAGE_JOINT_BODIES -> Map.of("aeronautics_utility_objects", "0.2.9", "sable", "2.0.6");
             case LINKAGE_JADE -> Map.of("aeronautics_utility_objects", "0.2.9", "jade", "15.10.6+neoforge");
-            case LINK_GUI_INTERACTIONS, LINK_GUI_RELOCATION -> Map.of("createredstonelinkgui", "1.21.1-1.9.2", "create", "6.0.10");
-            case LINK_GUI_SABLE -> Map.of("createredstonelinkgui", "1.21.1-1.9.2", "create", "6.0.10", "sable", "2.0.6");
+            case LINK_GUI_INTERACTIONS, LINK_GUI_RELOCATION -> Map.of("createredstonelinkgui", "1.21.1-1.9.3", "create", "6.0.10");
+            case LINK_GUI_SABLE -> Map.of("createredstonelinkgui", "1.21.1-1.9.3", "create", "6.0.10", "sable", "2.0.6");
             case ACCESSORIES_CURIO_BREAK, ACCESSORIES_CURIOS_BINDINGS -> Map.of("curios", "9.6.1+1.21.1", "accessories", "1.1.0-beta.54+1.21.1",
                     "accessories_compat_layer", "0.1.13");
             case REDSTONE_LOGIC -> Map.of("create_redstone_additions", "1.0.6", "create", "6.0.10");

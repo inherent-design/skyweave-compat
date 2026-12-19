@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(targets = "fr.madu59.fwa.FancyWorldAnimationsClient", remap = false)
 abstract class FwaSableFrameMixin {
-    @WrapOperation(method = "onBlockUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Z)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D"), require = 2, allow = 2)
+    @WrapOperation(method = "distanceToPlayer(Lnet/minecraft/core/BlockPos;)D",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D"), require = 1, allow = 1)
     private static double skyweave$creationDistance(Vec3 camera, Vec3 point, Operation<Double> original) {
         return original.call(camera, FwaSableFrame.worldPoint(point));
     }

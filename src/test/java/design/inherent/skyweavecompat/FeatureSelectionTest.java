@@ -190,7 +190,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1"), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(feature), Map.of("fusion", "1.3.17"), true).mixins(true).isEmpty());
-        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.18"), true));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("offgrid", "1.0.7+1.21.1", "fusion", "1.3.19"), true));
         assertTrue(FeatureSelection.select(only(), Map.of("offgrid", "future", "fusion", "future"), true).mixins(true).isEmpty());
     }
 
@@ -205,7 +205,7 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(feature), Map.of("sodium", "0.8.14+mc1.21.1"), true).mixins(true).isEmpty());
         assertTrue(FeatureSelection.select(only(), Map.of("offgrid", "future", "sodium", "future"), true).mixins(true).isEmpty());
         assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
-                Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.15+mc1.21.1"), true));
+                Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.16+mc1.21.1"), true));
         assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature),
                 Map.of("offgrid", "1.0.8+1.21.1", "sodium", "0.8.14+mc1.21.1"), true));
     }

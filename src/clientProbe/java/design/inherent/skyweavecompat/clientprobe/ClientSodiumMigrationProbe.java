@@ -20,7 +20,7 @@ final class ClientSodiumMigrationProbe {
         var marker = JsonParser.parseString(Files.readString(root.resolve("sodium-qualification.json"))).getAsJsonObject();
         check(marker.get("owner").getAsString().equals("portfolio8-sodium-boundary"), "Owned Sodium fixture required");
         String mode = System.getProperty("skyweave_compat.probe.sodiumMigration", "");
-        check(mode.equals("original") || mode.equals("repaired"), "Explicit original/repaired observation required");
+        check(mode.equals("original") || mode.equals("repaired") || mode.equals("native"), "Explicit original/repaired observation required");
         check(hash("skyweave_compat").equals(marker.get("runtimeSha256").getAsString()), "Loaded runtime differs");
         check(hash("veil").equals(marker.get("veilSha256").getAsString()), "Loaded Veil differs");
         var out = new JsonObject(); out.addProperty("mode", mode);
@@ -30,6 +30,8 @@ final class ClientSodiumMigrationProbe {
         boolean active = design.inherent.skyweavecompat.OptionalIntegrations.selection().active().stream()
                 .anyMatch(feature -> feature.key.equals("veil.sodium_fluid_normals"));
         out.addProperty("adapterActive", active);
+        boolean nativeOwner = mode.equals("native");
+        check(!nativeOwner || versions.get("veil").getAsString().equals("4.6.0") && versions.get("sodium").getAsString().equals("0.8.15+mc1.21.1"), "Exact native replacement tuple required");
         check(active == mode.equals("repaired"), "Selected API adapter differs from control");
         if (marker.has("irisSha256")) {
             check(hash("iris").equals(marker.get("irisSha256").getAsString()), "Loaded Iris differs");
@@ -37,7 +39,7 @@ final class ClientSodiumMigrationProbe {
             var targets = new JsonObject(); out.add("existingRendererTargets", targets);
             for (var feature : java.util.List.of(design.inherent.skyweavecompat.Feature.FRAMEBUFFER,
                     design.inherent.skyweavecompat.Feature.MATERIAL_IDS, design.inherent.skyweavecompat.Feature.SINGLE_BLOCK_PASSES))
-                check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(feature), "Required renderer control inactive: " + feature.key);
+                check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(feature), "Required renderer control differs: " + feature.key);
             for (String target : java.util.List.of("foundry.veil.impl.client.render.shader.program.ShaderProgramImpl$Wrapper",
                     "net.minecraft.client.renderer.block.ModelBlockRenderer",
                     "dev.ryanhcode.sable.sublevel.render.dispatcher.VanillaSubLevelRenderDispatcher")) {
@@ -84,9 +86,9 @@ final class ClientSodiumMigrationProbe {
             }
             out.addProperty("nativeMergedHandlers", handlers); out.addProperty("oldNormalCalls", oldNormal);
             out.addProperty("newNormalCalls", newNormal); out.addProperty("nativeTextureCalls", newTexture);
-            out.addProperty("passed", mode.equals("repaired") && handlers == 1 && oldNormal == 0 && newNormal == 1 && newTexture == 1);
+            out.addProperty("passed", (mode.equals("repaired") || nativeOwner) && handlers == 1 && oldNormal == 0 && newNormal == 1 && newTexture == 1);
             out.addProperty("exportSha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(exported))));
-            if (mode.equals("repaired")) {
+            if (mode.equals("repaired") || nativeOwner) {
                 out.add("nativeHandlerWrites", executeHandler(renderer));
                 out.addProperty("scope", "Actual transformed renderer handler writes eight exact normals to native Veil-extended Sodium vertices; no fluid-mesh execution, shader draw or whole-cohort acceptance");
             }

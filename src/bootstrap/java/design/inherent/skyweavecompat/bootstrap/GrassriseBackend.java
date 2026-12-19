@@ -10,6 +10,7 @@ public final class GrassriseBackend {
     public static final String STABLE = "0.8.13+mc1.21.1";
     public static final String BETA = "0.8.14-beta.3+mc1.21.1";
     public static final String RELEASE = "0.8.14+mc1.21.1";
+    public static final String HOTFIX = "0.8.15+mc1.21.1";
     public static final String IRIS = "1.8.14-beta.1+mc1.21.1";
     public static final Map<String, String> DEPENDENCIES = Map.of(
             "minecraft", "1.21.1", "neoforge", "21.1.265",
@@ -27,7 +28,7 @@ public final class GrassriseBackend {
     }
 
     public static boolean portedPath(String sodium) {
-        return BETA.equals(sodium) || RELEASE.equals(sodium);
+        return BETA.equals(sodium) || RELEASE.equals(sodium) || HOTFIX.equals(sodium);
     }
 
     public static Mode select(boolean client, boolean enabled, Map<String, String> versions) {
@@ -38,7 +39,7 @@ public final class GrassriseBackend {
             if (!(dependency.getKey().equals("sodium") ? portedPath(versions.get("sodium"))
                     : dependency.getValue().equals(versions.get(dependency.getKey()))))
                 throw new IllegalStateException("Cannot enable " + KEY + ": " + dependency.getKey()
-                        + " requires " + dependency.getValue() + (dependency.getKey().equals("sodium") ? " or " + RELEASE : "")
+                        + " requires " + dependency.getValue() + (dependency.getKey().equals("sodium") ? " or " + RELEASE + " or " + HOTFIX : "")
                         + ", installed " + versions.get(dependency.getKey())
                         + ". Disable " + KEY + " in " + StartupSnapshot.FILE + " to retain native behavior.");
         return Mode.BETA;

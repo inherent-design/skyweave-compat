@@ -103,10 +103,12 @@ dependencies {
     bootstrapCompileOnly('org.apache.maven:maven-artifact:3.8.5') { transitive = false }
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
-    compileOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
-    testRuntimeOnly('maven.modrinth:fwa:hLXAMrG5') { transitive = false }
-    compileOnly('maven.modrinth:amendments:DrinyXMY') { transitive = false }
-    compileOnly('maven.modrinth:moonlight:8J2Epu7B') { transitive = false }
+    compileOnly('maven.modrinth:veil:MI5M3dWo') { transitive = false }
+    testImplementation('maven.modrinth:veil:MI5M3dWo') { transitive = false }
+    compileOnly('maven.modrinth:fwa:zqqhGJgc') { transitive = false }
+    testRuntimeOnly('maven.modrinth:fwa:zqqhGJgc') { transitive = false }
+    compileOnly('maven.modrinth:amendments:f5AlVVcs') { transitive = false }
+    compileOnly('maven.modrinth:moonlight:RPo9xKin') { transitive = false }
     compileOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('maven.modrinth:modefite-item-definition-backport:cy8BkRZc') { transitive = false }
     compileOnly('maven.modrinth:better-combat:VhIOvcXP') { transitive = false }
@@ -115,12 +117,12 @@ dependencies {
     testRuntimeOnly('maven.modrinth:playeranimator:HJZB6bmA') { transitive = false }
     testRuntimeOnly('curse.maven:touch-and-motion-1734204:9524859') { transitive = false }
     compileOnly('curse.maven:parachutist-1736997:10154346') { transitive = false }
-    compileOnly('maven.modrinth:travelersbackpack:5LyI0fiz') { transitive = false }
+    compileOnly('maven.modrinth:travelersbackpack:AhoYalvq') { transitive = false }
     testRuntimeOnly('curse.maven:parachutist-1736997:10154346') { transitive = false }
     testRuntimeOnly('curse.maven:refurbished-furniture-897116:7473565') { transitive = false }
     compileOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
     testRuntimeOnly('maven.modrinth:grapplemod-skybound:ejlIzfJ8') { transitive = false }
-    compileOnly('maven.modrinth:variants-and-ventures:Efvt97uC') { transitive = false }
+    compileOnly('maven.modrinth:variants-and-ventures:5RByYYYw') { transitive = false }
     compileOnly('maven.modrinth:rightclickharvest:HyE2GtVg') { transitive = false }
     compileOnly('maven.modrinth:jamlib:n6UM6TcS') { transitive = false }
     compileOnly('maven.modrinth:kaleidoscope-cookery:COtTVhOl') { transitive = false }
@@ -142,15 +144,15 @@ dependencies {
     compileOnly('maven.modrinth:macaws-bridges:aQ7rY7ng') { transitive = false }
     analogSource('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
     compileOnly('maven.modrinth:iMAVG2nH:DSp3lee6') { transitive = false }
-    compileOnly('maven.modrinth:cloth-config:izKINKFg') { transitive = false }
-    compileOnly('maven.modrinth:fusion-connected-textures:bMsje0Q7') { transitive = false }
+    compileOnly('maven.modrinth:cloth-config:hKRoaPL6') { transitive = false }
+    compileOnly('maven.modrinth:fusion-connected-textures:OrZdS3zr') { transitive = false }
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
     compileOnly('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:offgrid:LwHREOwC') { transitive = false }
     compileOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:additional-placements:ykbYfnDs') { transitive = false }
-    compileOnly('maven.modrinth:chalk-mod:KaChwzyu') { transitive = false }
+    compileOnly('maven.modrinth:chalk-mod:PQDWhBtq') { transitive = false }
     constructionSource('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:yigd:Axk4bfXT') { transitive = false }
     compileOnly('curse.maven:hands-on-fishing-1845118:10181763') { transitive = false }
@@ -162,8 +164,8 @@ dependencies {
     testRuntimeOnly('net.createmod.ponder:ponder-neoforge:1.0.92+mc1.21.1') { transitive = false }
     compileOnly('maven.modrinth:create-aeronautics-transmission-linkage:WoUjC6d4') { transitive = false }
     testRuntimeOnly('maven.modrinth:create-aeronautics-transmission-linkage:WoUjC6d4') { transitive = false }
-    compileOnly('maven.modrinth:create-redstone-link-gui:s8Yw7I6l') { transitive = false }
-    testRuntimeOnly('maven.modrinth:create-redstone-link-gui:s8Yw7I6l') { transitive = false }
+    compileOnly('maven.modrinth:create-redstone-link-gui:eAIprcf2') { transitive = false }
+    testRuntimeOnly('maven.modrinth:create-redstone-link-gui:eAIprcf2') { transitive = false }
     compileOnly('maven.modrinth:create-redstone-additions:Hvlv9gb6') { transitive = false }
     testRuntimeOnly('maven.modrinth:create-redstone-additions:Hvlv9gb6') { transitive = false }
     compileOnly('maven.modrinth:linear-bearing:8SJdnoXS') { transitive = false }
@@ -192,7 +194,7 @@ dependencies {
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
     sodiumBetaSource('maven.modrinth:sodium:sDssEy9Z') { transitive = false }
-    sodiumReleaseSource('maven.modrinth:sodium:EC6PqiQw') { transitive = false }
+    sodiumReleaseSource('maven.modrinth:sodium:npJ9iftz') { transitive = false }
     sodiumSource('maven.modrinth:sodium:uMOpc5uV') { transitive = false }
     aeronauticsSource('maven.modrinth:create-aeronautics:demX2roU') { transitive = false }
     veilSource('maven.modrinth:sable:fg9dTRz9') { transitive = false }
@@ -361,7 +363,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'travelersbackpack'
         }?.file
         if (backpack == null || java.security.MessageDigest.getInstance('SHA-256').digest(backpack.bytes).encodeHex().toString()
-                != '33aaf272a8227b42d32d7ff8cceaf96cef1ea74381507f3ff484a8276d66c299')
+                != 'afe454cfa52c9983209008df1d8e6bc04206ad5f29407ff15c9bcdfefae04cc2')
             throw new GradleException('Unexpected Traveler Backpack compile-only dependency')
         def quests = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'dev.ftb.mods' && it.name == 'ftb-quests-neoforge'
@@ -387,9 +389,11 @@ tasks.register('verifyUpstream') {
         if (grassrise == null || java.security.MessageDigest.getInstance('SHA-256').digest(grassrise.bytes).encodeHex().toString() != '469aeeb0d368b1a37e5c5b02af206bfced496722b64e1c350a4aca8367d15351')
             throw new GradleException('Unexpected Grassrise compile-only dependency')
 
-        ['fwa': '4a61037c9acdbce7106c7f42c76ff15764bdc782a8b5db11d8995308dd8ea09f',
-         'amendments': '5ca740abf437740cbf62e13016590f4a7507dc9cbf75498c1cb77f6e430cfeba',
-         'moonlight': '43f3c381bc5f2bcebc7a486cd3d1284b67dbd2a86b89b3a4e766a0abf976d951',
+        ['cloth-config': 'a9e5a11956b9e1600a7a11565987e2903cf20ef1208554c2daf8e6bba73c130f',
+         'veil': 'c0a3ee1ac776a8fa1a2cde78722964265fd7bc51bb2d166d46b09765f9c9211d',
+         'fwa': '2ec4560143b74b5f87659fa44bb89799af0df637031e7c8c884dd7a006c39645',
+         'amendments': '6bb2beade81b94437d8d171841449084dc42a1dcbc4496f84a0a42c4c0d8229f',
+         'moonlight': '3cb653f1ff215ab01baedd55cf372c42b5b56a8118ea1d1c7b0d3d0ebb0e3683',
          'grapplemod-skybound': '6e973cff926db4b70cf36b745933ebdc1469e2c02eefd245f9c2fe3bf2eb1248',
          'better-combat': '0446e9faa98b764ba010ac31e337d14ac96bbb2fbfeff9b599e1efd510dfde5a',
          'playeranimator': 'dbe5de45f5cd60c0e5e47af14e6d564534a98456e973cf670cb881f6938eee92',
@@ -408,11 +412,11 @@ tasks.register('verifyUpstream') {
          'copycats': 'eab9c71e0cc133c38f1063fc9c892599207240a1f0559ce1e3ecddc4ad7aa759',
          'surveyor': '4c4534517021e5b7212346e25510123944558e5b0fcf1d605189548b6811a6a0',
          'macaws-bridges': '070b817d3282760d9789b22ce13779613c8b558e02012fd5884d343175d88fd9',
-         'fusion-connected-textures': '8038ec768a3695873d0fc1c1cf9ca008dbc5d9581a8d77b3a1cd708c767dc89a',
+         'fusion-connected-textures': '526ac6400ce45c5362abf0e447c43d568ae38f6907443f0efddeb5c758534695',
          'rechiseled': 'cd638bb122d7e1afce4f38b1c7da3af99be7b9f523869cfbc15e5347db5f8d9a',
          'yigd': 'dd2142a3c6a9d5b990ab36220be482f7aa9f528755f93b8fef8996f509ddcda2',
          'iMAVG2nH': '5972ec6c2aa8bafc2119dc19adaab5a36c52aa8fbeb73674a4a2584985cf0020',
-         'variants-and-ventures': '76a0b3a4577b7423ab7ca0fecde7488bd7c7ed4b0a4d4defadba81102e9cbc37',
+         'variants-and-ventures': '5cbad9dd9c14a8180f38ea65b2fd18c375893df016d2a41274d1fa96b869f823',
          'lithostitched': 'e0da669fa5facc61a09b9b7bae21b322993de1fcd1eb05787adffb7309598cca'].each { name, expected ->
             def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
                 it.moduleVersion.id.group == 'maven.modrinth' && it.name == name
@@ -436,7 +440,7 @@ tasks.register('verifyUpstream') {
                 throw new GradleException("Unexpected ${name} fishing compile-only dependency")
         }
 
-        ['create-redstone-link-gui': '34cb29227e7aa2a497956aa6f5bb74f07f40f134346ca847c0d4350b87345c97',
+        ['create-redstone-link-gui': 'a6ce62ad9d50e299070a70b39f7c5e6fbf6b98d56f83384223d8ad4682f64bbd',
          'create-redstone-additions': '766292f66f19557c5b2c21d790a01ae4db69d2a3cea30551b2507d18fce6245e'].each { name, expected ->
             def artifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
                 it.moduleVersion.id.group == 'maven.modrinth' && it.name == name
@@ -640,7 +644,10 @@ def veilTestJar = pinnedNestedJar('extractVeil', configurations.veilSource,
         'META-INF/jarjar/veil-neoforge-1.21.1-4.3.2.jar',
         '9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2',
         '774b83887d882dc47cd4d29d140cef0c8677747a6fe7799649f490926a4e0265')
-tasks.named('compileProbeJava') { classpath += veilTestJar }
+tasks.named('test', Test) {
+    dependsOn veilTestJar
+    systemProperty 'skyweave.test.legacyVeil', veilTestJar.singleFile.absolutePath
+}
 def aeronauticsTestJar = pinnedNestedJar('extractAeronautics', configurations.aeronauticsSource,
         'META-INF/jarjar/dev.eriksonn.aeronautics.aeronautics-neoforge-1.21.1-1.3.3.jar',
         'f430c52eedc1a20f7458c9f5b07cc212fe90869bd302c69c6dedf7b75a2a5c9f',
@@ -662,9 +669,9 @@ def sodiumBetaTestJar = pinnedNestedJar('extractSodiumPreviewBeta', configuratio
         '55c311153a0a5e4053c1ad5e8b108603a1aa2e7f32b20ddc04b82b9e780bda79',
         '7546ea720572570ed3fe4080966a68ba3d89ba6b0d3fe129f06fba1933112d42')
 def sodiumReleaseTestJar = pinnedNestedJar('extractSodiumRelease', configurations.sodiumReleaseSource,
-        'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.14+mc1.21.1-mod.jar',
-        'fe9fbed5eba308a365918ae3edfc332584dbb755aabf5f4d37bf94a9cea5c651',
-        '1df6fb077485348baf996fa4048bb1f5c55cb80db44f2c663170ac12e324be65')
+        'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.15+mc1.21.1-mod.jar',
+        '2cb5842101f43d21ebeaa03dc0cf3cd5c88e3893306d00431f276ddfa599bb9a',
+        'a65961b7aba6bb67af3fb3c0c9055f5bbcd77f84a9a6105ece7b6f34be557db1')
 def constructionConfigApi = pinnedNestedJar('extractConstructionConfigApi', configurations.constructionSource,
         'META-INF/jarjar/kaleido-config-0.3.3+1.3.2.jar',
         '6a9d40b17bd658faf762f07a9b5a9c244f06bd864b26979d508c70d6f7f2356f',
@@ -682,14 +689,12 @@ dependencies {
     compileOnly analogJar
     testImplementation analogJar
     compileOnly simulatedJar
-    compileOnly veilTestJar
     compileOnly companionJar
     testImplementation simulatedJar
     testImplementation companionJar
     compileOnly flywheelTestJar
     testImplementation flywheelTestJar
     testImplementation sodiumTestJar
-    testImplementation veilTestJar
     testImplementation aeronauticsTestJar
 }
 tasks.register('framebufferServerProbe', JavaExec) {

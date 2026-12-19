@@ -28,10 +28,10 @@ class DependencyVersionsTest {
         var sodium = DependencyVersions.contract("sodium", "0.8.13+mc1.21.1");
         assertEquals("4.3.2", veil.developedAgainst());
         assertEquals("0.8.13+mc1.21.1", sodium.developedAgainst());
-        assertEquals(java.util.Set.of("4.3.2", "4.4.0", "4.5.2"), veil.exactVersions());
-        assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1"), sodium.exactVersions());
+        assertEquals(java.util.Set.of("4.3.2", "4.4.0", "4.5.2", "4.6.0"), veil.exactVersions());
+        assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1"), sodium.exactVersions());
         for (String version : List.of("4.3.3", "4.4.1", "4.5.1", "4.5.3", "4.4.0-dev")) assertFalse(veil.accepts(version));
-        for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.15+mc1.21.1", "0.8.16+mc1.21.1"))
+        for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.16+mc1.21.1"))
             assertFalse(sodium.accepts(version));
         assertFalse(DependencyVersions.contract("veil", "4.4.0").accepts("4.3.2"));
         assertFalse(DependencyVersions.contract("sodium", "0.8.14-beta.3+mc1.21.1").accepts("0.8.13+mc1.21.1"));
@@ -69,7 +69,7 @@ class DependencyVersionsTest {
             for (String id : update.getValue().keySet()) {
                 var missing = new HashMap<>(mods);missing.remove(id);
                 assertFalse(FeatureSelection.select(selected, missing, true).enabled(feature));
-                var future = new HashMap<>(mods);future.put(id, id.equals("sodium") ? "0.8.15+mc1.21.1" : "future");
+                var future = new HashMap<>(mods);future.put(id, id.equals("sodium") ? "0.8.16+mc1.21.1" : "future");
                 assertThrows(IllegalStateException.class, () -> FeatureSelection.select(selected, future, true));
                 assertTrue(FeatureSelection.select(settings(), future, true).active().isEmpty());
             }

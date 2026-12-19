@@ -20,6 +20,7 @@ final class ClientDependencyUpdateProbe {
     private boolean opened, seeded, done;
     private int ticks;
     private ClientDiegesisEmfProbe emf;
+    private ClientProviderUpgradeProbe providers;
     private ClientShaderUpdateProbe shader;
     private ClientDirectSourceRenderProbe rendering;
     private ClientDirectSourceUiProbe ui;
@@ -32,7 +33,7 @@ final class ClientDependencyUpdateProbe {
     ClientDependencyUpdateProbe() {
         if (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("sodium-qualification.json")))
             throw new IllegalStateException("Missing disposable dependency fixture marker");
-        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing") && !scene.equals("carryon") && !scene.equals("copycat-roster")) throw new IllegalArgumentException("Unknown dependency fixture");
+        if (!scene.equals("veil") && !scene.equals("fluid") && !scene.equals("emf") && !scene.equals("shader") && !scene.equals("rendering") && !scene.equals("ui") && !scene.equals("landing") && !scene.equals("carryon") && !scene.equals("copycat-roster") && !scene.equals("providers")) throw new IllegalArgumentException("Unknown dependency fixture");
         if (scene.equals("carryon") && (!Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("carryon-review-fixture.json")) || !Files.isRegularFile(FMLPaths.GAMEDIR.get().resolve("saves/main-update-review/level.dat"))))
             throw new IllegalStateException("CarryOn review requires the marked existing owned world");
         if (scene.equals("carryon")) {
@@ -86,7 +87,7 @@ final class ClientDependencyUpdateProbe {
                     mc.createWorldOpenFlows().openWorld("main-update-review", () -> finish(failed("Owned shader world did not reopen")));
                     return;
                 }
-                mc.createWorldOpenFlows().createFreshLevel(scene.equals("shader") ? "main-update-review" : "dependency-review",
+                mc.createWorldOpenFlows().createFreshLevel(scene.equals("shader") ? "main-update-review" : scene.equals("providers") ? "provider-upgrade-review" : "dependency-review",
                         new LevelSettings("Dependency review", GameType.CREATIVE, false, Difficulty.PEACEFUL,
                                 true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(42, false, false),
                         registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
@@ -94,6 +95,10 @@ final class ClientDependencyUpdateProbe {
                 return;
             }
             if (mc.player == null || mc.getSingleplayerServer() == null || ++ticks < 40) return;
+            if (scene.equals("providers")) {
+                if (providers == null) providers = new ClientProviderUpgradeProbe();
+                var proof = providers.tick(); if (proof != null) finish(proof); return;
+            }
             if (scene.equals("carryon")) {
                 if (carryon == null) carryon = new ClientCarryOnAttachmentProbe();
                 var proof = carryon.tick(); if (proof != null) finish(proof); return;

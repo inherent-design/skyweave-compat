@@ -12,12 +12,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 public final class GuiRelocation {
     public static boolean movable(Level level, BlockPos pos) {
-        if (!level.hasChunkAt(pos) || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(ResourceLocation.parse("create:redstone_link"))) return false;
+        if (Config.MOVE_RANGE.get() <= 0 || !level.hasChunkAt(pos) || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(ResourceLocation.parse("create:redstone_link"))) return false;
         var support = BlockEntityBehaviour.get(level, pos, FactoryPanelSupportBehaviour.TYPE);
         return support == null || support.getLinkedPanels().isEmpty();
     }
@@ -28,9 +26,8 @@ public final class GuiRelocation {
         if (!GuiPermissions.canEdit(player, source, entity, true, range)
                 || !Objects.equals(GuiPermissions.frame(level, source), GuiPermissions.frame(level, target))
                 || GuiPermissions.project(level, source).distanceToSqr(GuiPermissions.project(level, target)) > range * range
-                || !GuiPermissions.position(server, entity, target, true)
-                || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, source, level.getBlockState(source), player)).isCanceled()) return deny(player);
-        // The stock handler retains orientation, support, replaceability and distance checks.
+                || !GuiPermissions.position(server, entity, target, true)) return deny(player);
+        // Native 1.9.3 retains break/place protection, orientation, support, replaceability, and distance checks.
         return true;
     }
     private static boolean deny(Player player) {

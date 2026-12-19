@@ -47,8 +47,10 @@ public final class ClientVeilFramebufferProbe {
             check(input.get("owner").getAsString().equals("portfolio8-grassrise-world") && input.get("veilFramebuffer").getAsBoolean(), "Explicit framebuffer fixture marker required");
         } catch (Exception error) { throw new IllegalStateException("Framebuffer fixture marker unavailable", error); }
         String mode = System.getProperty("skyweave_compat.probe.framebufferMode", "");
-        check(mode.equals("on") || mode.equals("off"), "Explicit framebuffer control required");
-        adapted = mode.equals("on"); active = this;
+        check(mode.equals("on") || mode.equals("off") || mode.equals("native"), "Explicit framebuffer control required");
+        adapted = mode.equals("on");
+        check(!mode.equals("native") || net.neoforged.fml.ModList.get().getModContainerById("veil").orElseThrow().getModInfo().getVersion().toString().equals("4.6.0"), "Exact native framebuffer owner required");
+        active = this;
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) observe(ShadowRenderer.ACTIVE ? "shadow" : "world");
         });
@@ -153,7 +155,7 @@ public final class ClientVeilFramebufferProbe {
             for (var entry : calls) if (!entry.getAsJsonObject().get("matches").getAsBoolean()) differences++;
             row.addProperty("differences", differences);
             row.addProperty("restorationMatches", differences == 0);
-            check(!adapted || differences == 0, "Adapted native wrapper leaked framebuffer bindings: " + calls);
+            check(!(adapted || System.getProperty("skyweave_compat.probe.framebufferMode", "").equals("native")) || differences == 0, "Adapted native wrapper leaked framebuffer bindings: " + calls);
             check(glGetError() == GL_NO_ERROR, "GL error after native wrapper calls");
         } finally {
             try { if (two != null) two.clear(); if (one != null) one.clear(); }

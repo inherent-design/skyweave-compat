@@ -44,8 +44,8 @@ public final class NativeSettingsPolicy {
         Set<String> expected;
         switch (entry.help()) {
             case "watersheds" -> { mod = "dynamicwaters"; version = "13.1.0"; expected = WATER_FIELDS; }
-            case "link_gui_client" -> { mod = "createredstonelinkgui"; version = "1.21.1-1.9.2"; expected = Set.of("clickMode"); }
-            case "link_gui_common" -> { mod = "createredstonelinkgui"; version = "1.21.1-1.9.2"; expected = Set.of("moveRange"); }
+            case "link_gui_client" -> { mod = "createredstonelinkgui"; version = "1.21.1-1.9.3"; expected = Set.of("clickMode"); }
+            case "link_gui_common" -> { mod = "createredstonelinkgui"; version = "1.21.1-1.9.3"; expected = Set.of("moveRange"); }
             default -> throw new IllegalArgumentException("Uncatalogued foreign native owner " + entry.id());
         }
         var actual = fields.stream().map(NativeFields.Field::key).collect(Collectors.toSet());

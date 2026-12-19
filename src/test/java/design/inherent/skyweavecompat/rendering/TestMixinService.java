@@ -29,6 +29,14 @@ public final class TestMixinService extends MixinServiceAbstract
     public Collection<String> getPlatformAgents() { return List.of(); }
     public IContainerHandle getPrimaryContainer() { return new ContainerHandleVirtual("veil-patch-tests"); }
     public InputStream getResourceAsStream(String name) {
+        // This service exercises the retained legacy adapters; current Veil owns its native fix.
+        String legacy = System.getProperty("skyweave.test.legacyVeil");
+        if (legacy != null && name.startsWith("foundry/veil/") && name.endsWith(".class")) {
+            try (var archive = new java.util.zip.ZipFile(legacy)) {
+                var entry = archive.getEntry(name);
+                if (entry != null) return new java.io.ByteArrayInputStream(archive.getInputStream(entry).readAllBytes());
+            } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+        }
         return getClass().getClassLoader().getResourceAsStream(name);
     }
     public URL[] getClassPath() { return new URL[0]; }

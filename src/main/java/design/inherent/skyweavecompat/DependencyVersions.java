@@ -72,12 +72,13 @@ public final class DependencyVersions {
             case "surveyor" -> exact(baseline, "1.2.4+1.21");
             case "hoofprint" -> exact(baseline, "1.3.0+1.21");
             // Selected successor targets are byte-identical at our existing hooks.
-            // Fluid normals retain their separately reviewed original target.
-            case "veil" -> baseline.equals("4.3.2") ? exact(baseline, "4.4.0", "4.5.2")
-                    : baseline.equals("4.4.0") ? exact(baseline, "4.5.2") : exact(baseline);
+            // The fluid-normal repair remains only for its legacy targets.
+            case "veil" -> baseline.equals("4.3.2") ? exact(baseline, "4.4.0", "4.5.2", "4.6.0")
+                    : baseline.equals("4.4.0") ? exact(baseline, "4.5.2", "4.6.0") : exact(baseline);
             case "sodium" -> baseline.equals("0.8.13+mc1.21.1")
-                    ? exact(baseline, "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1")
-                    : baseline.equals("0.8.14-beta.3+mc1.21.1") ? exact(baseline, "0.8.14+mc1.21.1") : exact(baseline);
+                    ? exact(baseline, "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1")
+                    : baseline.equals("0.8.14-beta.3+mc1.21.1") ? exact(baseline, "0.8.14+mc1.21.1", "0.8.15+mc1.21.1")
+                    : baseline.equals("0.8.14+mc1.21.1") ? exact(baseline, "0.8.15+mc1.21.1") : exact(baseline);
             default -> exact(baseline);
         };
     }

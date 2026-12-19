@@ -20,7 +20,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".ConstructionDoorFilterWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")
                 && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("skyweave_compat", "0.50.0-construction-dev.15");
         if (mixin.endsWith(".ConstructionDoorMeshWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionDoorMesh")
-                && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("sodium", "0.8.14+mc1.21.1") && configProvider("veil", "4.5.2");
+                && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1")) && (configProvider("veil", "4.5.2") || configProvider("veil", "4.6.0"));
         if (mixin.endsWith(".ConstructionReplayPingWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionReplayConsumer") && System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("distanthorizons", "3.4.0");
         if (java.util.Set.of("DhLifecycleApiFramesMixin", "DhLifecycleGameFramesMixin", "DhLifecycleUploadWitnessMixin", "DhLifecycleGpuWitnessMixin").contains(mixin.substring(mixin.lastIndexOf('.') + 1)) && Boolean.getBoolean("neighbors.probe.constructionReplayConsumer")) return System.getenv("SKYWEAVE_PACKET_REQUEST") != null && configProvider("distanthorizons", "3.4.0");
         if (mixin.endsWith(".ConstructionSableCollisionWitnessMixin")) return Boolean.getBoolean("neighbors.probe.constructionCollision")
@@ -65,7 +65,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
                 && Boolean.getBoolean("skyweave_compat.probe.lanternSeam"))
             return Boolean.getBoolean("skyweave_compat.probe.lanternSeam")
                     && configProvider("swinginglanterns", "1.21.1-2.1.2")
-                    && configProvider("sodium", "0.8.14+mc1.21.1");
+                    && (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
         if (mixin.endsWith(".FishingTeamWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.fishingStatistics")
                     && configProvider("starcatcher", "4.4-NEOFORGE-1.21.1")
@@ -92,23 +92,23 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
                     && Boolean.getBoolean("skyweave_compat.probe.animationJukeboxMesh")
                     && configProvider("amendments", "1.21-2.3.1") && configProvider("moonlight", "1.21.1-3.8.3")
-                    && configProvider("sodium", "0.8.14+mc1.21.1");
+                    && (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
 
         if (Boolean.getBoolean("skyweave_compat.probe.animationReview")
                 && Boolean.getBoolean("skyweave_compat.probe.animationHeldMesh")
                 && List.of("AnimationReviewHeldItemWitnessMixin", "AnimationReviewItemBufferWitnessMixin", "HeldReviewItemWitnessMixin")
                         .contains(mixin.substring(mixin.lastIndexOf('.') + 1)))
-            return configProvider("sodium", "0.8.14+mc1.21.1");
+            return (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
         if (Boolean.getBoolean("skyweave_compat.probe.animationReview")
                 && Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")
                 && List.of("HeldReviewPlayerRenderWitnessMixin", "HeldReviewCubeWitnessMixin", "HeldReviewSodiumCuboidWitnessMixin")
                         .contains(mixin.substring(mixin.lastIndexOf('.') + 1)))
-            return configProvider("sodium", "0.8.14+mc1.21.1");
+            return (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
 
         if (mixin.endsWith(".AnimationReviewStaticCauldronWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
                     && Boolean.getBoolean("skyweave_compat.probe.staticCauldronMesh")
-                    && configProvider("sodium", "0.8.14+mc1.21.1");
+                    && (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
 
         if (mixin.endsWith(".AnimationReviewTouchAimWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
@@ -125,7 +125,7 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
                     && Boolean.getBoolean("skyweave_compat.probe.animationContactFrame")
                     && Boolean.getBoolean("skyweave_compat.probe.animationHandMesh")
-                    && configProvider("sodium", "0.8.14+mc1.21.1");
+                    && (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"));
 
         if (mixin.endsWith(".AnimationReviewCauldronSurfaceWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.animationReview")
@@ -145,20 +145,20 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
 
         if (mixin.endsWith(".RendererEnvironmentApplyMixin") || mixin.endsWith(".RendererCachedIntegerUploadMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && Boolean.getBoolean("skyweave_compat.probe.islandUniforms")
-                    && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2")) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
+                    && (configProvider("veil", "4.4.0") || (configProvider("veil", "4.5.2") || configProvider("veil", "4.6.0"))) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.endsWith(".RendererFramebufferShadowMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.veilFramebuffer") && Boolean.getBoolean("skyweave_compat.probe.framebufferShadow")
-                    && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2")) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
+                    && (configProvider("veil", "4.4.0") || (configProvider("veil", "4.5.2") || configProvider("veil", "4.6.0"))) && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.endsWith(".RendererUniformLocationsMixin") || mixin.endsWith(".RendererUniformUploadMixin") || mixin.endsWith(".RendererCachedBooleanUploadMixin"))
-            return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2"))
+            return Boolean.getBoolean("skyweave_compat.probe.rendererUniforms") && (configProvider("veil", "4.4.0") || (configProvider("veil", "4.5.2") || configProvider("veil", "4.6.0")))
                     && configProvider("iris", "1.8.14-beta.1+mc1.21.1");
         if (mixin.substring(mixin.lastIndexOf('.') + 1).startsWith("Steamer") && mixin.endsWith("PresentationMixin")) return Boolean.getBoolean("skyweave_compat.probe.steamerPresentation") && configProvider("kaleidoscope_cookery", "1.7.0-neoforge+mc1.21.1");
         if (mixin.endsWith(".CuriosBreakClientWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.curiosBreak") && configProvider("accessories", "1.1.0-beta.54+1.21.1");
         if (mixin.endsWith(".GrassriseMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.grassriseWorld")
                 && configProvider("grassrise_better_lighting", "2.0.0") && configProvider("iris", "1.8.14-beta.1+mc1.21.1")
-                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.13+mc1.21.1"));
+                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1")) || configProvider("sodium", "0.8.13+mc1.21.1"));
         if (mixin.endsWith(".SodiumFluidMeshWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.sodiumFluidMesh")
-                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || configProvider("sodium", "0.8.14+mc1.21.1")) && (configProvider("veil", "4.4.0") || configProvider("veil", "4.5.2"));
+                && (configProvider("sodium", "0.8.14-beta.3+mc1.21.1") || (configProvider("sodium", "0.8.14+mc1.21.1") || configProvider("sodium", "0.8.15+mc1.21.1"))) && (configProvider("veil", "4.4.0") || (configProvider("veil", "4.5.2") || configProvider("veil", "4.6.0")));
         if(mixin.endsWith(".CanopyLayerWitnessMixin") || mixin.endsWith(".CanopyCubeWitnessMixin") || mixin.endsWith(".CanopyTextureWitnessMixin") || mixin.endsWith(".CanopyTextureMapAccess"))return Boolean.getBoolean("skyweave_compat.probe.canopyPresentation") && configProvider("parachutist","1.1.0");
         if(mixin.endsWith(".GrappleRopeControlAccess") || mixin.endsWith(".GrappleRopeWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grappleRope") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".GrapplePoweredMotionAccess") || mixin.endsWith(".GrappleMotorWitnessMixin") || mixin.endsWith(".GrappleRocketWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grapplePowered") && configProvider("grapplemod","1.1+1.21.1.neoforge");

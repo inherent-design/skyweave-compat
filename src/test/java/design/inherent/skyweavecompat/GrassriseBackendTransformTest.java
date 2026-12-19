@@ -91,7 +91,7 @@ class GrassriseBackendTransformTest {
             }
         assertEquals(1, changes);assertArrayEquals(before, bytes(gate));
         var untouched = original(GrassriseBackend.INTEGRATION);before = bytes(untouched);
-        assertThrows(IllegalArgumentException.class, () -> GrassriseTransformer.adapt(untouched, "0.8.15+mc1.21.1"));
+        assertThrows(IllegalArgumentException.class, () -> GrassriseTransformer.adapt(untouched, "0.8.16+mc1.21.1"));
         assertArrayEquals(before, bytes(untouched));
     }
 

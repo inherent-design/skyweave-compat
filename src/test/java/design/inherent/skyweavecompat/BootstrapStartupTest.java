@@ -114,7 +114,7 @@ class BootstrapStartupTest {
                 .reasons().get(Feature.GRASSRISE_SHADERS).details().getFirst());
         off.put(Feature.GRASSRISE_SODIUM_BACKEND, true);
         assertTrue(FeatureSelection.select(new FeatureSettings(off), mods, true).enabled(Feature.GRASSRISE_SHADERS));
-        mods.put("sodium", "0.8.15+mc1.21.1");
+        mods.put("sodium", "0.8.16+mc1.21.1");
         assertThrows(IllegalStateException.class, () -> GrassriseBackend.select(true, true, mods));
     }
 

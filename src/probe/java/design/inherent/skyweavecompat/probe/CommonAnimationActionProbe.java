@@ -43,7 +43,7 @@ final class CommonAnimationActionProbe {
         try {
             check(server.isSameThread(), "Native actions left the server thread");
             check(design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.AMENDMENTS_DYE_HEAT) == repaired, "Actual heat selection differs");
-            check(net.neoforged.fml.ModList.get().getModContainerById("amendments").orElseThrow().getModInfo().getVersion().toString().equals("1.21-2.3.6"), "Unreviewed Amendments action input");
+            check(net.neoforged.fml.ModList.get().getModContainerById("amendments").orElseThrow().getModInfo().getVersion().toString().equals("1.21-2.3.7"), "Unreviewed Amendments action input");
             actor = ProbePlayers.stationary(server, "CommonAction", pos.offset(0, 0, 2));
             for (var hand : InteractionHand.values()) for (boolean hot : new boolean[]{false, true}) {
                 actor.setGameMode(GameType.SURVIVAL); actor.getInventory().clearContent();

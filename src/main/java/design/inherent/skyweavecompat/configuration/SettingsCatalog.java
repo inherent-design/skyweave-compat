@@ -192,6 +192,7 @@ public final class SettingsCatalog {
         public String valueHint(String field, Object value) {
             if (!(value instanceof Number number) || number.doubleValue()!=0) return null;
             if (help.equals("wayfinder") && field.equals("cooldownTicks")) return "value_off";
+            if (help.equals("link_gui_common") && field.equals("moveRange")) return "value_off";
             if (help.equals("hoofprint_zoom") && field.equals("zoomInitial")) return "value_native";
             return null;
         }
