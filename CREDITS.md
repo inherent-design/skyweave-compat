@@ -4,6 +4,8 @@ Maintained by [mannie-exe](https://github.com/mannie-exe). The upstream authors 
 
 The independently implemented cauldron-model adaptation interoperates with Amendments by MehVahdJukaar and Plantkillable, Moonlight by MehVahdJukaar, and Redstone Tweaks by RexxStone. Redstone Tweaks also credits KikuGie for its RPO settings. Their native loaders and resource-pack models remain upstream-owned; this adapter bundles none of their code or assets.
 
+The Axiom input adapter interoperates with [Axiom](https://modrinth.com/mod/N6n5dqoA), by Moulberry. It bundles none of Axiom’s code or assets.
+
 Exposure camera integrations call the installed native implementation by mortuusars. The independently implemented input and selfie-pose adaptations bundle none of Exposure's code or assets.
 
 The aerial-pose adaptations read the installed native suspension owners, including [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) by ochotonida. They do not bundle provider code, animations, or assets.

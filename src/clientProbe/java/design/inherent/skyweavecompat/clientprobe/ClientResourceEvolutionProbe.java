@@ -81,10 +81,6 @@ final class ClientResourceEvolutionProbe {
                                 .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen);
             }
             if (!placed || mc.player == null || mc.level == null || mc.getOverlay() != null) return;
-            if (mc.screen != null && mc.screen.getClass().getName().equals("punchymoves.client.tutorial.TutorialScreen")) {
-                Class.forName("punchymoves.client.tutorial.TutorialManager").getMethod("dismiss").invoke(null);
-                mc.setScreen(null); wait = 0; return;
-            }
             if (busy) return;
             if (packMenu) {
                 if (++wait < 30) return;
@@ -371,27 +367,26 @@ final class ClientResourceEvolutionProbe {
             state.add("scripts", scripts);
             report.add("nativeScriptState", state);
             var nativeCallback = interpreter.getMethod("hasItemCallbacks", ItemStack.class);
-            var bridge = Class.forName("punchy.compat.InteractiveStuffCompat").getMethod("scripted", Object.class);
             var callbacks = new JsonObject();
             report.add("nativeScriptedItems", callbacks);
-            boolean refinedTorchExclusion = false;
+            boolean torchScriptExcluded = false;
             var torchOwner = mc.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath("interactivestuff", "scripts/som.vyn"));
             if (torchOwner.isPresent()) {
                 try (var reader = torchOwner.get().openAsReader()) {
                     var code = com.google.common.io.CharStreams.toString(reader).replaceAll("\\s+", "");
-                    refinedTorchExclusion = code.contains("excludeScript(\"interactivestuff:interactive_resourcepack\",\"torches_and_more\")");
-                    if (refinedTorchExclusion) state.addProperty("torchExclusionSource", torchOwner.get().sourcePackId());
+                    torchScriptExcluded = code.contains("excludeScript(\"interactivestuff:interactive_resourcepack\",\"torches_and_more\")");
+                    if (torchScriptExcluded) state.addProperty("torchExclusionSource", torchOwner.get().sourcePackId());
                 }
             }
             for (var item : List.of(Items.TORCH, Items.WATER_BUCKET, Items.NOTE_BLOCK, Items.SCULK_SENSOR, Items.MACE)) {
                 var stack = new ItemStack(item);
-                boolean original = (boolean) nativeCallback.invoke(null, stack), adapted = (boolean) bridge.invoke(null, stack);
-                var row = new JsonObject(); row.addProperty("native", original); row.addProperty("punchy", adapted);
-                boolean expected = item != Items.TORCH || !refinedTorchExclusion;
+                boolean original = (boolean) nativeCallback.invoke(null, stack);
+                var row = new JsonObject(); row.addProperty("native", original);
+                boolean expected = item != Items.TORCH || !torchScriptExcluded;
                 row.addProperty("expected", expected);
                 callbacks.add(BuiltInRegistries.ITEM.getKey(item).toString(), row);
-                if (original != expected || adapted != expected) throw new AssertionError("Native/Punchy scripted item admission failed: " + item
-                        + ", native=" + original + ", punchy=" + adapted);
+                if (original != expected) throw new AssertionError("Native scripted item admission failed: " + item
+                        + ", native=" + original);
             }
             report.add("nativeScriptedItems", callbacks);
         }

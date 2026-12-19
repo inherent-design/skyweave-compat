@@ -374,6 +374,140 @@ def verify_powergrid(client, output, expected):
     return result
 
 
+def verify_axiom(client, output, expected):
+    """Original consumer ticks, with the existing explicitly controlled physical-input fixture."""
+    def act(action, **kwargs):
+        client.act('axiom-input', action=action, **kwargs)
+        return json.loads((client.root / 'axiom-input-proof.json').read_text())
+    def observed(predicate, label):
+        def read():
+            value = act('state')
+            return value if predicate(value) else None
+        return client.until(read, label)
+    client.act('world', slot=1)
+    client.until(lambda: client.state().get('integrated') and client.state().get('playerReady'), 'Axiom fixture did not join')
+    result = {}
+    client.partial = result
+    try:
+        initial = act('begin')
+        assert initial['contextKey'] == 'key.keyboard.left.alt' and initial['contextModifier'] == 'SHIFT', initial
+        assert initial['editorKey'] == 'key.keyboard.right.shift' and initial['editorModifier'] == 'NONE', initial
+        assert initial['autoSwapToCreative'] is False, initial
+        result['loaded'] = initial
+        act('press', key=342)
+        result['plainAlt'] = observed(lambda v: v['screen'].endswith('.RadialMenu') and not v['contextActive'], 'Plain Alt did not select only Effortless')
+        act('release', key=342)
+        observed(lambda v: v['screen'] == 'none' and not v['contextActive'], 'Effortless did not close on Alt release')
+        # Right Shift is separately the editor key; use Left Shift for the builder chord.
+        for shift in (340,):
+            act('press', key=shift); act('press', key=342)
+            result['shiftAlt' + str(shift)] = observed(lambda v: v['contextActive'] and v['screen'] == 'none', 'Shift+Alt did not select only Axiom')
+            act('release', key=shift)
+            result['shiftRelease' + str(shift)] = observed(lambda v: not v['contextActive'], 'Axiom retained a released Shift')
+            act('release', key=342)
+        act('press', key=340); act('press', key=342)
+        observed(lambda v: v['contextActive'], 'Axiom second hold did not open')
+        act('release', key=342)
+        result['altRelease'] = observed(lambda v: not v['contextActive'], 'Axiom retained a released Alt')
+        act('release', key=340)
+        act('chat'); act('press', key=340); act('press', key=342)
+        result['chat'] = observed(lambda v: v['screen'].endswith('.ChatScreen') and not v['contextActive'], 'Axiom stole chat input')
+        act('clear'); act('close')
+        conflicts = act('conflicts')
+        assert conflicts['editorConsumeWrappers'] == (0 if expected == 'baseline' else 2), conflicts
+        assert conflicts['duplicateExpectedLabel'] in conflicts['duplicateConflictText'], conflicts
+        assert bool(conflicts['originalConflictText']) == (expected == 'baseline'), conflicts
+        result['conflicts'] = conflicts
+        def stable_closed(label):
+            samples = []
+            for _ in range(4):
+                time.sleep(.08)
+                value = act('state'); assert not value['editorActive'], (label, value)
+                samples.append(value)
+            return samples
+        act('press', key=344)
+        if expected == 'protected':
+            result['soloHeld'] = stable_closed('Editor opened before solo release')
+            act('repeat', key=344)
+            stable_closed('Repeat opened the editor')
+        else:
+            result['baselineImmediate'] = observed(lambda v: v['editorActive'], 'Original editor did not reproduce immediate opening')
+        act('release', key=344)
+        result['editor'] = observed(lambda v: v['editorActive'], 'Original Right Shift editor did not open')
+        client.act('reform-capture', name='reform-axiom-editor.png')
+        frame = client.root / 'screenshots/reform-axiom-editor.png'
+        client.until(lambda: frame.is_file() and frame.read_bytes().endswith(bytes.fromhex('0000000049454e44ae426082')),
+                     'Axiom native frame did not finish writing')
+        shutil.copy2(frame, output / 'axiom-editor.png')
+        act('press', key=344); act('release', key=344)
+        observed(lambda v: not v['editorActive'], 'Right Shift editor did not close')
+        if expected == 'protected':
+            # The original context owner works with either Shift; no editor toggle leaks from the chord.
+            act('press', key=344); stable_closed('Held Right Shift opened the editor')
+            act('press', key=342)
+            observed(lambda v: v['contextActive'] and not v['editorActive'], 'Right Shift+Alt lost the original context owner')
+            act('release', key=342); act('release', key=344)
+            result['rightShiftContext'] = stable_closed('Context chord leaked an editor click')
+            for action in ('keyboard', 'mouse', 'scroll', 'chat', 'focus', 'clear'):
+                act('press', key=344); stable_closed('Deferred tap opened early')
+                if action == 'keyboard': act('press', key=87); act('release', key=87)
+                elif action == 'mouse': act('mouse-press'); act('mouse-release')
+                elif action == 'scroll': act('scroll')
+                elif action == 'chat': act('chat'); act('close')
+                elif action == 'focus': act('focus', active=False); act('focus', active=True); act('close')
+                elif action == 'clear': act('clear')
+                act('release', key=344)
+                result['cancel-' + action] = stable_closed('Retired/chord tap opened the editor')
+            for action in ('keyboard', 'mouse'):
+                if action == 'keyboard': act('press', key=87)
+                else: act('mouse-press')
+                act('press', key=344); act('release', key=344)
+                if action == 'keyboard': act('release', key=87)
+                else: act('mouse-release')
+                result['already-held-' + action] = stable_closed('An existing chord opened the editor')
+            # Rebinding retires a pending modifier gesture; ordinary keys retain press behavior.
+            act('press', key=344); act('editor-binding', key=296); act('release', key=344)
+            result['rebindCancelled'] = stable_closed('Old binding retained a pending tap')
+            act('press', key=296)
+            result['ordinaryKeyImmediate'] = observed(lambda v: v['editorActive'], 'Ordinary editor key was deferred')
+            act('release', key=296); act('press', key=296); act('release', key=296)
+            observed(lambda v: not v['editorActive'], 'Ordinary editor key did not close')
+            act('editor-binding', key=344)
+            act('press', key=344); act('release', key=344)
+            observed(lambda v: v['editorActive'], 'Solo tap did not recover after cancellation/rebind')
+            act('press', key=344); act('release', key=344)
+            result['recovered'] = observed(lambda v: not v['editorActive'], 'Recovered solo tap did not close')
+        act('press', key=340); act('press', key=342)
+        observed(lambda v: v['contextActive'], 'Axiom final hold did not open')
+        act('clear')
+        result['nativeReleaseAll'] = observed(lambda v: not v['contextActive'] and v['screen'] == 'none', 'Native focus-release cleanup did not close Axiom')
+        if (client.root / 'onboarding-review-fixture.json').is_file():
+            client.act('onboarding-proof')
+            proof = json.loads((client.root / 'onboarding-proof.json').read_text())
+            quiet = json.loads((client.root / 'onboarding-review-fixture.json').read_text())['quiet']
+            assert proof['savedFlagsRestored'] and proof['tutorialHistoryUnchanged'], proof
+            assert proof['tutorialStarted'] != quiet, proof
+            assert proof['introHookCount'] == int(quiet) and proof['openingHookCount'] == int(quiet), proof
+            assert proof['quickReplaceHookCount'] == int(quiet), proof
+            if quiet: assert proof['quickReplaceEffectiveHint'] is False, proof
+            for values in proof['openingHints'].values():
+                assert bool(values) != quiet, proof
+                if not quiet: assert any('Tip:' in text for text in values), proof
+            assert any('keybind has conflicts' in text for text in proof['duplicateWarnings']), proof
+            assert proof['effortlessLedgerExists'] != quiet, proof
+            assert proof['ipnPresent'] and proof['ipnUpdatesCheck'] is False, proof
+            assert proof['ipnQuietCreatedTimer'] is False and proof['ipnEnabledCreatedTimer'] is True and proof['ipnOptionRestored'], proof
+            def version_notice():
+                client.act('onboarding-chat-state')
+                values = json.loads((client.root / 'onboarding-chat-proof.json').read_text())
+                return values if any('999.0.0' in text for text in values) else None
+            proof['originalEnabledVersionNotice'] = client.until(version_notice, 'Original IPN enabled callback did not emit its synthetic new-version notice')
+            result['onboarding'] = proof
+        return result
+    finally:
+        act('finish')
+
+
 def run(args):
     if args.output.exists():
         raise ValueError('Choose a new evidence directory')
@@ -384,7 +518,7 @@ def run(args):
               'disabledFeatures': args.feature_off,
               'artifacts': {path.name: digest(path) for path in artifacts},
               'scope': ('Native input consumers and saved bindings; synthetic delivery/polling as stated in each observation, no OS layout qualification'
-                        if args.suite in ('effortless', 'persistence', 'powergrid')
+                        if args.suite in ('effortless', 'persistence', 'powergrid', 'axiom')
                         else 'Native Configure controls and owner bindings in disposable fixtures; no personal operations')}
     process = None
     with tempfile.TemporaryDirectory(prefix='skyweave-refinement-') as temporary:
@@ -398,11 +532,21 @@ def run(args):
             if digest(target) != report['artifacts'][artifact.name]:
                 raise RuntimeError('Artifact changed while staging: ' + artifact.name)
         (root / 'config-review-fixture.json').write_text('{}\n')
-        if args.suite in ('effortless', 'persistence', 'powergrid'):
+        if args.suite in ('effortless', 'persistence', 'powergrid', 'axiom'):
             (root / 'modifier-review-fixture.json').write_text('{}\n')
         if args.suite == 'references':
             (root / 'reference-review-fixture.json').write_text('{}\n')
-        (root / 'options.txt').write_text('onboardAccessibility:false\nrenderDistance:2\nsimulationDistance:2\nguiScale:2\noverrideWidth:1100\noverrideHeight:760\nmaxFps:30\n')
+        (root / 'options.txt').write_text('version:3955\nonboardAccessibility:false\nrenderDistance:2\nsimulationDistance:2\nguiScale:2\noverrideWidth:1100\noverrideHeight:760\nmaxFps:30\n')
+        if args.suite == 'axiom':
+            if args.axiom_config is None or args.input_options is None or args.connector_clean is None:
+                raise ValueError('Axiom requires explicit authored config, options, and Connector clean inputs')
+            (root / 'axiom-input-fixture.json').write_text('{}\n')
+            axiom = root / 'config/axiom'
+            axiom.mkdir(parents=True)
+            shutil.copy2(args.axiom_config, axiom / 'axiom.json')
+            with (root / 'options.txt').open('a') as target:
+                target.write('\n'.join(line for line in args.input_options.read_text().splitlines()
+                                       if line.startswith(('key_axiom.', 'key_key.effortlessbuilding.open_radial_menu:'))) + '\n')
         config = root / 'config/skyweave'
         config.mkdir(parents=True)
         (config / 'skyweave_compat-features.properties').write_text('terrain.preset=false\n' + ''.join(key + '=false\n' for key in args.feature_off))
@@ -412,18 +556,20 @@ def run(args):
                 'stepsPerTick': 256, 'concurrentRequests': 4, 'requestTimeoutTicks': 200,
                 'blockedBlocks': ['#skyweave_review:empty', 'skyweave_review:future_block', 'minecraft:stone']}))
         try:
-            command = packaged_command(root, args.java, gameplay=False)
-            if args.suite in ('effortless', 'persistence', 'powergrid'):
+            command = packaged_command(root, args.java, clean=args.connector_clean, gameplay=False)
+            if args.suite in ('effortless', 'persistence', 'powergrid', 'axiom'):
                 with (root / 'vm.args').open('a') as vm:
                     vm.write('\n-Dskyweave_compat.probe.modifiers=true\n')
+                    if args.suite == 'axiom':
+                        vm.write('-XX:+UseZGC\n-XX:+ZGenerational\n')
             with (args.output / 'console.log').open('wb') as console:
                 process = subprocess.Popen(command, cwd=root, stdout=console, stderr=subprocess.STDOUT)
                 client = Client(root, process)
                 client.deadline = time.monotonic() + 240
                 client.ready_context()
-                if args.suite in ('effortless', 'powergrid'):
+                if args.suite in ('effortless', 'powergrid', 'axiom'):
                     report['observations'] = {'effortless': verify_effortless,
-                                              'powergrid': verify_powergrid}[args.suite](client, args.output, args.expected)
+                                              'powergrid': verify_powergrid, 'axiom': verify_axiom}[args.suite](client, args.output, args.expected)
                 else:
                     report['observations'] = {'staged': verify, 'numeric': verify_numeric,
                                               'references': verify_references, 'persistence': verify_persistence}[args.suite](client, args.output)
@@ -466,9 +612,16 @@ def run(args):
                     process.kill(); process.wait(timeout=10)
             for name in ('reform-editor-proof.json', 'reform-field-proof.json', 'reform-catalog-proof.json',
                          'reform-reference-proof.json', 'modifier-proof.json', 'modifier-effortless-proof.json',
-                         'modifier-persistence-proof.json', 'powergrid-setup-proof.json', 'powergrid-open-proof.json', 'powergrid-input-proof.json', 'powergrid-wire-proof.json', 'powergrid-server-proof.json', 'effortless-build-proof.json'):
+                         'onboarding-proof.json', 'onboarding-chat-proof.json', 'modifier-persistence-proof.json', 'powergrid-setup-proof.json', 'powergrid-open-proof.json', 'powergrid-input-proof.json', 'powergrid-wire-proof.json', 'powergrid-server-proof.json', 'effortless-build-proof.json', 'axiom-input-proof.json'):
                 if (root / name).is_file():
                     shutil.copy2(root / name, args.output / name)
+            if args.suite == 'axiom':
+                for target in ('ClientEvents', 'AxiomClient'):
+                    exported = root / '.mixin.out/class/com/moulberry/axiom' / (target + '.class')
+                    if exported.is_file():
+                        destination = args.output / 'transformed'
+                        destination.mkdir(exist_ok=True)
+                        shutil.copy2(exported, destination / exported.name)
             (args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report
 
@@ -480,9 +633,12 @@ if __name__ == '__main__':
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--mod', type=Path, action='append', required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--suite', choices=('staged', 'numeric', 'references', 'effortless', 'persistence', 'powergrid'), default='staged')
+    parser.add_argument('--suite', choices=('staged', 'numeric', 'references', 'effortless', 'persistence', 'powergrid', 'axiom'), default='staged')
+    parser.add_argument('--connector-clean', type=Path)
+    parser.add_argument('--axiom-config', type=Path)
+    parser.add_argument('--input-options', type=Path)
     parser.add_argument('--feature-off', action='append', default=[], choices=(
-        'effortlessbuilding.keybinding_modifiers', 'powergrid.keybinding_modifiers'),
+        'effortlessbuilding.keybinding_modifiers', 'powergrid.keybinding_modifiers', 'axiom.editor_modifier_tap'),
         help='Explicitly disable an input adapter in this disposable fixture')
     parser.add_argument('--expected', choices=('baseline', 'protected'), default='protected')
     args = parser.parse_args()

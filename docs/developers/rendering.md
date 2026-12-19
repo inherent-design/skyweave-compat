@@ -7,7 +7,7 @@ Compat adapts selected client rendering boundaries: glass visibility, item model
 | Change or symptom                                                                        | Reference                                             |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Glass backfaces, CT, Copycat materials, or mixed window boundaries                       | [Glass visibility](rendering/glass.md)                |
-| Model rotations, item definitions, bottles, hand effects, or Moves/Touch’n Motion        | [Items and animation bridges](rendering/items.md)     |
+| Model rotations, item definitions, hand effects, or native item-render bridges           | [Items and animation bridges](rendering/items.md)     |
 | Distant constructs, DH coverage/depth, materials, framebuffers, or Colorwheel            | [Construct rendering](rendering/constructs.md)        |
 | Menu identity, world-text lighting/shadow participation, or balloon overlay              | [Presentation](rendering/presentation.md)             |
 | Recipe assembly, output ownership, Euphoria, or Grassrise generated identities           | [Shader assembly](rendering/shader-assembly.md)       |

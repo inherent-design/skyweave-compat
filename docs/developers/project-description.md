@@ -11,7 +11,7 @@ Compat repairs interactions between supported gameplay, equipment, world-generat
 - **Graphics:** connected glass, held items, shaders, distant terrain, and rendering on moving structures
 - **Island worlds:** an optional world preset with island-relative resources, climate, water, and structure placement
 - **Server administration:** permission-controlled terrain discovery, structure searches, and server-policy settings
-- **Pack content in development:** the [prison foundation](https://github.com/inherent-design/skyweave-compat/blob/main/docs/prison.md) adds connected rooms and personal return nodes with Skyweave: Resource Patches. Operator test access is available; natural entrances and challenges remain later work.
+- **Pack content in development:** the [Prison dimension](https://github.com/inherent-design/skyweave-compat/blob/main/docs/prison.md) adds a spatial labyrinth and personal return nodes with Skyweave: Resource Patches. Operator test access is available; natural entrances and challenges remain later work.
 
 You do not need every supported mod. Check [mod compatibility](https://github.com/inherent-design/skyweave-compat/blob/main/docs/compatibility.md) for the integrations you want; the [switch reference](https://github.com/inherent-design/skyweave-compat/blob/main/docs/configuration/features.md) lists their prerequisites, sides, and defaults.
 

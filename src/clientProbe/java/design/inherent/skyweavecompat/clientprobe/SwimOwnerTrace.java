@@ -11,7 +11,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Read-only original tread -> Moves -> actual body-consumer journal. */
+/** Read-only native tread and body-consumer journal. */
 public final class SwimOwnerTrace {
     private static SwimOwnerTrace active;
     private final Minecraft mc;
@@ -25,14 +25,14 @@ public final class SwimOwnerTrace {
 
     SwimOwnerTrace(Minecraft mc, Path output) throws Exception {
         require(active == null && Boolean.getBoolean("skyweave_compat.probe.swimOwner"), "Explicit sole swim observer required");
-        for (var entry : Map.of("punchy_moves", "1.1", "amendments", "1.21-2.3.6").entrySet())
+        for (var entry : Map.of("amendments", "1.21-2.3.6").entrySet())
             require(net.neoforged.fml.ModList.get().getModContainerById(entry.getKey())
                 .map(m -> m.getModInfo().getVersion().toString().equals(entry.getValue())).orElse(false), "Swim observer provider differs");
         var configs = Class.forName("net.mehvahdjukaar.amendments.configs.ClientConfigs");
         require(Boolean.TRUE.equals(((java.util.function.Supplier<?>) configs.getField("SURFACE_SWIM_ANIMATION").get(null)).get()), "Native tread client policy must be ON");
         this.mc=mc; this.output=output; priorCamera=mc.options.getCameraType();
         mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        report.addProperty("scope", "Read-only local native tread apply HEAD/RETURN, Moves base/finish and original body render consumer. Existing native auto-float/Sneak dive/Jump return and dry reset. No forward swim-stroke, first-person, remote, shader, cost or fitting acceptance.");
+        report.addProperty("scope", "Read-only local native tread apply HEAD/RETURN, original body render consumer. Existing native auto-float/Sneak dive/Jump return and dry reset. No forward swim-stroke, first-person, remote, shader, cost or fitting acceptance.");
         report.add("poses", rows); active=this;
     }
     void context(int phase, int age) { this.phase=phase; this.age=age; }

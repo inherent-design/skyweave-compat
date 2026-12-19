@@ -11,7 +11,7 @@ Use this index to find executed checks, exact artifacts, and their limits. [Test
 | Which source, assets, checksums, and hosted checks were delivered?            | [Release artifacts](verification/releases.md) and the published release below |
 | Which settings owners, save/reopen, layout, and admission paths ran?          | [Settings and dependencies](verification/settings.md)                         |
 | What was generated, saved, reopened, or protected?                            | [Generation and climate](verification/world-generation.md)                    |
-| Which prison foundation routes, personal state, protection, and recovery ran? | [Prison foundation](verification/prison.md)                                   |
+| Which Prison generation, personal state, protection, and recovery checks ran? | [Prison qualification](verification/prison.md)                                |
 | Which model, shader, cape, and renderer paths were observed?                  | [Rendering and animation](verification/rendering.md)                          |
 | Which searches, targets, or delivery structures were exercised?               | [Navigation and delivery](verification/discovery.md)                          |
 | Which equipment, canopy, and saved-item boundaries were covered?              | [Equipment](verification/equipment.md)                                        |
@@ -246,3 +246,11 @@ Existing fragment links remain available here. Follow the topic link for the ori
 <a id="public-release-preflight"></a>
 
 [Dependency, fishing, and release-preflight records](verification/releases.md#pre-release-dependency-and-fishing-records) preserve their original subjects and limitations. They are historical stages of the published deliveries above, not pending release gates.
+
+## Axiom solo modifier tap — development qualification
+
+The development candidate on December 19, 2026 passed `check build probeJar clientProbeJar`: 939 Core and 103 Prison tests, with no failures, errors, or skips. The focused queue/selection checks cover native click acknowledgement, cancellation, repeats, burst overflow, absent/disabled/incompatible providers, and physical side. The bundled Prison module is unchanged.
+
+Two disposable native Axiom 6.2.1 / Connector / Effortless clients used the authored options, 12 GiB maximum heap, and Generational ZGC. Explicit Off reproduced immediate held-Right-Shift opening and the context-modifier conflict. On loaded exactly two editor wrappers and passed solo release/repeat, keyboard/mouse chords in both orders, scroll, chat, focus, release-all, rebind/recovery, ordinary-key press behavior, native context/Alt ownership, and the actual editor frame. Both retained a temporary exact duplicate warning. Each client saved and exited normally, and its recorded process family retired.
+
+These cases use original dispatch and natural Axiom ticks with fixture-controlled physical polling. They do not qualify every OS layout, full-pack interaction, Axiom editing operation, or dedicated-server editing protocol. The adaptation does not replace Axiom’s permission or editor action owner. [Input maintenance](input.md#axiom-editor-modifier-tap) describes the exact hook boundary and fallback.

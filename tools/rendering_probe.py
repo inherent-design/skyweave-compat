@@ -52,7 +52,7 @@ def main():
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--compat', type=Path, help='Explicit packaged Compat artifact for a matched before/after control')
     parser.add_argument('--source-prism', type=Path, help='Read-only owned stage made from a native Prism export and instance install')
-    parser.add_argument('--scene', choices=('startup', 'poses', 'hand-effects', 'visual-options', 'resource-evolution', 'villages', 'foliage', 'recording-sounds'), required=True)
+    parser.add_argument('--scene', choices=('startup', 'hand-effects', 'visual-options', 'resource-evolution', 'villages', 'foliage', 'recording-sounds'), required=True)
     parser.add_argument('--foliage-control', action='store_true', help='Remove only the foliage shader repair from the owned Visual Patches copy')
     parser.add_argument('--village-data', type=Path, help='Generated, provenance-bound village fixture for the villages scene')
     parser.add_argument('--reform', type=Path, help='Explicit required re:form candidate when absent from the owned pack stage')
@@ -299,8 +299,6 @@ def main():
         vm.append('-Dskyweave_compat.probe.recordingSounds=true')
         if args.recording_sounds_control:
             vm.append('-Dskyweave_compat.probe.recordingSounds.control=true')
-    elif args.scene == 'poses':
-        vm.append('-Dskyweave_compat.probe.playerPoses=true')
     elif args.scene == 'foliage':
         vm += ['-Dskyweave_compat.probe.foliage=true',
                '-Dskyweave_compat.probe.foliage.repaired=' + str(not args.foliage_control).lower()]
@@ -353,7 +351,6 @@ def main():
         'foliage': 'foliage-veil-results.json',
         'villages': 'village-preview-results.json',
         'resource-evolution': 'resource-evolution-results.json',
-        'poses': 'pose-results.json',
         'visual-options': 'visual-options-results.json',
         'hand-effects': 'hand-effects-results.json',
     }[args.scene]

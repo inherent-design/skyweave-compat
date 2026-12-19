@@ -5,7 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import com.mojang.serialization.JsonOps;
 import design.inherent.skyweaveprison.state.*;
-import design.inherent.skyweaveprison.world.PrisonGenerator;
+import design.inherent.skyweaveprison.world.PrisonTerrain;
 import java.util.*;
 import java.util.concurrent.*;
 import net.minecraft.commands.*;
@@ -82,7 +82,7 @@ public final class PrisonServer {
     private static NodeLedger.Position position(BlockPos p){return new NodeLedger.Position(p.getX(),p.getY(),p.getZ());}
     private static void verifyGeneration(ServerLevel level) {
         PrisonHooks.requireProtection();
-        if(!(level.getChunkSource().getGenerator() instanceof PrisonGenerator))throw new IllegalStateException("Prison dimension requires its recorded labyrinth generator");
+        if(!(level.getChunkSource().getGenerator() instanceof PrisonTerrain))throw new IllegalStateException("Prison dimension requires its recorded prison generator");
         var fingerprint=profile(level);GenerationIdentity.verify(level,fingerprint);PrisonData.get(level.getServer()).verifyProfile(fingerprint);
     }
     private static BlockPos block(NodeLedger.Position p){return new BlockPos(p.x(),p.y(),p.z());}
@@ -93,7 +93,8 @@ public final class PrisonServer {
     public static String profile(ServerLevel level) {
         var ops=RegistryOps.create(JsonOps.INSTANCE,level.registryAccess());
         var json=ChunkGenerator.CODEC.encodeStart(ops,level.getChunkSource().getGenerator()).getOrThrow();
-        return GenerationFingerprint.of(level.getSeed(),json,PrisonHooks.additionalProfile.apply(level));
+        var additional=PrisonHooks.additionalProfile.apply(level);
+        return GenerationFingerprint.of(level.getSeed(),json,additional);
     }
     private static boolean current(ServerLevel level,NodeLedger.Destination d,NodeLedger ledger) {
         return ledger.world().toString().equals(d.world())&&level.dimension().location().toString().equals(d.dimension())
@@ -332,8 +333,9 @@ public final class PrisonServer {
     private static int enter(CommandSourceStack source,int regionX,int regionZ) {
         return author(source,()->{
             var player=source.getPlayerOrException();var level=player.server.getLevel(PrisonContent.DIMENSION);
-            if(level==null||!(level.getChunkSource().getGenerator() instanceof PrisonGenerator generator))throw new IllegalStateException("The prison dimension data pack is not enabled");
-            if(!request(player,level,new BlockPos(regionX*128+72,generator.profile.floorY()+1,regionZ*128+72),null,null))throw new IllegalStateException("Temporary entry was not queued; inspect the travel feedback");
+            if(level==null||!(level.getChunkSource().getGenerator() instanceof PrisonTerrain generator))throw new IllegalStateException("The prison dimension data pack is not enabled");
+            var entry=generator.entry(regionX,regionZ);
+            if(!request(player,level,new BlockPos(entry.x(),entry.y(),entry.z()),null,null))throw new IllegalStateException("Temporary entry was not queued; inspect the travel feedback");
             return "Temporary entry queued; no progression was granted";
         });
     }

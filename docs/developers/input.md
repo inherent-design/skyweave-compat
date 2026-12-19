@@ -54,6 +54,16 @@ Custom editors that neither use these native focus contracts nor expose the admi
 
 The released handler is byte-identical in the admitted Veil 4.3.2 and 4.4.0 artifacts. Keep this private-hook exception narrow. Recheck both handlers, actual binding lookup, modifier release, rebinding, unbound inputs, and editor availability before widening admission or retiring the repair. Explicit false, provider absence, and dedicated servers select no hook. Transformed-wrapper tests use controlled input admission; they do not prove physical keyboard or editor rendering behavior.
 
+## Axiom editor modifier tap
+
+`axiom.editor_modifier_tap` defers Axiom’s editor click when its editor key is a bare Shift, Control, or Alt key. Release it alone to run the original editor action once. Another key, mouse button, or scroll cancels the held tap, including a chord whose editor click was already consumed. A non-modifier, modified, mouse, or unbound editor binding retains Axiom’s original behavior.
+
+The adapter observes native keyboard and mouse dispatch and wraps only the two editor-owned click consumers in Axiom 6.2.1’s tick callback. It retains Axiom’s permissions, action, and native click origin. Focus loss, screens, disconnect, rebinding, and native key release-all retire pending taps. Local state contains bounded input identities and the native binding, with no retained player, screen, or world. The context-menu binding and creative-mode preference are unchanged.
+
+Axiom’s conflict report uses NeoForge’s `KeyMapping.same`, which includes modifier overlaps as well as duplicate base keys. For the admitted bare-modifier editor binding, the adapter omits only the overlaps resolved by tap cancellation. Genuine duplicate base keys remain warnings. It does not change global conflict rules, the Controls screen, other Axiom bindings, or other mods’ input consumers.
+
+This private-hook adapter admits only the inspected Axiom 6.2.1 and Minecraft 1.21.1. Absent, disabled, incompatible, and dedicated-server selections install no hooks. Inspect the original tick callback, both editor consumers, and conflict report before widening admission. Unit checks, transformed hooks, and native input qualification establish separate facts; source implementation alone does not qualify the installed client.
+
 ## Dependency updates
 
 Inspect both IPN and libIPN artifacts before changing their exact gates and compile-only hashes. Recheck primary/alternative keybind methods, declaration ownership, configuration-listener registration, pressed/previous-key timing, assignment, release and polling paths, native/libIPN text focus, and window callbacks. Search the new IPN bytecode for all activation/polling consumers; a new direct dispatcher query may need a different boundary. Verify the optional EMI API and metadata separately. The compile-only Kotlin standard library matches the qualified optional runtime's API; Compat does not bundle it. Disabled or server-side admission must resolve none of these client targets.
@@ -69,3 +79,11 @@ The fixtures use synthetic event delivery and explicitly scoped physical polling
 <a id="moves"></a>
 
 The former player-rig integrations are absent from Main. Historical qualification remains in the verification history; archived source is retained on the modpack’s `punched-3D` branch.
+
+## Optional onboarding policies
+
+`axiom.hide_onboarding` hides the automatic introduction, opening hints, Quick Replace hint, and tool tutorials in Axiom 6.2.1. Its scoped field reads acknowledge the introduction for the native opening paths and suppress only the selected hint checks. Axiom’s actual conflict warnings, editor restoration, editing, and permissions remain native. Tutorial initiation returns before stage selection; the adapter does not mark tutorials completed or write dismissal/history flags. Turning the adaptation off after restart restores native behavior with the retained history.
+
+`effortlessbuilding.hide_welcome_message` suppresses only `WelcomeMessageStorage.showIfNeeded` in Effortless Building 4.2, before it adds a player to the per-world shown set or writes `welcome_messages.json`. It works on the logical server, including an integrated server; client input repair is an independent adaptation. The native world-owned server config, tools, permissions, and other feedback are unchanged. Off, absent, incompatible, and wrong-side selections follow each adapter’s declared native fallback.
+
+The modpack separately disables Analoglib’s `dependencyWelcomeScreen`, Analog Audio’s `lavaplayerWelcomeScreen`, and IPN’s native `ModSettings.enable_updates_check`. These are pack-owned initial preferences, not hard-coded Compat settings. IPN’s response callback checks that boolean before creating its version-message timer; it does not stop every network/session task. Do not add a duplicate runtime switch for a native setting that already provides the selected behavior.

@@ -35,7 +35,7 @@ Original project work uses Apache-2.0. Preserve incorporated LGPL-3.0-only rende
 
 [branding/logo.aseprite](../../branding/logo.aseprite) and [branding/header.aseprite](../../branding/header.aseprite) are empty starter canvases, not finished art. Edit the Aseprite sources and export selected mod-menu artwork to `src/main/resources/logo.png`; only the PNG is packaged. Keep `logoBlur=false` for crisp pixels.
 
-The mod includes its own client assets and embedded data packs, while separately authored resource ZIPs can supply admitted lantern grips or canopy icons. Resource Patches, Visual Patches, pack artwork, and their licenses remain with the pack's authoring tools.
+The mod includes its own client assets and embedded data packs, while separately authored resource ZIPs can supply admitted canopy icons. Resource Patches, Visual Patches, pack artwork, and their licenses remain with the pack's authoring tools.
 
 ## Commit messages and release history
 

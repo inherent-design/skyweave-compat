@@ -24,8 +24,6 @@ The AP existing-state prototype allocates no retained model or path catalogue an
 
 An emitted model identifier is a virtual resource, not necessarily a baked model or live heap object. Keep enumeration measurements separate from JSON generation, baking, texture atlases, first use, and overall launch time. [Executed checks](verification/performance.md) describe the actual comparison and its limits.
 
-Punchy already caches parsed selectors. Hoisting its repeated item-ID lookup requires a native resolver refactor or a broader adapter than the inspected narrow hook supports; no final-definition cache or reload-parser cache is installed. Model readiness retries, settled passes, tuning, and API callbacks remain native.
-
 ## Testing and configuration
 
 Use the pack's [performance procedure](https://github.com/inherent-design/create-skyweave/blob/main/docs/developers/performance.md), plus the local [testing guide](testing.md). `ClientPerformanceLifecycle` is an opt-in finite probe for the explicitly named test world; it never belongs in a released runtime. Retain exact source/artifacts, controls, partial results, normal save/reopen, process retirement, and configuration restoration.

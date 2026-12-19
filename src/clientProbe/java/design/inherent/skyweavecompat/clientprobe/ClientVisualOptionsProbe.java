@@ -69,10 +69,6 @@ final class ClientVisualOptionsProbe {
                                 .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen);
             }
             if (!placed || (!menuOnly && (mc.level == null || mc.player == null)) || mc.getOverlay() != null || busy) return;
-            if (mc.screen != null && mc.screen.getClass().getName().equals("punchymoves.client.tutorial.TutorialScreen")) {
-                Class.forName("punchymoves.client.tutorial.TutorialManager").getMethod("dismiss").invoke(null);
-                mc.setScreen(null); wait = 0; return;
-            }
             if (++wait < 60) return;
             if (branch == null) initialize(mc);
             if (torchUi) { torchUiTick(mc); return; }

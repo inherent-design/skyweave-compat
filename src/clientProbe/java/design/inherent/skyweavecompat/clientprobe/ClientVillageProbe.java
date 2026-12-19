@@ -55,9 +55,6 @@ final class ClientVillageProbe {
                         },mc.screen);return;
             }
             if(mc.player==null || mc.level==null || mc.getOverlay()!=null)return;
-            if(mc.screen!=null && mc.screen.getClass().getName().equals("punchymoves.client.tutorial.TutorialScreen")) {
-                Class.forName("punchymoves.client.tutorial.TutorialManager").getMethod("dismiss").invoke(null);mc.setScreen(null);return;
-            }
             var current=scene;if(current==null || current.index()!=requested || mc.screen!=null)return;
             if(++wait<60)return;
             if(view==0) {

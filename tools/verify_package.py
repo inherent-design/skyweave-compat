@@ -84,6 +84,16 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         assert tomllib.loads(prison.read('META-INF/neoforge.mods.toml').decode())['mods'][0]['modId'] == 'skyweave_prison'
         assert all(name.startswith('design/inherent/skyweaveprison/') for name in entries if name.endswith('.class'))
         assert not any(name.startswith('data/') for name in entries), 'The pack owns dimension adoption/data'
+        assert 'design/inherent/skyweaveprison/world/SpatialPrisonGenerator.class' in entries
+        retired_prison = {'PrisonGenerator', 'PrisonProfile', 'RegionPlan', 'AuthoredPrisonGenerator',
+                          'PrisonAssembly', 'PrisonAuthoredProfile', 'PrisonRegionPlanner', 'PrisonPiece',
+                          'PrisonYard', 'PrisonYardGuides', 'PrisonYardData', 'PrisonCaptureExport',
+                          'PrisonGuidePlan', 'PrisonGuideRecords'}
+        assert not any(name.endswith('.class') and name.rsplit('/', 1)[-1].split('$', 1)[0].removesuffix('.class')
+                       in retired_prison for name in entries), 'Retired Prison implementation leaked into the module'
+        content = prison.read('design/inherent/skyweaveprison/PrisonContent.class')
+        assert b'spatial_labyrinth' in content and b'authored_labyrinth' not in content
+
     # Both nested payloads are independently compiled project modules, never upstream JARs.
     with zipfile.ZipFile(io.BytesIO(jar.read(bootstrap_path))) as bootstrap:
         entries = bootstrap.namelist()

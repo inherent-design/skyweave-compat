@@ -196,11 +196,9 @@ final class ClientFurnitureReviewProbe {
                     double dx = net.minecraft.util.Mth.wrapDegrees(yaw - mc.gameRenderer.getMainCamera().getYRot()) / 0.15;
                     double dy = (pitch - mc.gameRenderer.getMainCamera().getXRot()) / 0.15;
                     if (!Double.isFinite(dx) || !Double.isFinite(dy)) throw new IllegalStateException("Nonfinite furniture aim");
-                    boolean free = (boolean) Class.forName("punchymoves.client.camera.ShoulderCameraController")
-                            .getMethod("turnFreeCamera", double.class, double.class).invoke(null, dx, dy);
-                    if (!free) mc.player.turn(dx, dy);
+                    mc.player.turn(dx, dy);
                     var row = new JsonObject(); row.addProperty("step", step.name); row.addProperty("tick", aimTicks);
-                    row.addProperty("route", free ? "native Moves turnFreeCamera" : "native player.turn"); aim.add(row);
+                    row.addProperty("route", "native player.turn"); aim.add(row);
                 }
                 if (aimTicks >= 30) { requireHit(step); aimed = true; mouseX = mc.mouseHandler.xpos(); mouseY = mc.mouseHandler.ypos(); }
                 return;

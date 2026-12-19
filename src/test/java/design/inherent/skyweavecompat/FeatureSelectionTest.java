@@ -44,6 +44,35 @@ class FeatureSelectionTest {
             assertEquals(List.of("prison.CarryOnPrisonProtectionMixin"),FeatureSelection.select(only(feature),FeatureSelection.dependencies(feature),client).mixins(client));
         }
     }
+    @Test void bundledPrisonModuleIsAdmittedByAllRequiredProtections() {
+        String bundled=System.getProperty("skyweave.test.prisonVersion");
+        assertNotNull(bundled,"The build must identify its actual bundled Prison module");
+        for(var feature:List.of(Feature.PRISON_CARRYON_TRAVELLERS,Feature.PRISON_CREATE_PROTECTION,Feature.PRISON_SABLE_PROTECTION)) {
+            for(boolean client:List.of(false,true)) {
+                var installed=new HashMap<>(FeatureSelection.dependencies(feature));installed.put("skyweave_prison",bundled);
+                assertTrue(FeatureSelection.select(only(feature),installed,client).enabled(feature),feature+" must admit bundled "+bundled);
+                assertFalse(FeatureSelection.select(only(),installed,client).enabled(feature));
+                installed.remove("skyweave_prison");
+                assertFalse(FeatureSelection.select(only(feature),installed,client).enabled(feature));
+            }
+        }
+    }
+    @Test void prisonSpatialCleanupKeepsReviewedModulesAndRefusesUnknownDevelopmentSuccessors() {
+        for(var feature:List.of(Feature.PRISON_CARRYON_TRAVELLERS,Feature.PRISON_CREATE_PROTECTION,Feature.PRISON_SABLE_PROTECTION)) {
+            for(boolean client:List.of(false,true)) {
+                var mods=new HashMap<>(FeatureSelection.dependencies(feature));
+                for(String version:List.of("0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19","0.1.0-spatial-dev.20","0.1.0","0.1.1")) {
+                    mods.put("skyweave_prison",version);
+                    assertTrue(FeatureSelection.select(only(feature),mods,client).enabled(feature),feature+" / "+version);
+                }
+                for(String version:List.of("0.1.0-dev.20","0.1.0-spatial-dev.21","0.2.0","unknown")) {
+                    mods.put("skyweave_prison",version);
+                    assertFalse(FeatureSelection.select(only(feature),mods,client).enabled(feature));
+                    assertTrue(FeatureSelection.select(only(),mods,client).active().isEmpty());
+                }
+            }
+        }
+    }
     @Test void coverageStorageHookFollowsMetadataAndQuestlogKeepsReviewedPredecessors() {
         var mods = new HashMap<>(FeatureSelection.dependencies(Feature.CONSTRUCT_COVERAGE));
         for (String version : List.of("3.4.0", "3.4.0.0", "3.4.1", "3.4.2")) {
@@ -269,6 +298,60 @@ class FeatureSelectionTest {
         assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
         assertEquals(SettingsCatalog.Group.GRAVES, SettingsCatalog.group(feature));
     }
+    @Test void onboardingSuppressionHasIndependentOptionalAndPhysicalSideBoundaries() {
+        for (var feature : List.of(Feature.AXIOM_HIDE_ONBOARDING, Feature.EFFORTLESS_HIDE_WELCOME)) {
+            var providers = FeatureSelection.dependencies(feature);
+            assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+            for (boolean client : List.of(false, true)) {
+                boolean eligible = client || feature == Feature.EFFORTLESS_HIDE_WELCOME;
+                var selected = FeatureSelection.select(only(feature), providers, client);
+                assertEquals(eligible, selected.enabled(feature));
+                assertEquals(eligible ? (feature == Feature.AXIOM_HIDE_ONBOARDING ? 4 : 1) : 0, selected.mixins(client).size());
+                if (!client) assertFalse(selected.mixins(false).stream().anyMatch(m -> m.startsWith("client.")));
+                assertTrue(FeatureSelection.select(only(), providers, client).mixins(client).isEmpty());
+                for (String provider : providers.keySet()) {
+                    var missing = new HashMap<>(providers); missing.remove(provider);
+                    assertTrue(FeatureSelection.select(only(feature), missing, client).mixins(client).isEmpty());
+                    var changed = new HashMap<>(providers); changed.put(provider, "future");
+                    assertTrue(FeatureSelection.select(only(feature), changed, client).mixins(client).isEmpty());
+                    assertTrue(FeatureSelection.select(only(), changed, client).mixins(client).isEmpty());
+                }
+            }
+        }
+        assertEquals(SettingsCatalog.Group.AXIOM_INPUT, SettingsCatalog.group(Feature.AXIOM_HIDE_ONBOARDING));
+        assertEquals(SettingsCatalog.Group.EFFORTLESS_INPUT, SettingsCatalog.group(Feature.EFFORTLESS_HIDE_WELCOME));
+        assertFalse(FeatureSelection.select(only(Feature.AXIOM_HIDE_ONBOARDING), FeatureSelection.dependencies(Feature.AXIOM_HIDE_ONBOARDING), true)
+                .enabled(Feature.AXIOM_MODIFIER_TAP));
+    }
+
+    @Test void axiomSoloModifierTapRequiresItsInspectedClientHooks() {
+        var feature = Feature.AXIOM_MODIFIER_TAP;
+        var mods = FeatureSelection.dependencies(feature);
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        var selected = FeatureSelection.select(only(feature), mods, true);
+        assertTrue(selected.enabled(feature));
+        assertEquals(List.of("client.input.AxiomEditorTapMixin", "client.input.AxiomEditorConflictMixin",
+                "client.input.AxiomTapKeyboardMixin", "client.input.AxiomTapMouseMixin",
+                "client.input.AxiomTapLifetimeMixin", "client.input.AxiomTapReleaseMixin"), selected.mixins(true));
+        assertEquals(SettingsCatalog.Group.AXIOM_INPUT, SettingsCatalog.group(feature));
+        assertEquals(SettingsCatalog.Task.CONTROLS, SettingsCatalog.task(SettingsCatalog.group(feature)));
+        assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        for (var provider : mods.keySet()) {
+            var missing = new HashMap<>(mods); missing.remove(provider);
+            assertTrue(FeatureSelection.select(only(feature), missing, true).mixins(true).isEmpty());
+            var future = new HashMap<>(mods); future.put(provider, "future");
+            assertTrue(FeatureSelection.select(only(), future, true).mixins(true).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), future, false).mixins(false).isEmpty());
+        }
+        for (String version : List.of("6.2.0", "6.2.2", "6.3.0", "6.2.1-beta.1", "future")) {
+            var changed = new HashMap<>(mods); changed.put("axiom", version);
+            var inactive = FeatureSelection.select(only(feature), changed, true);
+            assertFalse(inactive.enabled(feature));
+            assertEquals(FeatureSelection.InactiveKind.INCOMPATIBLE, inactive.reasons().get(feature).kind());
+            assertTrue(inactive.mixins(true).isEmpty());
+        }
+    }
+
     @Test void veilEditorModifiersAreOptionalClientOnlyAndDefaultOn() {
         var feature = Feature.VEIL_KEY_MODIFIERS;
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));

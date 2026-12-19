@@ -13,6 +13,7 @@ public final class ProbeEntry {
     private MinecraftServer pending;
     public ProbeEntry() {
         SideLoadingProbe.install();
+        if (!System.getProperty("neighbors.probe.prisonSpatial", "").isEmpty()) { new PrisonSpatialProbe(); return; }
         if (!System.getProperty("neighbors.probe.carryonStack", "").isEmpty()) { new CarryOnStackProbe(); return; }
         if (!System.getProperty("neighbors.probe.commonAnimation", "").isEmpty()) { new CommonAnimationActionProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.sideLoadingOnly")) return;

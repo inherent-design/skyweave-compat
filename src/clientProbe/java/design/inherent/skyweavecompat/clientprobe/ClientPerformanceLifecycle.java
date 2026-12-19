@@ -30,7 +30,6 @@ final class ClientPerformanceLifecycle {
     private final Path climateControl;
     private final boolean resourceReview;
     private final boolean placementReview;
-    private final boolean punchyReview;
     private final boolean resourceOnly;
     private final JsonObject report = new JsonObject();
     private final JsonArray rows = new JsonArray();
@@ -57,7 +56,6 @@ final class ClientPerformanceLifecycle {
             climateControl = Path.of(input.get("climateControlJar").getAsString());
             resourceReview = input.has("resourceReview") && input.get("resourceReview").getAsBoolean();
             placementReview = input.has("placementReview") && input.get("placementReview").getAsBoolean();
-            punchyReview = input.has("punchyReview") && input.get("punchyReview").getAsBoolean();
             resourceOnly = input.has("resourceOnly") && input.get("resourceOnly").getAsBoolean();
             check(climateControl.isAbsolute() && Files.isRegularFile(climateControl), "Climate control is missing");
             imageId = "perf17_" + UUID.fromString(input.get("runId").getAsString()).toString().replace("-", "");
@@ -87,7 +85,6 @@ final class ClientPerformanceLifecycle {
                 if (!profileCaptured) {
                     report.add("profile", ClientFixtureProfile.capture());
                     if (placementReview) report.add("placementEnumeration", PlacementEnumerationReview.compare());
-                    if (punchyReview) report.add("punchyResolution", PerformanceResourceReview.punchyResolution());
                     profileCaptured = true;
                 }
                 if (resourceOnly) {

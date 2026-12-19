@@ -62,6 +62,7 @@ public final class SettingsCatalog {
         OFFGRID(Category.INVENTORY, "offgrid"),
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
+        AXIOM_INPUT(Category.INTERFACE, "axiom"),
         EXPOSURE_INPUT(Category.INTERFACE, "exposure"),
         EXPOSURE_STORAGE(Category.INVENTORY, "exposure"),
         COPYCATS_STORAGE(Category.INVENTORY, "copycats"),
@@ -322,6 +323,7 @@ public final class SettingsCatalog {
             case INVMOVE_SNEAK_RELEASE -> Group.INVMOVE_INPUT;
             case BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case VEIL_KEY_MODIFIERS -> Group.VEIL_INPUT;
+            case AXIOM_MODIFIER_TAP, AXIOM_HIDE_ONBOARDING -> Group.AXIOM_INPUT;
             case FWA_CAULDRONS, FWA_JUKEBOXES, FWA_SABLE_FRAMES, SUBTLE_CAULDRON_PARTICLES -> Group.FWA;
             case SABLE_TRANSFER_RETIREMENT -> Group.PRESSURE;
 
@@ -333,7 +335,7 @@ public final class SettingsCatalog {
             case COPYCATS_SERVER_LIFECYCLE -> Group.COPYCATS_STORAGE;
             case GRAPPLE_SABLE_WORLD_LIFECYCLE -> Group.SKYBOUND;
 
-            case EFFORTLESS_KEY_MODIFIERS -> Group.EFFORTLESS_INPUT;
+            case EFFORTLESS_KEY_MODIFIERS, EFFORTLESS_HIDE_WELCOME -> Group.EFFORTLESS_INPUT;
             case POWER_GRID_KEY_MODIFIERS -> Group.POWER_GRID_INPUT;
             case MODEL_ROTATIONS, ITEM_DEFINITIONS -> Group.MODEFITE;
             case SNOW_REAL_MAGIC_CLIMATE -> Group.SNOW_REAL_MAGIC;

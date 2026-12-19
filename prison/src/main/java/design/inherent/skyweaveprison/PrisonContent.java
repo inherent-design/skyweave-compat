@@ -1,6 +1,6 @@
 package design.inherent.skyweaveprison;
 
-import design.inherent.skyweaveprison.world.PrisonGenerator;
+import design.inherent.skyweaveprison.world.SpatialPrisonGenerator;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.*;
 import net.minecraft.world.item.*;
@@ -22,7 +22,10 @@ public final class PrisonContent {
     private static final DeferredRegister.Items ITEMS=DeferredRegister.createItems(ID);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator>> GENERATORS=DeferredRegister.create(Registries.CHUNK_GENERATOR,ID);
     public static final DeferredHolder<Block,ReturnNodeBlock> NODE=BLOCKS.register("return_node",()->new ReturnNodeBlock(BlockBehaviour.Properties.of().strength(-1,3600000).lightLevel(state->5).noLootTable()));
-    static { ITEMS.register("return_node",()->new BlockItem(NODE.get(),new Item.Properties())); GENERATORS.register("labyrinth",()->PrisonGenerator.CODEC); }
+    static {
+        ITEMS.register("return_node",()->new BlockItem(NODE.get(),new Item.Properties()));
+        GENERATORS.register("spatial_labyrinth",()->SpatialPrisonGenerator.CODEC);
+    }
     public PrisonContent(IEventBus bus) {
         active=net.neoforged.fml.ModList.get().isLoaded("skyweave_resource_patches");
         if(!active)return;

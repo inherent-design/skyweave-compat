@@ -19,6 +19,7 @@
     "analogaudio": "Analog Audio",
     "analoglib": "Analog Library",
     "architectury": "Architectury",
+    "axiom": "Axiom",
     "bettercombat": "Better Combat",
     "betterdeserttemples": "YUNG’s Better Desert Temples",
     "betterjungletemples": "YUNG’s Better Jungle Temples",
@@ -122,6 +123,36 @@
     "yungsapi": "yungsapi"
   },
   "integrations": [
+    {
+      "feature": "axiom.hide_onboarding",
+      "host": "client",
+      "primary": "axiom",
+      "mods": [
+        "axiom",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "effortlessbuilding.hide_welcome_message",
+      "host": "server",
+      "primary": "effortlessbuilding",
+      "mods": [
+        "effortlessbuilding",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "axiom.editor_modifier_tap",
+      "host": "client",
+      "primary": "axiom",
+      "mods": [
+        "axiom",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
     {
       "feature": "interface.main_menu_identity",
       "host": "client",

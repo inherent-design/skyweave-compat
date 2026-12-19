@@ -326,6 +326,7 @@ tasks.named('processResources', ProcessResources) {
 tasks.named('test', Test) {
     useJUnitPlatform()
     systemProperty 'skyweave.test.dhFullStorage', providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP') == 'NDESCE0g'
+    systemProperty 'skyweave.test.prisonVersion', prison_version
 }
 tasks.register('verifyUpstream') {
     inputs.property 'reform_sha256', reformSha256

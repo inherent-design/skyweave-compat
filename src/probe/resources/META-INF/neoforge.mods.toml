@@ -6,6 +6,8 @@ modId="skyweave_compat_probe"
 version="1.0.0"
 displayName="Skyweave: Compatibility Patches test fixture"
 [[mixins]]
+config="skyweave_prison_spatial_probe.mixins.json"
+[[mixins]]
 config="skyweave_water_stage_probe.mixins.json"
 
 [[mixins]]

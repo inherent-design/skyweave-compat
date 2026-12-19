@@ -124,8 +124,7 @@ def prepare(args):
                 raise ValueError('Instrument control requires its actual registered-HUD observer')
     if args.flight_presentation:
         with zipfile.ZipFile(mods['skyweave_client_probe']['path']) as archive:
-            if not {'WingsuitLayerWitnessMixin', 'WingsuitMovesPoseWitnessMixin', 'WingsuitTouchPoseWitnessMixin',
-                    'WingsuitYawExtractWitnessMixin', 'WingsuitYawBlendWitnessMixin', 'WingsuitYawModelWitnessMixin',
+            if not {'WingsuitLayerWitnessMixin', 'WingsuitYawModelWitnessMixin',
                     'WingsuitCapeTurnWitnessMixin', 'WingsuitFlightAngleWitnessMixin', 'WingsuitModelSpaceWitnessMixin'} <= set(json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']):
                 raise ValueError('Flight presentation requires the actual native body-layer observer')
             if args.expect_flight_rotation and 'WingsuitCosineCorrectionWitnessMixin' not in json.loads(archive.read('skyweave_distance_probe.mixins.json'))['client']:

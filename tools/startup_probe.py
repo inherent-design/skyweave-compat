@@ -16,6 +16,8 @@ from pathlib import Path
 from fixture_files import copy_owned, stage_configs, stage_replay
 from steamer_world_fixture import steamer_world_snapshot, stage_steamer_world, capture_steamer_world
 from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_snapshot, stage_backpack_cold_snapshot
+import prison_fixture
+import prison_spatial_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -215,7 +217,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True, help='Read-only installed game directory')
     parser.add_argument('--java', required=True)
-    parser.add_argument('--heap', choices=['4G','6G','8G'], default='4G', help='Owned fixture maximum heap; full replay scenes may require6G')
+    parser.add_argument('--heap', choices=['1G','4G','6G','8G'], default='4G', help='Owned fixture maximum heap; 1G is an explicit standalone prison kernel calibration, not a full replay profile')
     parser.add_argument('--scenario', choices=['standalone', 'library-missing', 'library-unsupported', 'all-disabled', 'terrain-disabled', 'terrain', 'full',
                                              'unsupported-disabled', 'unsupported-enabled', 'questlog', 'questlog-disabled', 'jade', 'macaw', 'macaw-disabled'], required=True)
     parser.add_argument('--mod', type=Path)
@@ -223,6 +225,9 @@ def main():
     parser.add_argument('--carryon-stack', choices=['original', 'repaired'], help='Native carried-entity stacking and mount-refusal custody; constructed server actors only')
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
+    parser.add_argument('--prison-spatial', action='store_true', help='New structural generator native bodies, stairs, and closed-world fixture')
+    parser.add_argument('--prison-spatial-reopen', type=Path, help='Exact closed spatial snapshot; requires --prison-spatial and unchanged cohort')
+    parser.add_argument('--prison-spatial-refuse-profile-change', action='store_true', help='Change only the staged saved and datapack spatial offsets and require the original identity refusal')
     parser.add_argument('--expect-reform-private-refusal', help='Standalone control: require the early guard to refuse this exact actual private provider version without rewriting its metadata')
     parser.add_argument('--reform-metadata-version', choices=['0.2.0', '0.3.0', '0.3.99', '0.4.0', '0.4.2', '0.4.99', '0.4.0-rc.1', '0.4.99-SNAPSHOT', '0.5.0-rc.1', '0.5.0', '0.5.99', '0.5.99-SNAPSHOT', '0.6.0-rc.1', '0.6.2', '0.7.0-dev.33', '0.7.0-dev.42', '0.7.0-rc.1', '0.7.99', '0.8.0'],
                         help='Standalone fixture only: alter the copied library metadata, preserving its bytecode; this tests admission, not a future binary')
@@ -242,7 +247,7 @@ def main():
     parser.add_argument('--grave-session-root', type=Path, help='Matching owned client root for a separate native TCP grave recovery fixture')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
     parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
-    parser.add_argument('--seed', type=int, default=42, help='Seed for the owned served island fixture')
+    parser.add_argument('--seed', type=int, default=42, help='Seed for fresh owned island and prison-generation fixtures; reopens retain their saved seed')
     parser.add_argument('--replay-regions', type=Path, help='Marked bounded region snapshot; no world identity or players')
     parser.add_argument('--replay-dh', type=Path, help='Existing cache copy for natural server-to-client LOD transfer')
     parser.add_argument('--enable', action='append', default=[], help='Explicit startup feature key to enable in this disposable fixture')
@@ -531,6 +536,18 @@ def main():
                     raise ValueError('Bag player writer and reader startup choices differ')
         except (OSError, ValueError, TypeError) as failure:
             parser.error(f'Invalid Cookery bag session: {failure}; prepare a fresh matching owned session')
+    if args.heap == '1G' and not args.prison_spatial:
+        parser.error('--heap 1G is restricted to explicit standalone prison kernel fixtures')
+    if args.prison_spatial_reopen and not args.prison_spatial:
+        parser.error('Spatial reopen requires --prison-spatial')
+    if args.prison_spatial_refuse_profile_change and not args.prison_spatial_reopen:
+        parser.error('Spatial changed-profile refusal requires a closed spatial snapshot')
+    if args.prison_spatial and (args.scenario != 'standalone' or args.serve or args.without_compat
+            or any((args.cookery, args.free_anvil, args.connector, args.pack_recipe_graph,
+                    args.parachutist_content, args.parachutist_data, args.carryon_stack, args.common_animation,
+                    args.deployment, args.rch, args.questlog_claims))):
+        parser.error('--prison-spatial requires its separate non-served standalone fixture')
+    spatial_input = prison_spatial_fixture.snapshot(args.prison_spatial_reopen) if args.prison_spatial_reopen else None
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
     mod = args.mod or ROOT / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar'
@@ -806,7 +823,7 @@ def main():
         (run / 'server.properties').write_text(
             f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nlevel-name=probe-world\n'
             f'level-type={preset}\ngenerate-structures={str(bool(args.adq_search or args.adq_cargo)).lower()}\nview-distance=2\nsimulation-distance=2\nmax-tick-time=0\n'
-            + (f'level-seed={args.seed}\n' if args.islands else '')
+            + (f'level-seed={args.seed}\n' if args.islands or args.prison_spatial else '')
             # Native canopy descent otherwise trips vanilla's sustained-flight kick.
             # This is explicit fixture policy, not a production anti-flight adapter.
             + ('allow-flight=true\n' if args.wingsuit_session_root and marker.get('canopySession', False) else '')
@@ -931,6 +948,23 @@ def main():
         if args.connector:
             command[1:1] = ['-Dneighbors.probe.connector=' + args.connector]
             (run / 'connector-fixture.json').write_text(json.dumps({'ceiling': args.connector_ceiling}) + '\n')
+        if args.prison_spatial:
+            expected_compat, expected_prison = prison_spatial_fixture.versions(mod)
+            command[1:1] = ['-Dneighbors.probe.prisonSpatial=' + str(output),
+                           '-Dneighbors.probe.prisonSpatial.skyweave_compat=' + expected_compat,
+                           '-Dneighbors.probe.prisonSpatial.skyweave_prison=' + expected_prison,
+                           '-Dneighbors.probe.prisonSpatial.seed=' + str(args.seed)]
+            spatial_cohort = {'runtime': report['sha256'], 'dependencies': selected}
+            if spatial_input:
+                prison_spatial_fixture.stage(*spatial_input, run, spatial_cohort)
+                if args.prison_spatial_refuse_profile_change:
+                    spatial_protected = prison_fixture.protected_files(run)
+                    spatial_change = prison_spatial_fixture.change_saved_offset(run)
+                    resource_change = prison_spatial_fixture.change_resource_offset(run, spatial_change['old'], spatial_change['new'])
+                    spatial_change['resource'] = resource_change
+                    selected[resource_change['name']] = resource_change['afterSha256']
+                    report['prisonSpatialProfileChange'] = spatial_change
+                command.insert(1, '-Dneighbors.probe.prisonSpatialReopen=true')
         report['command'] = command
         startup_marker = {'owner':'startup_probe.py','scenario':args.scenario,'output':str(output),'artifactSha256':report['sha256']}
         if args.pack_recipe_graph and args.resource_patches:
@@ -965,6 +999,7 @@ def main():
                                 pass  # The existing owned-process finally block retires an unresponsive JVM.
                             break
                     if ('Done (' in log_path.read_text(errors='replace')
+                            and (not args.prison_spatial or (output / 'prison-spatial-proof.json').is_file())
                             and (not args.canopy_powered or (run / 'canopy-powered-proof.json').is_file())
                             and (not args.connected_inventory or (run / 'connected-inventory-proof.json').is_file())
                             and (not args.cookery or (run / 'cookery-proof.json').is_file())
@@ -1306,7 +1341,7 @@ def main():
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor.class']
             if args.dh_worker_repair:
                 expected += ['class/com/seibel/distanthorizons/core/util/threading/PriorityTaskPicker.class']
-            if args.pack_recipe_graph or args.cookery or args.rch or args.deployment or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.grave_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
+            if args.prison_spatial or args.pack_recipe_graph or args.cookery or args.rch or args.deployment or args.cookery_bag_session_root or args.connector or args.dh_data or args.parachutist_content or args.parachutist_data or args.wingsuit_session_root or args.grave_session_root or args.questlog_claims or args.canopy_powered or args.connected_inventory:
                 # The explicit probe JAR instruments these native classes; ordinary standalone
                 # startup retains its stricter three-target boundary.
                 fixture_targets = [
@@ -1327,6 +1362,8 @@ def main():
                     if not admitted:
                         fixture_targets.remove('net/minecraft/world/level/levelgen/feature/OreFeature')
                         fixture_targets.remove('net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece')
+                if args.prison_spatial:
+                    fixture_targets += ['design/inherent/skyweaveprison/world/SpatialPrisonGenerator']
                 expected += ['class/' + name + '.class' for name in fixture_targets]
                 if args.wingsuit_session_root and admitted and marker.get('canopySession', False) and marker.get('nativePouchControl', False):
                     # The explicit CanopyToggleWitness still instruments original state when
@@ -1556,6 +1593,17 @@ def main():
             (output / 'free-anvil-proof.json').write_text(json.dumps(proof, indent=2) + '\n')
             assert proof['status'] == 'PASS', proof
             assert proof['repaired'] is (args.free_anvil == 'repaired'), proof
+        if args.prison_spatial and not args.prison_spatial_refuse_profile_change:
+            spatial = prison_spatial_fixture.finish(run, output, spatial_cohort, process.pid, process.returncode,
+                                                   spatial_input, args.minimum_free_bytes)
+            report['prisonSpatial'] = spatial
+            report['passed'] = report['passed'] and spatial['passed']
+        if args.prison_spatial_refuse_profile_change:
+            refusal = prison_spatial_fixture.finish_refusal(run, output, process.pid, spatial_input,
+                spatial_protected, spatial_change, log_path.read_text(errors='replace'))
+            report['prisonSpatialProfileRefusal'] = refusal
+            report['passed'] = (not report['startup'] and refusal['passed']
+                and not report.get('resourceGuard', {}).get('stoppedForCapacity', False))
         (output / f'startup-{args.scenario}.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps({key: report[key] for key in ['scenario', 'sha256', 'startup', 'exit_code', 'seconds', 'active_lines', 'passed']}, indent=2), flush=True)
         if not report['passed']:

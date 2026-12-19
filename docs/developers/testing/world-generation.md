@@ -13,6 +13,16 @@ python3 tools/probe.py --server /path/to/server/game \
 
 Replace the example paths with the selected inputs. A benchmark or empty set of starts is not a structure-placement qualification. Choose the matching case and controls below.
 
+## Spatial Prison generation
+
+Build the matching `probeJar` and product, then use the runner's actual `--help` with `--prison-spatial`, `--scenario standalone`, the owned server library source, exact resource archive, and a fresh evidence directory. `--prison-spatial-reopen` accepts only the complete closed spatial snapshot and the exact same runtime/dependency cohort. It verifies a fresh process, the original chunk bodies, and no new native noise generation.
+
+`--prison-spatial-refuse-profile-change` changes only the staged saved/resource offset and requires the original generation-identity refusal. It must preserve occupied terrain, node data, the original marker, and the source snapshot. The shared `prison_fixture.py` helpers retain bounded native-NBT and resource mutation controls; they never target a personal save.
+
+The retired `--prison-yard` and `--prison-generation` scenes are not supported. Their historical results remain scoped to their original source. Removing old codecs requires separate native old-save rejection and original-runtime recovery controls, including a save with no occupied Prison chunks. Do not treat the spatial reopen pair as that compatibility matrix.
+
+The explicit `--heap 1G` option applies only to the small standalone spatial kernel; it is not full-pack memory qualification. Retain external resource guards, a free-space reserve, exact source/cohort checks, normal stop, and actual process retirement before reading acceptance or removing disposable runtime state.
+
 ## Generator ownership controls
 
 `tools/world_scope_probe.py --server /path/to/server/game --java /path/to/java --pack /path/to/create-skyweave --phase fixed --output /new/evidence` uses exact cached optional artifacts, authored data and temporary worlds. It compares real Sky Villages stubs/pieces/RNG with native references, exercises asynchronous composition reloads, actual DW worker/cache/envelope consumers and the native BlueMap configuration reader. Default two-boot controls retain each save only within the fixture. `--baseline` adds owned assembly and identity-byte comparisons; `--native-village-data` qualifies standalone provider behavior. Explicit cases cover mixed/ordinary/tall worlds, invalid pairings/bounds, replacement markers and unmarked terrain. `--disable-village-placement`, `--village-definition` and `--identity-control` retain the actual changed-policy refusal control. Baseline mode records failures without crediting them as repairs. Synthetic generation-point controls do not qualify physical template placement or town access.

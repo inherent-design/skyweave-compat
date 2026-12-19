@@ -64,10 +64,6 @@ public final class ClientFoliageProbe {
                         registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
                                 .get(ResourceLocation.withDefaultNamespace("flat")).createWorldDimensions(), mc.screen);
             }
-            if (mc.screen != null && mc.screen.getClass().getName().equals("punchymoves.client.tutorial.TutorialScreen")) {
-                Class.forName("punchymoves.client.tutorial.TutorialManager").getMethod("dismiss").invoke(null);
-                mc.setScreen(null); wait = 0; return;
-            }
             if (!placed || mc.player == null || mc.level == null || mc.getOverlay() != null || mc.screen != null) return;
             if (!initialized) {
                 initialized = true; ClientHandEffectsProbe.shaders("off");

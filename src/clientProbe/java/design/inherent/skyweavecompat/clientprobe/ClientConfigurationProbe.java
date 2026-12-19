@@ -331,6 +331,9 @@ final class ClientConfigurationProbe {
                         case "selected-viewer-start" -> ClientSelectedViewerProbe.start(root, mc);
                         case "radars-assembly-start" -> ClientRadarsAssemblyProbe.start(root, mc);
                         case "modifier-effortless" -> ClientModifierProbe.effortless(root, mc);
+                        case "axiom-input" -> ClientAxiomInputProbe.action(root, mc, command);
+                        case "onboarding-proof" -> ClientOnboardingProbe.run(root, mc);
+                        case "onboarding-chat-state" -> ClientOnboardingProbe.chatState(root, mc);
                         case "effortless-build" -> ClientEffortlessBuildProbe.act(root, mc, command.get("action").getAsString(),
                                 command.has("configured") && command.get("configured").getAsBoolean());
                         case "powergrid-setup" -> ClientPowerGridInputProbe.setup(root, mc);

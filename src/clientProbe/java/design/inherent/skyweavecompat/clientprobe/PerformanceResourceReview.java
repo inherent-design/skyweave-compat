@@ -66,31 +66,6 @@ final class PerformanceResourceReview {
             }
         }
         result.add("winningResources", winning);
-        if (stage.equals("world-0")) result.add("punchyResolution", punchyResolution());
-        return result;
-    }
-
-    static JsonObject punchyResolution() throws Exception {
-        var type = Class.forName("punchy.client.bedrockitems.BedrockItemSystem");
-        var system = type.getMethod("get").invoke(null);
-        var definitions = type.getDeclaredField("definitions"); definitions.setAccessible(true);
-        var method = type.getDeclaredMethod("resolveDefinition", ItemStack.class); method.setAccessible(true);
-        var stacks = new java.util.ArrayList<ItemStack>();
-        for (var id : List.of("minecraft:iron_sword", "minecraft:torch", "minecraft:stick", "minecraft:book")) {
-            var stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))); stacks.add(stack);
-            var named = stack.copy(); named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                    net.minecraft.network.chat.Component.literal("Performance diagnostic")); stacks.add(named);
-        }
-        var result = new JsonObject(); result.addProperty("definitions", ((List<?>)definitions.get(system)).size());
-        var rounds = new JsonArray(); result.add("rounds", rounds);
-        for (int round = 0; round < 3; round++) {
-            long start = System.nanoTime(); int matches = 0;
-            for (int i = 0; i < 512; i++) for (var stack : stacks)
-                if (method.invoke(system, stack) != null) matches++;
-            var row = new JsonObject(); row.addProperty("calls", 4096); row.addProperty("matches", matches);
-            row.addProperty("nanos", System.nanoTime() - start); rounds.add(row);
-        }
-        result.addProperty("scope", "Native resolution of transient named/ordinary stacks, including reflection; no alternative, frame-time, or exclusive-cost claim");
         return result;
     }
 

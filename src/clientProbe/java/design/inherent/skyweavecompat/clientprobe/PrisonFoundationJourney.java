@@ -3,7 +3,7 @@ package design.inherent.skyweavecompat.clientprobe;
 import com.google.gson.*;
 import design.inherent.skyweaveprison.*;
 import design.inherent.skyweaveprison.state.*;
-import design.inherent.skyweaveprison.world.PrisonGenerator;
+import design.inherent.skyweaveprison.world.SpatialPrisonGenerator;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -158,7 +158,7 @@ final class PrisonFoundationJourney {
             if(!bothPrison())return null;
             var observations=server(()->{
                 var p=actor();var level=p.serverLevel();var value=new JsonObject();
-                value.addProperty("actualPrisonGenerator",level.getChunkSource().getGenerator() instanceof PrisonGenerator);
+                value.addProperty("actualPrisonGenerator",level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator);
                 value.addProperty("actualSafeLanding",PrisonServer.safe(level,p,p.blockPosition()));
                 value.addProperty("allSelectedProviderGuards",PrisonHooks.protectedProviders.containsAll(Set.of("carryon","create","sable")));
                 value.addProperty("gearSurvivedEntry",inventory.equals(p.getInventory().save(new net.minecraft.nbt.ListTag())));

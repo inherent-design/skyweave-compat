@@ -42,16 +42,12 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.endsWith(".ExposureKeyboardWitnessMixin") || mixin.endsWith(".ExposureMouseWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.exposureInput") && configProvider("exposure", "1.9.21") && configProvider("neoforge", "21.1.265");
 
-        if (mixin.contains(".DoughPackage")) return false;
         if (mixin.endsWith(".HoseRadialWitnessMixin") || mixin.endsWith(".HoseToolsScreenWitnessMixin") || mixin.endsWith(".HoseServerActionWitnessMixin") || mixin.endsWith(".HoseFinishWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.hoseSpecialist") && configProvider("travelersbackpack", "10.1.42") && configProvider("neoforge", "21.1.265");
         if (mixin.contains(".CampfireCooking")) return cookingAv();
         if (mixin.endsWith(".CampfireTickWitnessMixin") || mixin.endsWith(".CampfireMakeWitnessMixin") || mixin.endsWith(".CampfireParticleQueueWitnessMixin"))
             return cookingAv() || Boolean.getBoolean("skyweave_compat.probe.campfireSmoke")
                     && configProvider("amendments", "1.21-2.3.6") && configProvider("neoforge", "21.1.265");
-        if (mixin.endsWith(".FishingChargePoseWitnessMixin") || mixin.endsWith(".FishingChargeHandsWitnessMixin"))
-            return Boolean.getBoolean("skyweave_compat.probe.fishingCharge")
-                    && configProvider("handson_fishing", "1.1.3") && configProvider("neoforge", "21.1.265");
 
 
         if (mixin.endsWith(".ShieldBlockContainerWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.nativeUseSpecialist")
@@ -168,7 +164,6 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if(mixin.endsWith(".GrapplePoweredMotionAccess") || mixin.endsWith(".GrappleMotorWitnessMixin") || mixin.endsWith(".GrappleRocketWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.grapplePowered") && configProvider("grapplemod","1.1+1.21.1.neoforge");
         if(mixin.endsWith(".CreativeConfigRegistrationWitnessMixin") || mixin.endsWith(".CreativeConfigLookupWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.creativeConfigTrace") && configProvider("creativecore","2.13.55") && configProvider("cmdcam","2.2.9");
         if(mixin.endsWith(".WingsuitArmorDrawWitnessMixin") || mixin.endsWith(".WingsuitBackpackDrawWitnessMixin"))return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
-        if(mixin.endsWith(".PoseSkinProbeMixin") || mixin.endsWith(".PoseCapeDrawProbeMixin"))return Boolean.getBoolean("skyweave_compat.probe.playerPoses") || Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentationLayers");
         if (mixin.endsWith(".WingsuitCosineCorrectionWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation");
         if (mixin.endsWith(".WingsuitCapeTurnWitnessMixin") || mixin.endsWith(".WingsuitModelSpaceWitnessMixin")) return Boolean.getBoolean("skyweave_compat.probe.wingsuitPresentation")
                 && net.neoforged.fml.loading.LoadingModList.get().getModFileById("touch_n_motion") != null;
@@ -194,7 +189,6 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
         if (mixin.substring(mixin.lastIndexOf('.') + 1).startsWith("Combat")) return Boolean.getBoolean("skyweave_compat.probe.combat");
         if (mixin.endsWith(".HandEffectDrawMixin")) return Boolean.getBoolean("skyweave_compat.probe.handEffects.trace");
         if (mixin.endsWith(".CoverageDrawProbeMixin")) return Boolean.getBoolean("skyweave_compat.probe.coverage");
-        if (mixin.endsWith(".PoseSkinProbeMixin") || mixin.endsWith(".PoseCapeProbeMixin") || mixin.endsWith(".PoseCapeDrawProbeMixin")) return Boolean.getBoolean("skyweave_compat.probe.playerPoses");
         return Boolean.getBoolean("skyweave_compat.probe.distance");
     }
     private static boolean configProvider(String id,String version){var file=net.neoforged.fml.loading.LoadingModList.get().getModFileById(id);return file!=null && file.getMods().stream().anyMatch(mod->mod.getModId().equals(id) && mod.getVersion().toString().equals(version));}
