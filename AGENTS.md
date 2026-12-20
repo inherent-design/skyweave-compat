@@ -34,6 +34,8 @@ Prefer Moment for new private evidence and one current continuation; do not crea
 
 ## Documentation and delivery
 
+At a checkpoint, follow the [affected consumer](docs/developers/contributing.md#check-the-consumer) across the mod and its optional integrations. Distinguish behavior provided by Compat from the pack's configuration or static resources. Send a concrete discrepancy to the other owner when the fix belongs there.
+
 Keep README complete for players and consumers: purpose, requirements, installation, configuration, updates, and support, with a small developer index at the bottom. Put player guides under `docs/` and contribution, implementation, testing, publishing, research, and verification material under `docs/developers/`. Repair affected links, script paths, and navigation when moving a guide. Keep one canonical [interface guide](docs/developers/interface.md) for control, copy, and feedback conventions. For a broad rewrite, assess a bounded surface checklist and finish each document’s rewrite, source/reader assessment, and revision before the next. Keep an accurate no-change disposition for material that already works.
 
 Organize full explanations by task and audience: README for discovery/install, configuration for use, development for contracts, verification for executed evidence, and credits/notices for provenance. This does not assign documents to people or make decision history, verification, and checkpoints interchangeable. Label proposals; keep procedures current and version-neutral except for pins, ranges, migration boundaries, and history. Preserve published changelogs and stable IDs. Keep Markdown prose unwrapped; run `mise run format:markdown` and `mise run format:markdown:check`.

@@ -11,6 +11,14 @@ Use Java 21 and the checked-in Gradle wrapper from the repository root. [The dev
 
 Keep personal worlds, instance state, secrets, downloaded dependencies, and private captures out of commits. Probe JARs are development tools, not release contents.
 
+## Check the consumer
+
+For a changed adaptation, identify who supplies the behavior and where a player first sees it. Check the supported combination, then consider what should happen when the optional mod is absent or its version falls outside the supported range. Use [runtime admission](runtime-admission-policy.md) to distinguish the range Compat accepts from the particular version used in a pack.
+
+For example, saving a [startup feature](configuration.md) changes the next process. Compare the saved value, running state, displayed feedback, and restart instructions. A successful save alone cannot establish a live change.
+
+Before release, follow the installation and update paths from the README. Compare the declared requirements with the built mod and the combinations actually checked. Keep an untested integration visible as a gap in the release assessment.
+
 <a id="documentation-and-interface-copy"></a>
 
 ## Documentation and interface changes
