@@ -53,6 +53,65 @@ final class ClientPulleyGlassProbe {
         }
         throw new IllegalStateException("Authored construction pulley case is absent");
     }
+    static JsonObject renderState(Minecraft mc, JsonObject command) throws Exception {
+        if (mc.level == null || mc.getSingleplayerServer() == null || !ClientResourcesProbe.markedWorld(mc.getSingleplayerServer()))
+            throw new IllegalStateException("Marked authored review world required");
+        var config = dev.engine_room.flywheel.impl.NeoForgeFlwConfig.INSTANCE.client.backend;
+        var report = new JsonObject(); report.addProperty("configuredBefore", config.get());
+        if (command.has("backend")) {
+            String requested = command.get("backend").getAsString();
+            if (!java.util.Set.of("DEFAULT", "flywheel:instancing", "flywheel:off").contains(requested))
+                throw new IllegalArgumentException("Unsupported bounded review backend");
+            config.set(requested); mc.levelRenderer.allChanged();
+        }
+        report.addProperty("configured", config.get());
+        report.addProperty("activeBackend", dev.engine_room.flywheel.impl.BackendManagerImpl.getBackendString());
+        report.add("activeClientFeatures", new com.google.gson.Gson().toJsonTree(java.util.Arrays.stream(design.inherent.skyweavecompat.Feature.values())
+                .filter(design.inherent.skyweavecompat.FeatureSelection::clientOnly)
+                .filter(design.inherent.skyweavecompat.OptionalIntegrations::enabled).map(f -> f.key).sorted().toList()));
+        report.addProperty("glVendor", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VENDOR));
+        report.addProperty("glRenderer", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
+        report.addProperty("glVersion", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
+        report.addProperty("supportsDsa", dev.engine_room.flywheel.backend.gl.GlCompat.SUPPORTS_DSA);
+        var manager = dev.engine_room.flywheel.impl.visualization.VisualizationManagerImpl.get(mc.level);
+        if (manager == null) return report;
+        var engine = manager.getEngineImpl();
+        if (engine == null) { report.addProperty("transitionPending", true); return report; }
+        var draw = engine.drawManager(); report.addProperty("drawManager", draw.getClass().getName());
+        if (!draw.getClass().getSimpleName().equals("InstancedDrawManager")) return report;
+        var field = draw.getClass().getDeclaredField("oitFramebuffer"); field.setAccessible(true); var oit = field.get(draw);
+        var rows = new JsonArray();
+        int old2d = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+        int oldArray = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_TEXTURE_BINDING_2D_ARRAY);
+        int oldRead = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+        try {
+            for (String key : java.util.List.of("depthBounds", "coefficients", "accumulate")) {
+                var texture = oit.getClass().getDeclaredField(key); texture.setAccessible(true); int id = texture.getInt(oit);
+                var row = new JsonObject(); row.addProperty("name", key); row.addProperty("id", id);
+                if (id > 0) {
+                    int target = key.equals("coefficients") ? org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY : org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
+                    org.lwjgl.opengl.GL11.glBindTexture(target, id);
+                    row.addProperty("width", org.lwjgl.opengl.GL11.glGetTexLevelParameteri(target, 0, org.lwjgl.opengl.GL11.GL_TEXTURE_WIDTH));
+                    row.addProperty("height", org.lwjgl.opengl.GL11.glGetTexLevelParameteri(target, 0, org.lwjgl.opengl.GL11.GL_TEXTURE_HEIGHT));
+                    int format = org.lwjgl.opengl.GL11.glGetTexLevelParameteri(target, 0, org.lwjgl.opengl.GL11.GL_TEXTURE_INTERNAL_FORMAT);
+                    row.addProperty("internalFormat", format);
+                }
+                rows.add(row);
+            }
+            var fbo = oit.getClass().getDeclaredField("fbo"); fbo.setAccessible(true); int id = fbo.getInt(oit);
+            report.addProperty("framebuffer", id);
+            if (id > 0) {
+                org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, id);
+                report.addProperty("framebufferStatus", org.lwjgl.opengl.GL30.glCheckFramebufferStatus(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER));
+            }
+        } finally {
+            org.lwjgl.opengl.GL30.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, oldRead);
+            org.lwjgl.opengl.GL11.glBindTexture(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, old2d);
+            org.lwjgl.opengl.GL11.glBindTexture(org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY, oldArray);
+        }
+        report.add("nativeOitTextures", rows); report.addProperty("glErrorAfterRead", org.lwjgl.opengl.GL11.glGetError());
+        return report;
+    }
     static JsonObject observe(Minecraft mc, JsonObject command) throws Exception {
         var server = mc.getSingleplayerServer();
         if (server == null || mc.level == null || mc.player == null
@@ -67,7 +126,6 @@ final class ClientPulleyGlassProbe {
                 catch (java.io.IOException failure) { throw new IllegalStateException("Cannot read authored review manifest", failure); }
             }
             if (action.equals("prepare")) {
-                if (prepared) throw new IllegalStateException("Pulley scene already prepared");
                 var owner = level.getBlockEntity(pulleyPos);
                 if (!(owner instanceof PulleyBlockEntity p) || p.getAttachedContraption() != null)
                     throw new IllegalStateException("Reset/disassemble the authored pulley bay before preparation");
@@ -97,11 +155,16 @@ final class ClientPulleyGlassProbe {
                 } finally { player.setItemInHand(InteractionHand.MAIN_HAND, saved); }
                 report.addProperty("attachedButton", level.getBlockState(buttonPos).toString());
                 var box = new AABB(Vec3.atLowerCornerOf(origin.offset(-1, 1, -1)), Vec3.atLowerCornerOf(origin.offset(2, 5, 2)));
-                if (!level.getEntitiesOfClass(SuperGlueEntity.class, box).isEmpty())
-                    throw new IllegalStateException("Existing glue in authored bay; preserve and inspect it");
-                var glue = new SuperGlueEntity(level, box);
-                glue.addTag("debug_world"); glue.addTag(caseTag); glue.addTag("dwg_construction-review_pulley-glass");
-                if (!level.addFreshEntity(glue)) throw new IllegalStateException("Native pulley cabin glue refused");
+                var glues = level.getEntitiesOfClass(SuperGlueEntity.class, box);
+                if (glues.isEmpty()) {
+                    var glue = new SuperGlueEntity(level, box);
+                    glue.addTag("debug_world"); glue.addTag(caseTag); glue.addTag("dwg_construction-review_pulley-glass");
+                    if (!level.addFreshEntity(glue)) throw new IllegalStateException("Native pulley cabin glue refused");
+                    report.addProperty("glue", "native-created");
+                } else if (glues.size() == 1 && glues.get(0).getBoundingBox().equals(box)) {
+                    report.addProperty("glue", "native-returned-exact-bounds-reused");
+                } else throw new IllegalStateException("Existing glue differs from authored cabin: expected " + box
+                        + "; actual " + glues.stream().map(e -> e.getBoundingBox().toString()).toList());
                 prepared = true;
             } else {
                 if (action.equals("adopt")) prepared = true;

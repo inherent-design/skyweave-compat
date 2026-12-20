@@ -231,6 +231,7 @@ final class ClientResourcesProbe {
                         case "distance" -> modelReport = ClientDistanceProbe.observe(command);
                         case "assembly" -> modelReport = ClientAssemblyProbe.observe(command);
                         case "pulley-glass" -> modelReport = ClientPulleyGlassProbe.observe(mc, command);
+                        case "pulley-render-state" -> modelReport = ClientPulleyGlassProbe.renderState(mc, command);
                         case "propulsion-mixer" -> modelReport = ClientPropulsionMixerProbe.observe(mc);
                         case "catwalk-retirement" -> modelReport = ClientCatwalkRetirementProbe.observe(mc);
                         case "construction40-debug-registry" -> modelReport = ConstructionContentProbe.debugRegistry(mc);
