@@ -43,6 +43,7 @@
     "create_aeronautics_throwable_rope_connector": "Throwable Rope Connector",
     "create_confectionery": "create_confectionery",
     "create_redstone_additions": "create_redstone_additions",
+    "createdeco": "Create Deco",
     "createredstonelinkgui": "createredstonelinkgui",
     "curios": "Curios",
     "diegesis": "Diegesis",
@@ -120,7 +121,8 @@
     "variantsandventures": "Variants & Ventures",
     "veil": "veil",
     "yigd": "You’re in Grave Danger",
-    "yungsapi": "yungsapi"
+    "yungsapi": "yungsapi",
+    "createpropulsion": "Create Propulsion: Simulated"
   },
   "integrations": [
     {
@@ -2165,6 +2167,18 @@
       "conditionalPrimary": false
     },
     {
+      "feature": "dndecor.deco_catwalks",
+      "host": "server",
+      "primary": "createdeco",
+      "mods": [
+        "createdeco",
+        "dndecor",
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
       "feature": "effortlessbuilding.placement_context",
       "host": "server",
       "primary": "effortlessbuilding",
@@ -2421,6 +2435,17 @@
         "sable",
         "sablecompanion",
         "skyweave_prison"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "createpropulsion.mixer_heat_policy",
+      "host": "server",
+      "primary": "createpropulsion",
+      "mods": [
+        "createpropulsion",
+        "create",
+        "minecraft"
       ],
       "conditionalPrimary": false
     }

@@ -17,6 +17,18 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        var construction = Minecraft.getInstance().gameDirectory.toPath().resolve("construction40-dev-review.json");
+        if (java.nio.file.Files.isRegularFile(construction)) {
+            try {
+                if (java.nio.file.Files.size(construction) > 4096) throw new IllegalStateException("Oversized review declaration");
+                var owner = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(construction)).getAsJsonObject();
+                if (!owner.get("owner").getAsString().equals("construction40")) throw new IllegalStateException("Wrong review owner");
+                System.setProperty("skyweave_compat.probe.resources.world", owner.get("world").getAsString());
+                System.setProperty("skyweave_compat.probe.resources.existingWorld", "true");
+                System.setProperty("skyweave_compat.probe.terrain_readiness", "true");
+            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+            new ClientResourcesProbe(); return;
+        }
         if (Boolean.getBoolean("skyweave_compat.probe.batchPlacement")) { new ClientBatchPlacementProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.prisonSpatial")
                 || java.nio.file.Files.isRegularFile(Minecraft.getInstance().gameDirectory.toPath().resolve("prison-spatial-client-fixture.json"))) { new ClientPrisonSpatialProbe(); return; }

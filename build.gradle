@@ -150,6 +150,10 @@ dependencies {
     compileOnly('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:offgrid:LwHREOwC') { transitive = false }
     compileOnly('maven.modrinth:effortless-building:YxnBXtLv') { transitive = false }
+    compileOnly('maven.modrinth:ApkoHNO9:wejNGLcX') { transitive = false }
+    compileOnly('maven.modrinth:create-deco:qrcMVoBD') { transitive = false }
+    testRuntimeOnly('maven.modrinth:create-deco:qrcMVoBD') { transitive = false }
+    testRuntimeOnly('maven.modrinth:create-design-n-decor:uQsIRky8') { transitive = false }
     compileOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:additional-placements:ykbYfnDs') { transitive = false }
@@ -641,6 +645,13 @@ def flywheelTestJar = pinnedNestedJar('extractFlywheel', configurations.flywheel
         'META-INF/jarjar/flywheel-neoforge-1.21.1-1.0.6.jar',
         'ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a',
         '31dda15c205eb596d3b3449ef03f6af7363a6cd35b3da4bfe916b304f9e5337e')
+def constructionRegistrate = pinnedNestedJar('extractConstructionRegistrate', configurations.flywheelSource,
+        'META-INF/jarjar/Registrate-MC1.21-1.3.0+67.jar',
+        'ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a',
+        '510f4041c41739f1d8ea8850ab8364d3e3a5fada8529beed5d9f479e2523db52')
+dependencies {
+    compileOnly constructionRegistrate
+}
 def veilTestJar = pinnedNestedJar('extractVeil', configurations.veilSource,
         'META-INF/jarjar/veil-neoforge-1.21.1-4.3.2.jar',
         '9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2',

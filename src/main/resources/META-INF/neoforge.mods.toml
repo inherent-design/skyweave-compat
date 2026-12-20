@@ -117,6 +117,14 @@ modId="create"
 type="optional"
 versionRange="[0,)"
 side="BOTH"
+ordering="AFTER"
+
+[[dependencies.skyweave_compat]]
+modId="createdeco"
+type="optional"
+versionRange="[0,)"
+side="BOTH"
+ordering="AFTER"
 
 [[dependencies.skyweave_compat]]
 modId="veil"
@@ -280,7 +288,8 @@ side="CLIENT"
 modId="dndecor"
 type="optional"
 versionRange="[0,)"
-side="CLIENT"
+side="BOTH"
+ordering="AFTER"
 
 [[dependencies.skyweave_compat]]
 modId="bits_n_bobs"

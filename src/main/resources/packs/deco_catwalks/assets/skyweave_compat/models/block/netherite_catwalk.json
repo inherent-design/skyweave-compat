@@ -1,0 +1,7 @@
+{
+  "parent": "createdeco:block/catwalk_top",
+  "textures": {
+    "2": "dndecor:block/catwalks/netherite_catwalk",
+    "particle": "dndecor:block/catwalks/netherite_catwalk"
+  }
+}

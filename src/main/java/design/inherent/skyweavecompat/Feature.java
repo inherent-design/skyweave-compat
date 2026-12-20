@@ -12,6 +12,8 @@ public enum Feature {
     PRISON_CREATE_PROTECTION("prison.create_protection"),
     PRISON_SABLE_PROTECTION("prison.sable_protection"),
     REFURBISHED_CONTENT_POLICY("refurbished_furniture.content_policy"),
+    DND_DECO_CATWALKS("dndecor.deco_catwalks"),
+    PROPULSION_MIXER_HEAT("createpropulsion.mixer_heat_policy"),
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     COOKERY_FLEXIBLE_FLOUR("kaleidoscope_cookery.flexible_flour"),

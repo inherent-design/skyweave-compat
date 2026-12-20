@@ -14,6 +14,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 from fixture_files import copy_owned, stage_configs, stage_replay
+import catwalk_world_fixture
 from steamer_world_fixture import steamer_world_snapshot, stage_steamer_world, capture_steamer_world
 from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_snapshot, stage_backpack_cold_snapshot
 import prison_fixture
@@ -224,8 +225,10 @@ def main():
     parser.add_argument('--common-animation', choices=['original', 'repaired'], help='Paid native cauldron Survival actions, heat and spectator refusal; standalone dedicated kernel')
     parser.add_argument('--carryon-stack', choices=['original', 'repaired'], help='Native carried-entity stacking and mount-refusal custody; constructed server actors only')
     parser.add_argument('--placement-context', choices=['original', 'repaired'], help='Original EB batch handler/AP slab orientations and paid Survival control; standalone arranged actor')
+    parser.add_argument('--catwalk-bridge', choices=['active', 'gameplay', 'world-write', 'world-read', 'refuse-off', 'refuse-unavailable', 'inactive', 'unavailable'], help='Standalone native Deco/DnD bridge registry/state/shape control; unavailable keeps the bridge requested with missing providers')
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
+    parser.add_argument('--catwalk-world', type=Path, help='Only with catwalk world-read/refuse modes: exact closed task-owned flat snapshot; original retained')
     parser.add_argument('--prison-spatial', action='store_true', help='New structural generator native bodies, stairs, and closed-world fixture')
     parser.add_argument('--prison-spatial-reopen', type=Path, help='Exact closed spatial snapshot; requires --prison-spatial and unchanged cohort')
     parser.add_argument('--prison-spatial-refuse-profile-change', action='store_true', help='Change only the staged saved and datapack spatial offsets and require the original identity refusal')
@@ -318,6 +321,11 @@ def main():
                                    or args.cookery or args.connector or args.dh_queue or args.adq_search
                                    or args.adq_cargo or args.pack_recipe_graph or args.prison_spatial):
         parser.error('--placement-context requires its separate non-served standalone Compat fixture')
+    if bool(args.catwalk_world) != (args.catwalk_bridge in {'world-read', 'refuse-off', 'refuse-unavailable'}):
+        parser.error('Only catwalk read/refusal modes require --catwalk-world')
+    catwalk_input = catwalk_world_fixture.snapshot(args.catwalk_world) if args.catwalk_world else None
+    if args.catwalk_bridge and (args.scenario != 'standalone' or args.serve or args.without_compat or args.placement_context):
+        parser.error('--catwalk-bridge requires its separate non-served standalone Compat fixture')
     if args.common_animation and (args.scenario != 'standalone' or args.serve or args.without_compat
                                  or args.carryon_stack or args.cookery or args.connector or args.dh_queue
                                  or args.adq_search or args.adq_cargo or args.pack_recipe_graph
@@ -779,6 +787,13 @@ def main():
             key = 'effortlessbuilding.placement_context'
             lines = [line for line in lines if line.partition('=')[0] != key]
             feature_file.write_text('\n'.join(lines + [key + '=' + str(args.placement_context == 'repaired').lower()]) + '\n')
+        if args.catwalk_bridge:
+            feature_file = run / 'config/skyweave/skyweave_compat-features.properties'
+            feature_file.parent.mkdir(parents=True, exist_ok=True)
+            keys = re.findall(r'^\s*[A-Z0-9_]+\("([^\"]+)"', (ROOT / 'src/main/java/design/inherent/skyweavecompat/Feature.java').read_text(), re.MULTILINE)
+            catwalk_features = {'minecraft.patrol_probability', 'navigation.wayfinder'}
+            if args.catwalk_bridge not in {'inactive', 'refuse-off'}: catwalk_features.add('dndecor.deco_catwalks')
+            feature_file.write_text(''.join(key + '=' + str(key in catwalk_features).lower() + '\n' for key in keys))
         if args.configuration_pack:
             report['authoredConfiguration']=stage_configs(args.configuration_pack,run)
             adq_config=run / 'config/aeronautics_delivery_quests.toml'
@@ -825,6 +840,11 @@ def main():
             if backpack_cold_input:
                 stage_backpack_cold_snapshot(*backpack_cold_input, run, cold_cohort)
                 report['backpackColdInput'] = backpack_cold_input[1]
+        if args.catwalk_bridge:
+            catwalk_cohort = {'runtime': report['sha256'], 'dependencies': dict(selected)}
+            if catwalk_input:
+                catwalk_world_fixture.stage(*catwalk_input, run, catwalk_cohort, refusal=args.catwalk_bridge.startswith('refuse-'))
+                report['catwalkWorldInput'] = catwalk_input[1]
         report['worldPreset']=preset
         if args.cookery in {'steamer-world-write', 'steamer-world-read'}:
             steamer_cohort = {'runtimeSha256': report['sha256'], 'dependencies': dict(selected), 'fixtureConfig': report.get('fixtureConfig', {})}
@@ -887,6 +907,9 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
         if args.placement_context:
             command.insert(1, '-Dneighbors.probe.placementContext=' + args.placement_context)
+        if args.catwalk_bridge:
+            command.insert(1, '-Dneighbors.probe.catwalkBridge=' + args.catwalk_bridge)
+            command.insert(1, '-Xlog:class+load=info:file=catwalk-class-loading.log')
         if args.common_animation:
             command.insert(1, "-Dneighbors.probe.commonAnimation=" + args.common_animation)
         if args.carryon_stack:
@@ -1022,6 +1045,7 @@ def main():
                             and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
                             and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
                             and (not args.placement_context or (run / 'placement-context-proof.json').is_file())
+                            and (not args.catwalk_bridge or (run / 'catwalk-bridge-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1084,6 +1108,7 @@ def main():
                             and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
                             and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
                             and (not args.placement_context or (run / 'placement-context-proof.json').is_file())
+                            and (not args.catwalk_bridge or (run / 'catwalk-bridge-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1305,7 +1330,7 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
-            if args.carryon_stack or args.common_animation or args.placement_context:
+            if args.carryon_stack or args.common_animation or args.placement_context or args.catwalk_bridge:
                 expected += ['class/net/minecraft/world/level/chunk/LevelChunk.class',
                              'class/net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.class',
                              'class/net/minecraft/server/commands/LocateCommand.class',
@@ -1542,6 +1567,29 @@ def main():
             report['placementContext'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native placement proof'}
             if proof.is_file(): copy_owned(proof, output / proof.name, output)
             report['passed'] = report['passed'] and report['placementContext'].get('passed', False)
+        if args.catwalk_bridge:
+            proof = run / 'catwalk-bridge-proof.json'
+            report['catwalkBridge'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native catwalk proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            report['passed'] = report['passed'] and report['catwalkBridge'].get('passed', False)
+            classes = run / 'catwalk-class-loading.log'
+            if not classes.is_file() or classes.stat().st_size > 16 * 1024 * 1024:
+                raise ValueError('Missing or oversized catwalk class-loading observation')
+            copy_owned(classes, output / classes.name, output)
+            report['catwalkImplementationLoaded'] = 'design.inherent.skyweavecompat.construction.deco.DecoCatwalks source:' in classes.read_text()
+            report['passed'] = report['passed'] and report['catwalkImplementationLoaded'] == (args.catwalk_bridge in {'active', 'gameplay', 'world-write', 'world-read'})
+            if args.catwalk_bridge == 'world-write' and report['passed']:
+                path, metadata = catwalk_world_fixture.capture(run, output, catwalk_cohort, report['catwalkBridge'], process.pid, process.returncode, args.minimum_free_bytes)
+                report['catwalkWorldSnapshot'] = {'path': str(path), 'metadata': metadata}
+            if catwalk_input:
+                report['catwalkSourceUnchanged'] = catwalk_world_fixture.snapshot(catwalk_input[0])[1] == catwalk_input[1]
+                if args.catwalk_bridge.startswith('refuse-'):
+                    report['catwalkExpectedRefusal'] = catwalk_world_fixture.refused_before_levels(
+                        text, proof.exists(), report['catwalkImplementationLoaded'],
+                        catwalk_world_fixture.unchanged_chunks(run, catwalk_input[1]), report['catwalkSourceUnchanged'])
+                    report['passed'] = report['catwalkExpectedRefusal']
+                else:
+                    report['passed'] = report['passed'] and report['catwalkSourceUnchanged']
         if args.common_animation:
             proof = run / 'common-animation-proof.json'
             report['commonAnimation'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native common action proof'}

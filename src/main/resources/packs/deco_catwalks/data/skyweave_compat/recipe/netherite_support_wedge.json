@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " s",
+    "ss"
+  ],
+  "key": {
+    "s": {
+      "item": "dndecor:netherite_sheet_metal"
+    }
+  },
+  "result": {
+    "count": 3,
+    "id": "skyweave_compat:netherite_support_wedge"
+  }
+}

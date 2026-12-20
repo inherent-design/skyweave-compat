@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package design.inherent.skyweavecompat.inventory;
 
+import design.inherent.skyweavecompat.Feature;
+import design.inherent.skyweavecompat.OptionalIntegrations;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -26,18 +28,28 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public final class RefurbishedContentPolicy {
     public static final TagKey<Item> ITEMS = TagKey.create(Registries.ITEM, id("disabled_furniture_items"));
     public static final TagKey<Block> BLOCKS = TagKey.create(Registries.BLOCK, id("disabled_furniture_blocks"));
+    public static final TagKey<Item> RETIRED_CATWALK_ITEMS = TagKey.create(Registries.ITEM, id("retired_dnd_catwalk_items"));
+    public static final TagKey<Block> RETIRED_CATWALK_BLOCKS = TagKey.create(Registries.BLOCK, id("retired_dnd_catwalk_blocks"));
     private static final ResourceLocation GENERATOR = ResourceLocation.fromNamespaceAndPath("refurbished_furniture", "light_electricity_generator");
 
     private RefurbishedContentPolicy() {}
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("skyweave_compat", path); }
-    public static boolean disabled(ItemStack stack) { return !stack.isEmpty() && stack.is(ITEMS); }
-    public static boolean disabled(BlockState state) { return state.is(BLOCKS); }
+    public static boolean disabled(ItemStack stack) {
+        return !stack.isEmpty() && (OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) && stack.is(ITEMS)
+                || OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && stack.is(RETIRED_CATWALK_ITEMS));
+    }
+    public static boolean retiredCatwalk(BlockState state) {
+        return OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && state.is(RETIRED_CATWALK_BLOCKS);
+    }
+    public static boolean disabled(BlockState state) {
+        return OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) && state.is(BLOCKS) || retiredCatwalk(state);
+    }
     public static boolean electricityDisabled() { return disabled(BuiltInRegistries.BLOCK.get(GENERATOR).defaultBlockState()); }
 
     /** No inventory, schema, block type, or stored component is replaced. */
     public static void retirePower(BlockEntity entity) {
         var level = entity.getLevel();
-        if (level == null || level.isClientSide() || !disabled(entity.getBlockState())
+        if (level == null || level.isClientSide() || retiredCatwalk(entity.getBlockState()) || !disabled(entity.getBlockState())
                 || !level.hasChunkAt(entity.getBlockPos()) || level.getBlockEntity(entity.getBlockPos()) != entity) return;
         BlockState original = entity.getBlockState(), state = original;
         if (state.hasProperty(BlockStateProperties.POWERED)) state = state.setValue(BlockStateProperties.POWERED, false);
@@ -66,7 +78,7 @@ public final class RefurbishedContentPolicy {
             // Existing containers retain their native contents-recovery menu. Other retired
             // controls, including switches and doorbells, must not perform instant actions.
             var level = event.getLevel();
-            if (disabled(level.getBlockState(event.getPos()))
+            if (disabled(level.getBlockState(event.getPos())) && !retiredCatwalk(level.getBlockState(event.getPos()))
                     && !(level.getBlockEntity(event.getPos()) instanceof Container)) {
                 event.setCancellationResult(InteractionResult.FAIL);
                 event.setCanceled(true);

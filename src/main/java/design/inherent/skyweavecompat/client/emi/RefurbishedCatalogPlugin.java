@@ -12,7 +12,7 @@ import dev.emi.emi.api.EmiRegistry;
 @EmiEntrypoint
 public final class RefurbishedCatalogPlugin implements EmiPlugin {
     @Override public void register(EmiRegistry registry) {
-        if (OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY))
+        if (OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) || OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS))
             registry.removeEmiStacks(stack -> RefurbishedContentPolicy.disabled(stack.getItemStack()));
     }
 }

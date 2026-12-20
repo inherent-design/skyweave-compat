@@ -1,0 +1,17 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "skyweave_compat:block/gold_catwalk"
+      }
+    },
+    {
+      "apply": {
+        "model": "skyweave_compat:block/gold_catwalk_support"
+      },
+      "when": {
+        "bottom": "true"
+      }
+    }
+  ]
+}

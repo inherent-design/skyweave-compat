@@ -56,7 +56,7 @@ final class ClientTransparencyProbe {
 
     static JsonObject material(Minecraft mc, JsonObject command) throws Exception {
         var server = mc.getSingleplayerServer();
-        if (server == null || !Files.isRegularFile(server.getWorldPath(LevelResource.ROOT).resolve(".resource-review-world")))
+        if (server == null || !ClientResourcesProbe.markedWorld(server))
             throw new IllegalStateException("Expected the marked isolated resource world");
         var pos = new BlockPos(command.get("x").getAsInt(), command.get("y").getAsInt(), command.get("z").getAsInt());
         if (Math.abs((long) pos.getX()) > 256 || Math.abs((long) pos.getZ()) > 256)
@@ -105,7 +105,7 @@ final class ClientTransparencyProbe {
 
     static JsonObject connectedTextures(Minecraft mc, JsonObject command) throws Exception {
         var server = mc.getSingleplayerServer();
-        if (server == null || !Files.isRegularFile(server.getWorldPath(LevelResource.ROOT).resolve(".resource-review-world")))
+        if (server == null || !ClientResourcesProbe.markedWorld(server))
             throw new IllegalStateException("Expected owned world");
         var pos = new BlockPos(command.get("x").getAsInt(), command.get("y").getAsInt(), command.get("z").getAsInt());
         if (Math.abs((long) pos.getX()) > 256 || Math.abs((long) pos.getZ()) > 256) throw new IllegalArgumentException("Fixture bounds");
@@ -127,7 +127,7 @@ final class ClientTransparencyProbe {
     static JsonObject inspect(Minecraft mc, JsonObject command) throws Exception {
         var server = mc.getSingleplayerServer();
         if (server == null || mc.level == null || mc.player == null
-                || !Files.isRegularFile(server.getWorldPath(LevelResource.ROOT).resolve(".resource-review-world")))
+                || !ClientResourcesProbe.markedWorld(server))
             throw new IllegalStateException("Expected the marked isolated resource world");
         var pos = new BlockPos(command.get("x").getAsInt(), command.get("y").getAsInt(), command.get("z").getAsInt());
         if (Math.abs((long) pos.getX()) > 256 || Math.abs((long) pos.getZ()) > 256
@@ -384,7 +384,7 @@ final class ClientTransparencyProbe {
 
     static JsonObject conversions(Minecraft mc) throws Exception {
         var server = mc.getSingleplayerServer();
-        if (server == null || !Files.isRegularFile(server.getWorldPath(LevelResource.ROOT).resolve(".resource-review-world")))
+        if (server == null || !ClientResourcesProbe.markedWorld(server))
             throw new IllegalStateException("Expected marked isolated world");
         return server.submit(() -> {
             var report = new JsonObject(); var level = server.overworld();

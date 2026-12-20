@@ -204,6 +204,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
         // Private foreign hooks: keep each adapter on its inspected provider baseline.
+        if (feature == Feature.PROPULSION_MIXER_HEAT) return DependencyVersions.exact(baseline);
         if (feature == Feature.AXIOM_MODIFIER_TAP || feature == Feature.AXIOM_HIDE_ONBOARDING || feature == Feature.EFFORTLESS_HIDE_WELCOME) return DependencyVersions.exact(baseline);
         if (feature == Feature.GRAPPLE_SABLE_WORLD_LIFECYCLE && id.equals("sable"))
             return new DependencyVersions.Contract(baseline, java.util.Set.of(baseline), "[2.0.6,2.1.0)");
@@ -374,6 +375,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case CONFECTIONERY_BACKFACES -> Map.of("create_confectionery", "1.1.3.");
             case BUBBLE_GUM_BACKFACES -> Map.of("linearbearing", "1.3.5");
             case ORNATE_GRATE_BACKFACES -> Map.of("dndecor", "2.2b");
+            case PROPULSION_MIXER_HEAT -> Map.of("create", "6.0.10", "createpropulsion", "2.1");
+            case DND_DECO_CATWALKS -> Map.of("create", "6.0.10", "createdeco", "2.1.3", "dndecor", "2.2b");
             case INDUSTRIAL_GRATING_BACKFACES -> Map.of("bits_n_bobs", "2.3.5");
             case SHADER_PATCHES -> Map.of("iris", "1.8.14-beta.1+mc1.21.1");
             case CREATE_BACKFACES -> Map.of("create", "6.0.10");
@@ -451,6 +454,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         for (var feature : Feature.values()) {
             if (!enabled(feature)) continue;
             result.addAll(switch (feature) {
+                case DND_DECO_CATWALKS -> enabled(Feature.REFURBISHED_CONTENT_POLICY) ? List.of()
+                        : List.of("inventory.RefurbishedItemUseMixin", "inventory.RefurbishedPlacementMixin");
+                case PROPULSION_MIXER_HEAT -> List.of("construction.PropulsionMixerHeatMixin");
                 case DH_GENERIC_RENDERING -> List.of("dh.GenericRendererPlatformMixin");
                 case SSRD_DH_PROJECTION -> List.of("dh.SsrdProjectionMixin");
                 case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");

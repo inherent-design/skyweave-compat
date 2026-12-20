@@ -1,0 +1,8 @@
+{
+  "parent": "createdeco:block/catwalk_stairs",
+  "textures": {
+    "2": "dndecor:block/sheet_metals/netherite",
+    "3": "dndecor:block/catwalks/netherite_catwalk",
+    "particle": "dndecor:block/sheet_metals/netherite"
+  }
+}

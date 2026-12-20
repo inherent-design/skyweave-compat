@@ -15,9 +15,11 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         var selection = OptionalIntegrations.selection();
+        design.inherent.skyweavecompat.construction.CatwalkBridge.register(modBus,
+                selection.enabled(Feature.DND_DECO_CATWALKS));
         if (selection.enabled(Feature.EXPOSURE_SERVER_LIFECYCLE))
             design.inherent.skyweavecompat.exposure.ExposureLifecycle.register();
-        if (selection.enabled(Feature.REFURBISHED_CONTENT_POLICY))
+        if (selection.enabled(Feature.REFURBISHED_CONTENT_POLICY) || selection.enabled(Feature.DND_DECO_CATWALKS))
             design.inherent.skyweavecompat.inventory.RefurbishedContentPolicy.register(modBus);
         if (selection.enabled(Feature.RECHISELED_CONSTRUCTION_UNITS))
             design.inherent.skyweavecompat.construction.RechiseledConstructionUnits.install();

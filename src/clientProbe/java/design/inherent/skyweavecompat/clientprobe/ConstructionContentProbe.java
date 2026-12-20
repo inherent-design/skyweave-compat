@@ -29,6 +29,46 @@ final class ConstructionContentProbe {
         return value;
     }
 
+    /** Existing Debug World registry schema, captured from the actual playing cohort without a new server/world. */
+    static JsonObject debugRegistry(Minecraft mc) throws Exception {
+        var server = mc.getSingleplayerServer();
+        if (server == null || !ClientResourcesProbe.markedWorld(server)) throw new IllegalStateException("Marked review world required");
+        var data = server.submit(() -> {
+            var result = new JsonObject(); result.addProperty("schema", 1); result.addProperty("minecraft", net.minecraft.SharedConstants.getCurrentVersion().getName());
+            result.addProperty("loader", "neoforge");
+            result.addProperty("loaderVersion", net.neoforged.fml.ModList.get().getModContainerById("neoforge").orElseThrow().getModInfo().getVersion().toString());
+            result.addProperty("dataPackFormat", net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.SERVER_DATA));
+            var bounds = new JsonObject(); bounds.addProperty("minY", server.overworld().getMinBuildHeight()); bounds.addProperty("maxYExclusive", server.overworld().getMaxBuildHeight()); result.add("buildBounds", bounds);
+            var blocks = new JsonArray();
+            for (var block : BuiltInRegistries.BLOCK.stream().sorted(java.util.Comparator.comparing(b -> BuiltInRegistries.BLOCK.getKey(b).toString())).toList()) {
+                var row = new JsonObject(); row.addProperty("id", BuiltInRegistries.BLOCK.getKey(block).toString()); row.addProperty("translation", block.getDescriptionId());
+                row.addProperty("class", block.getClass().getName()); row.addProperty("item", BuiltInRegistries.ITEM.getKey(block.asItem()).toString());
+                var hierarchy = new JsonArray(); for (Class<?> type = block.getClass(); type != null; type = type.getSuperclass()) hierarchy.add(type.getName()); row.add("hierarchy", hierarchy);
+                var tags = new JsonArray(); block.builtInRegistryHolder().tags().map(t -> t.location().toString()).sorted().forEach(tags::add); row.add("tags", tags);
+                var properties = new JsonObject(); var defaults = new JsonObject();
+                for (var property : block.getStateDefinition().getProperties()) {
+                    var values = new JsonArray(); property.getPossibleValues().stream().map(v -> debugPropertyName(property, v)).sorted().forEach(values::add);
+                    properties.add(property.getName(), values); defaults.addProperty(property.getName(), debugPropertyName(property, block.defaultBlockState().getValue(property)));
+                }
+                row.add("properties", properties); row.add("defaultState", defaults); blocks.add(row);
+            }
+            result.add("blocks", blocks); var items = new JsonArray(); BuiltInRegistries.ITEM.keySet().stream().sorted().forEach(id -> items.add(id.toString())); result.add("items", items);
+            var entities = new JsonArray(); BuiltInRegistries.ENTITY_TYPE.keySet().stream().sorted().forEach(id -> {
+                var type = BuiltInRegistries.ENTITY_TYPE.get(id); var row = new JsonObject(); row.addProperty("id", id.toString());
+                row.addProperty("width", type.getWidth()); row.addProperty("height", type.getHeight()); row.addProperty("category", type.getCategory().getName()); entities.add(row);
+            }); result.add("entities", entities);
+            var source = new JsonObject(); source.addProperty("kind", "loaded-dev-native-registry"); source.addProperty("pid", ProcessHandle.current().pid());
+            var mods = new JsonObject(); net.neoforged.fml.ModList.get().getMods().forEach(mod -> mods.addProperty(mod.getModId(), mod.getVersion().toString())); source.add("modVersions", mods); result.add("source", source);
+            return result;
+        }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        var path = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("construction40-debug-registry.json");
+        ProbeStateFiles.write(path, new Gson().toJson(data));
+        var report = new JsonObject(); report.addProperty("path", path.getFileName().toString()); report.addProperty("blocks", data.getAsJsonArray("blocks").size()); report.addProperty("items", data.getAsJsonArray("items").size()); return report;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static String debugPropertyName(net.minecraft.world.level.block.state.properties.Property property, Comparable value) { return property.getName(value); }
+
     static JsonObject furnitureContracts() {
         var rows = new JsonArray(); var counts = new TreeMap<String, Integer>();
         var logged = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,

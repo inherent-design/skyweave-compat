@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " s",
+    "ss"
+  ],
+  "key": {
+    "s": {
+      "item": "dndecor:gold_sheet_metal"
+    }
+  },
+  "result": {
+    "count": 3,
+    "id": "skyweave_compat:gold_support_wedge"
+  }
+}

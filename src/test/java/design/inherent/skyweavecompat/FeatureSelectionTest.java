@@ -14,6 +14,24 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void propulsionMixerPolicyIsCommonAndRefusesUnknownProvidersBeforeHooks() {
+        var feature = Feature.PROPULSION_MIXER_HEAT;
+        for (boolean client : List.of(false, true)) {
+            var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+            assertTrue(FeatureSelection.select(only(feature), mods, client).enabled(feature));
+            assertEquals(List.of("construction.PropulsionMixerHeatMixin"), FeatureSelection.select(only(feature), mods, client).mixins(client));
+            for (String missing : List.of("createpropulsion", "create")) {
+                var absent = new HashMap<>(mods); absent.remove(missing);
+                assertFalse(FeatureSelection.select(only(feature), absent, client).enabled(feature));
+            }
+            for (String version : List.of("2.0", "2.2", "future")) {
+                mods.put("createpropulsion", version);
+                assertFalse(FeatureSelection.select(only(feature), mods, client).enabled(feature));
+                assertTrue(FeatureSelection.select(only(), mods, client).mixins(client).isEmpty());
+            }
+        }
+    }
+
     @Test void blueMapInactivityDescribesThisProcessRatherThanASeparateServer() {
         var mods = FeatureSelection.dependencies(Feature.BLUEMAP);
         var client = FeatureSelection.select(only(Feature.BLUEMAP), mods, true);
@@ -137,6 +155,25 @@ class FeatureSelectionTest {
             assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
             assertTrue(FeatureSelection.select(only(), Map.of("chalk", "future"), client).mixins(client).isEmpty());
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("chalk", "future"), client));
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
+    @Test void dndDecoBridgeRequiresBothProvidersAndCreateOnBothPhysicalSides() {
+        var feature = Feature.DND_DECO_CATWALKS;
+        var tuple = Map.of("createdeco", "2.1.3", "dndecor", "2.2b", "create", "6.0.10");
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : List.of(false, true)) {
+            assertTrue(FeatureSelection.select(only(feature), tuple, client).enabled(feature));
+            assertEquals(List.of("inventory.RefurbishedItemUseMixin", "inventory.RefurbishedPlacementMixin"),
+                    FeatureSelection.select(only(feature), tuple, client).mixins(client));
+            for (String provider : tuple.keySet()) {
+                var missing = new HashMap<>(tuple); missing.remove(provider);
+                assertFalse(FeatureSelection.select(only(feature), missing, client).enabled(feature));
+                var unsupported = new HashMap<>(tuple); unsupported.put(provider, "future");
+                assertFalse(FeatureSelection.select(only(feature), unsupported, client).enabled(feature));
+                assertTrue(FeatureSelection.select(only(), unsupported, client).mixins(client).isEmpty());
+            }
+            assertFalse(FeatureSelection.select(only(), tuple, client).enabled(feature));
         }
         assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
     }

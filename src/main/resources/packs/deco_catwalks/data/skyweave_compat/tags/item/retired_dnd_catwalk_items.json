@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "dndecor:andesite_catwalk",
+    "dndecor:brass_catwalk",
+    "dndecor:copper_catwalk",
+    "dndecor:industrial_catwalk",
+    "dndecor:iron_catwalk",
+    "dndecor:zinc_catwalk",
+    "dndecor:gold_catwalk",
+    "dndecor:netherite_catwalk"
+  ]
+}

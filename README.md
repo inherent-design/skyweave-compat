@@ -17,6 +17,8 @@ Compat repairs interactions between supported gameplay, equipment, world-generat
 - **Server administration:** permission-controlled terrain discovery, structure searches, and server-policy settings.
 - **Alpha pack content:** the [Prison dimension](docs/prison.md) adds a spatial labyrinth and personal return nodes when Skyweave: Resource Patches is installed. Temporary operator access is available; natural entrances and challenges remain later work.
 
+Source Main also develops a [DnD/Deco catwalk bridge](docs/developers/construction.md#dnd-deco-catwalks): ten gold/netherite forms using Deco behavior and DnD finishes. Both providers, Create, and their required dependencies are needed for that bridge. Its paid-action, disk-reopen, and visual qualification is not complete; it is not included in the held public 0.55.0 pack artifact.
+
 You do not need every supported mod. Check [mod compatibility](docs/compatibility.md) for the integrations you want; the [switch reference](docs/configuration/features.md) lists their prerequisites, sides, and defaults.
 
 <a id="requirements-and-installation"></a>

@@ -35,7 +35,16 @@ final class ClientResourcesProbe {
     private java.util.concurrent.CompletableFuture<Void> resourceReload;
     private int resourceReloadSequence = -1;
     private final ClientWorldTextProbe worldText;
+    private final String constructionSession;
     ClientResourcesProbe() {
+        try {
+            var declaration = root.resolve("construction40-dev-review.json");
+            constructionSession = Files.isRegularFile(declaration)
+                    ? JsonParser.parseString(Files.readString(declaration)).getAsJsonObject().get("session").getAsString() : null;
+        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        // A controlled DEV review must keep its integrated server ticking while the
+        // operator reads the report. The controller restores this preference afterward.
+        if (constructionSession != null) Minecraft.getInstance().options.pauseOnLostFocus = false;
         if (!Files.isRegularFile(root.resolve("resource-review-fixture.json"))) throw new IllegalStateException("Resource probe requires its disposable marker");
         // A reopened fixture must acknowledge, rather than replay, its last command.
         var previous = root.resolve("resource-review-control.json");
@@ -59,15 +68,28 @@ final class ClientResourcesProbe {
     }
     private void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
+        if (constructionSession != null) {
+            try {
+                var path = root.resolve("construction40-desktop-control.json");
+                if (!Files.isRegularFile(path) || Files.size(path) > 4096) throw new IllegalStateException("Missing review access");
+                var access = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+                long deadline = access.get("validUntilEpochMillis").getAsLong(), now = System.currentTimeMillis();
+                if (access.get("paused").getAsBoolean() || !constructionSession.equals(access.get("session").getAsString())
+                        || deadline <= now || deadline > now + 95000) throw new IllegalStateException("Review access expired or changed");
+            } catch (Exception stopped) { mc.stop(); return; }
+        }
         if (++ticks % 10 != 0 || mc.getOverlay() != null) return;
         // An explicit property creates/opens only this marked disposable fixture.
         String world = System.getProperty("skyweave_compat.probe.resources.world");
         if (!opened && world != null && mc.screen instanceof TitleScreen) {
-            if (!world.matches("resource-review-[a-z0-9-]{1,48}")
-                    || !Files.isRegularFile(root.resolve("saves").resolve(world).resolve(".resource-review-world")))
-                throw new IllegalStateException("Resource world needs its explicit fixture marker");
+            var folder = root.resolve("saves").resolve(world).normalize();
+            boolean existing = Boolean.getBoolean("skyweave_compat.probe.resources.existingWorld");
+            if (!folder.getParent().equals(root.resolve("saves"))
+                    || !(existing ? Files.isRegularFile(folder.resolve(".debug-world-world")) && Files.isRegularFile(folder.resolve("level.dat"))
+                    : world.matches("resource-review-[a-z0-9-]{1,48}") && Files.isRegularFile(folder.resolve(".resource-review-world"))))
+                throw new IllegalStateException("Explicit marked review world required; existing-world mode never creates a world");
             opened = true;
-            if (Files.isRegularFile(root.resolve("saves").resolve(world).resolve("level.dat")))
+            if (existing || Files.isRegularFile(root.resolve("saves").resolve(world).resolve("level.dat")))
                 mc.createWorldOpenFlows().openWorld(world, () -> mc.setScreen(new TitleScreen()));
             else mc.createWorldOpenFlows().createFreshLevel(world,
                     new LevelSettings("Resource repair review", GameType.CREATIVE, false, Difficulty.PEACEFUL,
@@ -208,6 +230,33 @@ final class ClientResourcesProbe {
                                 command.get("structure").getAsString());
                         case "distance" -> modelReport = ClientDistanceProbe.observe(command);
                         case "assembly" -> modelReport = ClientAssemblyProbe.observe(command);
+                        case "pulley-glass" -> modelReport = ClientPulleyGlassProbe.observe(mc, command);
+                        case "propulsion-mixer" -> modelReport = ClientPropulsionMixerProbe.observe(mc);
+                        case "catwalk-retirement" -> modelReport = ClientCatwalkRetirementProbe.observe(mc);
+                        case "construction40-debug-registry" -> modelReport = ConstructionContentProbe.debugRegistry(mc);
+                        case "construction40-check-region" -> {
+                            var server = mc.getSingleplayerServer();
+                            if (server == null || !markedWorld(server)) throw new IllegalStateException("Marked review world required");
+                            var bounds = command.getAsJsonArray("bounds");
+                            if (bounds.size() != 6) throw new IllegalArgumentException("Six authored bounds required");
+                            int[] a = bounds.asList().stream().mapToInt(com.google.gson.JsonElement::getAsInt).toArray();
+                            long volume = (long)(a[3]-a[0]+1)*(a[4]-a[1]+1)*(a[5]-a[2]+1);
+                            if (a[3]<a[0] || a[4]<a[1] || a[5]<a[2] || volume<1 || volume>262144) throw new IllegalArgumentException("Authored region exceeds review budget");
+                            server.submit(() -> {
+                                for (var pos : BlockPos.betweenClosed(a[0],a[1],a[2],a[3],a[4],a[5]))
+                                    if (!server.overworld().getBlockState(pos).isAir()) throw new IllegalStateException("New authored district is occupied at " + pos);
+                            }).get(15, java.util.concurrent.TimeUnit.SECONDS);
+                            modelReport = new com.google.gson.JsonObject(); modelReport.addProperty("airBlocksChecked", volume);
+                        }
+                        case "debug-world-state" -> {
+                            var server = mc.getSingleplayerServer();
+                            if (server == null || !markedWorld(server)) throw new IllegalStateException("Marked review world required");
+                            var state = server.submit(() -> server.getCommandStorage().get(ResourceLocation.parse("debug_world:state")).copy()).get(10, java.util.concurrent.TimeUnit.SECONDS);
+                            modelReport = new com.google.gson.JsonObject(); modelReport.addProperty("busy", state.getBoolean("busy"));
+                            modelReport.addProperty("failed", state.getBoolean("failed")); modelReport.addProperty("group", state.getString("group")); modelReport.addProperty("complete", state.getString("complete"));
+                        }
+                        case "leave-world" -> mc.disconnect(new TitleScreen());
+                        case "open-world" -> opened = false;
                         case "ray" -> {
                             var pos = new BlockPos(command.get("x").getAsInt(), command.get("y").getAsInt(), command.get("z").getAsInt());
                             var a = command.getAsJsonArray("from"); var b = command.getAsJsonArray("to");
@@ -363,6 +412,12 @@ final class ClientResourcesProbe {
             if (error != null) report.addProperty("error",error);
             ProbeStateFiles.write(root.resolve("resource-review-state.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+    }
+    static boolean markedWorld(net.minecraft.server.MinecraftServer server) {
+        var folder = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        return Files.isRegularFile(folder.resolve(".resource-review-world"))
+                || Boolean.getBoolean("skyweave_compat.probe.resources.existingWorld")
+                && Files.isRegularFile(folder.resolve(".debug-world-world")) && Files.isRegularFile(folder.resolve("level.dat"));
     }
     private static com.google.gson.JsonObject terrainReadiness(com.google.gson.JsonObject command) throws ReflectiveOperationException {
         if (!Boolean.getBoolean("skyweave_compat.probe.terrain_capture")

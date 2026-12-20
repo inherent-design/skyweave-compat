@@ -1,0 +1,68 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "skyweave_compat:gold_catwalk_stairs"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": 0.0,
+              "function": "minecraft:set_count"
+            },
+            {
+              "add": true,
+              "conditions": [
+                {
+                  "block": "skyweave_compat:gold_catwalk_stairs",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "railing_left": "true"
+                  }
+                }
+              ],
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            },
+            {
+              "add": true,
+              "conditions": [
+                {
+                  "block": "skyweave_compat:gold_catwalk_stairs",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "railing_right": "true"
+                  }
+                }
+              ],
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "skyweave_compat:gold_catwalk_railing"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "skyweave_compat:blocks/gold_catwalk_stairs"
+}
