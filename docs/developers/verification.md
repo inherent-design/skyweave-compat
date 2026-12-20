@@ -24,7 +24,7 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The unpublished [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context-december-20-2026) adds the optional EB 4.2 coordinate correction. Its native server-handler controls do not qualify the client preview, the remaining #40 catwalk extension, or a public release.
+The unpublished [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context-december-20-2026) adds the optional EB 4.2 coordinate correction. Its server-handler and native preview-state/network controls do not qualify the rendered preview, the remaining #40 catwalk extension, or a public release.
 
 The unpublished [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. Hosted/public delivery is recorded separately.
 

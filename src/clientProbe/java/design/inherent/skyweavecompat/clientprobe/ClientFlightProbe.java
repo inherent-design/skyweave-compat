@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (Boolean.getBoolean("skyweave_compat.probe.batchPlacement")) { new ClientBatchPlacementProbe(); return; }
         if (Boolean.getBoolean("skyweave_compat.probe.prisonSpatial")
                 || java.nio.file.Files.isRegularFile(Minecraft.getInstance().gameDirectory.toPath().resolve("prison-spatial-client-fixture.json"))) { new ClientPrisonSpatialProbe(); return; }
         if (System.getProperty("skyweave_compat.probe.performanceLifecycle") != null) { new ClientPerformanceLifecycle(); return; }

@@ -20,7 +20,7 @@ The existing Copycats glass adapter adds reverse faces only in exposed assembled
 
 Effortless Building 4.2 constructs each BlockItem context with the first hit’s absolute X/Z and a fractional Y. AP resolves slab orientation in each target cell, so displaced X/Z can turn an intended floor into vertical slabs, and folding an exact upper boundary changes its meaning. `effortlessbuilding.placement_context` translates the original hit by target minus first-target position at the two native BlockItem constructor calls. The held-block and randomizer paths share that translation; the separate item-use path is unchanged.
 
-The adaptation defaults on for the admitted EB contract on either physical side. It neither hooks AP nor restricts AP’s version. Explicit Off, absent EB, or an unsupported EB contract retains the native path; restart to change selection. It does not modify reach, replacement policy, payment, tool wear, permissions, mirroring, or history. [Native controls](verification/gameplay.md#batch-placement-context-december-20-2026) separate the exercised server handler from untested client preview and remote delivery.
+The adaptation defaults on for the admitted EB contract on either physical side. It neither hooks AP nor restricts AP’s version. Explicit Off, absent EB, or an unsupported EB contract retains the native path; restart to change selection. It does not modify reach, replacement policy, payment, tool wear, permissions, mirroring, or history. [Native controls](verification/gameplay.md#batch-placement-context-december-20-2026) separate server-handler and native preview-state/network checks from rendered preview, remote TCP, and owner acceptance.
 
 ## Pack furniture restrictions
 
