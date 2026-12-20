@@ -8,17 +8,18 @@ Use this reference to find a startup key and its conditions. Change switches thr
 
 The [construction guide](../developers/construction.md) supplies implementation detail; [furniture restrictions](furniture.md) explains the pack-selected content policy.
 
-| Construction switch                    | Prerequisites and side                                                                    |
-| -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `clutternomore.rechiseled_units`       | Rechiseled 1.2.6 and CNM 3.1.5+1.21.1; common                                             |
-| `clutternomore.key_modifiers`          | CNM 3.1.5+1.21.1; client; EMI, when present, must be 1.1.24+1.21.1+neoforge               |
-| `effortlessbuilding.history_custody`   | Effortless Building 4.2; common; Offgrid, when present, must be 1.0.7+1.21.1              |
-| `chalk.symbol_commit`                  | Chalk 2.0.4; common                                                                       |
-| `ultramarine.kiln_output_components`   | Ultramarine 0.7; common                                                                   |
-| `refurbished_furniture.content_policy` | Refurbished Furniture 1.0.22; common; defaults **on**, restrictions selected by pack data |
-| `offgrid.captured_drops`               | Offgrid 1.0.7+1.21.1; common                                                              |
-| `offgrid.sodium_connections`           | Offgrid 1.0.7+1.21.1 and Sodium 0.8.14+mc1.21.1; client                                   |
-| `offgrid.fusion_connections`           | Offgrid 1.0.7+1.21.1 and Fusion 1.3.17; client                                            |
+| Construction switch                    | Prerequisites and side                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clutternomore.rechiseled_units`       | Rechiseled 1.2.6 and CNM 3.1.5+1.21.1; common                                                                                                                 |
+| `clutternomore.key_modifiers`          | CNM 3.1.5+1.21.1; client; EMI, when present, must be 1.1.24+1.21.1+neoforge                                                                                   |
+| `effortlessbuilding.placement_context` | Keep the original hit local to each batch target; common, default on; Effortless Building 4.2; restart to apply. Unsupported versions retain native behavior. |
+| `effortlessbuilding.history_custody`   | Effortless Building 4.2; common; Offgrid, when present, must be 1.0.7+1.21.1                                                                                  |
+| `chalk.symbol_commit`                  | Chalk 2.0.6; common                                                                                                                                           |
+| `ultramarine.kiln_output_components`   | Ultramarine 0.7; common                                                                                                                                       |
+| `refurbished_furniture.content_policy` | Refurbished Furniture 1.0.22; common; defaults **on**, restrictions selected by pack data                                                                     |
+| `offgrid.captured_drops`               | Offgrid 1.0.7+1.21.1; common                                                                                                                                  |
+| `offgrid.sodium_connections`           | Offgrid 1.0.7+1.21.1 and Sodium 0.8.14+mc1.21.1; client                                                                                                       |
+| `offgrid.fusion_connections`           | Offgrid 1.0.7+1.21.1 and Fusion 1.3.18; client                                                                                                                |
 
 `config/skyweave/skyweave_compat-features.properties` is the authoritative startup feature file. It is created when absent; supplied values are preserved. Use literal `true` or `false`. Unknown keys, duplicates, and invalid values fail with an explanation. Missing keys use their documented defaults. Restart the entire game/server after changing switches; applied mixins cannot be unloaded during play.
 

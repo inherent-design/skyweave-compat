@@ -382,7 +382,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case FUSION_BACKFACES -> Map.of("fusion", "1.3.18");
             case CREATE_WINDOWS -> Map.of("create", "6.0.10");
             case RECHISELED_GLASS -> Map.of("rechiseled", "1.2.6");
-            case EFFORTLESS_HISTORY_CUSTODY -> Map.of("effortlessbuilding", "4.2");
+            case EFFORTLESS_PLACEMENT_CONTEXT, EFFORTLESS_HISTORY_CUSTODY -> Map.of("effortlessbuilding", "4.2");
             case CHALK_SYMBOL_COMMIT -> Map.of("chalk", "2.0.6");
             case ULTRAMARINE_KILN_OUTPUT -> Map.of("ultramarine", "0.7");
             case RECHISELED_CONSTRUCTION_UNITS -> Map.of("rechiseled", "1.2.6", "clutternomore", "3.1.5+1.21.1");
@@ -694,6 +694,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case CREATE_WINDOWS -> List.of("client.CreateWindowCullingMixin");
                 case RECHISELED_GLASS -> List.of("client.RechiseledGlassCullingMixin");
                 case RECHISELED_CONSTRUCTION_UNITS -> List.of();
+                case EFFORTLESS_PLACEMENT_CONTEXT -> List.of("construction.EffortlessPlacementContextMixin");
                 case EFFORTLESS_HISTORY_CUSTODY -> List.of("construction.EffortlessHistoryAccess", "construction.EffortlessHistoryEntryAccess", "construction.EffortlessHistoryChangeAccess", "construction.EffortlessHistoryCustodyMixin");
                 case CHALK_SYMBOL_COMMIT -> List.of("construction.ChalkSymbolCommitMixin");
                 case ULTRAMARINE_KILN_OUTPUT -> List.of("construction.UltramarineKilnOutputMixin");

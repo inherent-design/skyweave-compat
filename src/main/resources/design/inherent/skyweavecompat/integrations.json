@@ -2165,6 +2165,16 @@
       "conditionalPrimary": false
     },
     {
+      "feature": "effortlessbuilding.placement_context",
+      "host": "server",
+      "primary": "effortlessbuilding",
+      "mods": [
+        "effortlessbuilding",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
       "feature": "effortlessbuilding.history_custody",
       "host": "server",
       "primary": "offgrid",

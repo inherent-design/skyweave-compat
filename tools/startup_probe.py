@@ -223,6 +223,7 @@ def main():
     parser.add_argument('--mod', type=Path)
     parser.add_argument('--common-animation', choices=['original', 'repaired'], help='Paid native cauldron Survival actions, heat and spectator refusal; standalone dedicated kernel')
     parser.add_argument('--carryon-stack', choices=['original', 'repaired'], help='Native carried-entity stacking and mount-refusal custody; constructed server actors only')
+    parser.add_argument('--placement-context', choices=['original', 'repaired'], help='Original EB batch handler/AP slab orientations and paid Survival control; standalone arranged actor')
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
     parser.add_argument('--prison-spatial', action='store_true', help='New structural generator native bodies, stairs, and closed-world fixture')
@@ -312,6 +313,11 @@ def main():
     parser.add_argument('--adq-max-ticks', type=int, choices=[3600,7200,12000], default=3600, help='Explicit disposable observation window; product deadlines remain unchanged')
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
     args = parser.parse_args()
+    if args.placement_context and (args.scenario != 'standalone' or args.serve or args.without_compat
+                                   or args.common_animation or args.carryon_stack or args.free_anvil
+                                   or args.cookery or args.connector or args.dh_queue or args.adq_search
+                                   or args.adq_cargo or args.pack_recipe_graph or args.prison_spatial):
+        parser.error('--placement-context requires its separate non-served standalone Compat fixture')
     if args.common_animation and (args.scenario != 'standalone' or args.serve or args.without_compat
                                  or args.carryon_stack or args.cookery or args.connector or args.dh_queue
                                  or args.adq_search or args.adq_cargo or args.pack_recipe_graph
@@ -767,6 +773,12 @@ def main():
             lines = feature_file.read_text().splitlines() if feature_file.exists() else []
             lines = [line for line in lines if line.partition('=')[0] not in args.enable]
             feature_file.write_text('\n'.join(lines + [key + '=true' for key in args.enable]) + '\n')
+        if args.placement_context:
+            feature_file = run / 'config/skyweave/skyweave_compat-features.properties'
+            lines = feature_file.read_text().splitlines() if feature_file.exists() else []
+            key = 'effortlessbuilding.placement_context'
+            lines = [line for line in lines if line.partition('=')[0] != key]
+            feature_file.write_text('\n'.join(lines + [key + '=' + str(args.placement_context == 'repaired').lower()]) + '\n')
         if args.configuration_pack:
             report['authoredConfiguration']=stage_configs(args.configuration_pack,run)
             adq_config=run / 'config/aeronautics_delivery_quests.toml'
@@ -873,6 +885,8 @@ def main():
                 command.insert(1, '-Dneighbors.probe.adqRoute=true')
             if args.adq_fault:
                 command.insert(1, '-Dneighbors.probe.adqFault='+args.adq_fault)
+        if args.placement_context:
+            command.insert(1, '-Dneighbors.probe.placementContext=' + args.placement_context)
         if args.common_animation:
             command.insert(1, "-Dneighbors.probe.commonAnimation=" + args.common_animation)
         if args.carryon_stack:
@@ -1007,6 +1021,7 @@ def main():
                             and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
                             and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
                             and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
+                            and (not args.placement_context or (run / 'placement-context-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1068,6 +1083,7 @@ def main():
                             and (not args.free_anvil or (run / 'free-anvil-proof.json').is_file())
                             and (not args.carryon_stack or (run / 'carryon-stack-proof.json').is_file())
                             and (not args.common_animation or (run / 'common-animation-proof.json').is_file())
+                            and (not args.placement_context or (run / 'placement-context-proof.json').is_file())
                             and (not args.deployment or (run / 'deployment-proof.json').is_file())
                             and (not args.pack_recipe_graph or (run / 'pack-recipes-proof.json').is_file())
                             and (not args.cookery_stations or (run / 'cookery-stations-proof.json').is_file())
@@ -1289,7 +1305,7 @@ def main():
             expected = ['class/design/inherent/skyweavecompat/mixin/StructureSearchCacheAccess.class',
                         'class/net/minecraft/server/level/ServerChunkCache.class',
                         'class/net/minecraft/world/level/levelgen/PatrolSpawner.class']
-            if args.carryon_stack or args.common_animation:
+            if args.carryon_stack or args.common_animation or args.placement_context:
                 expected += ['class/net/minecraft/world/level/chunk/LevelChunk.class',
                              'class/net/minecraft/world/level/levelgen/structure/PoolElementStructurePiece.class',
                              'class/net/minecraft/server/commands/LocateCommand.class',
@@ -1299,6 +1315,18 @@ def main():
                              'class/net/minecraft/world/level/levelgen/feature/OreFeature.class']
             if any('CARRYON_STACK_CUSTODY' in line for line in report['active_lines']):
                 expected.append('class/tschipp/carryon/common/carry/PlacementHandler.class')
+            if args.placement_context:
+                if any('EFFORTLESS_HIDE_WELCOME' in line for line in report['active_lines']):
+                    expected.append('class/neoforge/nl/requios/effortlessbuilding/config/WelcomeMessageStorage.class')
+                if any('EFFORTLESS_HISTORY_CUSTODY' in line or 'EFFORTLESS_PLACEMENT_CONTEXT' in line for line in report['active_lines']):
+                    expected.append('class/neoforge/nl/requios/effortlessbuilding/network/PacketHandler.class')
+                if any('EFFORTLESS_HISTORY_CUSTODY' in line for line in report['active_lines']):
+                    expected += ['class/neoforge/nl/requios/effortlessbuilding/utilities/UndoManager.class',
+                                 'class/neoforge/nl/requios/effortlessbuilding/utilities/UndoManager$UndoEntry.class',
+                                 'class/neoforge/nl/requios/effortlessbuilding/utilities/UndoManager$BlockChange.class',
+                                 'class/design/inherent/skyweavecompat/mixin/construction/EffortlessHistoryAccess.class',
+                                 'class/design/inherent/skyweavecompat/mixin/construction/EffortlessHistoryEntryAccess.class',
+                                 'class/design/inherent/skyweavecompat/mixin/construction/EffortlessHistoryChangeAccess.class']
             if any('CARRYON_PLAYER_PASSENGERS' in line for line in report['active_lines']):
                 expected.append('class/net/minecraft/server/level/ServerEntity.class')
             if any('AMENDMENTS_DYE_HEAT' in line for line in report['active_lines']):
@@ -1509,6 +1537,11 @@ def main():
                         or backpack_cold_snapshot(source)[1] != metadata):
                     raise ValueError('Backpack cold reader identity or source snapshot changed')
                 report['backpackColdSourceUnchanged'] = True
+        if args.placement_context:
+            proof = run / 'placement-context-proof.json'
+            report['placementContext'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native placement proof'}
+            if proof.is_file(): copy_owned(proof, output / proof.name, output)
+            report['passed'] = report['passed'] and report['placementContext'].get('passed', False)
         if args.common_animation:
             proof = run / 'common-animation-proof.json'
             report['commonAnimation'] = json.loads(proof.read_text()) if proof.is_file() else {'passed': False, 'error': 'No native common action proof'}

@@ -140,6 +140,27 @@ class FeatureSelectionTest {
         }
         assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
     }
+    @Test void batchPlacementContextIsCommonAndDoesNotRequireAdditionalPlacements() {
+        var feature = Feature.EFFORTLESS_PLACEMENT_CONTEXT;
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        for (boolean client : new boolean[] {false, true}) {
+            var selected = FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "4.2"), client);
+            assertTrue(selected.enabled(feature));
+            assertEquals(List.of("construction.EffortlessPlacementContextMixin"), selected.mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            var future = FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "future"), client);
+            assertFalse(future.enabled(feature));
+            assertEquals(FeatureSelection.InactiveKind.INCOMPATIBLE, future.reasons().get(feature).kind());
+            assertTrue(FeatureSelection.select(only(), Map.of("effortlessbuilding", "future"), client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(feature), Map.of("effortlessbuilding", "4.2", "additionalplacements", "future"), client).enabled(feature));
+            for (String version : List.of("4.1", "4.3", "4.2-beta.1")) {
+                var unsupported = Map.of("effortlessbuilding", version);
+                assertFalse(FeatureSelection.select(only(feature), unsupported, client).enabled(feature));
+                assertTrue(FeatureSelection.select(only(), unsupported, client).mixins(client).isEmpty());
+            }
+        }
+        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
+    }
     @Test void buildingHistoryIsCommonOptionalAndChecksOnlyPresentProviders() {
         var feature = Feature.EFFORTLESS_HISTORY_CUSTODY;
         for (boolean client : new boolean[] {false, true}) {

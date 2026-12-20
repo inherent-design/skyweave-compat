@@ -174,6 +174,7 @@ public enum Feature {
     RECHISELED_GLASS("rechiseled.glass_culling"),
     RECHISELED_CONSTRUCTION_UNITS("clutternomore.rechiseled_units"),
     CNM_KEY_MODIFIERS("clutternomore.key_modifiers"),
+    EFFORTLESS_PLACEMENT_CONTEXT("effortlessbuilding.placement_context"),
     EFFORTLESS_HISTORY_CUSTODY("effortlessbuilding.history_custody"),
     CHALK_SYMBOL_COMMIT("chalk.symbol_commit"),
     ULTRAMARINE_KILN_OUTPUT("ultramarine.kiln_output_components"),

@@ -149,6 +149,7 @@ dependencies {
     compileOnly('maven.modrinth:rechiseled:6muGRqvu') { transitive = false }
     compileOnly('maven.modrinth:clutternomore:NJqJV2Jb') { transitive = false }
     compileOnly('maven.modrinth:offgrid:LwHREOwC') { transitive = false }
+    compileOnly('maven.modrinth:effortless-building:YxnBXtLv') { transitive = false }
     compileOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:exposure:tjX0GpFW') { transitive = false }
     testRuntimeOnly('maven.modrinth:additional-placements:ykbYfnDs') { transitive = false }
