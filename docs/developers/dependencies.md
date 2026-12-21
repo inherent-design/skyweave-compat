@@ -30,6 +30,8 @@ The five experimental FWA/Amendments/Subtle/Touch units pin their contracts at t
 
 ## Failure reporting
 
+SubElevators' independently optional `subelevators.loaded_controls` adapter admits only the inspected 1.0.0 handler. It has no compile-time or unconditional loader dependency on the addon. An unsupported version leaves this complete adapter inactive before target resolution and reports native behavior retained. Recheck the packet's first block lookup, spectator handling, projected reach, and floor action before widening this private-method contract; the addon's own Create and Sable dependencies still apply. [Construction maintenance](construction.md#subelevators-control-lookup) describes the boundary.
+
 Startup logs report the base development and installed versions, plus admitted optional versions that differ from their baselines. Debug logs record each admitted adapter's baseline, accepted versions, and installed metadata. Admission errors identify the exact feature and dependency, then offer disabling that feature or installing an accepted version. They do not suggest disabling unrelated adapters.
 
 The Mixin error handler adds the selected adapter and dependency context to preparation/application failures. It preserves the original exception and Mixin's requested failure action. It never makes a required failed injection optional. Euphoria assembly has its own exact admission; an unsupported installed patcher is reported as unavailable, and its recipes still require the supported producer.

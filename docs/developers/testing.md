@@ -14,6 +14,8 @@ Build the separate observers only for an affected native fixture:
 
 Probe JARs are not release contents. Tests, native startup, gameplay effects, screenshots, and measured cost establish different facts. [Verification](verification.md) records executed artifacts, results, and limits.
 
+The client vehicle observer is an explicitly selected DEV-only handler control. Its `vehicle-admission-enabled.json` marker selects that observer instead of other flight fixtures. In the original `Debug World`, submit one `vehicle-admission-request.json` with owner `vehicle-admission`, world `Debug World`, a run ID, and an immediate `expiresEpochMillis` no more than 15 seconds ahead. `expectNativeChunkLoad` declares the before/after control; an optional `control` object contains a loaded cabin block's `x`, `y`, `z`, requested `floorY`, and owned cabin UUID in `body`. The observer rejects a foreign save, existing result, loaded negative targets, or changed cabin identity, and writes `vehicle-admission-result.json` once. Archive those files between fresh processes and remove the observer and markers after testing. This invokes the actual integrated-server handler, not a TCP connection; observe rider travel separately.
+
 ## Choose the runtime and batch
 
 Choose the smallest real consumer that can establish the changed behavior. Reuse an owned runtime and world for a coherent provider/configuration cohort when the existing runner supports it. Keep personal installations, unrelated saves, current/fallback inputs, and accepted negatives intact; an idle fixture is not automatically disposable.

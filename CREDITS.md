@@ -6,6 +6,8 @@ The independently implemented cauldron-model adaptation interoperates with Amend
 
 The Axiom input adapter interoperates with [Axiom](https://modrinth.com/mod/N6n5dqoA), by Moulberry. It bundles none of Axiom’s code or assets.
 
+The independently implemented loaded-control guard interoperates with [Create: SubElevators](https://www.curseforge.com/minecraft/mc-mods/create-subelevators), by Charliewk. Its native cabin, constraints, and controls remain upstream-owned; this adapter bundles none of their code or assets.
+
 Exposure camera integrations call the installed native implementation by mortuusars. The independently implemented input and selfie-pose adaptations bundle none of Exposure's code or assets.
 
 The aerial-pose adaptations read the installed native suspension owners, including [Artifacts](https://www.curseforge.com/minecraft/mc-mods/artifacts) by ochotonida. They do not bundle provider code, animations, or assets.

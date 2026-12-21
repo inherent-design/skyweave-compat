@@ -122,7 +122,8 @@
     "veil": "veil",
     "yigd": "You’re in Grave Danger",
     "yungsapi": "yungsapi",
-    "createpropulsion": "Create Propulsion: Simulated"
+    "createpropulsion": "Create Propulsion: Simulated",
+    "subelevators": "Create: SubElevators"
   },
   "integrations": [
     {
@@ -2445,6 +2446,16 @@
       "mods": [
         "createpropulsion",
         "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "subelevators.loaded_controls",
+      "host": "server",
+      "primary": "subelevators",
+      "mods": [
+        "subelevators",
         "minecraft"
       ],
       "conditionalPrimary": false

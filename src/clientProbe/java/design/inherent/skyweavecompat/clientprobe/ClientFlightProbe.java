@@ -17,6 +17,9 @@ import org.slf4j.LoggerFactory;
 public final class ClientFlightProbe {
     private int ticks;
     public ClientFlightProbe() {
+        if (java.nio.file.Files.isRegularFile(Minecraft.getInstance().gameDirectory.toPath().resolve("vehicle-admission-enabled.json"))) {
+            new ClientVehiclePacketProbe(); return;
+        }
         var construction = Minecraft.getInstance().gameDirectory.toPath().resolve("construction40-dev-review.json");
         if (java.nio.file.Files.isRegularFile(construction)) {
             try {

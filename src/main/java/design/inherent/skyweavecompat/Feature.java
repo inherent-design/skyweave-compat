@@ -14,6 +14,7 @@ public enum Feature {
     REFURBISHED_CONTENT_POLICY("refurbished_furniture.content_policy"),
     DND_DECO_CATWALKS("dndecor.deco_catwalks"),
     PROPULSION_MIXER_HEAT("createpropulsion.mixer_heat_policy"),
+    SUBELEVATOR_LOADED_CONTROLS("subelevators.loaded_controls"),
     COOKERY_OPTIONAL_FURNITURE_TAGS("kaleidoscope_cookery.optional_furniture_tags"),
     COOKERY_MILLSTONE("kaleidoscope_cookery.millstone_insertion"),
     COOKERY_FLEXIBLE_FLOUR("kaleidoscope_cookery.flexible_flour"),

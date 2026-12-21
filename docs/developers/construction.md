@@ -60,6 +60,12 @@ Probe sources under `src/clientProbe` and `src/probe` are qualification tools an
 
 Unsupported or absent providers leave this optional repair inactive before hooks resolve; explicit adaptation Off retains upstream behavior. The native boiler settings remain separate: ordinary steam heat can remain enabled while superheated engine contribution is disabled. This repairs a configuration bypass; it does not implement a new fuel progression, burner upgrade, or encounter.
 
+## SubElevators control lookup
+
+`subelevators.loaded_controls` is an optional common adaptation for SubElevators 1.0.0. Its floor-selection packet reads the submitted control block before checking projected reach. The adapter returns air for an unloaded target before that lookup, so the native non-control refusal occurs without requesting a chunk. Loaded controls retain the original lookup, spectator check, Sable projection, ten-block reach, floor selection, sounds, and physics.
+
+The mixin uses only Minecraft types and a string target; it adds no loader dependency or foreign-class reference to ordinary Compat startup. Absence, explicit Off, and an unreviewed SubElevators version select no hook. The exact provider restriction follows this private handler boundary, not the addon’s broader Create/Sable loader requirements. This is not a correction for Create rope-pulley rider jitter or disassembly.
+
 ## Contraption glass diagnosis
 
 On the inspected Mac native-instancing path, the reported Minecraft-glass rope-pulley cabin disappears even with the relevant Compat glass/model/pass adaptations disabled. A plain cube forced into the same translucent pass also disappears. The failure therefore does not require Fusion CT processing or those Compat adaptations; the native Flywheel OIT path is the current faulty boundary, without an identified driver/shader fault inside that path.

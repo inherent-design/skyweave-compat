@@ -14,6 +14,22 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void subElevatorControlsAreOptionalAndCommonWithoutForeignLoaderRequirements() {
+        var feature = Feature.SUBELEVATOR_LOADED_CONTROLS;
+        for (boolean client : List.of(false, true)) {
+            var mods = new HashMap<>(FeatureSelection.dependencies(feature));
+            assertTrue(FeatureSelection.select(only(feature), mods, client).enabled(feature));
+            assertEquals(List.of("construction.SubElevatorControlsMixin"),
+                    FeatureSelection.select(only(feature), mods, client).mixins(client));
+            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
+            for (String version : List.of("0.9.0", "1.0.1", "1.1.0", "1.0.0-beta.1", "future")) {
+                mods.put("subelevators", version);
+                assertFalse(FeatureSelection.select(only(feature), mods, client).enabled(feature));
+                assertTrue(FeatureSelection.select(only(), mods, client).mixins(client).isEmpty());
+            }
+        }
+    }
+
     @Test void propulsionMixerPolicyIsCommonAndRefusesUnknownProvidersBeforeHooks() {
         var feature = Feature.PROPULSION_MIXER_HEAT;
         for (boolean client : List.of(false, true)) {

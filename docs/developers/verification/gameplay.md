@@ -4,6 +4,14 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## SubElevators loaded controls — December 20, 2026
+
+The complete DEV client with SubElevators 1.0.0 reproduced the original handler loading an unloaded distant target before checking reach. Spectator handling refused without a load. The local Compat `0.56.1-dev.1` candidate, SHA-256 `7be3607f46cd26a441a8ab907f5684a5a76eca21496ef2dca3ee73e5f5e395c1`, refused the same unloaded target without loading it and retained the spectator refusal. On a saved three-pulley cabin after fresh-process reopening, the native loaded Sable control changed its target from 211 to 200, and the Survival rider arrived at the lower stop on the platform with health 20.
+
+The nonshipping observer invokes the released handler on the integrated server thread with the actual player and a bounded payload context; this is not remote TCP qualification. The ordinary native baseline also exercised contact calls, ascent with a rider, and drinking during travel. Cabin identity and supports persisted; original Create rope-pulley jitter, arbitrary assemblies, and dedicated multiplayer remain outside this result. The feature-selection tests cover absence, explicit Off, both physical sides, and unreviewed versions; the public baseline serves as the before control rather than a fresh Off run of the candidate.
+
+The required candidate check/build completed with 966 Java tests, no failures, and 61 tooling tests. Product and observer hashes were frozen before the native run. The client saved and left normally, its exact game/bootstrap processes retired, desktop access was released, and the original DEV cohort/world and temporary bridge controls were restored. No public release or personal-server update is established by this record.
+
 ## Furniture policy startup and restart
 
 The furniture-policy candidate was exercised in the existing DEV client and dedicated server with NeoForge 21.1.265, Refurbished Furniture 1.0.22, Hands-On Furniture 1.3.1, and Framework 0.13.11. Two client launches reached the rendered title screen with the policy active and exited normally; two dedicated-server starts loaded the existing world, then saved all dimensions and stopped normally. The four affected managed configurations stayed byte-identical through native loading and saving, and subsequent launcher preparation remained conflict-free. Existing preference overrides were retained, and temporary client instrumentation was removed after the checks.
