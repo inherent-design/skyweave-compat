@@ -2,6 +2,30 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.56.0
+
+### Features
+
+- **construction:** Bridge DnD catwalks to Deco
+
+### Fixes
+
+- **construction:** Preserve batch hit coordinates
+
+### Refactoring
+
+- **resources:** Load bundled Parachutist policy packs
+
+### Documentation
+
+- Trace adaptations through their consumers
+- **construction:** Explain released content custody
+
+### Tests
+
+- **construction:** Compare preview and placed states
+- **construction:** Isolate native transparency failure
+
 ## 0.55.0
 
 ### Features
