@@ -147,6 +147,16 @@
       "conditionalPrimary": false
     },
     {
+      "feature": "axiom.editor_history",
+      "host": "client",
+      "primary": "axiom",
+      "mods": [
+        "axiom",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
       "feature": "axiom.editor_modifier_tap",
       "host": "client",
       "primary": "axiom",

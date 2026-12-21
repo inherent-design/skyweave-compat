@@ -426,6 +426,26 @@ class FeatureSelectionTest {
         }
     }
 
+    @Test void axiomHistoryIsIndependentExactProviderAndClientOnly() {
+        var feature = Feature.AXIOM_EDITOR_HISTORY;
+        var mods = FeatureSelection.dependencies(feature);
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        var selected = FeatureSelection.select(only(feature), mods, true);
+        assertEquals(List.of("client.input.AxiomEditorActiveAccess", "client.input.AxiomHistoryMixin"), selected.mixins(true));
+        assertEquals(SettingsCatalog.Group.AXIOM_INPUT, SettingsCatalog.group(feature));
+        assertFalse(selected.enabled(Feature.AXIOM_MODIFIER_TAP));
+        assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        for (var provider : mods.keySet()) {
+            var missing = new HashMap<>(mods); missing.remove(provider);
+            assertTrue(FeatureSelection.select(only(feature), missing, true).mixins(true).isEmpty());
+            var future = new HashMap<>(mods); future.put(provider, "future");
+            assertTrue(FeatureSelection.select(only(feature), future, true).mixins(true).isEmpty());
+        }
+        var changed = new HashMap<>(mods); changed.put("axiom", "6.2.2");
+        assertTrue(FeatureSelection.select(only(feature), changed, true).mixins(true).isEmpty());
+    }
+
     @Test void veilEditorModifiersAreOptionalClientOnlyAndDefaultOn() {
         var feature = Feature.VEIL_KEY_MODIFIERS;
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));

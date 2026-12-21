@@ -27,6 +27,7 @@ public enum Feature {
     BETTER_COMBAT_MINING_USE("bettercombat.mining_item_use"),
     COMBAT_ATTACK_PITCH("better_combat.attack_pitch"),
     VEIL_KEY_MODIFIERS("veil.keybinding_modifiers"),
+    AXIOM_EDITOR_HISTORY("axiom.editor_history"),
     AXIOM_MODIFIER_TAP("axiom.editor_modifier_tap"),
     AXIOM_HIDE_ONBOARDING("axiom.hide_onboarding"),
     EFFORTLESS_HIDE_WELCOME("effortlessbuilding.hide_welcome_message"),

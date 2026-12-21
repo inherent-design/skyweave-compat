@@ -4,6 +4,12 @@
 
 ## Shared settings
 
+### Axiom editor-only history
+
+For `axiom.editor_history`, retain the exact Axiom 6.2.1 tick trace: the slice beginning at `Keybinds.UNDO` and ending at `Keybinds.COPY_INGAME` must contain exactly two `Keybind.isPressed(boolean)` calls. Both polls must execute before the editor-active result gates action dispatch. Confirm the native `EditorUI.isActive()` accessor rather than `isEnabled()`, and keep every non-history consumer outside the slice.
+
+When a native input qualification is selected, compare Off/On with nonempty independent Axiom and Effortless histories. Check world Undo/Redo, editor Undo/Redo, release/repeat, text entry, focus loss, editor close/reopen, and unchanged copy/paste and permissions. Do not infer that exercise from source inspection or the earlier modifier-tap controls.
+
 ### Axiom and Effortless modifier priority
 
 `tools/settings_refinement_probe.py --suite axiom` stages explicitly supplied `--mod` artifacts in a disposable integrated client. Supply `--connector-clean` with the existing provenance-checked NeoForm rename output, `--axiom-config` with the pack's minimal client JSON seed, and `--input-options` with its authored options. The fixture includes the current options data version so native key names are not misread as pre-LWJGL-3 numeric bindings.

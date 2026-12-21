@@ -54,6 +54,14 @@ Custom editors that neither use these native focus contracts nor expose the admi
 
 The released handler is byte-identical in the admitted Veil 4.3.2 and 4.4.0 artifacts. Keep this private-hook exception narrow. Recheck both handlers, actual binding lookup, modifier release, rebinding, unbound inputs, and editor availability before widening admission or retiring the repair. Explicit false, provider absence, and dedicated servers select no hook. Transformed-wrapper tests use controlled input admission; they do not prove physical keyboard or editor rendering behavior.
 
+## Axiom editor history shortcuts
+
+`axiom.editor_history` confines Axiom's Undo and Redo keyboard actions to its active editor. The adapter wraps the two `Keybind.isPressed(boolean)` results between the native `Keybinds.UNDO` and `Keybinds.COPY_INGAME` reads in Axiom 6.2.1's `ClientEvents` tick callback. Each native poll runs first, including its press/release bookkeeping; only an eligible result is gated by `EditorUI.isActive()`, the native input-active state rather than its remembered enabled preference.
+
+Axiom retains action dispatch, permission checks, history contents, editor shortcuts, copy/paste, and other input consumers. Outside the editor it does not receive history shortcut actions, allowing Effortless Building's own shortcuts to retain their world-editing role. This does not merge histories or alter Effortless bindings. Axiom's native editor callback already owns keyboard input while its editor is active.
+
+This independently switchable client adapter admits only Axiom 6.2.1 and Minecraft 1.21.1. Off, absence, unsupported providers, and dedicated-server selection install neither the history wrapper nor its editor-state invoker. The provider trace establishes the scoped consumers; no new native input run was selected for this change.
+
 ## Axiom editor modifier tap
 
 `axiom.editor_modifier_tap` defers Axiom’s editor click when its editor key is a bare Shift, Control, or Alt key. Release it alone to run the original editor action once. Another key, mouse button, or scroll cancels the held tap, including a chord whose editor click was already consumed. A non-modifier, modified, mouse, or unbound editor binding retains Axiom’s original behavior.

@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Axiom history consumer trace — December 21, 2026
+
+The inspected Axiom 6.2.1 JAR (SHA-256 `6314b0a9725fe46b7acc0853b858b1eea36c8111a0dcdd462059d25b0442de7f`) polls Undo and Redo at offsets 2761 and 2779 in `ClientEvents.lambda$register$22`. The slice from `Keybinds.UNDO` at 2757 to `Keybinds.COPY_INGAME` at 2793 contains exactly those two polls; builder Delete, copy/paste, and other actions fall outside it. Their native `UserAction` dispatch retains permissions and history ownership. `EditorUI.isActive()` reads `activeLastFrame`, while `isEnabled()` reads the distinct remembered `enabled` state.
+
+The new default-on `axiom.editor_history` adapter always executes each poll, then gates its result with the native active-editor state. Source review covers the exact-provider, client-only, independent Off/absence selection and the two consumers. No game run or physical input verification was selected; earlier modifier-tap and SubElevators native results retain their original artifacts and scopes.
+
 ## SubElevators loaded controls — December 20, 2026
 
 The complete DEV client with SubElevators 1.0.0 reproduced the original handler loading an unloaded distant target before checking reach. Spectator handling refused without a load. The local Compat `0.56.1-dev.1` candidate, SHA-256 `7be3607f46cd26a441a8ab907f5684a5a76eca21496ef2dca3ee73e5f5e395c1`, refused the same unloaded target without loading it and retained the spectator refusal. On a saved three-pulley cabin after fresh-process reopening, the native loaded Sable control changed its target from 211 to 200, and the Survival rider arrived at the lower stop on the platform with health 20.
