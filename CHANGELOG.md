@@ -2,6 +2,16 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.57.0
+
+### Features
+
+- **input:** Confine Axiom history to its editor
+
+### Fixes
+
+- **subelevators:** Reject unloaded floor targets
+
 ## 0.56.0
 
 ### Features
