@@ -13,6 +13,12 @@ Update the stopped installation, then confirm that its settings and saved worlds
 
 Do not remove a mod that owns saved items or block entities merely because Compat's adapter can be switched Off. The upstream saved-data requirements remain.
 
+## Catwalk content
+
+Starting with Compat 0.56.0, an enabled DnD/Deco bridge records `skyweave-catwalk-bridge.json` before a save starts loading levels, even if no new catwalk has been placed. Keep Compat, Create, Create Deco, Design n’ Decor, and their required dependencies installed, with the bridge enabled. If a required provider is missing or the bridge is Off, current Compat refuses that marked save with restoration instructions.
+
+This guard does not make removing Compat or downgrading to code without the guard safe. Preserve a backup before changing the content cohort. Existing DnD blocks and stored items remain registered; this update does not convert them or regenerate terrain.
+
 ## Configuration directory
 
 Compat-owned settings belong in `config/skyweave/`. Other mods keep their own settings paths, including those exposed by Compat's editor. Startup switches require a full process restart; other documents state their own application requirement.
