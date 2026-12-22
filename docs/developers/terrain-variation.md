@@ -38,6 +38,8 @@ Dry ocean fringes inherit material roles from their actual winning surface contr
 
 ## Island metadata locator
 
+The local `/skyweavecompat islands here` command reads the current column, selects a contributor within 256 vertical blocks, and uses its shared geological frame. It has no coordinate arguments. Search, reporting, and cancellation remain operator-only.
+
 Operators can inspect accepted plans without loading or generating chunks:
 
 ```text

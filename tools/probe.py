@@ -22,12 +22,16 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--mod', type=Path, help='Exact Skyweave: Compatibility Patches JAR for an isolated comparison; defaults to the local build')
 parser.add_argument('--probe-mod', type=Path, help='Exact read-only fixture observer JAR; independent of the frozen product candidate')
 parser.add_argument('--reform', type=Path, help='Exact re:form library JAR required by a migrated Compat artifact')
+parser.add_argument('--ore-order', choices=['forward','reverse','concurrent'], default='forward', help='Generation fixture chunk request order')
+parser.add_argument('--disable-ore-placement', action='store_true', help='Keep native placement in the disposable generation control')
+parser.add_argument('--ore-upgrade', action='store_true', help='Introduce --ore-data only on cold reopen of a legacy save')
+parser.add_argument('--ore-data', type=Path, help='Island ore data pack for the disposable minimal generation fixture')
 parser.add_argument('--resource-patches', type=Path, help='Exact candidate Resource Patches JAR for the isolated full-profile fixture')
 parser.add_argument('--placement-followup-controls', action='store_true', help='With --village-pools, qualify native soil and rigid decoration-support controls')
 parser.add_argument('--output-dir', type=Path, help='Retained report/log directory; defaults to build/verification')
 parser.add_argument('--server', type=Path, required=True, help='Installed game directory; read-only input')
 parser.add_argument('--java', default='java')
-parser.add_argument('--heap', choices=['4G', '6G', '8G'], default='4G', help='Maximum Java heap; distributed island scans need 6G')
+parser.add_argument('--heap', choices=['4G', '6G', '8G', '12G'], default='4G', help='Maximum Java heap; distributed island scans need 6G')
 parser.add_argument('--samples', type=int, default=12, help='Layouts per seed')
 parser.add_argument('--reopen', action='store_true', help='Reopen generated samples and require unchanged ore counts or village starts')
 parser.add_argument('--quest-upgrade-mods', type=Path, help='With --quests --reopen, replace the closed .38/.39 FTB pair with reviewed .41 artifacts from this read-only directory before the same world reopens')
@@ -299,6 +303,14 @@ if args.fixed_biome:
         parser.error('--fixed-biome requires a namespaced biome ID')
 if args.structure_id and not re.fullmatch(r'[a-z0-9_.-]+(?::[a-z0-9_./-]+)?', args.structure_id):
     parser.error('--structure-id requires a vanilla name or namespaced resource ID')
+if args.disable_ore_placement and not args.generation:
+    parser.error('--disable-ore-placement requires --generation')
+if args.ore_order != 'forward' and args.generation != 'adapted':
+    parser.error('--ore-order requires --generation adapted')
+if args.ore_upgrade and not (args.ore_data and args.reopen and not args.disable_ore_placement):
+    parser.error('--ore-upgrade requires --ore-data, --reopen and enabled ore placement')
+if args.ore_data and not (args.minimal and args.generation == 'adapted' and (args.ore_data / 'pack.mcmeta').is_file()):
+    parser.error('--ore-data requires an existing pack directory and --minimal --generation adapted')
 server = args.server.expanduser().resolve()
 if args.world_output:
     args.world_output = args.world_output.expanduser().absolute()
@@ -427,6 +439,12 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
             report.write_text(json.dumps({'complete':False,'nativeRecipientPreparation':writer_installations},indent=2)+'\n')
             raise SystemExit('Configuration installation failed: '+writer_installations[-1]['output'])
     if args.configuration_release:prepare_writer_installation('install')
+    def stage_ores():
+        if args.ore_data.is_symlink() or any(p.is_symlink() for p in args.ore_data.rglob('*')):
+            parser.error('Ore fixture cannot contain symbolic links')
+        shutil.copytree(args.ore_data, run / 'probe-world/datapacks/island-ores')
+    if args.ore_data and not args.ore_upgrade:
+        stage_ores()
     (run / 'libraries').symlink_to(server / 'libraries', target_is_directory=True)
     (run / 'mods').mkdir()
     village_mods={'sky_archipelago','ctov','lithostitched','apollib','bettervillage','libraryferret','t_and_t','cristellib'}
@@ -570,6 +588,8 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
             if line.strip() and not line.lstrip().startswith('#'):
                 key, value = line.split('=', 1)
                 feature_settings[key.strip()] = value.strip()
+    if args.disable_ore_placement:
+        feature_settings['terrain.ore_placement'] = 'false'
     if args.disable_cave_biomes:
         feature_settings['terrain.cave_biomes'] = 'false'
     if args.snow_climate == 'original':
@@ -713,6 +733,7 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
                f'-Dneighbors.probe.audio={str(bool(args.audio)).lower()}',
                f'-Dneighbors.probe.dhStopAfter={args.dh_stop_after}',
                f'-Dneighbors.probe.dhWorldKey={str(args.dh_world_key).lower()}',
+               f'-Dneighbors.probe.oreOrder={args.ore_order}',
                f'-Dneighbors.probe.generation={args.generation or ""}',
                f'-Dneighbors.probe.skyNeighborhood={str(args.sky_neighborhood).lower()}',
                f'-Dneighbors.probe.settlementReview={args.settlement_review or ""}',
@@ -978,6 +999,10 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
             command.insert(1,f'-Dneighbors.probe.selectorFocusZ={focus["z"]}')
         # Keep first-boot evidence if the fresh reopened consumer fails to finish.
         try:
+            if args.ore_upgrade:
+                if first_identity is None or 'placedOres' in json.loads(first_identity) or first['oreRoster']:
+                    raise SystemExit('Expected an existing save with legacy ore placement')
+                stage_ores()
             if args.quest_upgrade_mods:
                 upgrade = stage_ftb_successor(args.quest_upgrade_mods, run)
                 (output / (name + '-upgrade-inputs.json')).write_text(json.dumps(upgrade, indent=2) + '\n')
@@ -993,6 +1018,14 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
             report.write_text(json.dumps(first, indent=2) + '\n')
         else:
             second = json.loads(report.read_text())
+            if args.generation:
+                if args.ore_upgrade:
+                    second['oreUpgradeKeptLegacy'] = first['oreRoster'] == second['oreRoster'] == {}
+                    if not second['oreUpgradeKeptLegacy']:
+                        raise SystemExit('Legacy ore save adopted new placement rules')
+                second['initialSurvey'] = {key: first[key] for key in ('oreAttemptsDuringSurvey','elapsedSeconds','oreOrder') if key in first}
+                if second.get('oreRoster') != first.get('oreRoster'):
+                    raise SystemExit('Effective ore roster changed on reopen')
             if first_identity is not None:
                 if not identity_path.is_file() or identity_path.read_bytes() != first_identity:
                     raise SystemExit('Saved generation identity changed after reopening')
@@ -1061,6 +1094,10 @@ with tempfile.TemporaryDirectory(prefix='skyweave-compat-') as directory:
                     return data['assemblies'], data['templateCatalog'], data['compositionDataSha256']
                 if args.natural:
                     return {key: data[key] for key in ['samples', 'villagePlan']} if 'villagePlan' in data else data['samples']
+                if args.generation and any('orePositionsSha256' in row for row in data['samples']):
+                    return [(row['x'], row['z'], row['orePositionsSha256'], row['oresByY8'], row['remainingHostsByY8'], row.get('deepslateByY8'),
+                             {key: value for key, value in row['blocks'].items() if key.endswith('_ore')})
+                            for row in data['samples']]
                 return [(sample['x'], sample['z'], {key: value for key, value in sample['blocks'].items()
                         if key.endswith('_ore')}) for sample in data['samples']]
             match_key = ('reopenCompositionMatch' if args.village_composition else 'reopenBenchmarkMatch' if args.benchmark else 'reopenFracturedCavitiesMatch' if args.fractured_hollow else 'reopenQuestClaimsMatch' if args.quests else 'reopenSpawnMatches' if args.access else 'reopenFringeMaterialsMatch' if args.ocean_fringes else 'reopenSavedStartsMatch' if args.structure_search else 'reopenHydrologyMatch' if args.hydrology else 'reopenLookupMatch' if args.lookup else

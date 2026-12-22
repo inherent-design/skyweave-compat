@@ -33,17 +33,36 @@ public abstract class OreHeightMixin {
             CallbackInfoReturnable<Stream<BlockPos>> result) {
         if (!(context.generator() instanceof SkyIslandChunkGenerator generator)
                 || !((GeologicalGenerator)(Object)generator).skyweave$isEnabled() || context.topFeature().isEmpty()) return;
+        var decision = ((GeologicalGenerator)(Object)generator).skyweave$ores().lookup(context.topFeature().orElseThrow());
+        if (decision != null && decision.band() == null) return;
         var registry = context.getLevel().registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
         var feature = registry.wrapAsHolder(context.topFeature().orElseThrow());
         boolean surface = feature.is(SKYWEAVE_SURFACE);
-        if (!surface && !feature.is(SKYWEAVE_RELATIVE)) return;
+        if (decision == null && !surface && !feature.is(SKYWEAVE_RELATIVE)) return;
         var reference = new ReferenceHeightContext(generator, context.getLevel());
         // Consume exactly the native height sample, including rejected attempts, before geometry lookup.
         int sample = height.sample(random, reference);
+        int slot = decision == null ? 0 : ((OreSlots)(Object)context).skyweave$nextOreSlot();
         var field = ((GeologicalGenerator)(Object)generator).skyweave$field(context.getLevel().getLevel().getChunkSource().randomState());
         var frame = ((GeologicalField)(Object)field).skyweave$originFrameAt(position.getX(), position.getZ(), generator.resolvedSkyIslandSettings());
         if (frame == null || !frame.containsReference(sample)) {
+            if (decision != null) decision.observe(frame == null ? OreRoster.Outcome.VOID : OreRoster.Outcome.OUT_OF_RANGE);
             result.setReturnValue(Stream.empty());
+            return;
+        }
+        if (decision != null) {
+            int mapped = decision.band().map(frame,sample);
+            if (context.getLevel().isOutsideBuildHeight(mapped)) {
+                decision.observe(OreRoster.Outcome.OUT_OF_RANGE);
+                result.setReturnValue(Stream.empty());
+                return;
+            }
+            BlockPos origin = position.atY(mapped);
+            if (sample < 0 && decision.band().thickness() > 0)
+                origin = OreOrigin.select(context, (InteriorField)(Object)field, generator.resolvedSkyIslandSettings(),
+                        frame, decision, origin, slot);
+            else decision.observe(OreRoster.Outcome.ORIGINAL);
+            result.setReturnValue(Stream.ofNullable(origin));
             return;
         }
         int y = frame.toWorld(sample);

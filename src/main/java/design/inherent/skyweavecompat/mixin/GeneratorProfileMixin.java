@@ -17,6 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = SkyIslandChunkGenerator.class, remap = false)
 public abstract class GeneratorProfileMixin implements GeologicalGenerator {
     @Unique private static final ResourceLocation skyweave$PRESET_ID = ResourceLocation.parse(GenerationProfile.ID);
+    @Unique private volatile OreRoster skyweave$orePlan = OreRoster.LEGACY;
+    @Override public OreRoster skyweave$ores() { return skyweave$orePlan; }
+    @Override public void skyweave$bindOres(OreRoster roster) { skyweave$orePlan = roster; }
     @Shadow private IslandField getIslandField(RandomState random) { throw new AssertionError(); }
     @Shadow private volatile SkyIslandSettings resolvedSettingsCache;
     @Override public IslandField skyweave$field(RandomState random) { return getIslandField(random); }

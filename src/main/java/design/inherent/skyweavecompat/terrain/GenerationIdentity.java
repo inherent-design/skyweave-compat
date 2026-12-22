@@ -19,6 +19,15 @@ public final class GenerationIdentity {
     private static final int NATIVE_CODEC_DEPTH = 64;
     private GenerationIdentity() {}
 
+    /** A pre-policy save keeps its original producer even in unexplored chunks. */
+    static boolean legacyOres(Path world) throws IOException {
+        Path marker = world.resolve(FILE);
+        if (!Files.exists(marker, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (!Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Generation identity must be a regular file: " + marker);
+        return !ConfigJson.object(Files.readString(marker), NATIVE_CODEC_DEPTH).has("placedOres");
+    }
+
     /** The save holds its native session lock during preparation and write. */
     static Admission prepare(Path world, String identity, Predicate<JsonObject> devNativeLayout) throws IOException {
         Path marker = world.resolve(FILE);
@@ -38,6 +47,8 @@ public final class GenerationIdentity {
             } catch (IOException | NumberFormatException invalid) {
                 throw mismatch("The DEV marker could not be read as a valid generation identity.");
             }
+            if (!java.util.Objects.equals(saved.get("placedOres"),current.get("placedOres")))
+                throw mismatch("Restore the recorded ore policy. DEV cannot change ore distribution in place.");
             if (!compatible(saved, current) || !devNativeLayout.test(saved)) {
                 throw mismatch("DEV reopening requires a recognized identity with the same seed and a compatible native generator and dimension layout.");
             }

@@ -58,7 +58,7 @@ The [configuration guide](docs/configuration.md) explains documents, file locati
 
 ## Create an island world
 
-With Sky Archipelago installed and the terrain integration enabled, select **Skyweave Islands** during world creation. Compat adds the choice without replacing an already selected world type. See [island settings](docs/configuration/islands.md) for prerequisites and server setup.
+With Sky Archipelago installed and the terrain integration enabled, select **Skyweave Islands** during world creation. Compat adds the choice without replacing an already selected world type. Run `/skyweavecompat islands here` to see local mining levels without operator access. See [island settings](docs/configuration/islands.md) for prerequisites and server setup.
 
 Keep the generation settings with the save. Changing them does not convert existing terrain; read [upgrading an existing save](docs/configuration/upgrading.md) before updating or replacing its configuration.
 

@@ -107,14 +107,24 @@ public final class GenerationGuard {
         }
         var ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
         Predicate<JsonObject> devNativeLayout = usesDevPolicy(server) ? saved -> validNativeLayout(ops, saved) : null;
+        var plans = new IdentityHashMap<GeologicalGenerator,OreRoster>();
         var admissions = new LinkedHashMap<ResourceKey<Level>, GenerationIdentity.Admission>();
         for (var entry : stems) {
             var stem = entry.getValue();
             if (!owned(stem)) continue;
             var dimension = ResourceKey.create(Registries.DIMENSION, entry.getKey().location());
-            String text = identity(server, stem, (SkyIslandChunkGenerator)stem.generator(), ops);
             try {
-                admissions.put(dimension, GenerationIdentity.prepare(dimensionPath(root, dimension), text, devNativeLayout));
+                var storage = dimensionPath(root,dimension);
+                var roster = OreRoster.LEGACY;
+                if (dimension.equals(Level.OVERWORLD) && OptionalIntegrations.enabled(Feature.ORE_PLACEMENT)
+                        && !GenerationIdentity.legacyOres(storage)) {
+                    roster = OreRoster.compile(server,stem.generator(),ops,OreData.read(server.getResourceManager()));
+                }
+                var owner = (GeologicalGenerator)stem.generator();
+                if (plans.put(owner,roster) != null)
+                    throw new IllegalStateException("Generator instance shared across owned dimensions");
+                String text = identity(server, stem, (SkyIslandChunkGenerator)stem.generator(), ops, roster);
+                admissions.put(dimension, GenerationIdentity.prepare(storage, text, devNativeLayout));
             } catch (IllegalStateException refused) {
                 throw new IllegalStateException("Dimension " + dimension.location() + ": " + refused.getMessage(), refused);
             } catch (IOException exception) {
@@ -137,6 +147,7 @@ public final class GenerationGuard {
             }
             verified.put(dimension, fingerprint);
         }
+        plans.forEach(GeologicalGenerator::skyweave$bindOres);
         VERIFIED.put(server, Map.copyOf(verified));
     }
 
@@ -161,8 +172,13 @@ public final class GenerationGuard {
                 && SkyIslandGeneratorSettings.CODEC.parse(ops, saved.get("islands")).result().isPresent();
     }
 
-    private static String identity(MinecraftServer server, LevelStem stem, SkyIslandChunkGenerator sky, RegistryOps<JsonElement> ops) {
+    private static String identity(MinecraftServer server, LevelStem stem, SkyIslandChunkGenerator sky, RegistryOps<JsonElement> ops, OreRoster roster) {
         var identity = new JsonObject();
+        if (roster != OreRoster.LEGACY) {
+            String digest = fingerprint(canonical(roster.report()).toString());
+            identity.addProperty("placedOres",digest);
+            LOGGER.info("Bound placed ore policy {}",digest);
+        }
         identity.addProperty("algorithm", "islands_v1-skyarch-1.4-18");
         identity.addProperty("groundVillageSupport", "qualified_bearing_native_beardifier_v3");
         if(OptionalIntegrations.enabled(Feature.GROUND_SUPPORT))

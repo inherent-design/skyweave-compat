@@ -200,7 +200,7 @@ public final class StructureLocator {
         return state.policy.prepare(expected,candidate,() -> source.hasPermission(2)).apply(() -> source.hasPermission(2));
     }
     private void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("skyweavecompat").requires(source -> source.hasPermission(2))
+        event.getDispatcher().register(Commands.literal("skyweavecompat")
                 .then(reporting.branch().requires(source -> source.hasPermission(2))
                     .then(Commands.literal("search").then(Commands.argument("radius", IntegerArgumentType.integer(1, 131072))
                         .then(Commands.argument("target", StringArgumentType.greedyString()).suggests((ctx, builder) -> {

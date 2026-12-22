@@ -2,6 +2,14 @@
 
 [Configuration overview](../configuration.md)
 
+## Check your depth
+
+Run `/skyweavecompat islands here` while standing on a Skyweave island. Anyone can check the current position. The report gives the local center and the main island’s reference bottom (B), plateau (S), and height between them. Your percentage measures how far you are up from B. Actual ground can extend beyond those reference heights.
+
+Companions share the main island’s mining levels. With island ore placement enabled, use the suggested heights as starting points. The command reads the current world’s rules without revealing ore locations. Over a gap, move back over the island and try again. Remote island and structure searches require operator level 2.
+
+Existing worlds keep their original ore distribution. On a new world, the pack can supply extra ore rules. Keep those rules with the save. If startup reports an ore policy mismatch, restore the matching pack and settings.
+
 ## Island geometry
 
 `config/skyweave/skyweave_compat-generation.json` is created at startup and applies only to **Skyweave Islands**. Edit it with the game/server stopped; restart the whole process to reload it. It is separate from the NeoForge village settings screen. Use matching files on client and server. Geometry changes follow the saved world policy.

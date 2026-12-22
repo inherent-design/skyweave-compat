@@ -14,9 +14,27 @@ final class IntegrationPacks {
     static void register(AddPackFindersEvent event) {
         add(event, Feature.TERRAIN, "terrain", "Skyweave island preset");
         add(event, Feature.ORE_PLACEMENT, "ores", "Skyweave relative feature placement");
+        if (event.getPackType() == PackType.SERVER_DATA && OptionalIntegrations.enabled(Feature.ORE_PLACEMENT))
+            islandOres(event);
         add(event, Feature.PRESSURE, "pressure", "Skyweave island pressure");
         add(event, Feature.LINEAR_BOOTSTRAP, "linear", "Linear Bearing block drops");
         add(event, Feature.FISHING_POPULATIONS, "fishing", "Skyweave fishing populations");
+    }
+
+    private static void islandOres(AddPackFindersEvent event) {
+        var source = net.neoforged.fml.ModList.get().getModContainerById("skyweave_resource_patches")
+                .map(mod -> mod.getModInfo().getOwningFile().getFile().findResource("packs", "island-ores")).orElse(null);
+        if (source == null || !java.nio.file.Files.exists(source)) return;
+        try {
+            if (!design.inherent.skyweavecompat.parachutist.ResourcePackDigest.sha256(source)
+                    .equals("457d8e3eb406b917651dd3c357f001099db8689bf7b3350b8388c5e83e07b00b"))
+                throw new IllegalStateException("Island ore data changed. Restore matching Resource Patches.");
+        } catch (java.io.IOException invalid) {
+            throw new IllegalStateException("Cannot verify island ore data", invalid);
+        }
+        event.addPackFinders(ResourceLocation.parse("skyweave_resource_patches:packs/island-ores"),
+                PackType.SERVER_DATA, Component.literal("Skyweave island ore distribution"),
+                PackSource.BUILT_IN, true, Pack.Position.BOTTOM);
     }
 
     private static void add(AddPackFindersEvent event, Feature feature, String path, String title) {

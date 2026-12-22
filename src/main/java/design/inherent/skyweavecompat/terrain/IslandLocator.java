@@ -107,9 +107,18 @@ public final class IslandLocator {
         });
     }
     private void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("skyweavecompat").requires(source -> source.hasPermission(2))
-                .then(reporting.branch().requires(source -> source.hasPermission(2))
-                    .then(Commands.literal("search")
+        // Brigadier merges identical roots. Permission checks belong on the privileged children.
+        var reports = reporting.branch().build();
+        var islands = Commands.literal("islands")
+                .executes(ctx -> ctx.getSource().hasPermission(2) ? reports.getCommand().run(ctx) : here(ctx.getSource()))
+                .then(Commands.literal("here").executes(ctx -> here(ctx.getSource())));
+        for (var child : reports.getChildren()) {
+            var guarded = child.createBuilder().requires(source -> source.hasPermission(2) && child.canUse(source));
+            child.getChildren().forEach(guarded::then);
+            islands.then(guarded);
+        }
+        event.getDispatcher().register(Commands.literal("skyweavecompat")
+                .then(islands.then(Commands.literal("search").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 131072))
                             .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"), ""))
                             .then(Commands.argument("filters", StringArgumentType.greedyString())
@@ -123,6 +132,47 @@ public final class IslandLocator {
                                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"),
                                         StringArgumentType.getString(ctx, "filters"))))))));
     }
+    static int here(CommandSourceStack source) {
+        var chunks = source.getLevel().getChunkSource();
+        if (!(chunks.getGenerator() instanceof SkyIslandChunkGenerator generator)
+                || !((GeologicalGenerator)(Object)generator).skyweave$isEnabled()) return fail(source, "unsupported");
+        var owner = (GeologicalGenerator)(Object)generator;
+        var field = owner.skyweave$field(chunks.randomState());
+        var settings = generator.resolvedSkyIslandSettings();
+        var pos = net.minecraft.core.BlockPos.containing(source.getPosition());
+        var column = ((InteriorField)(Object)field).skyweave$contextAt(pos.getX(), pos.getZ(), settings);
+        var body = column.owner(pos.getY(), 256);
+        if (body == null) return fail(source, "here.empty");
+        var island = body.island();
+        var frame = body.geology();
+        var report = text("here.center", island.centerX(), island.centerY(), island.centerZ()).copy();
+        var clusters = (ClusterField)(Object)field;
+        if (island.family() != IslandFamily.ANCHOR_PLATEAU) {
+            var cell = clusters.skyweave$owner(island, settings);
+            var anchor = clusters.skyweave$members(cell.x(), cell.z(), settings).getFirst();
+            report.append("\n").append(text("here.anchor", anchor.centerX(), anchor.centerZ()));
+        }
+        int y = pos.getY();
+        int span = frame.surface() - frame.bottom();
+        report.append("\n").append(text("here.frame", frame.bottom(), frame.surface(), span));
+        report.append("\n").append(text("here.depth", y, y - frame.bottom(), Math.round(100.0 * (y - frame.bottom()) / span)));
+        if (source.getLevel().dimension() == Level.OVERWORLD
+                && design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ORE_PLACEMENT)) {
+            var roster = owner.skyweave$ores();
+            var gold = roster.guidance("minecraft:ore_gold");
+            if (gold != null && roster.guidance("minecraft:ore_diamond") != null
+                    && roster.guidance("minecraft:ore_redstone") != null) {
+                var levels = MiningLevels.forFrame(frame, gold);
+                boolean platinum = net.neoforged.fml.ModList.get().isLoaded("createpropulsion")
+                        && roster.guidance("createpropulsion:ore_platinum") != null;
+                report.append("\n").append(text(platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
+                report.append("\n").append(text("here.targets", levels.gold(), levels.iron()));
+            }
+        }
+        source.sendSuccess(() -> report, false);
+        return 1;
+    }
+
     private int start(CommandSourceStack source, int radius, String raw) {
         try {
             if (!(source.getLevel().getChunkSource().getGenerator() instanceof SkyIslandChunkGenerator generator)
@@ -249,7 +299,7 @@ public final class IslandLocator {
         var seen = new HashSet<String>();
         for (String token : raw.strip().isEmpty() ? new String[0] : raw.strip().split("\\s+")) {
             String[] pair = token.split("=", -1);
-            if (pair.length != 2 || pair[1].isEmpty() || !seen.add(pair[0])) throw new IllegalArgumentException("Expected unique key=value filters");
+            if (pair.length != 2 || pair[1].isEmpty() || !seen.add(pair[0])) throw new IllegalArgumentException("Use each key=value filter once.");
             String key = pair[0], value = pair[1].toLowerCase(Locale.ROOT);
             boolean valid = switch (key) {
                 case "archetype" -> Arrays.stream(IslandShapeArchetype.values()).anyMatch(v -> name(v).equals(value));
@@ -266,7 +316,7 @@ public final class IslandLocator {
         }
         if (Set.of("coastal", "perimeter").contains(filters.getOrDefault("shoreline", "none"))
                 && filters.containsKey("archetype") && !filters.get("archetype").equals("lagoon"))
-            throw new IllegalArgumentException("Coastal/perimeter shoreline filters require lagoon");
+            throw new IllegalArgumentException("For coastal or perimeter shores, use archetype=lagoon.");
         return Map.copyOf(filters);
     }
     private static String value(Match match, String key) {

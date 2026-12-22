@@ -27,6 +27,21 @@ class GenerationIdentityTest {
         assertFalse(Files.exists(world.resolve(GenerationIdentity.FILE)));
     }
 
+    @Test void orePolicyCannotBeAdoptedOrRemovedByDevAdvancement() throws Exception {
+        String old = identity(18, 42, 896, "original");
+        String fresh = "{\"placedOres\":\"revision1\"," + old.substring(old.indexOf('{')+1);
+        Path marker = world.resolve(GenerationIdentity.FILE);
+        assertFalse(GenerationIdentity.legacyOres(world));
+        Files.writeString(marker,old);
+        assertTrue(GenerationIdentity.legacyOres(world));
+        assertThrows(IllegalStateException.class, () -> GenerationIdentity.prepare(world,fresh,saved -> true));
+        Files.writeString(marker,fresh);
+        assertFalse(GenerationIdentity.legacyOres(world));
+        assertThrows(IllegalStateException.class, () -> GenerationIdentity.prepare(world,old,saved -> true));
+        assertThrows(IllegalStateException.class, () -> GenerationIdentity.prepare(world,fresh.replace("revision1","revision2"),saved -> true));
+        assertEquals(fresh,Files.readString(marker));
+    }
+
     @Test void devCanAdvanceCompatibleRevisionAndPolicyWithoutRewritingTerrain() throws Exception {
         String old = identity(17, Long.MIN_VALUE, 896, "old");
         String current = identity(18, Long.MIN_VALUE, 896, "current");

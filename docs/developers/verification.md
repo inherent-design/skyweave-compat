@@ -24,9 +24,13 @@ Records keep their original inputs and chronology. Later results can close a nam
 
 ## Current implementation and release boundary
 
-The unpublished [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context-december-20-2026) adds the optional EB 4.2 coordinate correction. Its server-handler and native preview-state/network controls do not qualify the rendered preview, the remaining #40 catwalk extension, or a public release.
+The island mining update passed the required build, both probe builds, 982 Compat tests, 28 Prison tests, and 61 tooling tests. On a separate merged save, a level-zero command source at Y44 reported B −34, S 246, deep targets Y1–22, and gold near Y81. The actual server dispatcher kept remote search, reporting, settings, and structure branches restricted and rejected the Nether lookup. All 33 requested chunks saved with lighting enabled. Readback preserved 5,856 ore positions, including 61 mining edits, and the minecart with its attached contraption.
 
-The unpublished [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. Hosted/public delivery is recorded separately.
+The string review covered the English Compat, catwalk, and Prison catalogs, command routes, placeholders, and feedback. This does not establish every client layout or gameplay path. Earlier trials of the same ore profiles covered legacy and disabled policies. The [geometry guide](terrain/geometry.md#placed-ore-distribution) describes the bounds and reproduction procedure.
+
+The earlier [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context-december-20-2026) adds the optional EB 4.2 coordinate correction. Its server-handler and native preview-state/network controls do not qualify the rendered preview, the remaining #40 catwalk extension, or a public release.
+
+The earlier [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. Hosted/public delivery is recorded separately.
 
 Release 0.54.0 combines the guarded Prison foundation, the native mod → host → feature settings catalog, and the selected optional-animation cleanup. [Release qualification](verification/releases.md#release-0540-qualification) separates its local/native checks from exact-source hosted artifact promotion. The rejected single-page prototype remains historical in [settings qualification](verification/settings.md#unpublished-0540-catalog); it is excluded from this release. Build identity and public delivery provenance come from the selected source and release manifest.
 

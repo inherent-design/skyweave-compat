@@ -12,10 +12,10 @@ import java.util.Comparator;
 import java.util.HexFormat;
 
 /** Content identity independent of ZIP metadata and the mod file's filesystem provider. */
-final class ResourcePackDigest {
+public final class ResourcePackDigest {
     private ResourcePackDigest() {}
 
-    static String sha256(Path root) throws IOException {
+    public static String sha256(Path root) throws IOException {
         if (Files.isSymbolicLink(root) || !Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Conditional resource pack is not a directory");
         var digest = digest();

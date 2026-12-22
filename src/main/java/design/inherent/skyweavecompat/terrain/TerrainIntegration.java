@@ -21,6 +21,9 @@ public final class TerrainIntegration {
             design.inherent.skyweavecompat.terrain.structure.StructureLevelIntegration.register();
         }
         design.inherent.skyweavecompat.terrain.city.CityConfiguration.load(directory);
+        if (design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ORE_PLACEMENT)) {
+            NeoForge.EVENT_BUS.addListener(OreData::register);
+        }
         IslandLocator.register();
         design.inherent.skyweavecompat.terrain.structure.StructureLocator.register();
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> GenerationGuard.verify(event.getServer()));
