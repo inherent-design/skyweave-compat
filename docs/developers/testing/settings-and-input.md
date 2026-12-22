@@ -4,6 +4,12 @@
 
 ## Shared settings
 
+### Create toolbox priority
+
+For `create.toolbox_key_priority`, inspect the admitted Create 6.0.10 `ToolboxHandlerClient.onKeyInput` call to `AllKeys.doesModifierAndCodeMatch`. Confirm exactly one wrapped opener and the original `AllKeys.keybind` accessor. Keep the native match before the loader's priority query; do not replace native target, permission, toolbox-selection, or release paths.
+
+When a native qualification is selected, compare plain Alt with Shift+Alt assigned to a competing radial, both press orders, modified-owner release, rebinding, focus loss, screens, absent/off/unsupported selection, and a normal nearby toolbox selection. Schematic tool-menu and Copycat alternate actions remain separate controls. Source inspection is not that execution.
+
 ### Axiom editor-only history
 
 For `axiom.editor_history`, retain the exact Axiom 6.2.1 tick trace: the slice beginning at `Keybinds.UNDO` and ending at `Keybinds.COPY_INGAME` must contain exactly two `Keybind.isPressed(boolean)` calls. Both polls must execute before the editor-active result gates action dispatch. Confirm the native `EditorUI.isActive()` accessor rather than `isEnabled()`, and keep every non-history consumer outside the slice.

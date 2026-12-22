@@ -426,6 +426,23 @@ class FeatureSelectionTest {
         }
     }
 
+    @Test void createToolboxPriorityRequiresItsExactClientProvider() {
+        var feature = Feature.CREATE_TOOLBOX_INPUT;
+        var mods = FeatureSelection.dependencies(feature);
+        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
+        assertEquals(List.of("client.input.CreateKeysAccess", "client.input.CreateToolboxInputMixin"),
+                FeatureSelection.select(only(feature), mods, true).mixins(true));
+        assertEquals(SettingsCatalog.Task.CONTROLS, SettingsCatalog.task(SettingsCatalog.group(feature)));
+        assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
+        assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        for (String provider : mods.keySet()) {
+            var missing = new HashMap<>(mods); missing.remove(provider);
+            assertTrue(FeatureSelection.select(only(feature), missing, true).mixins(true).isEmpty());
+            var changed = new HashMap<>(mods); changed.put(provider, "future");
+            assertTrue(FeatureSelection.select(only(feature), changed, true).mixins(true).isEmpty());
+        }
+    }
+
     @Test void axiomHistoryIsIndependentExactProviderAndClientOnly() {
         var feature = Feature.AXIOM_EDITOR_HISTORY;
         var mods = FeatureSelection.dependencies(feature);

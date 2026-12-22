@@ -4,6 +4,12 @@
 
 These records retain their original artifacts, provider versions, commands, failures, and limits. A preparation-stage “pending” statement describes that stage; later publication is recorded separately. An older observation is not a new execution or a current release gate. Use maintained integration guides for current behavior and admission.
 
+## Toolbox input consumer trace — December 21, 2026
+
+Create 6.0.10's `ToolboxHandlerClient.onKeyInput` calls `AllKeys.doesModifierAndCodeMatch` once, at bytecode offset 29. The native matcher compares the base key and its own modifier; `NONE` succeeds without checking competing modified mappings. The original call therefore does not provide NeoForge's modified-owner priority. The source adaptation retains that match and queries the existing native lookup before proceeding to Create's unchanged cooldown, nearby toolbox search, selection, and screen opener.
+
+This is static implementation/consumer evidence. No game run or physical Alt/Shift qualification was selected for the new layout. It neither establishes the cause of the reported Axiom context-menu failure nor changes Axiom's Creative, permission, or server-support gates.
+
 ## Axiom history consumer trace — December 21, 2026
 
 The inspected Axiom 6.2.1 JAR (SHA-256 `6314b0a9725fe46b7acc0853b858b1eea36c8111a0dcdd462059d25b0442de7f`) polls Undo and Redo at offsets 2761 and 2779 in `ClientEvents.lambda$register$22`. The slice from `Keybinds.UNDO` at 2757 to `Keybinds.COPY_INGAME` at 2793 contains exactly those two polls; builder Delete, copy/paste, and other actions fall outside it. Their native `UserAction` dispatch retains permissions and history ownership. `EditorUI.isActive()` reads `activeLastFrame`, while `isEnabled()` reads the distinct remembered `enabled` state.

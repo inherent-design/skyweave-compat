@@ -54,6 +54,12 @@ Custom editors that neither use these native focus contracts nor expose the admi
 
 The released handler is byte-identical in the admitted Veil 4.3.2 and 4.4.0 artifacts. Keep this private-hook exception narrow. Recheck both handlers, actual binding lookup, modifier release, rebinding, unbound inputs, and editor availability before widening admission or retiring the repair. Explicit false, provider absence, and dedicated servers select no hook. Transformed-wrapper tests use controlled input admission; they do not prove physical keyboard or editor rendering behavior.
 
+## Create toolbox shortcut priority
+
+`create.toolbox_key_priority` adds the loader's active binding priority to Create 6.0.10's toolbox-opening admission. Native `AllKeys.doesModifierAndCodeMatch` checks the base code and its own modifier, but accepts an unmodified mapping even while another modifier is held. It does not consider a competing modified binding. The adapter keeps that result and requires `NativeInputAdmission.active` for the original toolbox mapping before the opener proceeds.
+
+This lets a modified shortcut own the same base key without also opening Create's toolbox. Only the `ToolboxHandlerClient.onKeyInput` call is wrapped; native toolbox eligibility, nearby searches, selection, permissions, release, and screen behavior remain unchanged. Schematic/tool-menu input, semantic alternate keys, and other Create bindings are separate owners. The independently switchable client adapter admits exactly Create 6.0.10 and Minecraft 1.21.1; Off, absence, unsupported providers, and dedicated servers install no hooks.
+
 ## Axiom editor history shortcuts
 
 `axiom.editor_history` confines Axiom's Undo and Redo keyboard actions to its active editor. The adapter wraps the two `Keybind.isPressed(boolean)` results between the native `Keybinds.UNDO` and `Keybinds.COPY_INGAME` reads in Axiom 6.2.1's `ClientEvents` tick callback. Each native poll runs first, including its press/release bookkeeping; only an eligible result is gated by `EditorUI.isActive()`, the native input-active state rather than its remembered enabled preference.

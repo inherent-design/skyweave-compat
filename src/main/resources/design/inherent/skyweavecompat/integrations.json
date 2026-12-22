@@ -147,6 +147,16 @@
       "conditionalPrimary": false
     },
     {
+      "feature": "create.toolbox_key_priority",
+      "host": "client",
+      "primary": "create",
+      "mods": [
+        "create",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
       "feature": "axiom.editor_history",
       "host": "client",
       "primary": "axiom",

@@ -63,6 +63,7 @@ public final class SettingsCatalog {
         COMPAT_INTERFACE(Category.INTERFACE, "skyweave_compat"),
         VEIL_INPUT(Category.INTERFACE, "veil"),
         AXIOM_INPUT(Category.INTERFACE, "axiom"),
+        CREATE_INPUT(Category.INTERFACE, "create"),
         EXPOSURE_INPUT(Category.INTERFACE, "exposure"),
         EXPOSURE_STORAGE(Category.INVENTORY, "exposure"),
         COPYCATS_STORAGE(Category.INVENTORY, "copycats"),
@@ -324,6 +325,7 @@ public final class SettingsCatalog {
             case INVMOVE_SNEAK_RELEASE -> Group.INVMOVE_INPUT;
             case BETTER_COMBAT_MINING_USE, COMBAT_ATTACK_PITCH -> Group.COMBAT;
             case VEIL_KEY_MODIFIERS -> Group.VEIL_INPUT;
+            case CREATE_TOOLBOX_INPUT -> Group.CREATE_INPUT;
             case AXIOM_MODIFIER_TAP, AXIOM_EDITOR_HISTORY, AXIOM_HIDE_ONBOARDING -> Group.AXIOM_INPUT;
             case FWA_CAULDRONS, FWA_JUKEBOXES, FWA_SABLE_FRAMES, SUBTLE_CAULDRON_PARTICLES -> Group.FWA;
             case SABLE_TRANSFER_RETIREMENT -> Group.PRESSURE;
