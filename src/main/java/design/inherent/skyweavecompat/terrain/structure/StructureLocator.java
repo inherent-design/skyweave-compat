@@ -51,7 +51,7 @@ public final class StructureLocator {
     private static final TicketType<UUID> TICKET = TicketType.create("skyweave_structure_search", UUID::compareTo);
     private static final int TICKET_LEVEL = ChunkLevel.byStatus(ChunkStatus.STRUCTURE_STARTS);
     private static final Map<MinecraftServer, State> servers = new IdentityHashMap<>();
-    private final SearchCommands<Match> reporting = new SearchCommands<>("skyweavecompat structures", source -> {
+    private final SearchCommands<Match> reporting = new SearchCommands<>("skyweave structures", source -> {
         var state = servers.get(source.getServer());
         return Optional.ofNullable(state == null ? null : state.job).map(job -> job.publication);
     });
@@ -200,7 +200,8 @@ public final class StructureLocator {
         return state.policy.prepare(expected,candidate,() -> source.hasPermission(2)).apply(() -> source.hasPermission(2));
     }
     private void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("skyweavecompat")
+        for (String name : List.of("skyweave", "skyweavecompat"))
+            event.getDispatcher().register(Commands.literal(name)
                 .then(reporting.branch().requires(source -> source.hasPermission(2))
                     .then(Commands.literal("search").then(Commands.argument("radius", IntegerArgumentType.integer(1, 131072))
                         .then(Commands.argument("target", StringArgumentType.greedyString()).suggests((ctx, builder) -> {
@@ -731,7 +732,7 @@ public final class StructureLocator {
     }
     private static Component action(String label, String suffix) {
         return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweavecompat structures " + suffix)));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweave structures " + suffix)));
     }
     private static Component text(String key, Object... args) { return LocatorText.text("structures", key, args); }
     private static int fail(CommandSourceStack source, String key) { source.sendFailure(text(key)); return 0; }

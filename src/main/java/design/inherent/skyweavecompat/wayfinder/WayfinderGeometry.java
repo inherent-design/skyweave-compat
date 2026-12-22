@@ -96,8 +96,7 @@ public final class WayfinderGeometry {
         if (lookupHeight < 0 || lookupHeight > 64) throw new IllegalArgumentException("Invalid placement lookup height");
         var dimensions = Body.of(player);
         if (!dimensions.valid() || footprint(player,target) == null) return null;
-        double x = centre(observed.x,target.getX(),dimensions.halfX);
-        double z = centre(observed.z,target.getZ(),dimensions.halfZ);
+
         int remaining = 4096;
         for (int offset = 0; offset <= lookupHeight; offset++) {
             var support = target.above(offset);
@@ -106,13 +105,13 @@ public final class WayfinderGeometry {
             if (blocked(state,exclusions)) return null;
             var shape = state.getCollisionShape(level,support,net.minecraft.world.phys.shapes.CollisionContext.of(player));
             var pieces = shape.toAabbs();
-            if (pieces.isEmpty() && !state.getFluidState().isEmpty()) return null;
-            if (pieces.size() > 512 || offset == 0 && pieces.isEmpty()) return null;
-            var heights = pieces.stream().filter(box -> box.minX <= x - support.getX() && box.maxX >= x - support.getX()
-                    && box.minZ <= z - support.getZ() && box.maxZ >= z - support.getZ())
-                    .map(box -> box.maxY + support.getY()).distinct()
-                    .sorted(Comparator.comparingDouble(y -> Math.abs(y - observed.y))).toList();
-            for (double y : heights) {
+            // Stay on the connected surface. Never skip an air gap to a ceiling.
+            if (pieces.isEmpty() || pieces.size() > 512 || !state.getFluidState().isEmpty()) return null;
+            var candidates = landingPoints(pieces, observed.subtract(support.getX(), support.getY(), support.getZ()),
+                    dimensions.halfX, dimensions.halfZ);
+            for (var point : candidates) {
+                double x = support.getX() + point.x, z = support.getZ() + point.z;
+                double y = support.getY() + point.y;
                 if (!Double.isFinite(y) || y < support.getY() || y < level.getMinBuildHeight()
                         || y + dimensions.height > level.getMaxBuildHeight()) continue;
                 var body = new AABB(x-dimensions.halfX,y+1e-5,z-dimensions.halfZ,
@@ -132,7 +131,28 @@ public final class WayfinderGeometry {
                 }
                 if (!bad) return new Vec3(x,y,z);
             }
+            if (pieces.stream().noneMatch(box -> box.maxY >= 1)) break;
         }
         return null;
+    }
+
+    /** Local coordinates. Try the aimed tread first, then nearby faces within the leased column. */
+    static List<Vec3> landingPoints(List<AABB> pieces, Vec3 hit, double halfX, double halfZ) {
+        var points = new LinkedHashSet<Vec3>();
+        double x = centre(hit.x,0,halfX), z = centre(hit.z,0,halfZ);
+        for (var box : pieces) {
+            if (x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ)
+                points.add(new Vec3(x,box.maxY,z));
+            double px = inset(hit.x,box.minX,box.maxX,halfX);
+            double pz = inset(hit.z,box.minZ,box.maxZ,halfZ);
+            if (px >= halfX && px <= 1-halfX && pz >= halfZ && pz <= 1-halfZ)
+                points.add(new Vec3(px,box.maxY,pz));
+        }
+        return points.stream().sorted(Comparator.comparingDouble(hit::distanceToSqr)).limit(16).toList();
+    }
+
+    private static double inset(double hit,double min,double max,double half) {
+        double margin = half + 1e-5;
+        return max-min > margin*2 ? Math.clamp(hit,min+margin,max-margin) : (min+max)*.5;
     }
 }

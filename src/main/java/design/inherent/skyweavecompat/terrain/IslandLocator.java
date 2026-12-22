@@ -34,7 +34,7 @@ import java.util.concurrent.*;
 public final class IslandLocator {
     private static final int BATCH_CELLS = 256;
     private final Map<MinecraftServer, State> servers = new IdentityHashMap<>();
-    private final SearchCommands<Match> reporting = new SearchCommands<>("skyweavecompat islands", source -> {
+    private final SearchCommands<Match> reporting = new SearchCommands<>("skyweave islands", source -> {
         var state = servers.get(source.getServer());
         return Optional.ofNullable(state == null ? null : state.job).map(job -> job.publication);
     });
@@ -110,6 +110,8 @@ public final class IslandLocator {
         // Brigadier merges identical roots. Permission checks belong on the privileged children.
         var reports = reporting.branch().build();
         var islands = Commands.literal("islands")
+                .then(Commands.literal("ores").executes(ctx -> here(ctx.getSource(), "ores")))
+                .then(Commands.literal("details").executes(ctx -> here(ctx.getSource(), "details")))
                 .executes(ctx -> ctx.getSource().hasPermission(2) ? reports.getCommand().run(ctx) : here(ctx.getSource()))
                 .then(Commands.literal("here").executes(ctx -> here(ctx.getSource())));
         for (var child : reports.getChildren()) {
@@ -117,8 +119,7 @@ public final class IslandLocator {
             child.getChildren().forEach(guarded::then);
             islands.then(guarded);
         }
-        event.getDispatcher().register(Commands.literal("skyweavecompat")
-                .then(islands.then(Commands.literal("search").requires(source -> source.hasPermission(2))
+        islands.then(Commands.literal("search").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 131072))
                             .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"), ""))
                             .then(Commands.argument("filters", StringArgumentType.greedyString())
@@ -130,9 +131,16 @@ public final class IslandLocator {
                                     return tail.buildFuture();
                                 })
                                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"),
-                                        StringArgumentType.getString(ctx, "filters"))))))));
+                                        StringArgumentType.getString(ctx, "filters"))))));
+        event.getDispatcher().register(Commands.literal("skyweavecompat").then(islands));
+        islands.executes(ctx -> here(ctx.getSource()));
+        event.getDispatcher().register(Commands.literal("skyweave").then(islands));
+        if (event.getDispatcher().getRoot().getChild("islands") == null)
+            event.getDispatcher().register(islands);
     }
-    static int here(CommandSourceStack source) {
+    static int here(CommandSourceStack source) { return here(source, "here"); }
+
+    private static int here(CommandSourceStack source, String view) {
         var chunks = source.getLevel().getChunkSource();
         if (!(chunks.getGenerator() instanceof SkyIslandChunkGenerator generator)
                 || !((GeologicalGenerator)(Object)generator).skyweave$isEnabled()) return fail(source, "unsupported");
@@ -145,18 +153,29 @@ public final class IslandLocator {
         if (body == null) return fail(source, "here.empty");
         var island = body.island();
         var frame = body.geology();
-        var report = text("here.center", island.centerX(), island.centerY(), island.centerZ()).copy();
-        var clusters = (ClusterField)(Object)field;
-        if (island.family() != IslandFamily.ANCHOR_PLATEAU) {
+        boolean details = view.equals("details");
+        boolean ores = view.equals("ores");
+        int y = pos.getY();
+        int span = frame.surface() - frame.bottom();
+        String xyz = island.centerX() + " " + island.centerY() + " " + island.centerZ();
+        var report = ores ? text("here.ores").copy()
+                : text("here.center", island.centerX(), island.centerY(), island.centerZ()).copy()
+                    .append(" ").append(text("here.copy").copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, xyz))));
+        if (details && island.family() != IslandFamily.ANCHOR_PLATEAU) {
+            var clusters = (ClusterField)(Object)field;
             var cell = clusters.skyweave$owner(island, settings);
             var anchor = clusters.skyweave$members(cell.x(), cell.z(), settings).getFirst();
             report.append("\n").append(text("here.anchor", anchor.centerX(), anchor.centerZ()));
         }
-        int y = pos.getY();
-        int span = frame.surface() - frame.bottom();
-        report.append("\n").append(text("here.frame", frame.bottom(), frame.surface(), span));
-        report.append("\n").append(text("here.depth", y, y - frame.bottom(), Math.round(100.0 * (y - frame.bottom()) / span)));
-        if (source.getLevel().dimension() == Level.OVERWORLD
+        if (!ores) report.append("\n").append(details
+                ? text("here.frame", frame.bottom(), frame.surface(), span)
+                : text("here.bounds", frame.bottom(), frame.surface()));
+        report.append("\n").append(details
+                ? text("here.depth", y, y - frame.bottom(), Math.round(100.0 * (y - frame.bottom()) / span))
+                : text("here.level", y, Math.round(100.0 * (y - frame.bottom()) / span)));
+        boolean guided = false;
+        if (!details && source.getLevel().dimension() == Level.OVERWORLD
                 && design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ORE_PLACEMENT)) {
             var roster = owner.skyweave$ores();
             var gold = roster.guidance("minecraft:ore_gold");
@@ -166,9 +185,13 @@ public final class IslandLocator {
                 boolean platinum = net.neoforged.fml.ModList.get().isLoaded("createpropulsion")
                         && roster.guidance("createpropulsion:ore_platinum") != null;
                 report.append("\n").append(text(platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
-                report.append("\n").append(text("here.targets", levels.gold(), levels.iron()));
+                guided = true;
+                if (ores) report.append("\n").append(text("here.targets", levels.gold(), levels.iron()));
             }
         }
+        if (ores && !guided) report.append("\n").append(text("here.no_guide"));
+        if (!ores && guided) report.append("\n").append(action("here.all", "ores"));
+        if (!details) report.append(guided && !ores ? " " : "\n").append(action("here.details", "details"));
         source.sendSuccess(() -> report, false);
         return 1;
     }
@@ -292,7 +315,7 @@ public final class IslandLocator {
     }
     private static Component action(String label, String suffix) {
         return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweavecompat islands " + suffix)));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweave islands " + suffix)));
     }
     static Map<String, String> filters(String raw) {
         var filters = new LinkedHashMap<String, String>(); filters.put("family", "anchor_plateau");

@@ -24,7 +24,7 @@ public abstract class StructureCommandMixin {
             ResourceOrTagKeyArgument.Result<Structure> selector, CallbackInfoReturnable<Integer> result) {
         if (!(source.getLevel().getChunkSource().getGenerator() instanceof GeologicalGenerator generator)
                 || !generator.skyweave$isEnabled()) return;
-        String command = "/skyweavecompat structures search 12800 structure=" + selector.asPrintable();
+        String command = "/skyweave structures search 12800 structure=" + selector.asPrintable();
         var link = Component.literal(command).withStyle(style -> style.withColor(ChatFormatting.AQUA)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command)));
         source.sendFailure(LocatorText.text("structures", "native_guidance", link));

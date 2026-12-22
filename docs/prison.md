@@ -4,6 +4,12 @@ The Prison is an alpha, protected, shared labyrinth of cells, corridors, galleri
 
 Operator commands provide temporary entry and personal return-node testing. Natural entrances, earned discovery and stabilization, seamless effects, and finished progression are not implemented. See the [developer contract](developers/prison.md) and [verification limits](developers/verification/prison.md).
 
+## Return to your entry point
+
+Operators can stand on a safe floor and run `/prison enter`, then use `/prison exit` inside the Prison. The server remembers the position and facing of your last successful entry across restarts. If the landing is blocked, clear it and retry. A successful exit uses up the return. This shortcut grants no island visits.
+
+Use `/prison status` for your trip, `/prison cancel` to stop a pending crossing, and `/prison visits` for your count. All paths also work under `/skyweave prison`. The island list, court and room reports, and court entry are previews. They report that the feature is unavailable and leave the world unchanged.
+
 ## Prepare a return node
 
 These commands require operator permission level 2. Use an owned review world. Record a clear, supported Overworld landing before entering; temporary commands grant no survival progression.

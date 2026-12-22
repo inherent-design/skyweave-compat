@@ -43,7 +43,7 @@ parser.add_argument('--village-stack', action='store_true', help='Use Sky Archip
 parser.add_argument('--with-c2me', action='store_true', help='Include the installed C2ME scheduler in the bounded village-stack fixture')
 parser.add_argument('--wayfinder-dh', action='store_true', help='With --wayfinder, also qualify native DH column reads beyond4096 and at large coordinates')
 parser.add_argument('--wayfinder-high', action='store_true', help='With --wayfinder, use Skyweave build heights in the bounded flat fixture')
-parser.add_argument('--wayfinder-public', action='store_true', help='With --wayfinder, verify explicit non-operator access from a server policy file')
+parser.add_argument('--wayfinder-public', action='store_true', help='With --wayfinder, verify a legacy public policy cannot grant operator access')
 parser.add_argument('--skylights-only', action='store_true', help='With --interiors, check bounded roof openings without repeating the volume survey')
 parser.add_argument('--fractured-hollow', action='store_true', help='With --interiors, compare parent/remnant cavities and native exposed cuts')
 parser.add_argument('--require-fractured-overlap', action='store_true', help='With --overlap, require real fractured cavity/other-solid competition')

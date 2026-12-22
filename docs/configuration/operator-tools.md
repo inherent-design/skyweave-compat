@@ -2,17 +2,21 @@
 
 [Configuration overview](../configuration.md)
 
+Run `/skyweave` for available commands. Use `/skyweave help islands` to explore a branch. Selecting a link fills in chat for review. Older `/skyweavecompat` paths remain available. On clients with recording support, `/skyweave recording status` shows the local report and `/skyweave recording details` opens its diagnostics.
+
 ## Wayfinder
+
+Aim and press **Mod+X** or run `/skyweave wayfinder warp`. Repeat to retarget. Use `/skyweave wayfinder cancel` to stop. The bare command shows help. You can warp while falling, moving, or fighting. A safe landing requires collision support and room for your body. Glass, slabs, and other partial surfaces can qualify.
 
 `navigation.wayfinder` enables the server command and native client Mod+X binding (Command+X on macOS, Control+X elsewhere). `navigation.wayfinder_dh` adds client targeting through the pinned DH integration. Both switches default on and apply at process startup; DH is optional.
 
 The **Maps → Skyweave: Compatibility Patches** page separates live **Debug messages** from server **Wayfinder policy**. `config/skyweave/skyweave_compat-wayfinder-client.toml` is a local client preference: messages default off and change immediately on save, including while connected to a dedicated server. Only the requesting operator receives diagnostic states. It grants no permission and does not change server work limits. Minecraft Controls owns key rebinding.
 
-`config/skyweave/skyweave_compat-wayfinder.json` owns access, cooldown, placement and work limits. These values apply when a local server starts, including an integrated server. A client copy never administers a remote server. Spectator mode, riding and fall-flying remain ineligible. An explicit command without a compatible client retains native command feedback; an accidental non-operator Wayfinder shortcut remains silent.
+`config/skyweave/skyweave_compat-wayfinder.json` owns cooldown, placement and work limits. These values apply when a local server starts, including an integrated server. A client copy never administers a remote server. Spectator mode, riding and fall-flying remain ineligible. An explicit command without a compatible client retains native command feedback; an accidental non-operator Wayfinder shortcut remains silent.
 
 | Setting                 | Default    | Meaning                                                                                            |
 | ----------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| `operatorsOnly`         | `true`     | Require native operator permission level 2; false explicitly permits other players                 |
+| `operatorsOnly`         | `true`     | Legacy setting. Level 2 is always required.                                                        |
 | `cooldownTicks`         | `0`        | Successful-warp cooldown in server ticks; zero disables it                                         |
 | `placementLookupHeight` | `16`       | Search up to this many blocks above the target for safe support, 0–64; zero checks only the target |
 | `stepsPerTick`          | `256`      | Cells or LOD bands evaluated per query slice                                                       |
@@ -33,12 +37,12 @@ There is no footing whitelist or maximum-distance setting. Missing optional bloc
 Operators can search by family, structure ID, or tag:
 
 ```text
-/skyweavecompat structures search 24000 family=villages
-/skyweavecompat structures search 24000 structure=ctov:medium/village_plains
-/skyweavecompat structures search 24000 structure=#minecraft:village
-/skyweavecompat structures status
-/skyweavecompat structures page 2
-/skyweavecompat structures cancel
+/skyweave structures search 24000 family=villages
+/skyweave structures search 24000 structure=ctov:medium/village_plains
+/skyweave structures search 24000 structure=#minecraft:village
+/skyweave structures status
+/skyweave structures page 2
+/skyweave structures cancel
 ```
 
 Results are verified native starts; clicking coordinates prepares a teleport without moving the player automatically. Queries keep up to 64 nearby matches, ten per page. Verification can generate and save early chunk metadata. Incomplete or unsupported coverage does not establish absence. Island-discovery results instead describe planned island centers.
@@ -62,11 +66,11 @@ These are separate bounds. Metadata checks use at most one active batch across s
 After editing the owning server’s policy file, an operator or server console can run:
 
 ```mcfunction
-/skyweavecompat settings reload wayfinder
-/skyweavecompat settings reload search
+/skyweave settings wayfinder reload-live
+/skyweave settings search reload-live
 ```
 
-These permission-level-2 commands validate the complete existing file and apply it on the owning server thread. The command accepts the request first and reports the actual application outcome when it finishes. Invalid or unreadable files retain the active policy. Each command accepts only its declared policy. Search requires the terrain adaptation, and Wayfinder has its own admission switch. The `/skyweavecompat settings wayfinder` and `/skyweavecompat settings search` branches also support inspection, staged edits, review, saving and applying saved values. Use tab completion to find the available operations and fields.
+These permission-level-2 commands validate the complete existing file and apply it on the owning server thread. The command accepts the request first and reports the actual application outcome when it finishes. Invalid or unreadable files retain the active policy. Each command accepts only its declared policy. Search requires the terrain adaptation, and Wayfinder has its own admission switch. The `/skyweave settings wayfinder` and `/skyweave settings search` branches also support inspection, staged edits, review, saving and applying saved values. Use tab completion for fields. For example, `settings search reload` reads the draft while `settings search reload-live` applies the saved policy to the running server.
 
 New requests use the published policy. Existing jobs retain their captured work limits and deadlines; reduced concurrency limits new native requests while outstanding work drains. Wayfinder rechecks current permission and both captured/current hazard exclusions before landing. Identical reloads leave the effective revision unchanged. Startup loading still reads the policy normally.
 

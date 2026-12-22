@@ -80,6 +80,8 @@ final class WayfinderProbe {
     private static void geometry(MinecraftServer server) {
         var level = server.overworld();
         var states = new ArrayList<net.minecraft.world.level.block.state.BlockState>();
+        states.add(Blocks.GLASS.defaultBlockState());
+        states.add(Blocks.ICE.defaultBlockState());
         states.add(Blocks.OAK_LEAVES.defaultBlockState());
         states.add(Blocks.OAK_STAIRS.defaultBlockState().setValue(
                 net.minecraft.world.level.block.StairBlock.FACING,net.minecraft.core.Direction.EAST));
@@ -99,6 +101,17 @@ final class WayfinderProbe {
             check(landing != null && landing.y == 111,"Invalid negative-coordinate shape landing: "+state);
             landings.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
         }
+        for (var partial : List.of(Blocks.OAK_SLAB,Blocks.OAK_TRAPDOOR,Blocks.WHITE_CARPET)) {
+            var state = partial.defaultBlockState();
+            level.setBlockAndUpdate(position,state);
+            var shape = state.getCollisionShape(level,position);
+            var landing = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
+                    new net.minecraft.world.phys.Vec3(-39.95,110.05,.5),
+                    design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks());
+            check(landing != null && landing.y == 110+shape.max(net.minecraft.core.Direction.Axis.Y),
+                    "Wrong partial landing "+state);
+        }
+        report.addProperty("partialSurfaces",true);
         level.setBlockAndUpdate(position,Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(position.above(),Blocks.COBWEB.defaultBlockState());
         check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
@@ -167,7 +180,12 @@ final class WayfinderProbe {
     }
     private static void command(MinecraftServer server) throws Exception {
         drainFeedback();feedback.clear();
-        server.getCommands().getDispatcher().execute("skyweavecompat wayfinder",player.createCommandSourceStack());
+        if (player.hasPermissions(2)) server.getCommands().getDispatcher().execute("skyweave wayfinder warp",player.createCommandSourceStack());
+        else {
+            check(!server.getCommands().getDispatcher().getRoot().getChild("skyweave").getChild("wayfinder")
+                    .canUse(player.createCommandSourceStack()),"Non-operator command visible");
+            Wayfinder.start(player);
+        }
     }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static design.inherent.skyweavecompat.wayfinder.WayfinderSettings settings(MinecraftServer server) throws Exception {
@@ -213,13 +231,22 @@ final class WayfinderProbe {
                 }
                 response("success");
                 if (settings(server).cooldownTicks() == 0) {
-                    reset(server,0); command(server); request(server); step = 21; changed = ticks;
+                    reset(server,0); command(server);
+                    var previous=request(server);
+                    command(server);
+                    check(!previous.equals(request(server)),"Second warp did not retarget");
+                    Wayfinder.receive(player,WayfinderPacket.signal(WayfinderPacket.CANCEL,previous));
+                    player.setPos(2.5,100,.5); player.setYRot(35); player.setXRot(10);
+                    player.setDeltaMovement(.1,-.3,0);player.fallDistance=10;
+                    step = 21; changed = ticks;
                 } else {
                     command(server); response("cooldown"); check(player.getX() > 39,"Cooldown moved player");
                     report.addProperty("configuredCooldownEnforced",true); step = 1; changed = ticks;
                 }
             } else if (step == 21 && player.getX() > 39) {
                 response("success"); check(ticks-changed < 40,"Immediate-repeat fixture waited out the old cooldown");
+                check(player.getYRot()==35 && player.getXRot()==10 && player.fallDistance==0,"Moving warp lost view or fall reset");
+                report.addProperty("movingRetargetAndStaleCancel",true);
                 var recent = (Map<?,?>)field(state(server),"warps");
                 check(recent.size()==1 && recent.containsKey(player.getUUID()),"Recent-warp accounting is not bounded to the actual actor");
                 var policy = Wayfinder.readPolicy(server.createCommandSourceStack());
@@ -289,16 +316,13 @@ final class WayfinderProbe {
                 response("denied"); check(teleportHookSeen && player.getX()<1,"Native teleport veto was bypassed");
                 cancelTeleport = false; report.addProperty("nativeTeleportHookVetoPreserved",true);
                 server.getPlayerList().deop(player.getGameProfile()); command(server);
-                step = Boolean.getBoolean("neighbors.probe.wayfinderPublic") ? 15 : 6; changed = ticks;
-            } else if (step == 15 && player.getX() > 39) {
-                response("success"); check(!player.hasPermissions(2),"Public-access witness was still an operator");
-                var settings = settings(server);
-                check(!settings.operatorsOnly(),"Server policy did not apply");
-                report.addProperty("explicitServerPolicyAllowsNonOperator",true);
-                ProbeTickets.assertAbsent(server,Set.of("skyweave_wayfinder"));
-                report.addProperty("complete",true); save(); active=false; server.halt(false);
+                step = 6; changed = ticks;
             } else if (step == 6 && ticks - changed > 10) {
                 check(player.getX() < 1,"Non-operator moved player"); response("denied"); report.addProperty("nonOperatorRejected",true);
+                if (Boolean.getBoolean("neighbors.probe.wayfinderPublic")) {
+                    check(!settings(server).operatorsOnly(),"Legacy setting missing");
+                    report.addProperty("legacyOptOutStillRequiresOperator",true);
+                }
                 player.addTag("wayfinder.allowed"); command(server); response("denied");
                 report.addProperty("legacyTagGrantsNoPermission",true);
                 feedback.clear();
@@ -336,6 +360,8 @@ final class WayfinderProbe {
             } else if(step==60 && settled(server)) {
                 response("success");check(player.getX()>39,"Coarse candidate did not resolve actual native support");
                 report.addProperty("coarseCellRefinedToNativeLanding",true);
+                step=62;changed=ticks;
+            } else if(step==62 && ticks-changed>=settings(server).cooldownTicks()) {
                 reset(server,0);command(server);
                 Wayfinder.receive(player,new design.inherent.skyweavecompat.wayfinder.WayfinderCandidatePacket(request(server),
                         design.inherent.skyweavecompat.wayfinder.WayfinderRegion.containing(16,0,1)));
@@ -360,7 +386,7 @@ final class WayfinderProbe {
                 step = 8; changed = ticks;
             } else if (step == 8 && ticks - changed > 2) {
                 response("cancelled"); check(requestOrNull(server) == null,"Moved player retained request");
-                report.addProperty("pendingMovementCancelled",true);
+                report.addProperty("independentTeleportCancelled",true);
                 reset(server,0); command(server);
                 Wayfinder.receive(player,new WayfinderPacket(WayfinderPacket.HIT,request(server),100000.5,102.62,.5,0,0,0,"",0,0,List.of()));
                 step = 9; changed = ticks;

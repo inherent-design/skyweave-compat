@@ -161,7 +161,7 @@ public final class AccessProbe {
             check(!enabled, "Enabled guidance threw instead of returning a bounded suggestion");
         }
         check(synchronousStructureCalls == (enabled ? 0 : 1), "Unexpected native synchronous lookup invocation");
-        if (enabled) check(messages.stream().anyMatch(m -> m.getString().contains("/skyweavecompat structures")), "Missing bounded guidance");
+        if (enabled) check(messages.stream().anyMatch(m -> m.getString().contains("/skyweave structures")), "Missing bounded guidance");
         report.addProperty("synchronousStructureCalls", synchronousStructureCalls);
         messages.clear();
         if (enabled) {

@@ -38,7 +38,7 @@ Runtime exceptions at the recorder's tick, registry update, or custom-task submi
 
 ### Status and retained data
 
-Failure remains available in native chat and `/skyweave_recording_status`. A new diagnostic JSON file in the recording folder records the same status, original cause, output location and availability, actual worker retirement, and queued task count. It never replaces native metadata or calls a partial output a recovered replay. A diagnostic-write failure keeps the in-memory status and client log, with an explicit warning. If the worker remains pending, starting another recording is refused until actual retirement is observed. Worker retirement does not imply that queued tasks ran successfully. Failure status also freezes the observed native action or saver I/O channel, output name when available, worker thread, successfully committed worker tick markers, and the last client-observed queued tick count. Both counters use native 20 Hz replay ticks, not output-video frames. Client observations can lag and neither counter verifies persisted data, cache dependencies, packet semantics, or a playable duration. Unobserved values remain unavailable rather than becoming zero. `recoveryRangeStatus=REQUIRES_RANGE_VALIDATION` stays separate from the recovery operation's independently validated range; an unfinished tick and queued work may be unavailable. No exact lost-event count is inferred.
+Failure remains available in native chat and `/skyweave recording status`. A new diagnostic JSON file in the recording folder records the same status, original cause, output location and availability, actual worker retirement, and queued task count. It never replaces native metadata or calls a partial output a recovered replay. A diagnostic-write failure keeps the in-memory status and client log, with an explicit warning. If the worker remains pending, starting another recording is refused until actual retirement is observed. Worker retirement does not imply that queued tasks ran successfully. Failure status also freezes the observed native action or saver I/O channel, output name when available, worker thread, successfully committed worker tick markers, and the last client-observed queued tick count. Both counters use native 20 Hz replay ticks, not output-video frames. Client observations can lag and neither counter verifies persisted data, cache dependencies, packet semantics, or a playable duration. Unobserved values remain unavailable rather than becoming zero. `recoveryRangeStatus=REQUIRES_RANGE_VALIDATION` stays separate from the recovery operation's independently validated range; an unfinished tick and queued work may be unavailable. No exact lost-event count is inferred.
 
 The native game-packet worker otherwise catches custom-payload encoding exceptions before it opens an action. With action staging enabled, the saver remembers that original exception on its worker and fails the task instead of accepting a silent packet omission. Failure reports identify the `native_packet` channel and payload identifier when available. Previously committed bytes remain available for independent range validation; there is no invented count of missing events. Existing NeoForge raw-payload capture and Sable ordering retain their owners. This does not make an unknown or uncaptured payload recoverable.
 
@@ -48,22 +48,22 @@ The current recording state uses one native recording notification, including fa
 
 Before publishing actual worker retirement after a failure, the worker retains a separate raw copy of its committed writer buffer. If a native chunk write already called `popBytes()`, its original returned bytes and corresponding native metadata remain distinct from the reset current buffer. The client owner separately retains the recorder's metadata snapshot. These copies use fresh filenames under the failed recording folder and do not replace native files. Current-buffer copying uses a 32 KiB scratch buffer; popped data retains the original native array without another full-size copy.
 
-Structured status identifies each raw source, native writer state, intended byte count, complete-file result, metadata copy, and persistence error. `completeFile` means the entire source was copied, not that its framing, snapshot, caches, or tick range are valid. Producer metadata can be ahead of completed worker actions. All raw copies remain explicitly unverified. If a copy fails, its source reference remains retained in memory; this does not establish that the source is readable or persisted. Starting another recording is refused while unsaved data remains in memory so a later failure cannot replace that data. Keep the game open and inspect `/skyweave_recording_status` or `/skyweave_recording_recovery` in this state.
+Structured status identifies each raw source, native writer state, intended byte count, complete-file result, metadata copy, and persistence error. `completeFile` means the entire source was copied, not that its framing, snapshot, caches, or tick range are valid. Producer metadata can be ahead of completed worker actions. All raw copies remain explicitly unverified. If a copy fails, its source reference remains retained in memory; this does not establish that the source is readable or persisted. Starting another recording is refused while unsaved data remains in memory so a later failure cannot replace that data. Keep the game open and inspect `/skyweave recording status` or `/skyweave recording recovery` in this state.
 
 Raw retention does not recover a partial snapshot or establish a playable range. The separate recovery candidate described below validates persisted sources. The explicit commands cover saving retained memory, preparing a copy, and publishing an archive; broader producer, worker, I/O, cancellation, and source-loss cases remain required before general recording-safety acceptance. No memory or throughput improvement is claimed; staging adds a transient buffer and copy. The 100 ms admission and five-second finalization budgets are explicit experimental failure policies, not guarantees that arbitrary capture loads fit the existing queue or drain in time.
 
 ## Explicit recovery controls
 
-`/skyweave_recording_recovery` and its `status` subcommand show the current session's latest failed recorder, stable failure ID, file-operation state, output paths, and command suggestions. Clicking an action fills the command rather than executing it. The separate `/skyweave_recording_status` command retains the recorder's original cause and status. These controls are selected only with the experimental action adapter; they do not introduce a cue or configuration writer.
+`/skyweave recording recovery` and its `status` subcommand show the current session's latest failed recorder, stable failure ID, file-operation state, output paths, and command suggestions. Clicking an action fills the command rather than executing it. The separate `/skyweave recording status` command retains the recorder's original cause and status. These controls are selected only with the experimental action adapter; they do not introduce a cue or configuration writer.
 
 Use the shown IDs with these commands:
 
 ```text
-/skyweave_recording_recovery retry <failureId>
-/skyweave_recording_recovery prepare <failureId>
-/skyweave_recording_recovery archive <failureId>
-/skyweave_recording_recovery cancel <jobId>
-/skyweave_recording_recovery discard-memory <failureId>
+/skyweave recording recovery retry <failureId>
+/skyweave recording recovery prepare <failureId>
+/skyweave recording recovery archive <failureId>
+/skyweave recording recovery cancel <jobId>
+/skyweave recording recovery discard-memory <failureId>
 ```
 
 ### Save retained memory

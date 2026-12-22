@@ -33,11 +33,18 @@ public final class SettingsReload {
             var application = new LiveApplication<T>(owner::matches, owner::publish);
             ServerSettings.forServer(event.getServer()).serverPolicy(design.inherent.reform.neoforge.configuration.NeoForgeServerRegistration.of(container), store, ApplicationEffects.OWNER_PUBLICATION, application);
         });
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> event.getDispatcher().register(
-                Commands.literal("skyweavecompat").then(Commands.literal("settings").requires(source -> source.hasPermission(2))
-                        .then(ServerPolicyCommands.branch(destination, definition))
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
+            var live = Commands.literal("reload-live")
+                    .executes(ctx -> reload(ctx.getSource(), destination, definition.id(), domain));
+            for (String name : java.util.List.of("skyweave", "skyweavecompat")) {
+                event.getDispatcher().register(Commands.literal(name).then(Commands.literal("settings")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(ctx -> design.inherent.skyweavecompat.SkyweaveCommands.help(ctx.getSource(), "settings"))
+                        .then(ServerPolicyCommands.branch(destination, definition).then(live))
                         .then(Commands.literal("reload").then(Commands.literal(destination)
-                                .executes(context -> reload(context.getSource(), destination, definition.id(), domain)))))));
+                                .executes(ctx -> reload(ctx.getSource(), destination, definition.id(), domain))))));
+            }
+        });
     }
 
     private static <T> int reload(CommandSourceStack source, String destination, DocumentId definition,

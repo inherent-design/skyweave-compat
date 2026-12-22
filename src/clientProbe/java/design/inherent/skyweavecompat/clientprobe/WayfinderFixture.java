@@ -68,7 +68,7 @@ final class WayfinderFixture {
                     }
                 });
             }
-            case "command" -> mc.getConnection().sendCommand("skyweavecompat wayfinder");
+            case "command" -> mc.getConnection().sendCommand("skyweave wayfinder warp");
             case "coarse-pause", "coarse-transfer" -> {
                 dh=design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.WAYFINDER_DH);
                 if(!dh)throw new IllegalStateException("Expected the selected native DH fixture");
@@ -87,7 +87,7 @@ final class WayfinderFixture {
                 mc.player.getAbilities().flying=true;mc.player.onUpdateAbilities();
                 mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             }
-            case "cancel" -> mc.getConnection().sendCommand("skyweavecompat wayfinder cancel");
+            case "cancel" -> mc.getConnection().sendCommand("skyweave wayfinder cancel");
             case "bind" -> {
                 var binding = Arrays.stream(mc.options.keyMappings).filter(key -> key.getName().equals("key.skyweave_compat.wayfinder")).findFirst().orElseThrow();
                 binding.setKey(InputConstants.Type.KEYSYM.getOrCreate(control.get("code").getAsInt()));

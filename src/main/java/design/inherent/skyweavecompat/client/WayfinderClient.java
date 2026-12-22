@@ -86,6 +86,13 @@ public final class WayfinderClient {
         if(client.level==null || client.player==null || !feedback.accept(packet,client.level,client.getConnection(),
                 client.level.dimension().location().toString()))return;
         feedbackIdle=0;
+        if(!client.player.hasPermissions(2)) return;
+        if(!WayfinderPreferences.DEBUG_MESSAGES.get()) {
+            if(packet.status()!=WayfinderStatusPacket.Status.SUCCESS || packet.sequence()>0)
+                client.player.displayClientMessage(design.inherent.skyweavecompat.terrain.LocatorText.text(
+                        "wayfinder",packet.status().key()),true);
+            return;
+        }
         if(WayfinderPreferences.DEBUG_MESSAGES.get() && client.player.hasPermissions(2))
             client.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                     "skyweave_compat.wayfinder.status",design.inherent.skyweavecompat.terrain.LocatorText.text("wayfinder",packet.status().key()),
@@ -110,8 +117,8 @@ public final class WayfinderClient {
         // A quick tap can press and release between ticks; held-key repeats still do not retrigger.
         boolean down = key.isDown(), pressed = !held && (down || clicked); held = down;
         if (pressed && client.player != null && client.level != null && client.screen == null) {
-            if (job != null || feedback.active()) cancel(true);
-            else if (client.getConnection() != null && client.getConnection().hasChannel(WayfinderPacket.TYPE)) {
+            if (job != null) cancel(false);
+            if (client.getConnection() != null && client.getConnection().hasChannel(WayfinderPacket.TYPE)) {
                 feedback.clear();var id=UUID.randomUUID();
                 feedback.begin(id,client.level,client.getConnection(),client.level.dimension().location().toString());feedbackIdle=0;
                 PacketDistributor.sendToServer(WayfinderPacket.signal(WayfinderPacket.START,id));
@@ -122,9 +129,6 @@ public final class WayfinderClient {
         if (client.player == null || client.level != job.level || client.getConnection() != job.connection || client.screen != null) {
             cancel(true); return;
         }
-        var eye = client.player.getEyePosition(); var view = client.player.getViewVector(1);
-        if (eye.distanceToSqr(new Vec3(job.ray.x(),job.ray.y(),job.ray.z())) > .25
-                || !job.ray.sameDirection(view.x,view.y,view.z)) { cancel(true); return; }
         if (++job.ticks % 40 == 0) {
             PacketDistributor.sendToServer(WayfinderPacket.signal(WayfinderPacket.ALIVE,job.id));
         }

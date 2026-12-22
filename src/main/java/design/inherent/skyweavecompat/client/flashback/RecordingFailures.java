@@ -19,8 +19,19 @@ public final class RecordingFailures {
     private RecordingFailures() { }
     public static void register() {
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> {
-            event.getDispatcher().register(Commands.literal("skyweave_recording_status").executes(context -> { RecordingRecoveryControls.show();show();return latest == null ? 0 : 1; }));
-            RecordingRecoveryControls.register(event.getDispatcher());
+            var dispatcher=event.getDispatcher();
+            dispatcher.register(Commands.literal("skyweave_recording_status").executes(ctx -> summary()));
+            RecordingRecoveryControls.register(dispatcher);
+        });
+        // Only this client knows whether local recording commands are installed.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
+            if (event.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
+                    && title.getKey().equals("skyweave_compat.commands.title")) {
+                event.setMessage(event.getMessage().copy().append(" ").append(Component.literal("[recording]")
+                        .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.AQUA)
+                                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                        net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/skyweave recording")))));
+            }
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> refresh());
     }
@@ -58,7 +69,23 @@ public final class RecordingFailures {
     }
     public static RecordingFailure.Status latestStatus() { var observed = latest; return observed == null ? null : observed.status(); }
     static RecordingFailure latestFailure(){return latest;}
-    private static void show() {
+    static int summary() {
+        refresh();
+        if (latest == null) { show(); return 0; }
+        var chat = Minecraft.getInstance().gui.getChat();
+        var line = Component.translatable(latest.status().workerRetired()
+                ? "skyweave_compat.recording.stopped" : "skyweave_compat.recording.stopping");
+        if (latest.hasUnsavedRetainedData())
+            line.append(" ").append(Component.translatable("skyweave_compat.recording.memory_only"));
+        for (String action : java.util.List.of("details", "recovery"))
+            line.append(" ").append(Component.translatable("skyweave_compat.recording.link."+action)
+                    .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.AQUA)
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                    net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,"/skyweave recording "+action))));
+        chat.addMessage(line);
+        return 1;
+    }
+    static void show() {
         var chat = Minecraft.getInstance().gui.getChat();
         if (latest == null) { chat.addMessage(Component.translatable("skyweave_compat.recording.no_failure")); return; }
         var state = latest.status();

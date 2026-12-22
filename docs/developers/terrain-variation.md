@@ -38,15 +38,15 @@ Dry ocean fringes inherit material roles from their actual winning surface contr
 
 ## Island metadata locator
 
-The local `/skyweavecompat islands here` command reads the current column, selects a contributor within 256 vertical blocks, and uses its shared geological frame. It has no coordinate arguments. Search, reporting, and cancellation remain operator-only.
+The local `/skyweave islands here` command reads the current column, selects a contributor within 256 vertical blocks, and uses its shared geological frame. It has no coordinate arguments. Search, reporting, and cancellation remain operator-only.
 
 Operators can inspect accepted plans without loading or generating chunks:
 
 ```text
-/skyweavecompat islands search 24000 archetype=lagoon shoreline=perimeter
-/skyweavecompat islands status
-/skyweavecompat islands page 2
-/skyweavecompat islands cancel
+/skyweave islands search 24000 archetype=lagoon shoreline=perimeter
+/skyweave islands status
+/skyweave islands page 2
+/skyweave islands cancel
 ```
 
 The search captures its origin and dimension. Filters compose as unique `key=value` arguments; suggestions expose native archetypes, `exterior=native|fractured|deep_dark`, `interior=baseline|noise|hollow`, `shoreline=none|native|coastal|perimeter`, biome IDs, and families. The default family is `anchor_plateau`; `family=any` includes companions. Non-native Lagoon shoreline filters cannot be combined with another archetype. `fringe=none|mixed|disintegrating` separately filters dry outer-fragment styles on land or ocean hosts; it can combine with `archetype=lagoon shoreline=coastal`. The retained `coastal` command value identifies the open-cove shore treatment.

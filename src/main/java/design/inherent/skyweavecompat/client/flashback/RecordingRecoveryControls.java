@@ -21,24 +21,48 @@ public final class RecordingRecoveryControls {
     private static Refusal refusal;
     private RecordingRecoveryControls(){ }
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher){
-        dispatcher.register(Commands.literal("skyweave_recording_recovery")
-                .executes(context->{RecordingFailures.refresh();show();return 1;})
-                .then(Commands.literal("status").executes(context->{RecordingFailures.refresh();show();return 1;}))
-                .then(Commands.literal("retry").then(Commands.argument("failureId",StringArgumentType.word())
-                        .suggests((context,builder)->{var failure=RecordingFailures.latestFailure();if(failure!=null)builder.suggest(failure.failureId());return builder.buildFuture();})
-                        .executes(context->retry(StringArgumentType.getString(context,"failureId")))))
-                .then(Commands.literal("prepare").then(Commands.argument("failureId",StringArgumentType.word())
-                        .suggests((context,builder)->{var failure=RecordingFailures.latestFailure();if(failure!=null)builder.suggest(failure.failureId());return builder.buildFuture();})
-                        .executes(context->prepare(StringArgumentType.getString(context,"failureId")))))
-                .then(Commands.literal("archive").then(Commands.argument("failureId",StringArgumentType.word())
-                        .suggests((context,builder)->{var failure=RecordingFailures.latestFailure();if(failure!=null)builder.suggest(failure.failureId());return builder.buildFuture();})
-                        .executes(context->archive(StringArgumentType.getString(context,"failureId")))))
-                .then(Commands.literal("cancel").then(Commands.argument("jobId",StringArgumentType.word())
-                        .suggests((context,builder)->{if(job!=null)builder.suggest(job.id());return builder.buildFuture();})
-                        .executes(context->cancel(StringArgumentType.getString(context,"jobId")))))
-                .then(Commands.literal("discard-memory").then(Commands.argument("failureId",StringArgumentType.word())
-                        .suggests((context,builder)->{var failure=RecordingFailures.latestFailure();if(failure!=null)builder.suggest(failure.failureId());return builder.buildFuture();})
-                        .executes(context->discard(StringArgumentType.getString(context,"failureId"))))));
+        dispatcher.register(recovery("skyweave_recording_recovery"));
+        dispatcher.register(Commands.literal("skyweave").then(Commands.literal("recording")
+                .executes(ctx -> RecordingFailures.summary())
+                .then(Commands.literal("status").executes(ctx -> RecordingFailures.summary()).then(invalid()))
+                .then(Commands.literal("details").executes(ctx -> { RecordingFailures.show();return 1; }).then(invalid()))
+                .then(recovery("recovery")).then(invalid())));
+    }
+
+    // NeoForge forwards unrecognized commands. Consume malformed local tails, including IDs, here.
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack,String> invalid() {
+        return Commands.argument("invalid",StringArgumentType.greedyString()).executes(ctx -> invalidInput());
+    }
+    private static int invalidInput() {
+        say("skyweave_compat.recording.invalid");return 0;
+    }
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> recovery(String name) {
+        var root=Commands.literal(name).executes(ctx->{RecordingFailures.refresh();show();return 1;})
+                .then(Commands.literal("status").executes(ctx->{RecordingFailures.refresh();show();return 1;}).then(invalid()));
+        for (String action:List.of("retry","prepare","archive","cancel","discard-memory")) {
+            boolean cancel=action.equals("cancel");
+            String argument=cancel?"jobId":"failureId";
+            root.then(Commands.literal(action).executes(ctx->invalidInput())
+                    .then(Commands.argument(argument,StringArgumentType.greedyString())
+                            .suggests((context,builder)->{
+                                var failure=RecordingFailures.latestFailure();
+                                if(cancel && job!=null)builder.suggest(job.id());
+                                if(!cancel && failure!=null)builder.suggest(failure.failureId());
+                                return builder.buildFuture();
+                            }).executes(ctx->{
+                                String id=StringArgumentType.getString(ctx,argument);
+                                if (!id.matches("[a-zA-Z0-9_+.\\-]{1,128}"))return invalidInput();
+                                return switch(action) {
+                                    case "retry" -> retry(id);
+                                    case "prepare" -> prepare(id);
+                                    case "archive" -> archive(id);
+                                    case "cancel" -> cancel(id);
+                                    case "discard-memory" -> discard(id);
+                                    default -> invalidInput();
+                                };
+                            })));
+        }
+        return root.then(invalid());
     }
     public static RecordingRecoveryJob.Status status(){return job==null?null:job.status();}
     public static RecordingRecoveryCandidate.Result preparedResult(){return job==null?null:job.prepared();}
@@ -117,7 +141,7 @@ public final class RecordingRecoveryControls {
         if(failure.hasUnsavedRetainedData())say("skyweave_compat.recording.memory_only");
         if(failure.status().retainedOutput()!=null&&failure.status().retainedOutput().code().equals("UNSAVED_MEMORY_DISCARDED"))say("skyweave_compat.recording.recovery.memory_discarded");
         for(String action:List.of("retry","prepare","archive","discard-memory")){
-            String command="/skyweave_recording_recovery "+action+" "+failure.failureId();
+            String command="/skyweave recording recovery "+action+" "+failure.failureId();
             Minecraft.getInstance().gui.getChat().addMessage(Component.translatable("skyweave_compat.recording.recovery.command."+action)
                     .withStyle(style->style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,command))));
         }
@@ -135,7 +159,7 @@ public final class RecordingRecoveryControls {
         for(String note:state.rangeNotes())say("skyweave_compat.recording.recovery.range_note",note);
         if(state.detail()!=null)say("skyweave_compat.recording.recovery.refused",state.detail());
         if(!state.workerRetired()){
-            String command="/skyweave_recording_recovery cancel "+state.jobId();
+            String command="/skyweave recording recovery cancel "+state.jobId();
             Minecraft.getInstance().gui.getChat().addMessage(Component.translatable("skyweave_compat.recording.recovery.cancel_hint")
                     .withStyle(style->style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,command))));
         }

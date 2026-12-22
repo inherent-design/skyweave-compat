@@ -4,7 +4,7 @@
 
 ## Check your depth
 
-Run `/skyweavecompat islands here` while standing on a Skyweave island. Anyone can check the current position. The report gives the local center and the main island’s reference bottom (B), plateau (S), and height between them. Your percentage measures how far you are up from B. Actual ground can extend beyond those reference heights.
+Run `/islands` or `/skyweave islands here` while standing on a Skyweave island. Anyone can check their current position and the deep mining band. Use `/islands ores` for the other bands and `/islands details` for the reference heights. The report gives the local center and the main island’s reference bottom (B), plateau (S), and height between them. Your percentage measures how far you are up from B. Actual ground can extend beyond those reference heights.
 
 Companions share the main island’s mining levels. With island ore placement enabled, use the suggested heights as starting points. The command reads the current world’s rules without revealing ore locations. Over a gap, move back over the island and try again. Remote island and structure searches require operator level 2.
 

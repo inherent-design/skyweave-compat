@@ -50,6 +50,9 @@ public final class Wayfinder {
         final Set<ChunkPos> leases = new HashSet<>();
         Phase phase;
         WayfinderFrames frames;
+        final int sequence;
+        final long started;
+        boolean moved;
         long touched;
         volatile boolean running = true;
         BlockPos target;
@@ -57,8 +60,9 @@ public final class Wayfinder {
         WayfinderRegion region;
         SightRay.Cursor refinement;
         Job(ServerPlayer player, long clock, UUID id, boolean command, WayfinderSettings settings) {
+            sequence = sequence(player);
             this.settings = settings;
-            this.id=id;this.command=command;this.player = player; level = player.serverLevel(); touched = clock;
+            this.id=id;this.command=command;this.player = player; level = player.serverLevel(); started = touched = clock;
             var origin = player.getEyePosition(); var direction = player.getViewVector(1);
             ray = new SightRay(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z);
             cursor = ray.cursor(domain(ray,level));
@@ -75,14 +79,25 @@ public final class Wayfinder {
         modBus.addListener(WayfinderNetwork::register);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> SERVERS.put(event.getServer(),
                 new State(event.getServer(), WayfinderSettings.load(ConfigLocations.ownedDirectory(FMLPaths.CONFIGDIR.get())))));
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> event.getDispatcher().register(
-                Commands.literal("skyweavecompat").then(Commands.literal("wayfinder").executes(context -> {
-                    start(context.getSource().getPlayerOrException()); return 1;
-                }).then(Commands.literal("cancel").executes(context -> {
-                    var player = context.getSource().getPlayerOrException(); var state = SERVERS.get(player.server);
-                    if (state != null && state.jobs.containsKey(player.getUUID())) finish(state,state.jobs.get(player.getUUID()),"cancelled");
-                    return 1;
-                })))));
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
+            var branch = Commands.literal("wayfinder").requires(source -> source.hasPermission(2))
+                    .executes(ctx -> design.inherent.skyweavecompat.SkyweaveCommands.help(ctx.getSource(), "wayfinder"))
+                    .then(Commands.literal("warp").executes(ctx -> {
+                        start(ctx.getSource().getPlayerOrException()); return 1;
+                    })).then(Commands.literal("cancel").executes(ctx -> {
+                        var player = ctx.getSource().getPlayerOrException();
+                        var state = SERVERS.get(player.server);
+                        var job = state == null ? null : state.jobs.get(player.getUUID());
+                        if (job == null) {
+                            ctx.getSource().sendFailure(LocatorText.text("wayfinder","idle"));
+                            return 0;
+                        }
+                        finish(state,job,"cancelled");
+                        return 1;
+                    }));
+            event.getDispatcher().register(Commands.literal("skyweave").then(branch));
+            event.getDispatcher().register(Commands.literal("skyweavecompat").then(branch));
+        });
         SettingsReload.registerPolicy("wayfinder", WayfinderSettings.FILE, design.inherent.skyweavecompat.configuration.PolicyDefinitions.WAYFINDER,
                 server -> SERVERS.get(server).policy);
         NeoForge.EVENT_BUS.addListener(Wayfinder::tick);
@@ -123,7 +138,7 @@ public final class Wayfinder {
         if (state == null) throw new IllegalStateException("Wayfinder is unavailable in this server context");
         return state.policy.prepare(expected,candidate,() -> source.hasPermission(2)).apply(() -> source.hasPermission(2));
     }
-    private static boolean permitted(ServerPlayer player, State state) { return !state.policy.current().operatorsOnly() || player.hasPermissions(2); }
+    private static boolean permitted(ServerPlayer player, State state) { return player.hasPermissions(2); }
     private static boolean usable(ServerPlayer player) { return !player.isPassenger() && !player.isVehicle() && !player.isFallFlying() && !player.isSpectator() && player.isAlive(); }
     private static boolean channel(ServerPlayer player) { return player.connection.hasChannel(WayfinderPacket.TYPE); }
     private static void begin(ServerPlayer player,UUID request) {
@@ -162,7 +177,10 @@ public final class Wayfinder {
         if (!permitted(player,state)) { reject(player,request,command,"denied"); return; }
         if (!usable(player)) { reject(player,request,command,"unavailable"); return; }
         var old = state.jobs.get(player.getUUID());
-        if (old != null) { if(!old.id.equals(request))finish(state,old,"cancelled"); return; }
+        if (old != null) {
+            if (old.id.equals(request) || old.phase == Phase.LANDING) return;
+            finish(state,old,"cancelled");
+        }
         if (state.clock - state.warps.getOrDefault(player.getUUID(),Long.MIN_VALUE / 2) < state.policy.current().cooldownTicks()) {
             reject(player,request,command,"cooldown"); return;
         }
@@ -173,7 +191,6 @@ public final class Wayfinder {
         catch (RuntimeException unavailable) { reject(player,request,command,"failed"); return; }
         begin(player,request);
         state.jobs.put(player.getUUID(),job);
-        message(job,"pending");
         if (job.frames == null) query(state,job);
         else { job.phase = Phase.FRAMES; frames(state,job); }
     }
@@ -254,24 +271,27 @@ public final class Wayfinder {
         job.target=BlockPos.containing(point.x(),point.y(),point.z());job.observed=new Vec3(point.x(),point.y(),point.z());
         job.phase=Phase.VERIFY_NEAR;
     }
+    private static int sequence(ServerPlayer player) {
+        return ((design.inherent.skyweavecompat.mixin.WayfinderTeleportAccess)player.connection).skyweave$teleportSequence();
+    }
     private static boolean valid(State state, Job job) {
         var player = job.player;
         if (player.server.getPlayerList().getPlayer(player.getUUID()) != player || player.serverLevel() != job.level
                 || player.server.getLevel(job.level.dimension()) != job.level
-                || !permitted(player,state) || !usable(player)) return false;
-        var eye = player.getEyePosition(); var view = player.getViewVector(1);
-        return eye.distanceToSqr(new Vec3(job.ray.x(),job.ray.y(),job.ray.z())) <= .25
-                && job.ray.sameDirection(view.x,view.y,view.z);
+                || sequence(player)!=job.sequence || !permitted(player,state) || !usable(player)) return false;
+        // The accepted ray belongs to this request. Movement and knockback do not retarget it.
+        job.moved |= player.getEyePosition().distanceToSqr(new Vec3(job.ray.x(),job.ray.y(),job.ray.z())) > .25;
+        return job.running && state.jobs.get(player.getUUID()) == job;
     }
     private static void tick(ServerTickEvent.Post event) {
         var state = SERVERS.get(event.getServer()); if (state == null) return;
         state.clock++;
         for (var job : List.copyOf(state.jobs.values())) {
             if (!valid(state,job)) { finish(state,job,"cancelled"); continue; }
-            if (state.clock - job.touched > (job.phase == Phase.DESTINATION ? job.settings.requestTimeoutTicks() : 100)) {
+            if ((job.moved && state.clock - job.started > 40) || state.clock - job.touched > (job.phase == Phase.DESTINATION ? job.settings.requestTimeoutTicks() : 100)) {
                 finish(state,job,"incomplete"); continue;
             }
-            if (state.clock %40 == 0) message(job,"pending");
+            if (state.clock - job.started == 6) message(job,"pending");
             if (job.phase == Phase.CLIENT || job.phase == Phase.DESTINATION) continue;
             job.touched = state.clock;
             if(job.phase==Phase.REFINEMENT){refine(state,job);continue;}
@@ -375,10 +395,12 @@ public final class Wayfinder {
                 actual.getLocation(),List.copyOf(blocked),job.settings.placementLookupHeight());
         if (position == null) { finish(state,job,"unsafe"); return; }
         var hook = net.neoforged.neoforge.event.EventHooks.onEntityTeleportCommand(job.player,position.x,position.y,position.z);
-        if (hook.isCanceled() || hook.getTargetX() != position.x || hook.getTargetY() != position.y || hook.getTargetZ() != position.z) {
+        if (!valid(state,job) || hook.isCanceled() || hook.getTargetX() != position.x || hook.getTargetY() != position.y || hook.getTargetZ() != position.z) {
             finish(state,job,"denied"); return;
         }
-        if (job.player.teleportTo(job.level,position.x,position.y,position.z,Set.of(),job.player.getYRot(),job.player.getXRot())) {
+        if (job.moved && state.clock-job.started>40) { finish(state,job,"incomplete"); return; }
+        if (job.player.teleportTo(job.level,position.x,position.y,position.z,Set.of(),job.player.getYRot(),job.player.getXRot())
+                && job.player.serverLevel() == job.level && job.player.position().distanceToSqr(position) < 1e-6) {
             job.player.setDeltaMovement(Vec3.ZERO); job.player.setOnGround(true); job.player.fallDistance = 0;
             state.warps.put(job.player.getUUID(),state.clock);
             finish(state,job,"success");
