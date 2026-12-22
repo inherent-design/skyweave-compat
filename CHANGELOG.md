@@ -2,6 +2,16 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.58.0
+
+### Features
+
+- **terrain:** Guide island mining and expand deep ore placement
+
+### Fixes
+
+- **input:** Respect modified shortcuts before opening Create toolboxes
+
 ## 0.57.0
 
 ### Features
