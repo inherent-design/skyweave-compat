@@ -7,6 +7,7 @@
 ### Features
 
 - **terrain:** Guide island mining and expand deep ore placement
+- **commands:** Unify Skyweave commands, add Prison returns and improve Wayfinder
 
 ### Fixes
 
