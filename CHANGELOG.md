@@ -10,7 +10,6 @@
 - **firelands:** Add volcanic dimension and basalt portals
 - **construction:** [breaking] Retire the Ultramarine kiln patch and require matching island ore data
 
-
 ## 0.58.0
 
 ### Features
