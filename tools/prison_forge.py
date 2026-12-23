@@ -97,7 +97,8 @@ def audit(report, cold):
             and report['mode'] == ('read' if cold else 'write') and report['pid'] > 0
             and report['first'] != report['second'] and report['profile'] == profile
             and report['constructionVersion'] == version, 'wrong cohort or incomplete shutdown')
-    require(COMMON.union(READ if cold else WRITE).issubset(report['checks']), 'missing action controls')
+    required = COMMON if version == 7 else (COMMON - {'paired-construction-seven'}) | {'wall-tank-construction-eight'}
+    require(required.union(READ if cold else WRITE).issubset(report['checks']), 'missing action controls')
     require(report['exit'] == '-140, 73, -171' and report['entry'] == root + ' enter -1 -1',
             'unexpected signed entrance')
     forge = report['forge']

@@ -68,6 +68,20 @@ def pair():
 
 
 class ForgeTest(unittest.TestCase):
+    def test_current_forge_requires_the_current_construction_witness(self):
+        writer, marker, reader = pair()
+        marker['profile'] = 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99'
+        for report in (writer, reader):
+            report.update(profile=marker['profile'], constructionVersion=8, entry='skyweave prison enter -1 -1',
+                          skyweave_prison='0.2.2-prison-dev.5', skyweave_compat='0.59.0-prison-dev.5')
+            report['checks'].remove('paired-construction-seven')
+            report['checks'].append('wall-tank-construction-eight')
+        self.assertTrue(forge.verify(writer, marker, reader))
+        reader['checks'].remove('wall-tank-construction-eight')
+        reader['checks'].append('paired-construction-seven')
+        with self.assertRaisesRegex(ValueError, 'missing action controls'):
+            forge.verify(writer, marker, reader)
+
     def test_requires_reader(self):
         writer, marker, reader = pair()
         self.assertFalse(forge.verify(writer, marker))
