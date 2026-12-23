@@ -34,7 +34,7 @@ The island mining update passed the required build, both probe builds, 982 Compa
 
 The string review covered the English Compat, catwalk, and Prison catalogs, command routes, placeholders, and feedback. This does not establish every client layout or gameplay path. Earlier trials of the same ore profiles covered legacy and disabled policies. The [geometry guide](terrain/geometry.md#placed-ore-distribution) describes the bounds and reproduction procedure.
 
-The earlier [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context-december-20-2026) adds the optional EB 4.2 coordinate correction. Its server-handler and native preview-state/network controls do not qualify the rendered preview, the remaining #40 catwalk extension, or a public release.
+The earlier [December 20 batch-placement repair](verification/gameplay.md#batch-placement-context--december-20-2026) adds the optional EB 4.2 coordinate correction. Its server-handler and native preview-state/network controls do not qualify the rendered preview, the remaining #40 catwalk extension, or a public release.
 
 The earlier [December 19 provider upgrade](verification/rendering.md#provider-upgrade-december-19-2026) and [Redstone GUI controls](verification/gameplay.md#redstone-link-gui-193) retain their local scope. Hosted/public delivery is recorded separately.
 
