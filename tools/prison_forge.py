@@ -23,7 +23,7 @@ READ = {'matching-writer-new-process', 'same-action-scope', 'same-forge-receipt'
         'missing-inventory-denied', 'replacement-revoked', 'replacement-refused'}
 
 
-def use(row, actor, original):
+def use(row, actor, original, *, protected):
     require(row['actor'] == actor and row['actorPos'] == FEET[actor] and row['target'] == TARGET
             and row['peerInReach'] is True and row['hand'] == 'MAIN_HAND'
             and row['held'] == row['remainingHeld'] == '-' and row['sneaking'] is False, 'wrong forge interaction')
@@ -31,7 +31,8 @@ def use(row, actor, original):
         state = row[key]
         require(state['registry'] == state['type'] == 'minecraft:furnace' and state['valid'] is True
                 and state['owned'] is original and state['recorded'] is original, 'wrong station claim')
-    require(row['capturable'] is original and row['bound'] is original and row['before'] == INVENTORY
+    # A refusing context protects the replacement without binding a menu.
+    require(row['capturable'] is (original or protected) and row['bound'] is original and row['before'] == INVENTORY
             and row['slot'] == row['remainingSlot'] and 0 <= row['slot'] < 9, 'wrong binding')
     if original:
         require(row['after'] == FURNACE and row['slots'] == 39 and row['containerId'] > 0
@@ -39,6 +40,10 @@ def use(row, actor, original):
                 and all(row['actor'+field] is True and row['peer'+field] is False
                         for field in ('Current', 'Permitted', 'Valid')), 'invalid menu access')
     else:
+        if protected:
+            require(row['actorCurrent'] is False and row['peerCurrent'] is False
+                    and row['useBlock'] == row['useItem'] == 'FALSE' and row['result'] == 'PASS',
+                    'replacement dispatched')
         require(row['before'] == row['after'] and row['containerId'] == 0 and row['canceled'] is True, 'replacement allowed')
 
 
@@ -98,6 +103,8 @@ def audit(report, cold):
             and report['first'] != report['second'] and report['profile'] == profile
             and report['constructionVersion'] == version, 'wrong cohort or incomplete shutdown')
     required = COMMON if version == 7 else (COMMON - {'paired-construction-seven'}) | {'wall-tank-construction-eight'}
+    if cold and version == 8:
+        required = required | {'missing-forge-claim', 'missing-forge-protected', 'missing-forge-no-recreation'}
     require(required.union(READ if cold else WRITE).issubset(report['checks']), 'missing action controls')
     require(report['exit'] == '-140, 73, -171' and report['entry'] == root + ' enter -1 -1',
             'unexpected signed entrance')
@@ -108,7 +115,7 @@ def audit(report, cold):
         require(0 < forge['paidTick'] < forge['litTick'] < forge['cookedTick'] <= 400, 'invalid cook timeline')
     actors = [SECOND, FIRST, FIRST] if cold else [FIRST, SECOND]
     for i, (row, actor) in enumerate(zip(report['stationUses'], actors, strict=True)):
-        use(row, actor, i < 2)
+        use(row, actor, i < 2, protected=version == 8)
     stages = ['cold-result', 'withdrawn'] if cold else ['materials', 'deposit', 'cooked', 'save-stone']
     transactions = report['transactions']
     require([r['stage'] for r in transactions] == stages + (['retired'] if cold else []), 'transaction order')

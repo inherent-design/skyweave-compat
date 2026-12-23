@@ -225,10 +225,24 @@ final class PrisonForgeProbe {
 
         // Only after collecting the result, exercise missing inventory and
         // identical replacement separately on this disposable cold reader.
+        var chunk=level.getChunkSource().getChunkNow(AT.getX()>>4,AT.getZ()>>4);
         level.removeBlockEntity(AT);
-        actions.check(GeneratedActions.recorded(level,AT) && level.getBlockState(AT).is(Blocks.FURNACE)
-                && !GeneratedActions.owns(level,AT,level.getBlockState(AT))
-                && !StationUse.permits(empty,first) && StationUse.capture(first,level,AT)==null,"missing-inventory-denied");
+        actions.check(chunk!=null && chunk.getBlockEntity(AT,LevelChunk.EntityCreationType.CHECK)==null
+                && GeneratedActions.recorded(level,AT) && level.getBlockState(AT).is(Blocks.FURNACE),"missing-forge-claim");
+        actions.check(!GeneratedActions.owns(level,AT,level.getBlockState(AT))
+                && !StationUse.permits(empty,first) && !empty.stillValid(first),"missing-inventory-denied");
+        // Leave the revoked view in place while the peer tries an ordinary use.
+        actions.check(second.containerMenu==second.inventoryMenu && second.canInteractWithBlock(AT,1)
+                && StationUse.capture(second,level,AT)!=null,"missing-forge-protected");
+        var inventory=second.getInventory().save(new net.minecraft.nbt.ListTag());
+        var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(AT),
+                net.minecraft.core.Direction.UP,AT,false);
+        var result=second.gameMode.useItemOn(second,level,second.getMainHandItem(),
+                net.minecraft.world.InteractionHand.MAIN_HAND,hit);
+        actions.check(result==net.minecraft.world.InteractionResult.PASS && second.containerMenu==second.inventoryMenu
+                && chunk.getBlockEntity(AT,LevelChunk.EntityCreationType.CHECK)==null
+                && inventory.equals(second.getInventory().save(new net.minecraft.nbt.ListTag()))
+                && GeneratedActions.recorded(level,AT) && paid(1),"missing-forge-no-recreation");
         level.setBlockAndUpdate(AT,Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(AT,Blocks.FURNACE.defaultBlockState());
         actions.check(!GeneratedActions.recorded(level,AT) && level.getBlockState(AT).is(Blocks.FURNACE)

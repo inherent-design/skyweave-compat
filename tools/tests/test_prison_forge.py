@@ -76,7 +76,16 @@ class ForgeTest(unittest.TestCase):
                           skyweave_prison='0.2.2-prison-dev.5', skyweave_compat='0.59.0-prison-dev.5')
             report['checks'].remove('paired-construction-seven')
             report['checks'].append('wall-tank-construction-eight')
+        with self.assertRaisesRegex(ValueError, 'missing action controls'):
+            forge.verify(writer, marker, reader)
+        replacement = reader['stationUses'][-1]
+        replacement.update(capturable=True, actorCurrent=False, useBlock='FALSE', result='PASS')
+        reader['checks'].extend(['missing-forge-claim', 'missing-forge-protected', 'missing-forge-no-recreation'])
         self.assertTrue(forge.verify(writer, marker, reader))
+        replacement['bound'] = True
+        with self.assertRaisesRegex(ValueError, 'wrong binding'):
+            forge.verify(writer, marker, reader)
+        replacement['bound'] = False
         reader['checks'].remove('wall-tank-construction-eight')
         reader['checks'].append('paired-construction-seven')
         with self.assertRaisesRegex(ValueError, 'missing action controls'):
