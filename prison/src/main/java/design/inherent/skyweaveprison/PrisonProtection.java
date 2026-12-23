@@ -35,13 +35,20 @@ public final class PrisonProtection {
                 stack.is(Items.POTION),stack.is(Items.SPLASH_POTION));
     }
     private static boolean workstation(PlayerInteractEvent.RightClickBlock event) {
-        var state=event.getLevel().getBlockState(event.getPos());
-        boolean barrel=state.is(Blocks.BARREL);
-        if (!GeneratedActions.menu(state)) return false;
-        if (!(event.getLevel() instanceof ServerLevel level)) return true;
-        if (!(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g) || !g.furnished()) return barrel;
-        return event.getEntity().level()==level && event.getEntity().canInteractWithBlock(event.getPos(),1)
-                && GeneratedActions.owns(level,event.getPos(),state);
+        if(event.getLevel() instanceof ServerLevel level) {
+            var actor=event.getEntity();
+            if(!(actor instanceof net.minecraft.server.level.ServerPlayer player)
+                    || !player.server.isSameThread() || player.server.getPlayerList().getPlayer(player.getUUID())!=player
+                    || !player.isAlive() || player.level()!=level)return false;
+            var chunk=level.getChunkSource().getChunkNow(event.getPos().getX()>>4,event.getPos().getZ()>>4);
+            if(chunk==null)return false;
+            var state=chunk.getBlockState(event.getPos());
+            if(!GeneratedActions.menu(state))return false;
+            if(!(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g) || !g.furnished())
+                return state.is(Blocks.BARREL);
+            return player.canInteractWithBlock(event.getPos(),1) && GeneratedActions.owns(level,event.getPos(),state);
+        }
+        return GeneratedActions.menu(event.getLevel().getBlockState(event.getPos()));
     }
     // Direct destroyBlock calls fire the same break event without necessarily
     // passing through the packet's target checks. Never load a chunk for this.

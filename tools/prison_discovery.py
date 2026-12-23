@@ -260,7 +260,7 @@ def validate(writer, reader, marker, *, require_rooms=False, require_crossings=F
         require_crossings = True
     write = timeline(writer, WRITE.replace('REFUSAL', 'TRAVEL_RACE REFUSAL') if late else WRITE, WRITER_CHECKS)
     read = timeline(reader, READ, READER_CHECKS)
-    require(writer['listing'] == 'prison courts 0 2 housing' and writer['suggestion'] == '/' + marker['entry']
+    require(writer['listing'] == command_root(writer) + ' courts 0 2 housing' and writer['suggestion'] == '/' + marker['entry']
             and writer['courtFeedback'].count(writer['suggestion']) == 1, 'wrong chamber suggestion')
     controls = require_crossings or 'crossingControl' in marker or any(
         'pinned-crossing-control' in r['checks'] or any(o['why'] == 'crossing-control' for o in r['observations'])

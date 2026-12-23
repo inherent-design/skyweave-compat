@@ -19,7 +19,7 @@ RESTROOM = 'Restroom  249 55 742'
 STALL = dict(block='refurbished_furniture:white_toilet', at='252, 55, 739', facing='south')
 COUNTER = [dict(at=f'{x}, 55, 745', block='minecraft:'+material) for x, material in enumerate(
     ('smooth_quartz', 'water_cauldron', 'smooth_quartz', 'water_cauldron', 'smooth_quartz', 'smooth_quartz'), 252)]
-PAGE = '/prison rooms 213 97 726 lower'
+PAGE = '/skyweave prison rooms 213 97 726 lower'
 RESULT = 'skyweave_prison.authoring.result'  # archived guides
 GUIDE = 'skyweave_prison.authoring.guide'
 

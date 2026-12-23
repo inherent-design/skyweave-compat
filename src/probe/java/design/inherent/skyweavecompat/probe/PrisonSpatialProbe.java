@@ -43,6 +43,9 @@ public final class PrisonSpatialProbe {
     private final JsonArray checks=new JsonArray();
     private MinecraftServer pending;
     private final Map<String,List<BlockPos>> connectedWalks=new LinkedHashMap<>();
+    private final Set<Long> sweptWalkChunks=new HashSet<>();
+    private int peakLoadedChunks;
+    private int fittingEntities;
     private final Map<String,BlockPos> housingSamples=new LinkedHashMap<>();
     private final Map<BlockPos,Direction> stalls=new LinkedHashMap<>();
     private final Map<Integer,BlockPos> returnExits=new LinkedHashMap<>();
@@ -352,8 +355,14 @@ public final class PrisonSpatialProbe {
 
     private void checkFitting(ServerLevel level,BlockPos pos,PrisonSpatialPlan.Fitting fit,
                               net.minecraft.world.level.block.state.BlockState state) throws ReflectiveOperationException {
-        var entity=level.getBlockEntity(pos);
-        if (state.hasBlockEntity()) check(entity!=null && entity.getType().isValid(state),"native-entity-"+pos);
+        var chunk=Objects.requireNonNull(level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4));
+        var entity=chunk.getBlockEntity(pos,LevelChunk.EntityCreationType.CHECK);
+        if (state.hasBlockEntity()) {
+            check(entity!=null && entity.getType().isValid(state),"native-entity-"+pos);
+            fittingEntities++;
+        }
+        check(level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP),
+                "native-fitting-support-"+pos);
         if (fit.fixture().cache() || fit.fixture().workstation())
             check(GeneratedActions.owns(level,pos,state),"native-action-"+pos);
         if (!fit.fixture().cache()) return;
@@ -714,7 +723,11 @@ public final class PrisonSpatialProbe {
                 int dx=to.getX()-from.getX(),dz=to.getZ()-from.getZ();
                 double gravity=to.getY()<from.getY() ? -.5 : -.08;
                 var step=new Vec3(.25*Integer.signum(dx),gravity,.25*Integer.signum(dz));
-                for (int n=0;n<4*Math.abs(dx+dz);n++) player.move(MoverType.SELF,step);
+                for (int n=0;n<4*Math.abs(dx+dz);n++) {
+                    player.move(MoverType.SELF,step);
+                    sweptWalkChunks.add(player.chunkPosition().toLong());
+                    peakLoadedChunks=Math.max(peakLoadedChunks,level.getChunkSource().getLoadedChunksCount());
+                }
                 for (int n=0;n<16;n++) player.move(MoverType.SELF,new Vec3(0,-.5,0));
                 if (!level.noCollision(player) || player.position().distanceToSqr(Vec3.atBottomCenterOf(to))>=.00001) {
                     var stopped=new JsonObject();
@@ -867,12 +880,17 @@ public final class PrisonSpatialProbe {
     }
     private void check(boolean value,String message) {if(!value)throw new IllegalStateException(message);checks.add(message);}
     private ChunkAccess request(ServerLevel level,ChunkPos position,ChunkStatus status) {
-        return Objects.requireNonNull(costs ? PrisonSpatialCosts.request(level,position,status)
+        var chunk=Objects.requireNonNull(costs ? PrisonSpatialCosts.request(level,position,status)
                 : level.getChunkSource().getChunk(position.x,position.z,status,true));
+        peakLoadedChunks=Math.max(peakLoadedChunks,level.getChunkSource().getLoadedChunksCount());
+        return chunk;
     }
 
     private void write() {
         if (costs) report.add("costs",PrisonSpatialCosts.snapshot());
+        report.addProperty("sweptWalkChunkUnion",sweptWalkChunks.size());
+        report.addProperty("sampledPeakLoadedChunks",peakLoadedChunks);
+        report.addProperty("nativeFittingEntities",fittingEntities);
         try {Files.createDirectories(output);Files.writeString(output.resolve("prison-spatial-proof.json"),report.toString());}
         catch(Exception failure){throw new IllegalStateException("Could not retain spatial proof",failure);}
     }

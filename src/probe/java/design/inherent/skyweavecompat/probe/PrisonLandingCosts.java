@@ -8,7 +8,9 @@ public final class PrisonLandingCosts {
     public static synchronized void record(String operation,long began,int x,int z) {
         if(ROWS.size()>=1024) return;
         var row=new JsonObject();
-        row.addProperty("operation",operation);row.addProperty("nanos",System.nanoTime()-began);
+        long ended=System.nanoTime();
+        row.addProperty("operation",operation);row.addProperty("nanos",ended-began);
+        row.addProperty("startedNanos",began);row.addProperty("finishedNanos",ended);
         row.addProperty("thread",Thread.currentThread().getName());row.addProperty("x",x);row.addProperty("z",z);
         ROWS.add(row);
     }

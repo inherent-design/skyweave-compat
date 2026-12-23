@@ -12,15 +12,15 @@ class PrisonContentAdmissionTest {
         return new FeatureSelection(features,Map.of(),Map.of(),mods);
     }
     @Test void newHooksAreUnavailableForAbsentOldAndDisabledPrison() {
-        for(var version:java.util.List.of("","0.2.0","0.2.1","0.2.3")) {
+        for(var version:java.util.List.of("","0.2.0","0.2.1","0.2.3","0.2.2-prison-dev.5")) {
             var mods=Map.of("skyweave_prison",version,"skyweave_resource_patches","0.1.0","chalk","2.0.6");
             assertFalse(PrisonReadiness.content(selection(Set.of(),mods)));
             assertFalse(PrisonReadiness.marks(selection(Set.of(Feature.CHALK_SYMBOL_COMMIT),mods)));
         }
-        var mods=Map.of("skyweave_prison","0.2.2-prison-dev.3","skyweave_resource_patches","0.1.0","chalk","2.0.6");
+        var mods=Map.of("skyweave_prison","0.2.2-prison-dev.6","skyweave_resource_patches","0.1.0","chalk","2.0.6");
         assertTrue(PrisonReadiness.content(selection(Set.of(),mods)));
         assertFalse(PrisonReadiness.marks(selection(Set.of(),mods)));
         assertTrue(PrisonReadiness.marks(selection(Set.of(Feature.CHALK_SYMBOL_COMMIT),mods)));
-        assertFalse(PrisonReadiness.content(selection(Set.of(),Map.of("skyweave_prison","0.2.2-prison-dev.3"))));
+        assertFalse(PrisonReadiness.content(selection(Set.of(),Map.of("skyweave_prison","0.2.2-prison-dev.6"))));
     }
 }

@@ -445,7 +445,7 @@ class PrisonSpatialFixtureTest(unittest.TestCase):
             [('Execution chamber', 22), ('Workshop', 47), (upper, 72),
              ('Administration', 25), ('Radial cells', 58)]]
         for level, floor in enumerate(('lower', 'middle', 'upper')):
-            page = 'prison rooms 0 97 22 ' + floor
+            page = 'skyweave prison rooms 0 97 22 ' + floor
             for i, (name, z) in enumerate(doors[level], 1):
                 sign = 1 if i <= 3 else -1
                 y = [55, 85, 115][level]
@@ -490,7 +490,7 @@ class PrisonSpatialFixtureTest(unittest.TestCase):
         proof['checks'].append('door-suggestions-hall-links')
         for socket, path in paths.items():
             key = 'hall-' + socket.split()[1]
-            page = f'prison rooms {socket} lower'
+            page = f'skyweave prison rooms {socket} lower'
             facing, left, right, positions = pages[key]
             names = ['Showers', 'Restroom', 'Stacked gallery', 'Checkpoint', 'Guard room', 'Dormitory']
             doors = [name+'  '+at for name, at in zip(names, positions, strict=True)]

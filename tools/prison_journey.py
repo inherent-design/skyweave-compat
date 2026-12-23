@@ -19,7 +19,10 @@ def command_root(report):
     roots = {('0.56.0', '0.2.0'): 'prison',
              ('0.59.0-prison-dev.1', '0.2.2-prison-dev.1'): 'skyweave prison',
              ('0.59.0-prison-dev.2', '0.2.2-prison-dev.2'): 'skyweave prison',
-             ('0.59.0-prison-dev.3', '0.2.2-prison-dev.3'): 'skyweave prison'}
+             ('0.59.0-prison-dev.3', '0.2.2-prison-dev.3'): 'skyweave prison',
+             ('0.59.0-prison-dev.4', '0.2.2-prison-dev.4'): 'skyweave prison',
+             ('0.59.0-prison-dev.5', '0.2.2-prison-dev.5'): 'skyweave prison',
+             ('0.59.0-prison-dev.6', '0.2.2-prison-dev.6'): 'skyweave prison'}
     require(cohort in roots, 'unexpected journey versions')
     return roots[cohort]
 

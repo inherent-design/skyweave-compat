@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from prison_journey import packed, require
+from prison_journey import command_root, packed, require
 from prison_landing_race import PROFILE
 
 
@@ -88,13 +88,17 @@ def menu_history(report, cold):
 
 
 def audit(report, cold):
+    root = command_root(report)
+    version, profile = {
+        'prison': (7, PROFILE),
+        'skyweave prison': (8, 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99'),
+    }[root]
     require(report['passed'] is True and report['actualServerStopped'] is True and report['remainingPlayers'] == 0
             and report['mode'] == ('read' if cold else 'write') and report['pid'] > 0
-            and report['first'] != report['second'] and report['profile'] == PROFILE
-            and report['constructionVersion'] == 7 and report['skyweave_prison'] == '0.2.0'
-            and report['skyweave_compat'] == '0.56.0', 'wrong cohort or incomplete shutdown')
+            and report['first'] != report['second'] and report['profile'] == profile
+            and report['constructionVersion'] == version, 'wrong cohort or incomplete shutdown')
     require(COMMON.union(READ if cold else WRITE).issubset(report['checks']), 'missing action controls')
-    require(report['exit'] == '-140, 73, -171' and report['entry'] == 'prison enter -1 -1',
+    require(report['exit'] == '-140, 73, -171' and report['entry'] == root + ' enter -1 -1',
             'unexpected signed entrance')
     forge = report['forge']
     require(forge['door'] == '-168, 115, -196' and forge['target'] == TARGET

@@ -6,6 +6,8 @@ import org.spongepowered.asm.mixin.extensibility.*;
 
 public final class PrisonSpatialProbePlugin implements IMixinConfigPlugin {
     @Override public List<String> getMixins() {
+        if (Boolean.getBoolean("neighbors.probe.prisonActions.storageCreation"))
+            return List.of("JourneyChunkView","JourneyStorageCreationWitness");
         if (!System.getProperty("neighbors.probe.prisonLifecycle","").isEmpty()) return List.of("JourneyLifecycleTicketWitness","JourneyLifecycleMoveWitness");
         if (Boolean.getBoolean("neighbors.probe.prisonJourney.landingCosts")
                 && !System.getProperty("neighbors.probe.prisonJourney","").isEmpty())

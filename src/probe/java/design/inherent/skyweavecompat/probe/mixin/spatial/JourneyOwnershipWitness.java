@@ -16,4 +16,11 @@ abstract class JourneyOwnershipWitness {
         try{return original.call(surface,main,x,z);}
         finally{PrisonLandingCosts.record("belongs",began,x,z);}
     }
+    @WrapOperation(method="poll",at=@At(value="INVOKE",target="Ljava/util/concurrent/Executor;execute(Ljava/lang/Runnable;)V"),require=1,allow=1)
+    private void prison$enqueued(java.util.concurrent.Executor executor,Runnable task,Operation<Void> original,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly=true) design.inherent.skyweaveprison.world.LandingColumns.Column column) {
+        long began=System.nanoTime();
+        try{original.call(executor,task);}
+        finally{PrisonLandingCosts.record("ownership-enqueue",began,column.x(),column.z());}
+    }
 }

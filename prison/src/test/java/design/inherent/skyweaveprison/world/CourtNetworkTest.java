@@ -1172,6 +1172,52 @@ class CourtNetworkTest {
         assertEquals(Set.of(49,73,97),floors);
     }
 
+    private static CourtPolicy currentConstruction() {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,paired(65)).getOrThrow().getAsJsonObject();
+        json.addProperty("version",8);
+        json.getAsJsonObject("routes").addProperty("raised_percent",70);
+        return CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+    }
+
+    @Test void currentFurnishedConstructionConnectsEveryFamilyAndBothTravelDirections() {
+        var policy=currentConstruction();
+        threeAnchors(policy);
+        var anchors=List.of(main(-1,0,-1,32,0),main(0,0,1493,571,1),main(1,0,2860,83,176));
+        var source=new MainIslands(1494,1,(x,z)->z==0 && Math.abs(x)<=1 ? anchors.get(x+1) : null);
+        var floors=new HashSet<Integer>();
+        for (int seed:new int[]{0,1,2,5,9,13}) {
+            var walk=new Walk(new CourtNetwork(seed,policy,source)) {
+                @Override boolean clear(At point) {
+                    return super.clear(point) && at(point.step(0,1,0))!=EXIT
+                            && switch(at(point)) {
+                                case FITTING, BARS, CROSS_BARS, BENCH, TRIM, TROUGH, SKY -> false;
+                                default -> true;
+                            };
+                }
+            };
+            var nodes=new ArrayList<At>();
+            for (var main:anchors) {
+                var socket=walk.district(main.blockX(),main.blockZ()).sockets().stream()
+                        .filter(node->node.main().equals(main)).findFirst().orElseThrow();
+                nodes.add(relative(socket,0,socket.rise(),-2));floors.add(socket.exitY());
+            }
+            // Approach-to-approach paths avoid live exits and hypothetical
+            // fitting, rail, or trim footholds in each direction,
+            // rather than a symmetric graph edge or the former C6 policy.
+            for (int from=0;from<nodes.size();from++) {
+                var paths=walk.distances(nodes.get(from));
+                for (int to=0;to<nodes.size();to++) {
+                    if(from==to || Math.abs(from-to)>1)continue;
+                    var a=anchors.get(from);var b=anchors.get(to);
+                    double limit=2*Math.hypot(a.projectedX()-b.projectedX(),a.projectedZ()-b.projectedZ())+64;
+                    assertTrue(paths.containsKey(nodes.get(to)),"C8 missing route "+seed+" "+from+" -> "+to);
+                    assertTrue(paths.get(nodes.get(to))<=limit,"C8 walking budget "+seed+" "+from+" -> "+to);
+                }
+            }
+        }
+        assertEquals(Set.of(49,73,97),floors);
+    }
+
     private void threeAnchors(CourtPolicy policy) {
         var mains=List.of(main(-1,0,-1,32,0),main(0,0,1493,571,1),main(1,0,2860,83,176));
         var source=new MainIslands(1494,1,(x,z)->z==0 && Math.abs(x)<=1 ? mains.get(x+1) : null);

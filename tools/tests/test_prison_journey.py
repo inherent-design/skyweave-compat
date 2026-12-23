@@ -90,7 +90,7 @@ def stalled():
 class JourneyReports(unittest.TestCase):
     def test_command_roots_match_exact_native_cohort(self):
         current = dict(skyweave_compat='0.59.0-prison-dev.1', skyweave_prison='0.2.2-prison-dev.1')
-        for number in (1, 2, 3):
+        for number in (1, 2, 3, 4, 5, 6):
             admitted = dict(skyweave_compat=f'0.59.0-prison-dev.{number}', skyweave_prison=f'0.2.2-prison-dev.{number}')
             self.assertEqual('skyweave prison', command_root(admitted))
         mixed = dict(current, skyweave_prison='0.2.2-prison-dev.3')

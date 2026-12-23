@@ -894,7 +894,11 @@ final class PrisonActionProbe {
         }
         check(openingControls && !permitted && !valid && directEmpty && directUnchanged && packetUnchanged,
                 "stale-native-storage-cannot-mutate");
-        check(after.equals(snapshot(first)) && other.equals(snapshot(second)),"replacement-reopened-personal-inventories");
+        move(first,room(16,0));
+        boolean firstSaved=after.equals(snapshot(first));
+        move(first,room(12,2));move(second,room(16,0));
+        boolean secondSaved=other.equals(snapshot(second));
+        check(firstSaved && secondSaved,"replacement-reopened-personal-inventories");
         row.addProperty("passed",true);
     }
 
@@ -912,13 +916,28 @@ final class PrisonActionProbe {
         check(chunk.getBlockEntity(cache,net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK)==null,
                 "saved-storage-entity-is-really-absent");
         try {
-            var result=bareStorageUse(first);
+            net.minecraft.world.InteractionResult result;
+            PrisonStorageCreation.begin(cache);
+            try { result=bareStorageUse(first); }
+            finally { row.add("missingEntityCreationTrace",PrisonStorageCreation.end()); }
             var after=chunk.getBlockEntity(cache,net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
-            missingDenied=after==null && first.containerMenu==first.inventoryMenu
-                    && inventory.equals(first.getInventory().save(new net.minecraft.nbt.ListTag()));
+            boolean firstMenu=first.containerMenu!=first.inventoryMenu;
+            boolean firstInventory=inventory.equals(first.getInventory().save(new net.minecraft.nbt.ListTag()));
             row.addProperty("missingEntityResult",result.toString());
             row.addProperty("missingEntityRecreated",after!=null);
-            row.addProperty("missingEntityMenuOpened",first.containerMenu!=first.inventoryMenu);
+            row.addProperty("missingEntityMenuOpened",firstMenu);
+            row.addProperty("missingEntityInventoryUnchanged",firstInventory);
+            first.closeContainer();
+            var repeat=bareStorageUse(first);
+            var repeated=chunk.getBlockEntity(cache,net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+            boolean secondMenu=first.containerMenu!=first.inventoryMenu;
+            boolean secondInventory=inventory.equals(first.getInventory().save(new net.minecraft.nbt.ListTag()));
+            row.addProperty("missingEntityRepeatResult",repeat.toString());
+            row.addProperty("missingEntityRepeatRecreated",repeated!=null);
+            row.addProperty("missingEntityRepeatMenuOpened",secondMenu);
+            row.addProperty("missingEntityRepeatInventoryUnchanged",secondInventory);
+            missingDenied=after==null && !firstMenu && firstInventory
+                    && repeated==null && !secondMenu && secondInventory;
             row.addProperty("missingEntityDenied",missingDenied);
         } finally {
             first.closeContainer();chunk.removeBlockEntity(cache);original.clearRemoved();chunk.setBlockEntity(original);

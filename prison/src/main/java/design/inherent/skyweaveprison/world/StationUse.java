@@ -25,12 +25,16 @@ public final class StationUse {
     private final ActionKind original;
     private BlockEntity grid;
     private FurnaceBlockEntity furnace;
+    private BlockEntity storage;
+    private boolean dispatchDenied;
+    private final SpatialPrisonGenerator generator;
 
     private StationUse(ServerLevel level,ServerPlayer actor,BlockPos pos,ActionKind original) {
         this.level=level;
         this.actor=actor;
         this.pos=pos.immutable();
         this.original=original;
+        this.generator=original==ActionKind.NONE ? null : (SpatialPrisonGenerator)level.getChunkSource().getGenerator();
     }
 
     public interface BoundMenu {
@@ -40,20 +44,36 @@ public final class StationUse {
 
     public static StationUse capture(ServerPlayer actor,Level world,BlockPos target) {
         if (!PrisonContent.active() || !(world instanceof ServerLevel level)
-                || !level.dimension().equals(PrisonContent.DIMENSION) || actor.level()!=world
-                || !(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g) || !g.furnished())
+                || !level.dimension().equals(PrisonContent.DIMENSION)
+                || actor.isCreative() && actor.hasPermissions(2)) return null;
+        // Null is ordinary native use. A rejected protected attempt remains
+        // bound to a refusing context if another provider still opens a menu.
+        var denied=new StationUse(level,actor,target,ActionKind.NONE);
+        if(!actor.server.isSameThread() || actor.server.getPlayerList().getPlayer(actor.getUUID())!=actor
+                || actor.level()!=world || !actor.isAlive()) {
+            denied.dispatchDenied=true;
+            return denied;
+        }
+        if(!(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g) || !g.furnished())
             return null;
         var state=loaded(level,target);
-        if (state==null || !GeneratedActions.menu(state)) return null;
+        if(state==null || !GeneratedActions.menu(state))return null;
+        var chunk=level.getChunkSource().getChunkNow(target.getX()>>4,target.getZ()>>4);
         var original=GeneratedActions.authorized(level,target,state);
-        if (!original.menu()) return null;
+        if(!original.menu()) {
+            // Event listeners can eagerly create a missing native entity.
+            // Refuse that broken station before dispatch, not after a menu opens.
+            // An intact unclaimed surface still follows normal Chalk/item routing.
+            denied.dispatchDenied=!GeneratedActions.backed(chunk,target,state);
+            return denied;
+        }
         var use=new StationUse(level,actor,target,original);
-        if (original==ActionKind.FURNACE) {
-            var chunk=level.getChunkSource().getChunkNow(target.getX()>>4,target.getZ()>>4);
-            if (chunk==null || (use.furnace=GeneratedActions.furnace(chunk,target))==null) return null;
-        } else if (GeneratedActions.convertedTable(state)) {
-            var chunk=level.getChunkSource().getChunkNow(target.getX()>>4,target.getZ()>>4);
-            if (chunk==null || (use.grid=WorkbenchTable.grid(chunk,target,state))==null) return null;
+        if(original==ActionKind.FURNACE) {
+            if(chunk==null || (use.furnace=GeneratedActions.furnace(chunk,target))==null)return denied;
+        } else if(original==ActionKind.BARREL || original==ActionKind.LOOTR) {
+            if(chunk==null || (use.storage=GeneratedActions.storage(chunk,target,state))==null)return denied;
+        } else if(GeneratedActions.convertedTable(state)) {
+            if(chunk==null || (use.grid=WorkbenchTable.grid(chunk,target,state))==null)return denied;
         }
         return use;
     }
@@ -62,6 +82,7 @@ public final class StationUse {
      * retry a canceled use, manufacture a menu or restore a missing claim. */
     public static InteractionResult open(StationUse use,ServerPlayer actor,InteractionHand hand,
                                          Supplier<InteractionResult> nativeUse) {
+        if(use!=null && use.dispatchDenied)return InteractionResult.PASS;
         var before=actor.containerMenu;
         boolean allow=use!=null && use.actor==actor && use.original==ActionKind.CRAFT && use.grid==null
                 && hand==InteractionHand.MAIN_HAND && before==actor.inventoryMenu && use.inReach()
@@ -97,11 +118,14 @@ public final class StationUse {
      * Leave ordinary menus alone. A bound action needs both decisions. */
     public static boolean mayAct(AbstractContainerMenu menu,Player player) {
         var station=((BoundMenu)menu).prison$station();
-        return station==null || station.current(menu,player) && menu.stillValid(player);
+        return station==null || !player.isSpectator() && station.current(menu,player) && menu.stillValid(player);
     }
 
     public boolean current(AbstractContainerMenu menu,Player player) {
-        if (player!=actor || player.containerMenu!=menu || !inReach()) return false;
+        if(original==ActionKind.NONE || player!=actor || !actor.server.isSameThread()
+                || actor.server.getPlayerList().getPlayer(actor.getUUID())!=actor
+                || !PrisonContent.active() || player.containerMenu!=menu || !inReach()
+                || level.getChunkSource().getGenerator()!=generator)return false;
         // The level's plan is immutable. Never replan a district during a
         // menu tick. Recheck the live claim and native state on every action.
         var chunk=level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
@@ -109,6 +133,9 @@ public final class StationUse {
         var state=chunk.getBlockState(pos);
         var kind=GeneratedActions.kind(state);
         if (!original.matchesPlan(kind)) return false;
+        if(kind==ActionKind.BARREL || kind==ActionKind.LOOTR)
+            return storage!=null && chunk.getBlockEntities().get(pos)==storage
+                    && !storage.isRemoved() && storage.getLevel()==level;
         if (kind==ActionKind.WORKBENCH) return grid!=null && grid==WorkbenchTable.grid(chunk,pos,state);
         // Lighting changes the state, never the inventory. A provider opening a
         // different menu or redirecting even just the result slot must fail closed.

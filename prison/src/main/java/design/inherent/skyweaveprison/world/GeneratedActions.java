@@ -97,9 +97,19 @@ public final class GeneratedActions {
             return ActionKind.NONE;
         var original=kind(generator.stateAt(pos.getX(),pos.getY(),pos.getZ()));
         var current=kind(actual);
-        if (current==ActionKind.WORKBENCH && WorkbenchTable.grid(chunk,pos,actual)==null) return ActionKind.NONE;
-        if (current==ActionKind.FURNACE && furnace(chunk,pos)==null) return ActionKind.NONE;
+        if (!backed(chunk,pos,actual)) return ActionKind.NONE;
         return original.matchesPlan(current) ? original : ActionKind.NONE;
+    }
+
+    /** Pure admission read, shared by early dispatch and mutation checks. */
+    static boolean backed(LevelChunk chunk,BlockPos pos,BlockState state) {
+        if(chunk==null)return false;
+        return switch(kind(state)) {
+            case WORKBENCH -> WorkbenchTable.grid(chunk,pos,state)!=null;
+            case FURNACE -> furnace(chunk,pos)!=null;
+            case BARREL, LOOTR -> storage(chunk,pos,state)!=null;
+            default -> true;
+        };
     }
 
     // Do not create an empty inventory when a saved furnace has lost its entity.
@@ -108,6 +118,13 @@ public final class GeneratedActions {
         return entity instanceof FurnaceBlockEntity furnace && !entity.isRemoved()
                 && entity.getLevel()==chunk.getLevel() && pos.equals(entity.getBlockPos())
                 && entity.getType().isValid(chunk.getBlockState(pos)) ? furnace : null;
+    }
+
+    // Restore only an existing saved entity; CHECK never invents an empty cache.
+    static net.minecraft.world.level.block.entity.BlockEntity storage(LevelChunk chunk,BlockPos pos,BlockState state) {
+        var entity=chunk.getBlockEntity(pos,LevelChunk.EntityCreationType.CHECK);
+        return entity!=null && !entity.isRemoved() && entity.getLevel()==chunk.getLevel()
+                && entity.getBlockPos().equals(pos) && entity.getType().isValid(state) ? entity : null;
     }
 
     public static boolean recorded(ServerLevel level,BlockPos pos) {

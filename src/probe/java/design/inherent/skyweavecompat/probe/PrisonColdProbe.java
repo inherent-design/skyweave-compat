@@ -27,7 +27,11 @@ final class PrisonColdProbe {
     private ServerLevel prison;
     private JourneyPlayer first,second;
     private BlockPos exit,approach,landing;
-    private boolean admitted,finished,contact,priorCompleted,measure,held;
+    private boolean admitted,finished,contact,priorCompleted,measure,held,twin,cancelTwin;
+    private final JsonArray peerTrace=new JsonArray();
+    private int firstReplyStart,peerPendingStarted=-1;
+    private long peerDeadline=Long.MIN_VALUE;
+    private net.minecraft.world.phys.Vec3 twinLanding;
     private static final net.minecraft.server.level.TicketType<UUID> CONTROL_TICKET=
             net.minecraft.server.level.TicketType.create("prison_cold_measure",UUID::compareTo,820);
     private final UUID controlId=UUID.randomUUID();
@@ -77,7 +81,10 @@ final class PrisonColdProbe {
         preparationTicks=owner.has("preparationTicks") ? owner.get("preparationTicks").getAsInt() : 100;
         check(preparationTicks==100 || preparationTicks==600,"declared-preparation-window");
         report.addProperty("preparationTicks",preparationTicks);
-        mode=owner.get("mode").getAsString(); measure=mode.equals("measure"); contact=mode.equals("contact") || measure;
+        mode=owner.get("mode").getAsString(); measure=mode.equals("measure");
+        twin=mode.equals("cancel-pair") || mode.equals("double-pair");cancelTwin=mode.equals("cancel-pair");
+        contact=mode.equals("contact") || measure || twin;
+        if(twin){check(owner.get("history").getAsString().equals("prior-completed-return"),"pair-owned-history");report.add("peerTrace",peerTrace);}
         String history=owner.get("history").getAsString();
         priorCompleted=history.equals("prior-completed-return");
         check(priorCompleted || history.equals("cancel-before-save"),"explicit-closed-history");
@@ -93,7 +100,7 @@ final class PrisonColdProbe {
             check(actual.equals(owner.get(id).getAsString()),"cohort-"+id); report.addProperty(id,actual);
         }
         boolean async=Boolean.getBoolean("neighbors.probe.prisonAsyncOwnership");
-        check(async==owner.get("skyweave_prison").getAsString().equals("0.2.2-prison-dev.3"),
+        check(async==Set.of("0.2.2-prison-dev.3","0.2.2-prison-dev.4","0.2.2-prison-dev.5","0.2.2-prison-dev.6").contains(owner.get("skyweave_prison").getAsString()),
                 "exact-ownership-witness-cohort");
         report.addProperty("asyncOwnership",async);
         prison=Objects.requireNonNull(server.getLevel(PrisonContent.DIMENSION));
@@ -158,6 +165,7 @@ final class PrisonColdProbe {
             }
         }
         var row=JSON.toJsonTree(status).getAsJsonObject();
+        row.addProperty("observedNanos",System.nanoTime());
         row.addProperty("tick",tick);row.addProperty("elapsedMillis",(System.nanoTime()-began)/1_000_000);
         row.addProperty("dimension",first.serverLevel().dimension().location().toString());
         row.addProperty("position",first.position().toString());
@@ -210,7 +218,11 @@ final class PrisonColdProbe {
                     server.overworld().getChunkSource().addRegionTicket(CONTROL_TICKET,chunk,1,controlId);
                     full=PrisonChunkRequest.full(server.overworld(),chunk,worker,()->held);
                     phase=4;since=tick;
-                } else { first.walkTo(exit);next();sample(); }
+                } else {
+                    firstReplyStart=first.privateReplies().size();
+                    if(twin) walkInExit(first,.31);else first.walkTo(exit);
+                    next();sample();
+                }
             } else if(phase==4) {
                 var row=new JsonObject();
                 row.addProperty("tick",tick);row.addProperty("elapsedMillis",(System.nanoTime()-loadingBegan)/1_000_000);
@@ -225,6 +237,8 @@ final class PrisonColdProbe {
                     check(held,"observer-only-ticket-still-owned");
                     first.walkTo(exit);phase=2;since=tick;sample();
                 } else if(tick-since>=800) throw new IllegalStateException("Observer generation control did not become ready");
+            } else if(twin && phase>=2) {
+                sample();pairStep();
             } else if(phase==2) {
                 sample();
                 if (first.serverLevel()==server.overworld()) {
@@ -241,6 +255,79 @@ final class PrisonColdProbe {
             failure.printStackTrace();report.addProperty("error",failure.toString());stop(false);
         }
     }
+    private void walkInExit(JourneyPlayer actor,double offset) {
+        actor.endArrangement();
+        var target=net.minecraft.world.phys.Vec3.atBottomCenterOf(exit).add(offset,0,0);
+        var delta=target.subtract(actor.position());
+        check(Math.abs(delta.y)<.001 && delta.horizontalDistance()<=3.1,"short-native-pair-approach");
+        actor.move(net.minecraft.world.entity.MoverType.SELF,delta);
+        check(actor.blockPosition().equals(exit),"pair-actor-in-white-exit");
+    }
+    private String ownCancel() {
+        var messages=first.privateReplies().subList(firstReplyStart,first.privateReplies().size());
+        var pending=messages.stream().filter(c->c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                && text.getKey().equals("skyweave_prison.travel.preparing")).toList();
+        check(pending.size()==1,"one-current-A-preparation");
+        var message=pending.getFirst();
+        var link=message.getSiblings().getLast().getStyle().getClickEvent();
+        check(link!=null && link.getAction()==net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND
+                && link.getValue().startsWith("/skyweave prison cancel "),"own-current-A-cancel");
+        UUID.fromString(link.getValue().substring("/skyweave prison cancel ".length()));
+        return link.getValue().substring(1);
+    }
+    private void pairStep() throws Exception {
+        var a=PrisonServer.returnStatus(first);var b=PrisonServer.returnStatus(second);
+        var row=JSON.toJsonTree(b).getAsJsonObject();
+        row.addProperty("tick",tick);row.addProperty("observedNanos",System.nanoTime());
+        row.addProperty("elapsedMillis",(System.nanoTime()-began)/1_000_000);
+        row.addProperty("dimension",second.serverLevel().dimension().location().toString());peerTrace.add(row);
+        if(b.pending()) {
+            if(peerPendingStarted<0) {
+                peerPendingStarted=tick;peerDeadline=tick+b.ticksLeft();
+                check(b.ticksLeft()==preparationTicks,"B-declared-initial-budget");
+            }
+            check(tick+b.ticksLeft()==peerDeadline,"B-budget-never-reset-or-spent-by-A");
+        }
+        if(phase==2 && a.ownershipStage().equals("running")) {
+            check(a.pending() && !b.pending(),"A-running-before-B-admission");
+            walkInExit(second,-.31);phase=5;since=tick;
+            report.addProperty("B-contactNanos",System.nanoTime());
+        } else if(phase==5 && b.pending() && (b.previewStage().equals("queued") || b.ownershipStage().equals("queued"))) {
+            check(a.pending(),"both-overlapping-live-requests");
+            report.addProperty("overlapNanos",System.nanoTime());
+            if(cancelTwin) {
+                String command=ownCancel();
+                check(server.getCommands().getDispatcher().execute(command,first.createCommandSourceStack())==1,"A-own-cancel-accepted");
+                first.drain();second.drain();
+                check(!PrisonServer.returnStatus(first).pending() && PrisonServer.returnStatus(second).pending(),
+                        "A-cancel-leaves-B-request");
+                report.addProperty("cancelNanos",System.nanoTime());
+                check(server.getCommands().getDispatcher().execute(command,second.createCommandSourceStack())==0,
+                        "A-cancel-identity-cannot-spend-B");
+            }
+            phase=6;since=tick;
+        } else if(phase==6) {
+            if(cancelTwin)check(first.serverLevel()==prison && first.count("arrived")==0
+                    && first.count("cancelled")==1,"retired-A-never-arrives-or-rearms");
+            else if(first.serverLevel()==server.overworld()) {
+                if(twinLanding==null)twinLanding=first.position();
+                check(first.count("arrived")==1,"A-arrived-once");
+            }
+            if(second.serverLevel()==server.overworld() && (cancelTwin || first.serverLevel()==server.overworld())) {
+                check(second.count("arrived")==1 && second.count("cancelled")==0
+                        && !b.pending(),"B-completes-after-overlap");
+                check(server.overworld().noCollision(second),"B-live-safe-landing");
+                if(!cancelTwin)check(!first.getBoundingBox().intersects(second.getBoundingBox())
+                        && first.position().distanceToSqr(twinLanding)<.001,"two-arrivals-never-share-an-occupied-landing");
+                first.verifyGear(17);second.verifyGear(31);phase=7;since=tick;
+            } else if(tick-since>preparationTicks+20)throw new IllegalStateException("Overlapping B did not complete");
+        } else if(phase==7 && tick-since>=10) {
+            if(cancelTwin)check(first.serverLevel()==prison && first.count("arrived")==0
+                    && !a.pending(),"late-A-result-has-no-authority");
+            check(peerPendingStarted>=0,"B-really-held-a-pending-request");stop(true);
+        }
+    }
+
     private void stop(boolean passed) {
         if(finished)return;
         finished=true;
