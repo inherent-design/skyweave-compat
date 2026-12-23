@@ -4,6 +4,18 @@
 
 Run `/skyweave` for available commands. Use `/skyweave help islands` to explore a branch. Selecting a link fills in chat for review. Older `/skyweavecompat` paths remain available. On clients with recording support, `/skyweave recording status` shows the local report and `/skyweave recording details` opens its diagnostics.
 
+## Island atlas
+
+An operator with permission level 4 can run `/skyweave debug atlas 128` to survey 8,192 blocks across from their position. Use `/skyweave debug atlas 4` to examine 256 blocks across an island edge. The optional argument is the number of blocks between samples, from 1 to 256. It defaults to 16. Set your position and Y first. Console operators can use `/execute in minecraft:overworld positioned 0 128 0 run skyweave debug atlas 128`.
+
+One survey runs at a time per server. Sampling spans several ticks and stops if the initiating player disconnects or loses operator access, the level closes, or server resources reload.
+
+Run `/skyweave debug atlas cancel` to stop sampling. Once saving begins, wait for the result. The command reports a path under the server’s `debug` directory. **Keep the JSON private. It contains the world seed and coordinates.** Use the file for offline comparisons with the same seed, generator, and settings. It is a diagnostic record, not a world backup.
+
+The 65 × 65 grid samples the router and biome source at the selected Y. The biome lists identify registered carvers and features. On supported island terrain the file also records the sampled exterior spans and their owning descriptors. The pre-water surface can differ from the blocks you see. For vanilla noise terrain the base height comes from the generator.
+
+Only already loaded full chunks supply current surface blocks, counts, and valid starts in the sampled chunks. The survey requests no chunk tickets. A wider step can skip starts and small islands. A missing observation does not establish absence. Edits during the survey may appear in later samples. The file includes no replay of original carving, decoration, or water simulation.
+
 ## Wayfinder
 
 Aim and press **Mod+X** or run `/skyweave wayfinder warp`. Repeat to retarget. Use `/skyweave wayfinder cancel` to stop. The bare command shows help. You can warp while falling, moving, or fighting. A safe landing requires collision support and room for your body. Glass, slabs, and other partial surfaces can qualify.

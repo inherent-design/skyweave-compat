@@ -1,4 +1,12 @@
 {
+  "skyweave_compat.commands.atlas.started": "Sampling every %1$s blocks at Y %2$s. The private file includes the world seed.",
+  "skyweave_compat.commands.atlas.busy": "An atlas survey is running. Wait or use /skyweave debug atlas cancel.",
+  "skyweave_compat.commands.atlas.cancelled": "Cancelled the atlas survey.",
+  "skyweave_compat.commands.atlas.writing": "The survey is already saving. Wait for the file path.",
+  "skyweave_compat.commands.atlas.idle": "No atlas survey is running.",
+  "skyweave_compat.commands.atlas.expired": "Atlas survey stopped because its level, permission, or resources changed.",
+  "skyweave_compat.commands.atlas.failed": "Atlas export failed. Check the server log before retrying.",
+  "skyweave_compat.commands.atlas.saved": "Saved the private atlas to %s on the server. Keep the world seed private.",
   "skyweave_compat.commands.title": "Skyweave",
   "skyweave_compat.configuration.feature.parachutist.responsive_deployment": "Responsive canopy deployment",
   "skyweave_compat.settings.summary.parachutist.responsive_deployment": "Deploy while rising or falling. Failed attempts do not delay retries.",

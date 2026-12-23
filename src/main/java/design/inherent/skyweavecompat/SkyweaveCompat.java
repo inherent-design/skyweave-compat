@@ -15,6 +15,7 @@ public final class SkyweaveCompat {
 
     public SkyweaveCompat(ModContainer container, IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(SkyweaveCommands::register);
+        AtlasExport.register();
         var selection = OptionalIntegrations.selection();
         design.inherent.skyweavecompat.construction.CatwalkBridge.register(modBus,
                 selection.enabled(Feature.DND_DECO_CATWALKS));
