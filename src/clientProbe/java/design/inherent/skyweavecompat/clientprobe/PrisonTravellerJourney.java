@@ -14,12 +14,12 @@ import net.minecraft.world.level.Level;
 /** Original request cancellation and native mounted teleport before-effect controls. */
 final class PrisonTravellerJourney {
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final BlockPos origin;
     private final JsonObject checks=new JsonObject();
     private int phase;
     private long since;
-    PrisonTravellerJourney(Minecraft mc,ConstructionChiselJourney.AccessCheck access)throws Exception{
+    PrisonTravellerJourney(Minecraft mc,ConstructionChecks.AccessCheck access)throws Exception{
         this.mc=mc;this.access=access;origin=server(()->actor().blockPosition());
         server(()->{var p=actor();var level=p.serverLevel();var boat=new Boat(level,p.getX()+2,p.getY(),p.getZ());
             if(!level.addFreshEntity(boat)||!p.startRiding(boat,true))throw new IllegalStateException("Owned traveller mount setup refused");

@@ -23,7 +23,7 @@ import org.sathrek.sky_archipelago.worldgen.generator.field.model.IslandFamily;
 final class PrisonNodeJourney {
     private record Target(String id,String cluster,String island,boolean satellite,int x,int z,int radius){}
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final Path output, graph;
     private final BlockPos origin;
     private final boolean reader;
@@ -35,7 +35,7 @@ final class PrisonNodeJourney {
     private BlockPos expected,captureAt;
     private long visitStartedAt;
     private static final List<String> IDS=List.of("skyweave_test:a","skyweave_test:b","skyweave_test:c","skyweave_test:satellite");
-    PrisonNodeJourney(Minecraft mc,ConstructionChiselJourney.AccessCheck access,Path output,boolean reader,JsonObject plan)throws Exception{
+    PrisonNodeJourney(Minecraft mc,ConstructionChecks.AccessCheck access,Path output,boolean reader,JsonObject plan)throws Exception{
         this.mc=mc;this.access=access;this.output=output;this.reader=reader;
         graph=mc.gameDirectory.toPath().resolve("saves/prison-foundation/.prison-m1-graph.json");
         origin=server(()->actor().blockPosition());originalMode=server(()->actor().gameMode.getGameModeForPlayer());

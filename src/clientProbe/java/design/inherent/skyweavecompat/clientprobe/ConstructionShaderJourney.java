@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /** One native shader/resource transition between clean station journeys; no new runtime or world. */
 final class ConstructionShaderJourney {
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final String pack;
     private final boolean enabled, resourceReload;
     private final Object originalLevel, originalServer;
@@ -25,7 +25,7 @@ final class ConstructionShaderJourney {
     private CompletableFuture<Void> reload;
     private int phase;
 
-    ConstructionShaderJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, JsonObject plan) throws Exception {
+    ConstructionShaderJourney(Minecraft mc, ConstructionChecks.AccessCheck access, JsonObject plan) throws Exception {
         this.mc = mc; this.access = access; access.check();
         pack = plan.get("shaderPack").getAsString(); enabled = plan.get("enableShaders").getAsBoolean();
         resourceReload = plan.has("resourceReload") && plan.get("resourceReload").getAsBoolean();

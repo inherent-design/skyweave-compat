@@ -41,7 +41,7 @@ import org.joml.Vector3d;
 final class ConstructionMovingJourney {
     private static final BlockPos AT = new BlockPos(6, 83, 0);
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final boolean mixed;
     private final boolean guiBefore;
     private final List<BlockPos> positions;
@@ -59,7 +59,7 @@ final class ConstructionMovingJourney {
     private static boolean recovery67Landed;
     private static JsonObject recovery67Drop;
 
-    ConstructionMovingJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean mixed) throws Exception {
+    ConstructionMovingJourney(Minecraft mc, ConstructionChecks.AccessCheck access, boolean mixed) throws Exception {
         this.mc = mc; this.access = access; this.mixed = mixed; this.guiBefore = mc.options.hideGui;
         positions = fixturePositions(mixed);
         before = server(() -> seedFixture(world(), actor(), mixed));
@@ -202,7 +202,7 @@ final class ConstructionMovingJourney {
         return found;
     }
 
-    static JsonObject recoverFixtureMaterials72(Minecraft mc, ConstructionChiselJourney.AccessCheck access, JsonObject expected) throws Exception {
+    static JsonObject recoverFixtureMaterials72(Minecraft mc, ConstructionChecks.AccessCheck access, JsonObject expected) throws Exception {
         if (expected.size() != 2 || expected.get("construction-moving-material-top").getAsInt() != 4
                 || expected.get("construction-moving-material-bottom").getAsInt() != 4) throw new IllegalStateException("Unexpected saved72 fixture accounting selection");
         access.check(); return mc.getSingleplayerServer().submit(() -> {
@@ -374,7 +374,7 @@ final class ConstructionMovingJourney {
         var b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
         if (b == Blocks.AIR) throw new IllegalStateException("Missing moving fixture block: " + id); return b.defaultBlockState();
     }
-    static JsonObject recoverPlain66(Minecraft mc, ConstructionChiselJourney.AccessCheck access, JsonObject failed) throws Exception {
+    static JsonObject recoverPlain66(Minecraft mc, ConstructionChecks.AccessCheck access, JsonObject failed) throws Exception {
         if (!failed.get("id").getAsString().equals("sable_moving_plain") || failed.get("movingPhase").getAsInt() != 3
                 || !failed.get("error").getAsString().equals("java.lang.IllegalStateException: Native center crop exceeded its bound"))
             throw new IllegalStateException("Recovery is restricted to the exact66 plain capture collision");
@@ -416,7 +416,7 @@ final class ConstructionMovingJourney {
             return null;
         }).get(15, TimeUnit.SECONDS);
     }
-    static JsonObject recoverMixed67(Minecraft mc, ConstructionChiselJourney.AccessCheck access, JsonObject failed) throws Exception {
+    static JsonObject recoverMixed67(Minecraft mc, ConstructionChecks.AccessCheck access, JsonObject failed) throws Exception {
         if (!failed.get("id").getAsString().equals("sable_moving_mixed") || failed.get("movingPhase").getAsInt() != 0
                 || !failed.get("error").getAsString().startsWith("java.lang.IllegalStateException: Assembly changed native material/item/cell data:"))
             throw new IllegalStateException("Recovery is restricted to the exact67 mixed observation");

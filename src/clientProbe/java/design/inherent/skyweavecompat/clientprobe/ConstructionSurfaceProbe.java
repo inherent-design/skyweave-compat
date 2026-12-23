@@ -1,6 +1,5 @@
 package design.inherent.skyweavecompat.clientprobe;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.tazer.offgrid.world.Cells;
@@ -236,7 +235,7 @@ final class ConstructionSurfaceProbe {
     private static String doorMaterial(String id) { return id.equals("surface_door_stone") ? "minecraft:stone" : "minecraft:glass"; }
     static JsonArray modeActions() { return nativeModeActions; }
 
-    static boolean applyNativeDoorMode(Minecraft mc, String id, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    static boolean applyNativeDoorMode(Minecraft mc, String id, ConstructionChecks.AccessCheck access) throws Exception {
         final boolean targetCt = activeDoorRoundTrip && nativeModeReturning;
         var targets = activeDoorRoundTrip || id.startsWith("surface_door_glass_ct_off") ? List.of(B, B.above())
                 : id.equals("surface_door_glass_lower_toggle") ? List.of(B) : List.<BlockPos>of();
@@ -459,7 +458,7 @@ final class ConstructionSurfaceProbe {
         reset(mc); return receipt;
     }
 
-    static JsonObject recoverInternalBars56(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    static JsonObject recoverInternalBars56(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         access.check();
         var observed = mc.getSingleplayerServer().submit(() -> {
             try { access.check(); } catch (Exception e) { throw new IllegalStateException(e); }
@@ -497,7 +496,7 @@ final class ConstructionSurfaceProbe {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Connected migration configuration binding differs", failure); }
     }
 
-    static JsonObject recoverMigratedSlab57(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    static JsonObject recoverMigratedSlab57(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         access.check();
         var observed = mc.getSingleplayerServer().submit(() -> {
             try { access.check(); } catch (Exception e) { throw new IllegalStateException(e); }

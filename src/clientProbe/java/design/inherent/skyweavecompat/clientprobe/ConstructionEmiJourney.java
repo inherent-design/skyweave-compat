@@ -17,7 +17,7 @@ final class ConstructionEmiJourney {
     private static final List<String> GROUPS = List.of(
             "macaw/windows/wood/blinds", "macaw/doors/wood/barn_door", "macaw/bridges/wood/log_bridge_middle",
             "macaw/fences/wood/picket_fence", "macaw/paths/wood/planks_path", "macaw/stairs/wood/railing",
-            "refurbished_furniture/chair/wood", "kaleidoscope_cookery/chair/wood", "kaleidoscope_tavern/sofa/color", "ultramarine/roof_tile/color", "rechiseled/amethyst_block/block", "rechiseled/amethyst_block/connecting_block", "rechiseledcreate/acacia_window/block", "rechiseledcreate/acacia_window/connecting_block");
+            "refurbished_furniture/chair/wood", "kaleidoscope_cookery/chair/wood", "kaleidoscope_tavern/sofa/color", "rechiseled/amethyst_block/block", "rechiseled/amethyst_block/connecting_block", "rechiseledcreate/acacia_window/block", "rechiseledcreate/acacia_window/connecting_block");
     private final List<String> families;
     private final java.util.Map<String, String> styleQueries = new java.util.HashMap<>();
     private final Minecraft mc;
@@ -161,7 +161,7 @@ final class ConstructionEmiJourney {
             if (label.startsWith("emi.group.")) throw new IllegalStateException("Untranslated family label: " + label);
             sample.addProperty("label", label);
             mc.setScreen(new InventoryScreen(mc.player));
-            String query = label.replaceFirst("^(Macaw's|Refurbished|Cookery|Tavern|Ultramarine) ", "").replaceFirst(" \\(.*\\)$", "");
+            String query = label.replaceFirst("^(Macaw's|Refurbished|Cookery|Tavern) ", "").replaceFirst(" \\(.*\\)$", "");
             if (families.get(selected).startsWith("rechiseled/")) query = "amethyst";
             if (families.get(selected).startsWith("rechiseledcreate/")) query = "acacia window";
             query = styleQueries.getOrDefault(families.get(selected), query);

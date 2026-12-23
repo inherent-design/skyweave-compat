@@ -200,7 +200,6 @@ public final class ConstructionPacketProbe {
                 case "shape_registry" -> shapeRegistry();
                 case "cookery_shelf" -> cookeryShelf();
                 case "furniture_storage" -> furnitureStorage();
-                case "ultramarine_chisel" -> ultramarineChisel();
                 case "torch_slab" -> torchSlab();
                 default -> throw new IllegalArgumentException("Unsupported native construction case: " + id);
             };
@@ -408,67 +407,6 @@ public final class ConstructionPacketProbe {
         return checks;
     }
 
-    private JsonObject ultramarineChisel() throws Exception {
-        var holder = server.getRecipeManager().getRecipes().stream()
-                .filter(candidate -> candidate.value().getClass().getName().equals("com.voxelutopia.ultramarine.data.recipe.ChiselTableRecipe"))
-                .sorted(java.util.Comparator.comparing(candidate -> candidate.id().toString())).findFirst().orElseThrow();
-        var recipe = holder.value();
-        var type = recipe.getClass();
-        var material = (net.minecraft.world.item.crafting.Ingredient) type.getMethod("getMaterial").invoke(recipe);
-        var template = (net.minecraft.world.item.crafting.Ingredient) type.getMethod("getTemplate").invoke(recipe);
-        @SuppressWarnings("unchecked") var colors = (List<net.minecraft.world.item.crafting.Ingredient>) type.getMethod("getColors").invoke(recipe);
-        var level = server.overworld();
-        var table = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("ultramarine", "chisel_table"));
-        if (table == Blocks.AIR) throw new AssertionError("Native chisel table missing");
-        level.setBlockAndUpdate(FLOOR, Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(FLOOR.above(), table.defaultBlockState());
-        Class<?> menuType = Class.forName("com.voxelutopia.ultramarine.world.block.menu.ChiselTableMenu");
-        var menu = (net.minecraft.world.inventory.AbstractContainerMenu) menuType.getConstructor(int.class,
-                net.minecraft.world.entity.player.Inventory.class, net.minecraft.world.inventory.ContainerLevelAccess.class)
-                .newInstance(7, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, FLOOR.above()));
-        ItemStack mat = material.getItems()[0].copyWithCount(8);
-        ItemStack pattern = template.getItems()[0].copyWithCount(1);
-        pattern.set(DataComponents.CUSTOM_NAME, Component.literal("retained-template"));
-        ItemStack expectedPattern = pattern.copy();
-        int materialSlot = menuType.getField("SLOT_MATERIAL").getInt(null);
-        int templateSlot = menuType.getField("SLOT_TEMPLATE").getInt(null);
-        int colorStart = menuType.getField("SLOT_COLOR_START").getInt(null);
-        int outputSlot = menuType.getField("SLOT_RESULT").getInt(null);
-        menu.slots.get(materialSlot).set(mat);
-        menu.slots.get(templateSlot).set(pattern);
-        int usedColors = 0;
-        for (int i = 0; i < colors.size(); i++) if (!colors.get(i).isEmpty()) {
-            menu.slots.get(colorStart + i).set(colors.get(i).getItems()[0].copyWithCount(8)); usedColors++;
-        }
-        menuType.getMethod("createResult").invoke(menu);
-        var resultSlot = menu.slots.get(outputSlot);
-        ItemStack offered = resultSlot.getItem().copy();
-        ItemStack expected = recipe.getResultItem(level.registryAccess());
-        ItemStack taken = resultSlot.remove(offered.getCount());
-        resultSlot.onTake(player, taken);
-        boolean consumed = menu.slots.get(materialSlot).getItem().getCount() == 7;
-        for (int i = 0; i < colors.size(); i++) if (!colors.get(i).isEmpty())
-            consumed &= menu.slots.get(colorStart + i).getItem().getCount() == 7;
-        boolean templateKept = ItemStack.matches(menu.slots.get(templateSlot).getItem(), expectedPattern);
-        int craftedCount = taken.getCount();
-        menu.removed(player);
-        player.getInventory().placeItemBackInInventory(taken);
-        int total = 0, templates = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i); total += stack.getCount();
-            if (ItemStack.isSameItemSameComponents(stack, expectedPattern)) templates += stack.getCount();
-        }
-        current.addProperty("recipe", holder.id().toString()); current.addProperty("colorInputs", usedColors);
-        current.addProperty("offered", BuiltInRegistries.ITEM.getKey(offered.getItem()).toString());
-        current.addProperty("returnedInventoryCount", total);
-        JsonObject checks = new JsonObject();
-        checks.addProperty("native_result", !offered.isEmpty() && ItemStack.matches(offered, expected));
-        checks.addProperty("material_color_consumption", consumed);
-        checks.addProperty("template_retained", templateKept && templates == 1);
-        checks.addProperty("close_returns_inputs", total == 7 + 1 + usedColors * 7 + craftedCount);
-        return checks;
-    }
-
     private JsonObject torchSlab() throws Exception {
         var level = server.overworld();
         level.setBlockAndUpdate(FLOOR, Blocks.OAK_SLAB.defaultBlockState());
@@ -539,7 +477,7 @@ public final class ConstructionPacketProbe {
         report.add("recipePhases", recipePhases);
         report.addProperty("injectedInitialItem", initialContamination);
         report.add("fixtureRetirements", fixtureRetirements);
-        report.addProperty("scope", "Dedicated native conversion, placement, Offgrid drop, furniture serialization and Ultramarine menu kernels; measured local reset/refusal. No TCP, GUI, rendering, moving-frame or full P1/P5 acceptance.");
+        report.addProperty("scope", "Dedicated native conversion, placement, Offgrid drop and furniture serialization; measured local reset/refusal. No TCP, GUI, rendering, moving-frame or full P1/P5 acceptance.");
         if (error != null) report.addProperty("error", error.toString());
         try { Files.writeString(output.resolve("native-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
         catch (Exception failure) { throw new IllegalStateException("Cannot retain construction packet result", failure); }

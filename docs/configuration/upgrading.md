@@ -4,6 +4,12 @@
 
 Update the stopped installation, then confirm that its settings and saved worlds open as expected. A newer JAR, a successful file save, and compatible world generation are different checks.
 
+## Updating to 0.59.0
+
+Use the matching Resource Patches from Create: Skyweave 0.38.0 when island ore placement is enabled. The new bundle contains 14 rules. Mixing it with Compat 0.58.0 or keeping the previous bundle with 0.59.0 stops loading. Standalone users do not need to install Resource Patches.
+
+The pack removes Ultramarine and Compat drops its kiln output fix. Removing the provider can erase items, blocks, or stored contents. Keep the previous installation with existing worlds and use a new world to try the updated pack. There is no automatic save conversion.
+
 ## Before updating
 
 1. Read the destination release's [update notes](../../RELEASE_NOTES.md) and required mod versions. Keep a matching client/server cohort for shared gameplay.

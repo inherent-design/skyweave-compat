@@ -1,6 +1,6 @@
 # Firelands
 
-Firelands ships inside Skyweave: Compatibility Patches for Minecraft 1.21.1. Use the same Compat build on the client and server. No separate dimension download or Resource Patches installation is required.
+Firelands provides a temporary source of Nether materials for playtesting. It ships inside Skyweave: Compatibility Patches for Minecraft 1.21.1. Use the same Compat build on the client and server. No separate dimension download or Resource Patches installation is required.
 
 1. Build an upright smooth basalt frame. Leave an empty opening 2 to 21 blocks wide and 3 to 21 blocks high.
 2. Place an amethyst shard and a lava bucket beside each other in a crafting grid to make a Firelands Portal Igniter.

@@ -25,7 +25,7 @@ final class PrisonFoundationJourney {
     private final Minecraft mc;
     private final JsonObject request;
     private final Path root, output, ownership;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final boolean create, recover;
     private int settlingTicks;
     private boolean landingSetup, recoveryQueued;
@@ -42,7 +42,7 @@ final class PrisonFoundationJourney {
     private net.minecraft.nbt.ListTag inventory;
     private final JsonObject measured = new JsonObject();
 
-    PrisonFoundationJourney(Minecraft mc, JsonObject request, Path root, Path output, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    PrisonFoundationJourney(Minecraft mc, JsonObject request, Path root, Path output, ConstructionChecks.AccessCheck access) throws Exception {
         this.mc=mc;this.request=request;this.root=root;this.output=output;this.access=access;
         var plan=request.getAsJsonObject("plan");create=plan.has("createPrisonWorld")&&plan.get("createPrisonWorld").getAsBoolean();recover=plan.has("recoverPrisonCreation197");
         for(var raw:plan.getAsJsonArray("cases"))if(!CASES.contains(raw.getAsJsonObject().get("id").getAsString()))throw new IllegalArgumentException("Only M1 prison cases belong to this world");

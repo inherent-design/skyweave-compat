@@ -27,7 +27,7 @@ import org.joml.Vector3d;
 final class ConstructionReplayJourney {
     private static final BlockPos AT = new BlockPos(6, 83, 0);
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final Path output;
     private final Class<?> flashback;
     private final ServerSubLevel body;
@@ -53,7 +53,7 @@ final class ConstructionReplayJourney {
     private JsonObject processedWitness;
     private ConstructionReplayConsumerWitness consumer;
 
-    ConstructionReplayJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, Path output) throws Exception {
+    ConstructionReplayJourney(Minecraft mc, ConstructionChecks.AccessCheck access, Path output) throws Exception {
         this.mc = mc; this.access = access; this.output = output;
         flashback = Class.forName("com.moulberry.flashback.Flashback");
         Class.forName("dev.flashbackfix.compat.SableCompat");
@@ -69,7 +69,7 @@ final class ConstructionReplayJourney {
         evidence.add("authoritativeOriginalFixture", serverOriginal);
     }
 
-    ConstructionReplayJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, Path output, JsonObject proof, boolean requireDh) throws Exception {
+    ConstructionReplayJourney(Minecraft mc, ConstructionChecks.AccessCheck access, Path output, JsonObject proof, boolean requireDh) throws Exception {
         this.mc = mc; this.access = access; this.output = output; this.requireDh = requireDh; consumerMode = true;
         boolean loadedDh = design.inherent.skyweavecompat.OptionalIntegrations.selection().enabled(design.inherent.skyweavecompat.Feature.FLASHBACK_DH_LEVELS);
         if (loadedDh != requireDh) throw new IllegalStateException("Native loaded replay-DH feature disagrees with explicit control");

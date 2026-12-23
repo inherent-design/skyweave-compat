@@ -4,6 +4,12 @@ Current implementation coverage is summarized below. Historical results retain t
 
 Use this index to find executed checks, exact artifacts, and their limits. [Testing](testing.md) explains how to run an affected fixture; [development guides](README.md#settings-and-supported-dependencies) own current behavior. A test recipe, source inspection, normal startup, gameplay effect, screenshot, and performance measurement establish different facts.
 
+## 0.59.0 release checks
+
+On Java 21 and NeoForge 21.1.265, the release build passed `check build probeJar clientProbeJar`. A dedicated server with re:form 0.9.1 and a test-only observer created a world and reopened it in a second process. Both runs generated or loaded the Firelands biome, preserved an igniter on an incomplete frame, lit smooth basalt frames on both axes, and resolved portal destinations into Firelands and back to the Overworld. These were server calls with simulated players. They do not establish client rendering, player movement through a portal, or migration from a prototype save.
+
+The [update guide](../configuration/upgrading.md#updating-to-0590) covers the changed ore bundle and the removed kiln integration.
+
 ## Find evidence
 
 | Question                                                                      | Records                                                                       |

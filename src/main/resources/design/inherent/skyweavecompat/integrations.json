@@ -117,7 +117,6 @@
     "tide": "tide",
     "touch_n_motion": "touch_n_motion",
     "travelersbackpack": "Traveler’s Backpack",
-    "ultramarine": "Ultramarine",
     "variantsandventures": "Variants & Ventures",
     "veil": "veil",
     "yigd": "You’re in Grave Danger",
@@ -2227,16 +2226,6 @@
       "mods": [
         "chalk",
         "minecraft"
-      ],
-      "conditionalPrimary": false
-    },
-    {
-      "feature": "ultramarine.kiln_output_components",
-      "host": "server",
-      "primary": "ultramarine",
-      "mods": [
-        "minecraft",
-        "ultramarine"
       ],
       "conditionalPrimary": false
     },

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.*;
 /** Scoped original authoring, client appearance, collision and optional-provider boundary checks. */
 final class PrisonMaintenanceJourney {
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final String kind;
     private final Path output;
     private final BlockPos origin;
@@ -30,7 +30,7 @@ final class PrisonMaintenanceJourney {
     private int explosionBefore=-1,explosionAfter=-1;
     private NodeLedger.Personal originalPersonal;
     private static final String C="skyweave_test:c";
-    PrisonMaintenanceJourney(Minecraft mc,ConstructionChiselJourney.AccessCheck access,Path output,String kind)throws Exception{
+    PrisonMaintenanceJourney(Minecraft mc,ConstructionChecks.AccessCheck access,Path output,String kind)throws Exception{
         this.mc=mc;this.access=access;this.output=output;this.kind=kind;
         origin=server(()->actor().blockPosition());mode=server(()->actor().gameMode.getGameModeForPlayer());
         if(kind.equals("prison_protection")){

@@ -25,7 +25,7 @@ import net.minecraft.world.phys.*;
 /** Original death, respawn, physical YiGD claim, and subsequent native prison return. */
 final class PrisonGraveJourney {
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final Path output;
     private final BlockPos origin;
     private final GameType mode;
@@ -36,7 +36,7 @@ final class PrisonGraveJourney {
     private int phase,ticks,frames,backupsBefore,storedXp;
     private long since;
     private boolean captured;
-    PrisonGraveJourney(Minecraft mc,ConstructionChiselJourney.AccessCheck access,Path output)throws Exception{
+    PrisonGraveJourney(Minecraft mc,ConstructionChecks.AccessCheck access,Path output)throws Exception{
         this.mc=mc;this.access=access;this.output=output;
         origin=server(()->actor().blockPosition());mode=server(()->actor().gameMode.getGameModeForPlayer());xpBefore=server(()->actor().totalExperience);
         sword.setDamageValue(31);sword.set(DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Prison recovery sword"));

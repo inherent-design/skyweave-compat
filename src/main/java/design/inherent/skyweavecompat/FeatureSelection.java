@@ -389,7 +389,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case RECHISELED_GLASS -> Map.of("rechiseled", "1.2.6");
             case EFFORTLESS_PLACEMENT_CONTEXT, EFFORTLESS_HISTORY_CUSTODY -> Map.of("effortlessbuilding", "4.2");
             case CHALK_SYMBOL_COMMIT -> Map.of("chalk", "2.0.6");
-            case ULTRAMARINE_KILN_OUTPUT -> Map.of("ultramarine", "0.7");
             case RECHISELED_CONSTRUCTION_UNITS -> Map.of("rechiseled", "1.2.6", "clutternomore", "3.1.5+1.21.1");
             case OFFGRID_CAPTURED_DROPS -> Map.of("offgrid", "1.0.7+1.21.1");
             case OFFGRID_SODIUM_CONNECTIONS -> Map.of("offgrid", "1.0.7+1.21.1", "sodium", "0.8.14+mc1.21.1");
@@ -708,7 +707,6 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case EFFORTLESS_PLACEMENT_CONTEXT -> List.of("construction.EffortlessPlacementContextMixin");
                 case EFFORTLESS_HISTORY_CUSTODY -> List.of("construction.EffortlessHistoryAccess", "construction.EffortlessHistoryEntryAccess", "construction.EffortlessHistoryChangeAccess", "construction.EffortlessHistoryCustodyMixin");
                 case CHALK_SYMBOL_COMMIT -> List.of("construction.ChalkSymbolCommitMixin");
-                case ULTRAMARINE_KILN_OUTPUT -> List.of("construction.UltramarineKilnOutputMixin");
                 case OFFGRID_CAPTURED_DROPS -> List.of("construction.OffgridCapturedDropsMixin");
                 case OFFGRID_SODIUM_CONNECTIONS -> List.of("construction.OffgridSodiumModelDataMixin", "construction.OffgridSodiumConnectionViewMixin", "construction.OffgridSodiumFaceViewMixin");
                 case OFFGRID_FUSION_CONNECTIONS -> List.of("construction.OffgridFusionNeighborCacheMixin");

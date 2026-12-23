@@ -182,7 +182,6 @@ public enum Feature {
     EFFORTLESS_PLACEMENT_CONTEXT("effortlessbuilding.placement_context"),
     EFFORTLESS_HISTORY_CUSTODY("effortlessbuilding.history_custody"),
     CHALK_SYMBOL_COMMIT("chalk.symbol_commit"),
-    ULTRAMARINE_KILN_OUTPUT("ultramarine.kiln_output_components"),
     OFFGRID_CAPTURED_DROPS("offgrid.captured_drops"),
     OFFGRID_SODIUM_CONNECTIONS("offgrid.sodium_connections"),
     OFFGRID_FUSION_CONNECTIONS("offgrid.fusion_connections"),

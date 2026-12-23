@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 final class ConstructionCreateJourney {
     private static final BlockPos AT = new BlockPos(6, 83, 0), BEARING = AT.west(), MOTOR = AT.west(2);
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final boolean mixed, guiBefore;
     private final JsonArray before;
     private final AABB glueBox;
@@ -37,11 +37,11 @@ final class ConstructionCreateJourney {
     private long retiredAt, quietSince = -1;
     private JsonArray fixtureTransfers;
 
-    ConstructionCreateJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean mixed) throws Exception {
+    ConstructionCreateJourney(Minecraft mc, ConstructionChecks.AccessCheck access, boolean mixed) throws Exception {
         this(mc,access,mixed,false);
     }
 
-    ConstructionCreateJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean mixed,boolean linearMaterial) throws Exception {
+    ConstructionCreateJourney(Minecraft mc, ConstructionChecks.AccessCheck access, boolean mixed,boolean linearMaterial) throws Exception {
         this.mc = mc; this.access = access; this.mixed = mixed; guiBefore = mc.options.hideGui;
         glueBox = mixed ? new AABB(6, 82, 0, 8, 85, 2) : new AABB(6, 83, 0, 7, 85, 1);
         before = server(() -> {

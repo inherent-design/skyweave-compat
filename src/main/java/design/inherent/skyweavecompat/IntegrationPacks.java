@@ -27,7 +27,7 @@ final class IntegrationPacks {
         if (source == null || !java.nio.file.Files.exists(source)) return;
         try {
             if (!design.inherent.skyweavecompat.parachutist.ResourcePackDigest.sha256(source)
-                    .equals("457d8e3eb406b917651dd3c357f001099db8689bf7b3350b8388c5e83e07b00b"))
+                    .equals("db5728292547a9b923617eeded2431bca8d67c62aaa03ec3f776f120575675ac"))
                 throw new IllegalStateException("Island ore data changed. Restore matching Resource Patches.");
         } catch (java.io.IOException invalid) {
             throw new IllegalStateException("Cannot verify island ore data", invalid);

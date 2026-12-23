@@ -22,7 +22,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -30,7 +29,7 @@ import org.joml.Vector3d;
 final class ConstructionCollisionJourney {
     private static final BlockPos AT = new BlockPos(6, 83, 0), FLOOR = new BlockPos(7, 78, 0);
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final JsonArray before, shapes;
     private final ServerSubLevel ship;
     private final BlockPos center;
@@ -42,7 +41,7 @@ final class ConstructionCollisionJourney {
     private double heldY;
     private boolean captured;
 
-    ConstructionCollisionJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    ConstructionCollisionJourney(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         this.mc = mc; this.access = access; guiBefore = mc.options.hideGui;
         before = server(() -> {
             for (var p : List.of(FLOOR, FLOOR.below())) if (!empty(p)) throw new IllegalStateException("Collision fixture floor occupied");

@@ -38,7 +38,7 @@ public final class ConstructionFurnitureJourney {
     private static final BlockPos AT = new BlockPos(6, 83, 0), PAD = new BlockPos(6, 82, 2);
     private static final String ROOT = "com.pockyl.diegesis.";
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final ItemStack cabinet, specimen;
     private final JsonArray milestones = new JsonArray();
     private final JsonObject baselineParticles;
@@ -47,7 +47,7 @@ public final class ConstructionFurnitureJourney {
     private boolean captured;
     private final boolean reviewDoor;
 
-    ConstructionFurnitureJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access, boolean reviewDoor) throws Exception {
+    ConstructionFurnitureJourney(Minecraft mc, ConstructionChecks.AccessCheck access, boolean reviewDoor) throws Exception {
         this.reviewDoor = reviewDoor;
         this.mc = mc; this.access = access; access.check();
         synchronized (ConstructionFurnitureJourney.class) { ACTIONS.clear(); }
@@ -168,14 +168,14 @@ public final class ConstructionFurnitureJourney {
         return null;
     }
 
-    static JsonObject recoverBeforeFirstAction(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    static JsonObject recoverBeforeFirstAction(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         access.check();
         return mc.getSingleplayerServer().submit(() -> {
             try { access.check(); } catch (Exception e) { throw new IllegalStateException(e); }
             var player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); var level = player.serverLevel();
             var diamond = new ItemStack(Items.DIAMOND, 5); diamond.set(DataComponents.CUSTOM_NAME, Component.literal("construction-cabinet-custody"));
             if (player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty()
-                    || !ConstructionChiselJourney.inventoryMatches(player.getInventory(), List.of(diamond))
+                    || !ConstructionChecks.inventoryMatches(player.getInventory(), List.of(diamond))
                     || player.gameMode.getGameModeForPlayer() != net.minecraft.world.level.GameType.SURVIVAL
                     || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(AT).getBlock()).toString().equals("refurbished_furniture:oak_storage_cabinet")
                     || !(level.getBlockEntity(AT) instanceof Container c) || !c.isEmpty()
@@ -229,7 +229,7 @@ public final class ConstructionFurnitureJourney {
             && onServer(() -> ItemStack.matches(((Container) actor().serverLevel().getBlockEntity(AT)).getItem(index), expected));
     }
     private boolean cursors(ItemStack expected) throws Exception { return ItemStack.matches(mc.player.containerMenu.getCarried(), expected) && onServer(() -> ItemStack.matches(actor().containerMenu.getCarried(), expected)); }
-    private boolean inventories(List<ItemStack> expected) throws Exception { return ConstructionChiselJourney.inventoryMatches(mc.player.getInventory(), expected) && onServer(() -> ConstructionChiselJourney.inventoryMatches(actor().getInventory(), expected)); }
+    private boolean inventories(List<ItemStack> expected) throws Exception { return ConstructionChecks.inventoryMatches(mc.player.getInventory(), expected) && onServer(() -> ConstructionChecks.inventoryMatches(actor().getInventory(), expected)); }
     private void milestone(String name) throws Exception { var value = state(); value.remove("actionMilestones"); value.addProperty("milestone", name); milestones.add(value); }
     private JsonObject state() throws Exception {
         var value = onServer(() -> {

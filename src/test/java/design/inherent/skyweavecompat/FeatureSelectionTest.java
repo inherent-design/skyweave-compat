@@ -148,19 +148,6 @@ class FeatureSelectionTest {
             }
         }
     }
-    @Test void kilnOutputGuardIsCommonOptionalAndBoundToReviewedProvider() {
-        var feature = Feature.ULTRAMARINE_KILN_OUTPUT;
-        assertTrue(new FeatureSettings(Map.of()).enabled(feature));
-        for (boolean client : new boolean[] {false, true}) {
-            var selected = FeatureSelection.select(only(feature), Map.of("ultramarine", "0.7"), client);
-            assertTrue(selected.enabled(feature));
-            assertEquals(List.of("construction.UltramarineKilnOutputMixin"), selected.mixins(client));
-            assertTrue(FeatureSelection.select(only(feature), Map.of(), client).mixins(client).isEmpty());
-            assertTrue(FeatureSelection.select(only(), Map.of("ultramarine", "future"), client).mixins(client).isEmpty());
-            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("ultramarine", "future"), client));
-        }
-        assertEquals(SettingsCatalog.Group.CONSTRUCTION, SettingsCatalog.group(feature));
-    }
     @Test void chalkCommitIsCommonOptionalAndRejectsUnreviewedHandlers() {
         var feature = Feature.CHALK_SYMBOL_COMMIT;
         assertTrue(new FeatureSettings(Map.of()).enabled(feature));

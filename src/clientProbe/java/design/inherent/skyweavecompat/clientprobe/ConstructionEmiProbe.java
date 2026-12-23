@@ -6,13 +6,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
 /** Read-only native index and REMI membership census; no forced reload or preference writes. */
 final class ConstructionEmiProbe {
     private static final Set<String> NAMESPACES = Set.of("mcwwindows", "mcwdoors", "mcwbridges", "mcwfences",
-            "mcwpaths", "mcwstairs", "rechiseled", "rechiseledcreate", "createdeco", "dndecor", "copycats", "refurbished_furniture", "kaleidoscope_cookery", "kaleidoscope_tavern", "ultramarine");
+            "mcwpaths", "mcwstairs", "rechiseled", "rechiseledcreate", "createdeco", "dndecor", "copycats", "refurbished_furniture", "kaleidoscope_cookery", "kaleidoscope_tavern");
     private ConstructionEmiProbe() {}
 
     static JsonObject inspect(Minecraft mc) throws Exception {

@@ -37,7 +37,7 @@ final class ConstructionPowerJourney {
     private static final String MENU = RF + "inventory.WorkbenchMenu";
     private static final ResourceLocation RECIPE = ResourceLocation.parse("refurbished_furniture:constructing/oak_storage_cabinet");
     private final Minecraft mc;
-    private final ConstructionChiselJourney.AccessCheck access;
+    private final ConstructionChecks.AccessCheck access;
     private final ItemStack workbench = item("refurbished_furniture:workbench"), generator = item("refurbished_furniture:light_electricity_generator");
     private final ItemStack wrench = item("refurbished_furniture:wrench"), coal = new ItemStack(Items.COAL), planks = new ItemStack(Items.OAK_PLANKS, 16), iron = new ItemStack(Items.IRON_INGOT, 2);
     private final ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
@@ -50,7 +50,7 @@ final class ConstructionPowerJourney {
     private int phase, selectedRecipe = -1, resultSlot = -1;
     private boolean captured, unpoweredRefused;
 
-    ConstructionPowerJourney(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    ConstructionPowerJourney(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         this.mc = mc; this.access = access; access.check();
         wrench.set(DataComponents.CUSTOM_NAME, Component.literal("construction-native-wrench"));
         pickaxe.set(DataComponents.CUSTOM_NAME, Component.literal("construction-recovery-pickaxe"));
@@ -146,7 +146,7 @@ final class ConstructionPowerJourney {
             milestone("powered-native-recipe-offered"); phase = 19;
         } else if (phase == 19) {
             if (!captured) return null;
-            row.add("menuWidgetOwners", ConstructionChiselJourney.widgetOwners(mc.screen));
+            row.add("menuWidgetOwners", ConstructionChecks.widgetOwners(mc.screen));
             mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, resultSlot, 0, ClickType.PICKUP, mc.player); phase = 20;
         } else if (phase == 20) {
             if (!cursors(cabinet) || !materialCounts(8, 1)) return null;
@@ -200,7 +200,7 @@ final class ConstructionPowerJourney {
 
     private ItemStack expectedPickaxe() { var expected = pickaxe.copy(); expected.setDamageValue(2); return expected; }
 
-    static JsonObject recoverAfter44(Minecraft mc, ConstructionChiselJourney.AccessCheck access) throws Exception {
+    static JsonObject recoverAfter44(Minecraft mc, ConstructionChecks.AccessCheck access) throws Exception {
         access.check();
         return mc.getSingleplayerServer().submit(() -> {
             try { access.check(); } catch (Exception e) { throw new IllegalStateException(e); }
@@ -209,9 +209,9 @@ final class ConstructionPowerJourney {
             var wood = new ItemStack(Items.OAK_PLANKS, 8); wood.set(DataComponents.CUSTOM_NAME, Component.literal("construction-workbench-planks"));
             var iron = new ItemStack(Items.IRON_INGOT); iron.set(DataComponents.CUSTOM_NAME, Component.literal("construction-workbench-iron"));
             var expected = List.of(wrench, wood, iron, item("refurbished_furniture:oak_storage_cabinet"), item("refurbished_furniture:workbench"));
-            if (!ConstructionChiselJourney.inventoryMatches(player.getInventory(), expected) || !player.containerMenu.getCarried().isEmpty()
+            if (!ConstructionChecks.inventoryMatches(player.getInventory(), expected) || !player.containerMenu.getCarried().isEmpty()
                     || player.containerMenu != player.inventoryMenu || player.isUsingItem() || player.gameMode.getGameModeForPlayer() != net.minecraft.world.level.GameType.SURVIVAL
-                    || player.getInventory().selected != 0 || mc.player.getInventory().selected != 0 || !level.getEntitiesOfClass(ItemEntity.class, area()).isEmpty()) throw new IllegalStateException("44 post-recovery actor/custody differs; refusing setup retirement; typedInventory=" + ConstructionChiselJourney.inventoryMatches(player.getInventory(), expected) + ",selected=" + player.getInventory().selected + ",clientSelected=" + mc.player.getInventory().selected + ",cursor=" + player.containerMenu.getCarried() + ",drops=" + level.getEntitiesOfClass(ItemEntity.class, area()).size());
+                    || player.getInventory().selected != 0 || mc.player.getInventory().selected != 0 || !level.getEntitiesOfClass(ItemEntity.class, area()).isEmpty()) throw new IllegalStateException("44 post-recovery actor/custody differs; refusing setup retirement; typedInventory=" + ConstructionChecks.inventoryMatches(player.getInventory(), expected) + ",selected=" + player.getInventory().selected + ",clientSelected=" + mc.player.getInventory().selected + ",cursor=" + player.containerMenu.getCarried() + ",drops=" + level.getEntitiesOfClass(ItemEntity.class, area()).size());
             for (var pos : positions()) {
                 var cell = dev.tazer.offgrid.world.Cells.get(level, pos);
                 if (level.getBlockEntity(pos) != null || cell != null && !cell.isEmpty()) throw new IllegalStateException("44 post-recovery stored data differs");
@@ -234,7 +234,7 @@ final class ConstructionPowerJourney {
     private boolean hands(ItemStack expected) throws Exception { return ItemStack.matches(mc.player.getMainHandItem(), expected) && server(() -> ItemStack.matches(actor().getMainHandItem(), expected)); }
     private boolean cursors(ItemStack expected) throws Exception { return ItemStack.matches(mc.player.containerMenu.getCarried(), expected) && server(() -> ItemStack.matches(actor().containerMenu.getCarried(), expected)); }
     private boolean closed() throws Exception { return mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu && server(() -> actor().containerMenu == actor().inventoryMenu) && cursors(ItemStack.EMPTY); }
-    private boolean inventories(List<ItemStack> items) throws Exception { return ConstructionChiselJourney.inventoryMatches(mc.player.getInventory(), items) && server(() -> ConstructionChiselJourney.inventoryMatches(actor().getInventory(), items)); }
+    private boolean inventories(List<ItemStack> items) throws Exception { return ConstructionChecks.inventoryMatches(mc.player.getInventory(), items) && server(() -> ConstructionChecks.inventoryMatches(actor().getInventory(), items)); }
     private boolean materialCounts(int wood, int metal) throws Exception { return count(mc.player.getInventory(), planks) == wood && count(mc.player.getInventory(), iron) == metal && server(() -> count(actor().getInventory(), planks) == wood && count(actor().getInventory(), iron) == metal); }
     private static int count(net.minecraft.world.entity.player.Inventory inventory, ItemStack exemplar) { int count = 0; for (int i = 0; i < inventory.getContainerSize(); i++) if (ItemStack.isSameItemSameComponents(inventory.getItem(i), exemplar)) count += inventory.getItem(i).getCount(); return count; }
     private boolean menuReady() throws Exception { return mc.player.containerMenu.getClass().getName().equals(MENU) && server(() -> actor().containerMenu.getClass().getName().equals(MENU) && actor().containerMenu.stillValid(actor())); }

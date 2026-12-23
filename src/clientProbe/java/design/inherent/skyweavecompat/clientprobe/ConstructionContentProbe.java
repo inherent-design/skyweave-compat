@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 
 /** Bounded native catalogue observations, never a substitute for placed/rendered subjects. */
 final class ConstructionContentProbe {
-    static final Set<String> REQUIRED_RECIPE_NAMESPACES = Set.of("ultramarine", "refurbished_furniture", "kaleidoscope_cookery");
+    static final Set<String> REQUIRED_RECIPE_NAMESPACES = Set.of("refurbished_furniture", "kaleidoscope_cookery");
 
     private ConstructionContentProbe() {}
 
@@ -122,37 +122,6 @@ final class ConstructionContentProbe {
         value.add("selectedOutputRoutes", new Gson().toJsonTree(outputs)); value.add("selectedCategories", new Gson().toJsonTree(categories));
         value.addProperty("scope", "Loaded native viewer routes; not recipe-screen usability, material supply or crafting acceptance");
         return value;
-    }
-
-    static JsonObject ultramarine(Minecraft mc) throws Exception {
-        var result = new JsonObject(); var tools = new JsonArray(); var foods = new JsonObject();
-        var access = mc.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
-        for (var field : Class.forName("com.voxelutopia.ultramarine.data.ModFoods").getFields()) {
-            if (field.getType() != net.minecraft.world.food.FoodProperties.class) continue;
-            var food = (net.minecraft.world.food.FoodProperties) field.get(null);
-            foods.add(field.getName(), net.minecraft.world.food.FoodProperties.DIRECT_CODEC.encodeStart(access, food).getOrThrow());
-        }
-        for (String suffix : List.of("sword", "pickaxe", "axe", "shovel")) {
-            var id = net.minecraft.resources.ResourceLocation.parse("ultramarine:blue_and_white_porcelain_" + suffix);
-            if (!BuiltInRegistries.ITEM.containsKey(id)) throw new IllegalStateException("Native porcelain tool absent: " + id);
-            var item = BuiltInRegistries.ITEM.get(id); var stack = item.getDefaultInstance();
-            if (!(item instanceof net.minecraft.world.item.TieredItem tiered)) throw new IllegalStateException("Native tool tier unavailable");
-            var tier = tiered.getTier(); var row = new JsonObject(); row.addProperty("item", id.toString());
-            row.addProperty("class", item.getClass().getName()); row.addProperty("durability", stack.getMaxDamage());
-            row.addProperty("speed", tier.getSpeed()); row.addProperty("tierAttackBonus", tier.getAttackDamageBonus());
-            row.addProperty("enchantability", tier.getEnchantmentValue());
-            row.addProperty("incorrectBlocksTag", tier.getIncorrectBlocksForDrops().location().toString());
-            row.addProperty("incorrectTagMembers", java.util.stream.StreamSupport.stream(
-                    BuiltInRegistries.BLOCK.getTagOrEmpty(tier.getIncorrectBlocksForDrops()).spliterator(), false).count());
-            row.addProperty("nativeObsidianHarvestPredicate", item.isCorrectToolForDrops(stack, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()));
-            tools.add(row);
-        }
-        var seal = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("ultramarine:imperial_jade_seal"));
-        result.addProperty("sealItemClass", seal.getClass().getName());
-        result.addProperty("sealBlockClass", seal instanceof net.minecraft.world.item.BlockItem item ? item.getBlock().getClass().getName() : "not_block_item");
-        result.add("tools", tools); result.add("foodDefinitions", foods);
-        result.addProperty("scope", "Loaded native registry, food definitions and harvest predicate; no consumption, actual mining, progression supply or balance acceptance");
-        return result;
     }
 
     static JsonObject copycats(Minecraft mc) throws Exception {

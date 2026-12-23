@@ -53,11 +53,8 @@ final class ClientConstructionPacketProbe {
     private boolean surfaceCapture;
     private long handledBefore;
     private ItemStack specimen;
-    private ConstructionChiselJourney chisel;
     private ConstructionFurnitureJourney furniture;
     private ConstructionPowerJourney power;
-    private ConstructionKilnJourney kiln;
-    private ConstructionKilnAutomation kilnAutomation;
     private ConstructionShaderJourney shader;
     private ConstructionMovingJourney moving;
     private ConstructionSavedJourney saved;
@@ -123,24 +120,10 @@ final class ClientConstructionPacketProbe {
                     }
                 } catch (Throwable failure) { fail(failure); }
             }
-            if (!done && chisel != null && chisel.needsCapture() && mc.screen != null && mc.getOverlay() == null && mc.isWindowActive()) {
-                try {
-                    if (++frames >= 6 && ConstructionSurfaceProbe.capture(mc, output.resolve("cases").resolve(String.format("%04d", index)).resolve("menu.jpg"))) {
-                        chisel.captured(); current.addProperty("menuCapture", "cases/" + String.format("%04d", index) + "/menu.jpg");
-                    }
-                } catch (Throwable failure) { fail(failure); }
-            }
             if (!done && power != null && power.needsCapture() && mc.screen != null && mc.getOverlay() == null && mc.isWindowActive()) {
                 try {
                     if (++frames >= 6 && ConstructionSurfaceProbe.capture(mc, output.resolve("cases").resolve(String.format("%04d", index)).resolve("workbench.jpg"))) {
                         power.captured(); current.addProperty("workbenchCapture", "cases/" + String.format("%04d", index) + "/workbench.jpg");
-                    }
-                } catch (Throwable failure) { fail(failure); }
-            }
-            if (!done && kiln != null && kiln.needsCapture() && mc.screen != null && mc.getOverlay() == null && mc.isWindowActive()) {
-                try {
-                    if (++frames >= 6 && ConstructionSurfaceProbe.capture(mc, output.resolve("cases").resolve(String.format("%04d", index)).resolve("kiln.jpg"))) {
-                        kiln.captured(); current.addProperty("kilnCapture", "cases/" + String.format("%04d", index) + "/kiln.jpg");
                     }
                 } catch (Throwable failure) { fail(failure); }
             }
@@ -249,7 +232,6 @@ final class ClientConstructionPacketProbe {
                         && request.getAsJsonObject("plan").get("recoverInterruptedDoor").getAsBoolean();
                 boolean recoverEffortless = request.getAsJsonObject("plan").has("recoverInterruptedEffortlessSetup");
                 boolean recoverPower = request.getAsJsonObject("plan").has("recoverPowerAfter44");
-                boolean recoverWood = request.getAsJsonObject("plan").has("recoverWoodBeforePlacement46");
                 boolean recoverFamily56 = request.getAsJsonObject("plan").has("recoverInternalBars56");
                 boolean recoverMigration57 = request.getAsJsonObject("plan").has("recoverMigratedSlab57");
                 boolean recoverMoving66 = request.getAsJsonObject("plan").has("recoverMoving66");
@@ -314,17 +296,6 @@ final class ClientConstructionPacketProbe {
                     recoveredSurface = ConstructionSurfaceProbe.recoverInternalBars56(mc, this::requireDesktopAccess); recoveredSurface.addProperty("sourceSha256", digest);
                     server(() -> { resetPlayer(); return null; });
                 }
-                if (recoverWood) {
-                    var record = request.getAsJsonObject("plan").getAsJsonObject("recoverWoodBeforePlacement46");
-                    String relative = record.get("result").getAsString();
-                    Path source = mc.gameDirectory.toPath().resolve(relative).normalize().toRealPath();
-                    if (!relative.equals("packet-sessions/0046/native-result.json") || !source.startsWith(mc.gameDirectory.toPath().toRealPath()))
-                        throw new IllegalStateException("Unexpected interrupted woodworking provenance");
-                    String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(source)));
-                    if (!digest.equals(record.get("sha256").getAsString())) throw new IllegalStateException("Interrupted woodworking record changed");
-                    recoveredSurface = ConstructionChiselJourney.recoverWoodBeforePlacement46(mc, this::requireDesktopAccess); recoveredSurface.addProperty("sourceSha256", digest);
-                    server(() -> { resetPlayer(); return null; });
-                }
                 if (recoverPower) {
                     var record = request.getAsJsonObject("plan").getAsJsonObject("recoverPowerAfter44");
                     if (!record.get("result").getAsString().equals("packet-sessions/0044/native-result.json")) throw new IllegalStateException("Unexpected power recovery source");
@@ -344,18 +315,6 @@ final class ClientConstructionPacketProbe {
                     String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
                     if (!digest.equals(record.get("sha256").getAsString())) throw new IllegalStateException("Furniture failure record changed");
                     recoveredSurface = ConstructionFurnitureJourney.recoverBeforeFirstAction(mc, this::requireDesktopAccess); recoveredSurface.addProperty("sourceSha256", digest);
-                    server(() -> { resetPlayer(); return null; });
-                }
-                boolean recoverChisel = request.getAsJsonObject("plan").has("recoverInterruptedChiselBeforeClick");
-                if (recoverChisel) {
-                    var record = request.getAsJsonObject("plan").getAsJsonObject("recoverInterruptedChiselBeforeClick");
-                    String relative = record.get("result").getAsString();
-                    Path source = mc.gameDirectory.toPath().resolve(relative).normalize().toRealPath();
-                    if (!relative.equals("packet-sessions/0037/native-result.json") || !source.startsWith(mc.gameDirectory.toPath().toRealPath()))
-                        throw new IllegalStateException("Unexpected interrupted chisel provenance");
-                    String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(source)));
-                    if (!digest.equals(record.get("sha256").getAsString())) throw new IllegalStateException("Interrupted chisel record changed");
-                    recoveredSurface = ConstructionChiselJourney.recoverBeforeFirstClick(mc, this::requireDesktopAccess); recoveredSurface.addProperty("sourceSha256", digest);
                     server(() -> { resetPlayer(); return null; });
                 }
                 if (recoverEffortless) {
@@ -388,7 +347,7 @@ final class ClientConstructionPacketProbe {
                     });
                 }
                 if (startupRespawnRequested) server(() -> { resetPlayer(); return null; });
-                initialized = true; step = initialize || recover || recoverEffortless || recoverChisel || recoverFurniture || recoverPower || recoverWood || recoverFamily56 || recoverMigration57 || recoverFixtureDrops72 || startupRespawnRequested || request.getAsJsonObject("plan").has("settleSurfaceStation") && request.getAsJsonObject("plan").get("settleSurfaceStation").getAsBoolean() ? -1 : 0; waited = 0;
+                initialized = true; step = initialize || recover || recoverEffortless || recoverFurniture || recoverPower || recoverFamily56 || recoverMigration57 || recoverFixtureDrops72 || startupRespawnRequested || request.getAsJsonObject("plan").has("settleSurfaceStation") && request.getAsJsonObject("plan").get("settleSurfaceStation").getAsBoolean() ? -1 : 0; waited = 0;
                 return;
             }
             if (++waited % 100 == 0) status("transition");
@@ -409,7 +368,7 @@ final class ClientConstructionPacketProbe {
                     current.addProperty("actionStarted", false); current.addProperty("status", "blocked");
                     blocked = true; rows.add(current); current = null; index++; waited = 0; return;
                 }
-                if (!(prisonBench && PrisonFoundationJourney.CASES.contains(id)) && !java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "ultramarine_content", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "ultramarine_chisel_journey", "hofurniture_storage_journey", "hofurniture_door_storage", "ultramarine_woodworking_journey", "refurbished_powered_workbench", "chalk_symbol_authority", "ultramarine_kiln_journey", "ultramarine_kiln_automation", "ultramarine_kiln_components", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "create_bearing_linear", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
+                if (!(prisonBench && PrisonFoundationJourney.CASES.contains(id)) && !java.util.Set.of("cnm_held_packet", "cnm_stale_menu", "cnm_spectator", "cnm_copycat_refusal", "recipe_viewer_ready", "emi_group_catalog", "emi_groups_journey", "construction_recipes", "copycat_roster", "retained_conversions", "surface_normal_panes", "surface_logged_panes", "surface_door_glass", "surface_door_stone", "surface_door_glass_ct_off", "surface_door_glass_below", "surface_door_glass_ct_off_below", "surface_door_glass_lower_toggle", "input_cnm_plain", "input_cnm_modified", "input_cnm_text", "effortless_plain_cycle", "effortless_named_cycle", "effortless_permission_cycle", "effortless_redo_permission", "effortless_offset_cycle", "effortless_changed_target", "furniture_contracts", "observer_error_control", "hofurniture_storage_journey", "hofurniture_door_storage", "refurbished_powered_workbench", "chalk_symbol_authority", "sable_moving_plain", "sable_moving_mixed", "construction_saved_writer", "construction_saved_reader", "create_bearing_plain", "create_bearing_mixed", "create_bearing_linear", "sable_collision_custody", "construction_replay_seek", "construction_replay_consumer", "shader_pack_transition").contains(id) && !ConstructionSurfaceProbe.familyCase(id))
                     throw new IllegalArgumentException("Unsupported construction client case: " + id);
                 current.addProperty("actionStarted", true);
                 if (prisonBench) { prison.start(id); step = 110; waited = 0; return; }
@@ -420,13 +379,8 @@ final class ClientConstructionPacketProbe {
                 if (id.equals("create_bearing_linear")) { create=new ConstructionCreateJourney(mc,this::requireDesktopAccess,false,true);step=99;waited=0;frames=0;return; }
                 if (id.equals("construction_saved_writer") || id.equals("construction_saved_reader")) { saved = new ConstructionSavedJourney(mc, this::requireDesktopAccess, output, plan, id.endsWith("reader")); step = 98; waited = 0; return; }
                 if (id.equals("sable_moving_plain") || id.equals("sable_moving_mixed")) { moving = new ConstructionMovingJourney(mc, this::requireDesktopAccess, id.endsWith("mixed")); step = 97; waited = 0; frames = 0; return; }
-                if (id.equals("ultramarine_chisel_journey") || id.equals("ultramarine_woodworking_journey")) {
-                    chisel = new ConstructionChiselJourney(mc, this::requireDesktopAccess, id.equals("ultramarine_woodworking_journey")); step = 50; waited = 0; frames = 0; return;
-                }
                 if (id.equals("hofurniture_storage_journey") || id.equals("hofurniture_door_storage")) { furniture = new ConstructionFurnitureJourney(mc, this::requireDesktopAccess, id.equals("hofurniture_door_storage")); step = 60; waited = 0; frames = 0; return; }
                 if (id.equals("refurbished_powered_workbench")) { power = new ConstructionPowerJourney(mc, this::requireDesktopAccess); step = 70; waited = 0; frames = 0; return; }
-                if (id.equals("ultramarine_kiln_journey")) { kiln = new ConstructionKilnJourney(mc, this::requireDesktopAccess); step = 90; waited = 0; frames = 0; return; }
-                if (id.equals("ultramarine_kiln_automation") || id.equals("ultramarine_kiln_components")) { kilnAutomation = new ConstructionKilnAutomation(mc, this::requireDesktopAccess, id.endsWith("components"), plan.has("expectKilnComponentGuard") && plan.get("expectKilnComponentGuard").getAsBoolean()); step = 96; waited = 0; return; }
                 if (id.equals("shader_pack_transition")) { shader = new ConstructionShaderJourney(mc, this::requireDesktopAccess, plan); step = 95; waited = 0; return; }
                 if (id.equals("observer_error_control")) throw new IllegalStateException("construction-observer-error-control");
                 if (id.startsWith("effortless_")) { ConstructionEffortlessProbe.setup(mc, id); step = 40; waited = 0; return; }
@@ -469,12 +423,6 @@ final class ClientConstructionPacketProbe {
                     checks.addProperty("three_namespaces_loaded", ConstructionContentProbe.REQUIRED_RECIPE_NAMESPACES.stream()
                             .allMatch(name -> observed.getAsJsonObject("registeredByNamespace").has(name)));
                     checks.addProperty("functional_rows_observed", !observed.getAsJsonArray("functionalOrShaped").isEmpty());
-                    finishObservation(checks); return;
-                }
-                if (id.equals("ultramarine_content")) {
-                    var observed = ConstructionContentProbe.ultramarine(mc); current.add("observation", observed);
-                    var checks = new JsonObject(); checks.addProperty("four_native_tools", observed.getAsJsonArray("tools").size() == 4);
-                    checks.addProperty("six_food_definitions", observed.getAsJsonObject("foodDefinitions").size() == 6);
                     finishObservation(checks); return;
                 }
                 if (id.equals("construction_recipes") || id.equals("copycat_roster") || id.equals("retained_conversions")) {
@@ -549,12 +497,6 @@ final class ClientConstructionPacketProbe {
                 if (previous != moving.phase()) { waited = 0; frames = 0; }
                 return;
             }
-            if (step == 96) {
-                int previous = kilnAutomation.phase(); var checks = kilnAutomation.tick(current);
-                if (checks != null) { kilnAutomation = null; finishObservation(checks); return; }
-                if (previous != kilnAutomation.phase()) waited = 0;
-                return;
-            }
             if (step == 70) {
                 int previous = power.phase(); var checks = power.tick(current);
                 if (checks != null) { power = null; finishObservation(checks); return; }
@@ -564,12 +506,6 @@ final class ClientConstructionPacketProbe {
             if (step == 95) {
                 var checks = shader.tick(current);
                 if (checks != null) { shader = null; finishObservation(checks); }
-                return;
-            }
-            if (step == 90) {
-                int previous = kiln.phase(); var checks = kiln.tick(current);
-                if (checks != null) { kiln = null; finishObservation(checks); return; }
-                if (previous != kiln.phase()) { waited = 0; frames = 0; }
                 return;
             }
             if (step == 60) {
@@ -583,12 +519,6 @@ final class ClientConstructionPacketProbe {
                 if (!ConstructionParticles.settled(observed.getAsJsonObject("particles")) || !observed.getAsJsonArray("activeChalkSounds").isEmpty()) return;
                 var checks = current.getAsJsonObject("checks"); checks.addProperty("station_particles_and_chalk_sounds_settled", true);
                 finishObservation(checks); return;
-            }
-            if (step == 50) {
-                int previous = chisel.phase(); var checks = chisel.tick(current);
-                if (checks != null) { chisel = null; finishObservation(checks); return; }
-                if (previous != chisel.phase()) { waited = 0; frames = 0; }
-                return;
             }
             if (step >= 40 && step <= 43) {
                 var observed = ConstructionEffortlessProbe.state(mc);
