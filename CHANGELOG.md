@@ -2,6 +2,15 @@
 
 <!-- git-cliff: end of header -->
 
+## 0.59.0
+
+### Features
+
+- **commands:** Export private island diagnostics for operators
+- **firelands:** Add volcanic dimension and basalt portals
+- **construction:** [breaking] Retire the Ultramarine kiln patch and require matching island ore data
+
+
 ## 0.58.0
 
 ### Features
