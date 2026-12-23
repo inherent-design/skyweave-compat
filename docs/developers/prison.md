@@ -6,6 +6,8 @@ The retained generator is `skyweave_prison:spatial_labyrinth`. The dimension and
 
 ## Geography and generation
 
+New pack worlds use the `skyweave_prison:court_network` profile at layout revision 3 and construction version 8. The generator ID stays the same. For the current review, start with the [qualification notes](verification/prison.md).
+
 For revisions 1 and 2, `PrisonSpatialPlanner` produces immutable local structural plans from the seed, district coordinates, and explicit layout revision. `PrisonSpatialPlan` owns intersections, air, clearance, rotations, and chunk emission without game APIs. `SpatialPrisonGenerator` realizes only the requested chunk and provides matching base-column and height queries; it does not read neighboring chunks or player progress.
 
 Revision 2 combines repeated prison fabric, two levels of cells, winding circulation, monumental enclosed halls, galleries, bridges, and stairs. Districts are currently 256 blocks wide; this is the retained prototype's geometry, not a promise of final regional grammar. Matching border routes and negative/native-edge coordinates have dedicated tests. Any optional cache must preserve recomputation and bounded ownership.

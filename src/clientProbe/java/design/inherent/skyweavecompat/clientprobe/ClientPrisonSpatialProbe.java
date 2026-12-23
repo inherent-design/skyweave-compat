@@ -38,6 +38,7 @@ final class ClientPrisonSpatialProbe {
     private final JsonObject marker,report=new JsonObject();
     private final JsonArray checks=new JsonArray(),views=new JsonArray();
     private final List<net.minecraft.core.BlockPos> wallWitnesses;
+    private final PrisonWalkTiming timing=new PrisonWalkTiming();
     private final boolean reader;
     private final boolean courts, pairedWalk, galleryLanes;
     private final Map<String,BlockPos> galleryTargets=new LinkedHashMap<>();
@@ -213,9 +214,10 @@ final class ClientPrisonSpatialProbe {
                     });
                 }
             }
+            if(contactWalk)timing.register();
             if(statusTour||contactWalk)NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,entryTrace::afterTick);
             NeoForge.EVENT_BUS.addListener(this::tick);
-            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event)->{sample=null;earlier=null;});
+            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event)->{sample=null;earlier=null;timing.frame(mc,arrival);});
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,this::projection);
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,(RenderLevelStageEvent event)->{
                 if(!finished && sample!=null && event.getStage()==RenderLevelStageEvent.Stage.AFTER_LEVEL
@@ -479,7 +481,9 @@ final class ClientPrisonSpatialProbe {
                             "entry-finished-before-camera-poses");
                     progress();
                 }
-                check(true,"native-authorized-client-and-server-arrival");pose();next(2);return;
+                check(true,"native-authorized-client-and-server-arrival");
+                if(contactWalk)timing.start();
+                pose();next(2);return;
             }
             if(!mc.level.dimension().equals(PrisonContent.DIMENSION)||!mc.isWindowActive()) {mc.options.keyUp.setDown(false);return;}
             if(phase==7) {
@@ -1122,6 +1126,7 @@ final class ClientPrisonSpatialProbe {
         // Disconnect can render synchronously. Retire the capture phase before
         // that render can call a walk which has already released its observer.
         require(!capturePending,"Disconnect during a pending spatial view");
+        timing.finish(report);
         next(following);
         mc.level.disconnect();
         mc.disconnect(new TitleScreen());

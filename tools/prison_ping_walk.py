@@ -93,7 +93,10 @@ def projected_hit(aim, frame):
 
 def marker_motion(trace):
     """Compare each lit view to its own unmarked background. Never use a file hash as a pixel test."""
-    require(trace.get('markerSampling') == 'pier-v1', 'missing pier samples')
+    fov = trace['aim']['fov']
+    require((trace.get('markerSampling'), fov) in {('pier-v1', 70), ('pier-fov-v2', 70), ('pier-fov-v2', 90)}
+            and all(frame['fov'] == fov for frame in trace['frames']), 'wrong pier sampling projection')
+    dx, dy = (58, 19) if fov == 90 else (83, 27)
     before, opposite, active, turned, expired = trace['frames']
     size = None
     fields = {}
@@ -119,12 +122,12 @@ def marker_motion(trace):
                 'unexpected change in ' + new['name'] + ' ' + side + ' control')
 
     result = []
-    for old, new, side, mirror, offset in ((before, active, 'left', 'right', -83),
-                                           (opposite, turned, 'right', 'left', 83)):
+    for old, new, side, mirror, offset in ((before, active, 'left', 'right', -dx),
+                                           (opposite, turned, 'right', 'left', dx)):
         quiet(old, new, mirror)
         x, y = projected_hit(trace['aim'], new)
         # The shipped marker has a compact light center on the unlit quartz.
-        pixels = [(offset+i%25-12, 27+i//25-12) for i, v in enumerate(change(old, new, side)) if v >= 40]
+        pixels = [(offset+i%25-12, dy+i//25-12) for i, v in enumerate(change(old, new, side)) if v >= 40]
         require(5 <= len(pixels) <= 160, 'missing or diffuse marker in ' + new['name'])
         cx = sum(a for a, _ in pixels) / len(pixels)
         cy = sum(b for _, b in pixels) / len(pixels)
@@ -186,7 +189,7 @@ def review_frames(report, captures):
         server = number(frame['serverTick'], server, number(trace['serverTick'], 1, 2**31-1))
         require(frame['at'] - client == offset, 'interrupted ping camera')
         require(frame['irisActive'] is frame['irisEnabled'] is False and frame['irisError'] == 'Optional.empty'
-                and frame['fov'] == 70 and frame['guiScale'] == 5
+                and frame['fov'] == report['views'][0]['fov'] and frame['guiScale'] == 5
                 and (frame is aim or abs(frame['yaw']-yaw) < .1 and abs(frame['pitch']-21) < .1)
                 and all(abs(frame[k]-report['views'][1][k]) < .01 for k in ('x', 'z', 'feetY')),
                 'changed ping view')

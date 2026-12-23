@@ -222,6 +222,21 @@ class HallWalkTest(unittest.TestCase):
     def validate(self, doc):
         contact.validate(doc, TEXT, hall=self.proofs)
 
+    def test_pack_hall_requires_matching_prior_fingerprint_on_both_boots(self):
+        doc = json.loads(json.dumps(self.doc).replace(contact.PROFILE, contact.COURT_PROFILE_8))
+        doc['constructionVersion'] = 8
+        walk = doc['hallWalk']
+        for frame in doc['views'] + walk['guide'] + [leg['view'] for leg in walk['legs'] if 'view' in leg]:
+            frame['fov'] = 90
+        for proof in self.proofs:
+            proof.update(constructionVersion=8, profile=doc['profile'], construction7Profile=contact.PACK_PREVIOUS)
+        self.validate(doc)
+        for proof in self.proofs:
+            proof['construction7Profile'] = contact.PROFILE
+            with self.assertRaisesRegex(ValueError, 'wrong contact run'):
+                self.validate(doc)
+            proof['construction7Profile'] = contact.PACK_PREVIOUS
+
     def turn_walk(self, linked=False):
         doc = with_guide_chat(with_stall_control(with_stalls(court_brake=True)))
         walk = doc['hallWalk']

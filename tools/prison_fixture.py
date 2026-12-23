@@ -9,6 +9,10 @@ import tomllib
 import zipfile
 from pathlib import Path
 
+
+COURT_PROFILE_8 = 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99'
+
+
 def versions(artifact):
     def version(archive, mod_id):
         raw = archive.read('META-INF/neoforge.mods.toml')

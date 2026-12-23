@@ -10,7 +10,7 @@ from uuid import UUID
 import zipfile
 
 from prison_courts import point
-from prison_fixture import digest
+from prison_fixture import COURT_PROFILE_8, digest
 from prison_gallery import check_entry, check_reply, require, status_text
 import prison_ration_walk
 import prison_ping_walk
@@ -19,6 +19,8 @@ import prison_hall_walk
 
 EXIT = '213, 97, 726'
 START = (215, 97, 726)
+# Native generation fingerprint with only construction.version changed to 7.
+PACK_PREVIOUS = '14eac965ad79721ac5de5a0aa6f1fdb324c4573dacd03b8762c97e13f7ec4323'
 PROFILE = 'cd3fc71a679b3d354ae9bf8dd61efac059591b2f25cd332a7cb877e185ab1396'
 MAIN = dict(key=dict(cellX=0, cellZ=2, seed=1795058285171725702), x=1709, y=478, z=5813,
             minX=821, minY=58, minZ=4989, maxX=2597, maxY=898, maxZ=6637)
@@ -113,7 +115,7 @@ def chalk_save(report, captures):
     approach = report['views'][1]
     require(restored['irisActive'] is restored['irisEnabled'] is False, 'shader changed on reopen')
     for row in [*clicks, restored]:
-        require(row['fov'] == 70 and row['guiScale'] == 5
+        require(row['fov'] == approach['fov'] and row['guiScale'] == 5
                 and abs(row['yaw']-7) < .1 and abs(row['pitch']-32) < .1
                 and all(abs(row[k]-approach[k]) < .05 for k in ('x', 'feetY', 'z')), 'changed Chalk view')
     identity = approach['status']
@@ -226,12 +228,14 @@ def check_exit_chat(report, before, after):
 
 
 def discovery(report, texts, captures, *, progress=False, hall=None):
-    # New construction has a distinct native profile. The hall verifier
+    # Standalone walks use the exact packaged profile. The hall verifier
     # independently validates both spatial runs, their identity and geometry.
     version = report['constructionVersion']
+    previous = PACK_PREVIOUS if report['profile'] == COURT_PROFILE_8 else PROFILE
     matched = (version == 7 and report['profile'] == PROFILE
+               or version == 8 and hall is None and report['profile'] == COURT_PROFILE_8
                or version == 8 and report['profile'] != PROFILE and hall is not None and len(hall) == 2
-               and all(p.get('constructionVersion') == 8 and p.get('construction7Profile') == PROFILE
+               and all(p.get('constructionVersion') == 8 and p.get('construction7Profile') == previous
                        and p.get('profile') == report['profile'] for p in hall))
     require(report['passed'] is (not progress) and report['reader'] is False and report['pid'] > 0
             and matched and report['layoutRevision'] == 3 and type(version) is int
@@ -247,13 +251,14 @@ def discovery(report, texts, captures, *, progress=False, hall=None):
     actor = report['contactActor']
     require(str(UUID(actor)) == actor and [v['name'] for v in report['views']] == list(VIEWS), 'wrong actor or views')
     before, after = report['views']
+    expected_fov = 90 if report['profile'] == COURT_PROFILE_8 else 70
     for frame, discovered in [(before, False), (after, True)]:
         chat = frame['status']
         require(all(checks.count(k+frame['name']) == 1
                     for k in ('actual-iris-state-', 'completed-native-frame-', 'native-chat-'))
                 and frame['irisActive'] is frame['irisEnabled'] is False and frame['skyWitness'] is False
                 and frame['renderDistance'] >= 6 and frame['simulationDistance'] >= 5
-                and frame['fov'] == 70 and frame['guiScale'] == 5
+                and frame['fov'] == expected_fov and frame['guiScale'] == 5
                 and frame['nativeClientBodySamples'] >= 28 and frame['nativeRenderQueueIdleFrames'] >= 12
                 and frame['completeChunkRadius'] == 4 and frame['refusals'] == int(discovered), 'incomplete frame')
         require(point(chat['feet']) == START and 215 <= frame['x'] < 216 and abs(frame['feetY']-97) < .01

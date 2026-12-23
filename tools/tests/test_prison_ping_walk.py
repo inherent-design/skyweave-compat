@@ -74,6 +74,21 @@ def marker_walk():
 
 
 class MarkerWalkTest(unittest.TestCase):
+    def test_pack_projection_requires_matching_sampler(self):
+        report = marker_walk()
+        report.update(constructionVersion=8, profile=contact.COURT_PROFILE_8)
+        trace = report['pingWalk']
+        for row in [*report['views'], *trace['frames'], trace['aim']]:
+            row['fov'] = 90
+        with self.assertRaisesRegex(ValueError, 'wrong pier sampling projection'):
+            contact.validate(report, TEXT, require_ping_marker=True)
+        trace['markerSampling'] = 'pier-fov-v2'
+        contact.validate(report, TEXT, require_ping_marker=True)
+        for sample, sign in zip(contact.prison_ping_walk.marker_motion(trace), (-1, 1), strict=True):
+            self.assertEqual(sample['offset'], [58*sign, 19])
+            self.assertAlmostEqual(sample['projected'][0], sign*58, delta=.15)
+            self.assertAlmostEqual(sample['projected'][1], 19, delta=.15)
+
     def test_single_press_and_matching_mark_across_the_two_camera_angles(self):
         report = marker_walk()
         self.assertEqual(contact.validate(report, TEXT, require_ping_marker=True), 'ping-wheel-c2s:ping-location')

@@ -72,7 +72,7 @@ public final class PrisonPingWalk {
         trace.addProperty("provider",status.provider());
         trace.addProperty("actor",actor.toString());
         trace.addProperty("version","1.12.2");
-        trace.addProperty("markerSampling","pier-v1");
+        trace.addProperty("markerSampling","pier-fov-v2");
         trace.add("frames",frames);
     }
 
@@ -345,7 +345,7 @@ public final class PrisonPingWalk {
         row.addProperty("fov",mc.options.fov().get());
         row.addProperty("guiScale",mc.options.guiScale().get());
         if(!PrisonFrameCapture.capture(mc,path,image->{
-            if(!aiming)row.add("samples",PrisonPingMarker.observe(image));
+            if(!aiming)row.add("samples",PrisonPingMarker.observe(image,row.get("fov").getAsInt()));
         }))return null;
         row.addProperty("frameSha256",HexFormat.of().formatHex(
                 MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))));

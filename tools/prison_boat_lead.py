@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from uuid import UUID
 
+from prison_fixture import COURT_PROFILE_8
 from prison_journey import actors, command_root, milestones, require
 from prison_spawn_status import APPROACH, COMMON, EXIT, FIRST, MAIN, PRISON, PROFILE, SECOND, WORLD, controls, preparation_ticks, rows
 
@@ -25,7 +26,7 @@ def verify(report, fixture):
     root = command_root(report)
     current = root == 'skyweave prison'
     version = 8 if current else 7
-    profile = 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99' if current else PROFILE
+    profile = COURT_PROFILE_8 if current else PROFILE
     replies = ['idle', *REPLIES[1:]] if current else REPLIES
     require(report['passed'] is report['actualServerStopped'] is True and report['remainingPlayers'] == 0
             and report['pid'] > 0 and not {'setup', 'error', 'arrivalTrace', 'cancelControl', 'landing'} & report.keys()

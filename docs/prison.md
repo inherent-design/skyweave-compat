@@ -18,7 +18,9 @@ In construction 5 or later, add `housing` to the listing command to see the hous
 
 Temporary entry and return require operator permission level 2. Your entry point is saved automatically.
 
-Fly near a listed main island in the Overworld. Click the `/skyweave prison enter court` line under that exit to put the command in chat. Check the three coordinates, including the height, then send the command to move yourself. The shorter `/skyweave prison enter 0 0` takes you to the first chamber in region 0 0.
+Land on clear, solid ground on the listed main island in the Overworld. Stay there outside spectator mode for a moment so the server can record your visit. Use `/skyweave prison visits` for personal totals. Check the specific exit with `/skyweave prison status` after entry.
+
+Click the `/skyweave prison enter court` line under that exit to put the command in chat. Check the three coordinates, including the height, then send the command to move yourself. The shorter `/skyweave prison enter 0 0` takes you to the first chamber in region 0 0.
 
 You arrive two blocks to one side of the white exit. Type `/skyweave prison status` there to check your own island visit and exit discovery. You can also check from the white block or one or two blocks directly north, south, east, or west on the same floor. Stand where there is a clear path. Only you get the reply. Checking gives no progress and leaves any crossing alone.
 

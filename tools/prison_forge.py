@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from prison_fixture import COURT_PROFILE_8
 from prison_journey import command_root, packed, require
 from prison_landing_race import PROFILE
 
@@ -96,7 +97,7 @@ def audit(report, cold):
     root = command_root(report)
     version, profile = {
         'prison': (7, PROFILE),
-        'skyweave prison': (8, 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99'),
+        'skyweave prison': (8, COURT_PROFILE_8),
     }[root]
     require(report['passed'] is True and report['actualServerStopped'] is True and report['remainingPlayers'] == 0
             and report['mode'] == ('read' if cold else 'write') and report['pid'] > 0

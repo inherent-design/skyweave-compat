@@ -138,6 +138,17 @@ def reopened(captures=None):
 
 
 class ContactTest(unittest.TestCase):
+    def test_current_contact_without_a_hall_tour_requires_exact_profile(self):
+        report = reopened()
+        report.update(constructionVersion=8, profile=contact.COURT_PROFILE_8)
+        for frame in [*report['views'], *report['chalkWalk']['clicks'], report['chalkSave']['restored']]:
+            frame['fov'] = 90
+        for stage in ('saved', 'restored'):            report['chalkSave'][stage]['profile'] = report['profile']
+        contact.validate(report, TEXT, require_reopen=True)
+        report['profile'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'wrong contact run'):
+            contact.validate(report, TEXT, require_reopen=True)
+
     def test_reopen_requires_ordered_retirement_and_two_paid_surviving_faces_before_attack(self):
         contact.validate(reopened(), TEXT, require_reopen=True)
         with self.assertRaisesRegex(ValueError, 'missing Chalk save'):

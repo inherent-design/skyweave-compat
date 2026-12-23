@@ -156,10 +156,10 @@ def leg_samples(rows, start, end, previous, *, unfinished=False, brake=.3, scene
     return idle
 
 
-def capture(frame, name, hashes, captures):
+def capture(frame, name, hashes, captures, fov):
     sha = frame['frameSha256']
     require(frame['name'] == name and frame['irisActive'] is frame['irisEnabled'] is False
-            and frame['irisError'] == 'Optional.empty' and frame['fov'] == 70 and frame['guiScale'] == 5
+            and frame['irisError'] == 'Optional.empty' and frame['fov'] == fov and frame['guiScale'] == 5
             and re.fullmatch('[a-f0-9]{64}', sha) and sha not in hashes, 'invalid hall view')
     hashes.add(sha)
     if captures is not None:
@@ -331,7 +331,7 @@ def directions(report, proofs, texts, hashes, captures, restroom=False):
         # Reopening an unchanged directory can render identical pixels.
         if name == 'rooms':
             hashes.discard(pages[0]['frameSha256'])
-        capture(frame, name, hashes, captures)
+        capture(frame, name, hashes, captures, report['views'][0]['fov'])
         hashes.add(pages[0]['frameSha256'])
     prior = None
     for frame, following in zip(pages, pages[1:]+[None]):
@@ -586,7 +586,7 @@ def verify(report, proofs, captures, texts, restroom=False, *, require_stalls=Fa
             require(type(sample) is int and 5 <= sample and (sample == idle-1 or waiting and sample == idle)
                     and frame['clientTick'] == rows[sample-1][4]
                     and abs(frame['yaw']-yaw) < .1 and abs(frame['pitch']-pitch) < .1, 'invalid hall view')
-            capture(frame, name, hashes, captures)
+            capture(frame, name, hashes, captures, report['views'][0]['fov'])
     directions(report, proofs, texts, hashes, captures, restroom)
     require(total < (2900 if restroom else 1700) and previous[0][3] <= report['ticks'] < 4800, 'hall clock exceeded')
     if progress:
