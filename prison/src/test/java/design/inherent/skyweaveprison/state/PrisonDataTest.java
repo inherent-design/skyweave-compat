@@ -25,6 +25,28 @@ class PrisonDataTest {
         assertThrows(IllegalStateException.class,()->loaded.verifyProfile("b".repeat(64)));
         assertEquals(tag,loaded.save(new CompoundTag(),null));
     }
+    @Test void generatedExitsJoinBothOrdersAfterReopenWithoutAuthoredMappings() {
+        var data=new PrisonData();
+        data.verifyProfile("f".repeat(64));
+        var key=new design.inherent.skyweaveprison.world.MainIslands.Key(-4,5,99L);
+        var island=new NodeLedger.Island("f".repeat(64),key);
+        var a=UUID.randomUUID(); var b=UUID.randomUUID();
+        assertTrue(data.ledger().earn(a,island,NodeLedger.Fact.VISIT));
+        assertFalse(data.ledger().earn(a,island,NodeLedger.Fact.VISIT));
+        assertTrue(data.ledger().earn(b,island,NodeLedger.Fact.DISCOVERY));
+        var ledger=PrisonData.load(data.save(new CompoundTag(),null),null).ledger();
+        assertFalse(ledger.eligible(a,island)); assertFalse(ledger.eligible(b,island));
+        assertTrue(ledger.earned(a,island,NodeLedger.Fact.VISIT));
+        assertFalse(ledger.earned(a,island,NodeLedger.Fact.DISCOVERY));
+        assertFalse(ledger.earned(b,island,NodeLedger.Fact.VISIT));
+        assertTrue(ledger.earned(b,island,NodeLedger.Fact.DISCOVERY));
+        ledger.earn(a,island,NodeLedger.Fact.DISCOVERY);
+        assertTrue(ledger.eligible(a,island)); assertFalse(ledger.eligible(b,island));
+        ledger.earn(b,island,NodeLedger.Fact.VISIT);
+        assertTrue(ledger.eligible(b,island));
+        assertFalse(ledger.eligible(b,new NodeLedger.Island("b".repeat(64),key)));
+        assertTrue(ledger.nodes().isEmpty());
+    }
     @Test void futureSchemaIsNotRewritten() {
         var tag=new CompoundTag();tag.putInt("schema",2);tag.putString("future","preserve this");
         var data=PrisonData.load(tag,null);assertThrows(IllegalStateException.class,data::changed);assertEquals(tag,data.save(new CompoundTag(),null));

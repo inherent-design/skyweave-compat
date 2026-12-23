@@ -9,6 +9,8 @@ import net.minecraft.world.entity.player.Player;
 
 /** Revalidate the delayed symbol choice before native drawing can replace a block or spend chalk. */
 public final class ChalkSymbolCommit {
+    public static java.util.function.BiPredicate<ServerPlayer,MarkDrawingContext> targetAllowed=(actor,context)->true;
+
     public static boolean admit(PacketFlow flow, Player player, MarkDrawingContext context) {
         if (flow != PacketFlow.SERVERBOUND || !(player instanceof ServerPlayer actor) || actor.isSpectator()) return false;
         var level = actor.serverLevel(); var mark = context.markPos(); var surface = context.surfacePos();
@@ -22,7 +24,7 @@ public final class ChalkSymbolCommit {
                 && actor.canInteractWithBlock(mark, 1) && actor.canInteractWithBlock(surface, 1)
                 && level.mayInteract(actor, surface) && level.mayInteract(actor, mark)
                 && actor.mayUseItemAt(surface, context.markFacing(), held)
-                && drawable.canDrawMark(actor, context);
+                && targetAllowed.test(actor, context) && drawable.canDrawMark(actor, context);
     }
 
     private ChalkSymbolCommit() {}

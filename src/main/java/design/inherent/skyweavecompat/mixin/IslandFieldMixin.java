@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = IslandField.class, remap = false)
-public abstract class IslandFieldMixin implements ProfiledTerrain, GeologicalField, VillageAnchors, VeinField, InteriorField, StyledTerrain {
+public abstract class IslandFieldMixin implements AcceptedPlans, ProfiledTerrain, GeologicalField, VillageAnchors, VeinField, InteriorField, StyledTerrain {
     @Shadow @Final private IslandClusterSampler clusterSampler;
     @Shadow @Final private IslandDescriptorFactory descriptorFactory;
     @Shadow @Final private org.sathrek.sky_archipelago.worldgen.generator.field.internal.IslandShapeSampler shapeSampler;
@@ -225,6 +225,14 @@ public abstract class IslandFieldMixin implements ProfiledTerrain, GeologicalFie
 
     @Shadow public abstract IslandDescriptor sampleDominantIslandDescriptor(int x, int z, SkyIslandSettings settings);
     @Shadow private List<IslandTerrainPlan> terrainPlansForCell(int x, int z, SkyIslandSettings settings) { throw new AssertionError(); }
+
+    @Shadow private int effectiveClusterSpacing(SkyIslandSettings settings) { throw new AssertionError(); }
+    @Override public int skyweave$spacing(SkyIslandSettings settings) {
+        return effectiveClusterSpacing(settings);
+    }
+    @Override public List<IslandTerrainPlan> skyweave$plans(int x, int z, SkyIslandSettings settings) {
+        return terrainPlansForCell(x,z,settings);
+    }
 
     @Override public List<VillagePlan.Anchor> skyweave$anchorsNear(int x, int z, SkyIslandSettings settings) {
         if (skyweave$profile == null) return List.of();

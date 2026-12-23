@@ -88,8 +88,12 @@ public final class PrisonSpatialPlanExport {
             case AIR -> new Color(0xe3ebee);
             case WALL -> new Color(0x44505a);
             case FLOOR,STAIR_NORTH,STAIR_EAST,STAIR_SOUTH,STAIR_WEST -> new Color(0xf4b65c);
-            case DETAIL -> new Color(0x718a98);
-            case LIGHT -> new Color(0xfff0af);
+            case DETAIL, TRIM, DECK, SKY, QUARTZ, GLASS, BARS, CROSS_BARS, WOOL, BOOKS, WOOD, TROUGH, PANEL, FITTING -> new Color(0x718a98);
+            case MASONRY -> new Color(0x879484);
+            case IRON -> new Color(0x546271);
+            case CELL_BRICK -> new Color(0x848582);
+            case BENCH -> new Color(0xa87948);
+            case LIGHT, EXIT -> new Color(0xfff0af);
         };
     }
 }

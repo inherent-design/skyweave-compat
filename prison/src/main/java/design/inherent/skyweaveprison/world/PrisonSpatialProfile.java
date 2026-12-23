@@ -1,12 +1,18 @@
 package design.inherent.skyweaveprison.world;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import java.util.Optional;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /** Complete saved inputs for the new structural generator; no legacy template/grid adapter. */
 public record PrisonSpatialProfile(String identity,int schema,long salt,int verticalOffset,
-                                   String wall,String floor,String detail,String light,String stairs) {
-    public static final Codec<PrisonSpatialProfile> CODEC=RecordCodecBuilder.create(i->i.group(
+                                   String wall,String floor,String detail,String light,String stairs,Optional<CourtPolicy> construction) {
+    public PrisonSpatialProfile(String identity,int schema,long salt,int verticalOffset,String wall,String floor,
+                                String detail,String light,String stairs) {
+        this(identity,schema,salt,verticalOffset,wall,floor,detail,light,stairs,Optional.empty());
+    }
+    public static final Codec<PrisonSpatialProfile> CODEC=RecordCodecBuilder.<PrisonSpatialProfile>create(i->i.group(
             Codec.STRING.fieldOf("identity").forGetter(PrisonSpatialProfile::identity),
             Codec.intRange(1,1).fieldOf("schema").forGetter(PrisonSpatialProfile::schema),
             Codec.LONG.fieldOf("salt").forGetter(PrisonSpatialProfile::salt),
@@ -15,8 +21,15 @@ public record PrisonSpatialProfile(String identity,int schema,long salt,int vert
             Codec.STRING.fieldOf("floor").forGetter(PrisonSpatialProfile::floor),
             Codec.STRING.fieldOf("detail").forGetter(PrisonSpatialProfile::detail),
             Codec.STRING.fieldOf("light").forGetter(PrisonSpatialProfile::light),
-            Codec.STRING.fieldOf("stairs").forGetter(PrisonSpatialProfile::stairs)
-    ).apply(i,PrisonSpatialProfile::new));
+            Codec.STRING.fieldOf("stairs").forGetter(PrisonSpatialProfile::stairs),
+            CourtPolicy.CODEC.optionalFieldOf("construction").forGetter(PrisonSpatialProfile::construction)
+    ).apply(i,PrisonSpatialProfile::new)).validate(profile -> profile.validConstruction()
+            ? DataResult.success(profile) : DataResult.error(() -> "Unsupported court network profile"));
+
+    boolean validConstruction() {
+        return construction.isPresent()==identity.equals("skyweave_prison:court_network")
+                && (construction.isEmpty() || verticalOffset==32);
+    }
 
     public PrisonSpatialProfile {
         if (!identifier(identity) || schema!=1 || verticalOffset<0 || verticalOffset>64)

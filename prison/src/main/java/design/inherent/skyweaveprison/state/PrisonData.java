@@ -83,13 +83,14 @@ public final class PrisonData extends SavedData {
             }
             nodes.add(n);
         }
-        tag.put("nodes",nodes);var players=new ListTag();var ids=new HashSet<>(ledger.personal().keySet());ids.addAll(ledger.visits().keySet());
+        tag.put("nodes",nodes);var personal=ledger.personal();var history=ledger.visits();
+        var players=new ListTag();var ids=new HashSet<>(personal.keySet());ids.addAll(history.keySet());
         for(var id:ids) {
             var p=new CompoundTag();p.putUUID("id",id);var states=new ListTag();
-            ledger.personal().getOrDefault(id,Map.of()).forEach((key,value)->{
+            personal.getOrDefault(id,Map.of()).forEach((key,value)->{
                 var n=new CompoundTag();n.putString("id",key);n.putBoolean("discovered",value.discovered());n.putBoolean("stabilized",value.stabilized());n.putBoolean("awakened",value.awakened());states.add(n);
             });
-            p.put("nodes",states);var visits=new ListTag();ledger.visits().getOrDefault(id,Set.of()).forEach(v->visits.add(StringTag.valueOf(v)));p.put("visits",visits);players.add(p);
+            p.put("nodes",states);var visits=new ListTag();history.getOrDefault(id,Set.of()).forEach(v->visits.add(StringTag.valueOf(v)));p.put("visits",visits);players.add(p);
         }
         tag.put("players",players);return tag;
     }

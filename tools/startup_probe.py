@@ -17,6 +17,7 @@ from fixture_files import copy_owned, stage_configs, stage_replay
 import catwalk_world_fixture
 from steamer_world_fixture import steamer_world_snapshot, stage_steamer_world, capture_steamer_world
 from backpack_cold_fixture import backpack_cold_snapshot, capture_backpack_cold_snapshot, stage_backpack_cold_snapshot
+import prison_courts
 import prison_fixture
 import prison_spatial_fixture
 
@@ -214,7 +215,7 @@ def adq_ready(run):
         return False
 
 
-def main():
+def fixture_options(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True, help='Read-only installed game directory')
     parser.add_argument('--java', required=True)
@@ -229,7 +230,11 @@ def main():
     parser.add_argument('--free-anvil', choices=['original', 'repaired'], help='Arranged native Easy Anvils zero-cost menu/consumption controls; requires explicit provider/config inputs')
     parser.add_argument('--extra-mod', type=Path, action='append', default=[], help='Additional explicit read-only artifacts for a bounded startup boundary')
     parser.add_argument('--catwalk-world', type=Path, help='Only with catwalk world-read/refuse modes: exact closed task-owned flat snapshot; original retained')
-    parser.add_argument('--prison-spatial', action='store_true', help='New structural generator native bodies, stairs, and closed-world fixture')
+    parser.add_argument('--prison-spatial', action='store_true', help='Spatial bodies and cold replay. Use standalone for legacy layouts or full with --islands for constructions 4 through 8')
+    parser.add_argument('--prison-spatial-doors', action='store_true',
+                        help='Follow all 17 delivered room routes in both directions in construction 7 or 8')
+    parser.add_argument('--prison-spatial-costs', action='store_true',
+                        help='Measure native construction 7 or 8 plan, emission, lighting and request times')
     parser.add_argument('--prison-spatial-reopen', type=Path, help='Exact closed spatial snapshot; requires --prison-spatial and unchanged cohort')
     parser.add_argument('--prison-spatial-refuse-profile-change', action='store_true', help='Change only the staged saved and datapack spatial offsets and require the original identity refusal')
     parser.add_argument('--expect-reform-private-refusal', help='Standalone control: require the early guard to refuse this exact actual private provider version without rewriting its metadata')
@@ -250,7 +255,7 @@ def main():
     parser.add_argument('--wingsuit-session-root', type=Path, help='Matching marked client root for a separate served native wingsuit session')
     parser.add_argument('--grave-session-root', type=Path, help='Matching owned client root for a separate native TCP grave recovery fixture')
     parser.add_argument('--without-compat', action='store_true', help='Serve a standalone fixture without the optional server capability')
-    parser.add_argument('--islands', action='store_true', help='With terrain/full --serve, create an owned Skyweave world for remote-client checks')
+    parser.add_argument('--islands', action='store_true', help='Use the islands preset for served checks, ADQ or the full spatial Prison fixture')
     parser.add_argument('--seed', type=int, default=42, help='Seed for fresh owned island and prison-generation fixtures; reopens retain their saved seed')
     parser.add_argument('--replay-regions', type=Path, help='Marked bounded region snapshot; no world identity or players')
     parser.add_argument('--replay-dh', type=Path, help='Existing cache copy for natural server-to-client LOD transfer')
@@ -315,7 +320,27 @@ def main():
     parser.add_argument('--adq-rng', type=int, help='Explicit fixture-only native RNG seed for matched comparisons; preserves native algorithm/draws')
     parser.add_argument('--adq-max-ticks', type=int, choices=[3600,7200,12000], default=3600, help='Explicit disposable observation window; product deadlines remain unchanged')
     parser.add_argument('--adq-admission', action='store_true', help='Engineering5+ only: observe actual status ticket mutations per server tick')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    courts = args.prison_spatial and args.scenario == 'full'
+    if args.prison_spatial_doors and (not courts or args.prison_spatial_costs):
+        parser.error('Room walks require a separate full --prison-spatial island fixture without costs')
+    if args.prison_spatial_costs and not courts:
+        parser.error('Spatial costs require --prison-spatial in the full island fixture')
+    if courts:
+        if (not args.islands or args.serve or not args.output or not args.resource_patches
+                or len(args.extra_mod) != 1 or args.heap == '1G' or args.enable or args.adq_cargo or args.adq_search
+                or args.prison_spatial_refuse_profile_change):
+            parser.error('Full spatial review requires isolated --islands, --output, --resource-patches and one --extra-mod probe')
+        try:
+            args.court_version = prison_courts.inputs(args.resource_patches, args.extra_mod[0],
+                                                       args.prison_spatial_costs, doors=args.prison_spatial_doors)
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile) as failure:
+            parser.error(f'Invalid Prison court inputs: {failure}')
+    return parser, args, courts
+
+
+def main():
+    parser, args, courts = fixture_options()
     if args.placement_context and (args.scenario != 'standalone' or args.serve or args.without_compat
                                    or args.common_animation or args.carryon_stack or args.free_anvil
                                    or args.cookery or args.connector or args.dh_queue or args.adq_search
@@ -427,8 +452,8 @@ def main():
     if args.configuration_pack and (not args.serve or args.scenario!='full'):parser.error('--configuration-pack requires full --serve')
     if args.without_compat and (args.scenario != 'standalone' or not args.serve and args.carryon_stack != 'original'):
         parser.error('--without-compat requires standalone with --serve or the original CarryOn control')
-    if args.islands and ((not args.serve and not args.adq_search and not args.adq_cargo) or args.scenario not in {'terrain','full'}):
-        parser.error('--islands requires --serve with terrain or full')
+    if args.islands and not courts and ((not args.serve and not args.adq_search and not args.adq_cargo) or args.scenario not in {'terrain','full'}):
+        parser.error('--islands requires served terrain/full, ADQ or the full spatial Prison fixture')
     if not -(2**63)<=args.seed<2**63:parser.error('--seed must fit a signed Java long')
     if (args.replay_regions or args.replay_dh) and not(args.serve and args.islands):
         parser.error('Replay inputs require an owned served island fixture')
@@ -556,11 +581,11 @@ def main():
         parser.error('Spatial reopen requires --prison-spatial')
     if args.prison_spatial_refuse_profile_change and not args.prison_spatial_reopen:
         parser.error('Spatial changed-profile refusal requires a closed spatial snapshot')
-    if args.prison_spatial and (args.scenario != 'standalone' or args.serve or args.without_compat
+    if args.prison_spatial and (args.scenario not in ('standalone', 'full') or args.serve or args.without_compat
             or any((args.cookery, args.free_anvil, args.connector, args.pack_recipe_graph,
                     args.parachutist_content, args.parachutist_data, args.carryon_stack, args.common_animation,
                     args.deployment, args.rch, args.questlog_claims))):
-        parser.error('--prison-spatial requires its separate non-served standalone fixture')
+        parser.error('--prison-spatial requires its own non-served standalone or full island fixture')
     spatial_input = prison_spatial_fixture.snapshot(args.prison_spatial_reopen) if args.prison_spatial_reopen else None
     properties = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines() if '=' in line)
     version = properties['mod_version']
@@ -569,7 +594,7 @@ def main():
     if len(launch) != 1:
         parser.error(f"Expected the developed-against NeoForge {properties['neo_version']} launch configuration")
     output = args.output.expanduser().resolve() if args.output else ROOT / 'build/verification'
-    bounded_startup = args.scenario in {'standalone', 'unsupported-disabled', 'unsupported-enabled'}
+    bounded_startup = courts or args.scenario in {'standalone', 'unsupported-disabled', 'unsupported-enabled'}
     if args.minimum_free_bytes < 0 or args.minimum_free_bytes and (args.serve or not (bounded_startup or args.pack_recipe_graph or args.cookery == 'steamer')):
         parser.error('--minimum-free-bytes requires a nonnegative reserve and a bounded non-served startup or content control')
     admission = None
@@ -693,6 +718,8 @@ def main():
                 ids = {entry['modId'] for entry in meta.get('mods', [])}
                 retired = ids & {'create_sky_compat', 'sky_village_neighbors', 'veil_iris_fix'}
                 if retired: raise SystemExit('Remove retired integration artifacts from fixture inputs: ' + ', '.join(sorted(retired)))
+                if courts and ids.intersection({'skyweave_prison', 'skyweave_compat_probe'}):
+                    parser.error('Standalone Prison or an installed probe would duplicate the court fixture')
                 if 'skyweave_compat' in ids:
                     continue
                 if args.resource_patches and 'skyweave_resource_patches' in ids:
@@ -716,6 +743,8 @@ def main():
             selected[fixture.name] = hashlib.sha256(fixture.read_bytes()).hexdigest()
         if args.resource_patches:
             source=args.resource_patches.resolve()
+            if courts and (run / 'mods' / source.name).exists():
+                parser.error('Court resource filename conflicts with a staged artifact')
             copy_owned(source,run / 'mods' / source.name,run)
             selected[source.name]=hashlib.sha256(source.read_bytes()).hexdigest()
         for source in args.extra_mod:
@@ -827,7 +856,7 @@ def main():
             if resources.is_file():
                 copy_owned(resources,run / 'mods' / resources.name,run)
                 selected[resources.name]=hashlib.sha256(resources.read_bytes()).hexdigest()
-        # Startup boundaries stay flat; the explicit served fixture qualifies tracked island metadata.
+        # Use the island preset only for the admitted island fixtures.
         preset='skyweave_compat:islands_v1' if args.islands else 'minecraft:flat'
         # The generator must establish its own fresh identity. Distant region replay
         # follows startup and refuses any region the new world already created.
@@ -991,7 +1020,20 @@ def main():
                            '-Dneighbors.probe.prisonSpatial.skyweave_compat=' + expected_compat,
                            '-Dneighbors.probe.prisonSpatial.skyweave_prison=' + expected_prison,
                            '-Dneighbors.probe.prisonSpatial.seed=' + str(args.seed)]
-            spatial_cohort = {'runtime': report['sha256'], 'dependencies': selected}
+            spatial_cohort = {'runtime': report['sha256'], 'dependencies': dict(selected)}
+            if courts:
+                command.insert(1, f'-Dneighbors.probe.prisonSpatial.constructionVersion={args.court_version}')
+                spatial_cohort['courts'] = prison_courts.staged_inputs(
+                    run, mod.name, spatial_cohort, report.get('fixtureConfig', {}), args.seed)
+                if args.court_version >= 5:
+                    spatial_cohort['courts']['constructionVersion'] = args.court_version
+                if args.prison_spatial_doors:
+                    command.insert(1, '-Dneighbors.probe.prisonSpatial.doors=true')
+                    spatial_cohort['courts']['doors'] = True
+                if args.prison_spatial_costs:
+                    command.insert(1, '-Dneighbors.probe.prisonSpatial.costs=true')
+                    spatial_cohort['courts']['costs'] = True
+                report['prisonCourtInputs'] = spatial_cohort['courts']
             if spatial_input:
                 prison_spatial_fixture.stage(*spatial_input, run, spatial_cohort)
                 if args.prison_spatial_refuse_profile_change:
@@ -1091,9 +1133,10 @@ def main():
                 report.update(startup='Done (' in text, exit_code=process.returncode,
                               seconds=round(time.monotonic() - started, 2), passed=False)
                 (output / f'startup-{args.scenario}.json').write_text(json.dumps(report, indent=2) + '\n')
-                raise SystemExit('Owned recipe fixture stopped for capacity; partial report retained, no native acceptance')
-        if args.adq_search or args.adq_cargo or args.dh_data:
+                raise SystemExit('Owned fixture stopped for capacity; partial report retained, no native acceptance')
+        if courts or args.adq_search or args.adq_cargo or args.dh_data:
             (output/'process-retirement.json').write_text(json.dumps({'pid':process.pid,'exitCode':process.returncode,'pollTerminal':process.poll() is not None},indent=2))
+        if args.adq_search or args.adq_cargo or args.dh_data:
             quest=run/'probe-world/adq_quests.json'
             if quest.is_file():shutil.copy2(quest,output/'adq_quests.json')
             if args.adq_capture_world and process.returncode==0 and adq_ready(run):
@@ -1675,8 +1718,11 @@ def main():
             assert proof['status'] == 'PASS', proof
             assert proof['repaired'] is (args.free_anvil == 'repaired'), proof
         if args.prison_spatial and not args.prison_spatial_refuse_profile_change:
-            spatial = prison_spatial_fixture.finish(run, output, spatial_cohort, process.pid, process.returncode,
-                                                   spatial_input, args.minimum_free_bytes)
+            if courts and (not report['passed'] or report.get('resourceGuard', {}).get('stoppedForCapacity', False)):
+                spatial = {'passed': False, 'error': 'Court startup or capacity check failed before capture'}
+            else:
+                spatial = prison_spatial_fixture.finish(run, output, spatial_cohort, process.pid, process.returncode,
+                                                       spatial_input, args.minimum_free_bytes)
             report['prisonSpatial'] = spatial
             report['passed'] = report['passed'] and spatial['passed']
         if args.prison_spatial_refuse_profile_change:

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class TravelBoundaryMixin {
     @Inject(method="changeDimension",at=@At("HEAD"),cancellable=true,require=1)
     private void prison$dimension(DimensionTransition transition,CallbackInfoReturnable<Entity> result) {
-        if(PrisonServer.crossingDenied((Entity)(Object)this,transition.newLevel()))result.setReturnValue(null);
+        if(PrisonServer.transitionDenied((Entity)(Object)this,transition))result.setReturnValue(null);
     }
     @Inject(method="teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z",at=@At("HEAD"),cancellable=true,require=1)
     private void prison$direct(ServerLevel target,double x,double y,double z,Set<RelativeMovement> relative,float yaw,float pitch,CallbackInfoReturnable<Boolean> result) {

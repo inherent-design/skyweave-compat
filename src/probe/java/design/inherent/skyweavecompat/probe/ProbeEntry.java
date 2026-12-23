@@ -13,8 +13,16 @@ public final class ProbeEntry {
     private MinecraftServer pending;
     public ProbeEntry() {
         SideLoadingProbe.install();
+        if (!System.getProperty("neighbors.probe.prisonLifecycle", "").isEmpty()) { new PrisonLifecycleProbe(); return; }
+        if (!System.getProperty("neighbors.probe.prisonCold", "").isEmpty()) { new PrisonColdProbe(); return; }
         if (!System.getProperty("neighbors.probe.catwalkBridge", "").isEmpty()) { new CatwalkBridgeProbe(); return; }
         if (!System.getProperty("neighbors.probe.placementContext", "").isEmpty()) { new BatchPlacementProbe(); return; }
+        if (!System.getProperty("neighbors.probe.prisonActions", "").isEmpty()) { new PrisonJourneyProbe(true); return; }
+        if (!System.getProperty("neighbors.probe.prisonJourney", "").isEmpty()
+                || !System.getProperty("neighbors.probe.prisonDiscovery", "").isEmpty()) {
+            new PrisonJourneyProbe(false);
+            return;
+        }
         if (!System.getProperty("neighbors.probe.prisonSpatial", "").isEmpty()) { new PrisonSpatialProbe(); return; }
         if (!System.getProperty("neighbors.probe.carryonStack", "").isEmpty()) { new CarryOnStackProbe(); return; }
         if (!System.getProperty("neighbors.probe.commonAnimation", "").isEmpty()) { new CommonAnimationActionProbe(); return; }

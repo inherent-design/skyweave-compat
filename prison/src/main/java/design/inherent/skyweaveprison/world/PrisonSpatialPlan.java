@@ -9,12 +9,19 @@ import java.util.*;
 public final class PrisonSpatialPlan {
     public enum Material {
         UNOWNED(false), AIR(false), WALL(true), FLOOR(true), DETAIL(true), LIGHT(true),
-        STAIR_NORTH(true), STAIR_EAST(true), STAIR_SOUTH(true), STAIR_WEST(true);
+        STAIR_NORTH(true), STAIR_EAST(true), STAIR_SOUTH(true), STAIR_WEST(true),
+        TRIM(true), DECK(true), SKY(true), EXIT(false),
+        QUARTZ(true), GLASS(true), BARS(true), CROSS_BARS(true), WOOL(true), BOOKS(true), WOOD(true), TROUGH(true),
+        PANEL(true), FITTING(true), MASONRY(true), IRON(true), BENCH(true), CELL_BRICK(true);
 
         private final boolean solid;
         Material(boolean solid) { this.solid = solid; }
         public boolean solid() { return solid; }
         public Material rotated(int turns) {
+            if ((turns&1)!=0) {
+                if (this==BARS) return CROSS_BARS;
+                if (this==CROSS_BARS) return BARS;
+            }
             var stairs=List.of(STAIR_NORTH,STAIR_EAST,STAIR_SOUTH,STAIR_WEST);
             int index=stairs.indexOf(this);
             return index<0?this:stairs.get(Math.floorMod(index+turns,4));
@@ -66,14 +73,39 @@ public final class PrisonSpatialPlan {
         void column(int x, int z, int minY, int maxY, Material material);
     }
 
+    public enum Fixture {
+        TABLE, BASIN, SINK, TOILET, DESK, STOVE, LOOM, CRAFT, SMITH, FURNACE, ANVIL,
+        FOOD, MEDICAL, STAFF, LAUNDRY, SERVICE;
+        public boolean cache() {
+            return switch (this) {
+                case FOOD, MEDICAL, STAFF, LAUNDRY, SERVICE -> true;
+                default -> false;
+            };
+        }
+        public boolean workstation() { return this==LOOM || this==CRAFT || this==SMITH || this==FURNACE || this==ANVIL; }
+    }
+    /** Horizontal facing in clockwise quarter turns from north. */
+    public record Fitting(Fixture fixture,int facing,long seed) {}
+
+    private final Map<Point,Fitting> fittings;
+    public Map<Point,Fitting> fittings() { return fittings; }
     private final Box bounds;
     private final List<Volume> volumes;
     private final Map<Long, List<Volume>> chunks;
 
     public PrisonSpatialPlan(Box bounds, Collection<Volume> input) {
+        this(bounds,input,Map.of(),2048);
+    }
+
+    // Several complexes can meet in one clipped region. Limit both aggregate and per-chunk work.
+    static PrisonSpatialPlan furnished(Box bounds,Collection<Volume> input,Map<Point,Fitting> fittings) {
+        return new PrisonSpatialPlan(bounds,input,fittings,16384);
+    }
+
+    private PrisonSpatialPlan(Box bounds,Collection<Volume> input,Map<Point,Fitting> fittings,int limit) {
         Objects.requireNonNull(bounds);
         if (bounds.maxX - bounds.minX > 512 || bounds.maxZ - bounds.minZ > 512
-                || bounds.maxY - bounds.minY > 384 || input.isEmpty() || input.size() > 2048)
+                || bounds.maxY - bounds.minY > 384 || input.isEmpty() || input.size() > limit)
             throw new IllegalArgumentException("Spatial plan exceeds finite prototype bounds");
         this.bounds = bounds;
         volumes = input.stream().sorted(Comparator.comparing(Volume::id)).toList();
@@ -87,17 +119,27 @@ public final class PrisonSpatialPlan {
                 for (int z = Math.floorDiv(box.minZ,16); z <= Math.floorDiv(box.maxZ-1,16); z++)
                     index.computeIfAbsent(key(x,z), ignored -> new ArrayList<>()).add(volume);
         }
-        // At most 2,096,128 pairs, independent of how many chunks a volume spans.
-        for (int i=0; i<volumes.size(); i++)
-            for (int j=i+1; j<volumes.size(); j++) {
-                var a=volumes.get(i); var b=volumes.get(j);
-                if (a.priority == b.priority && a.material != b.material
-                        && overlap(a.box,b.box))
-                    throw new IllegalArgumentException("Ambiguous structural write: "+a.id+" / "+b.id);
-            }
+        // Intersecting volumes necessarily share a chunk. Retain the single
+        // pair scan for the published layouts, even for district-wide boxes.
+        if (limit==2048) validatePairs(volumes);
+        else for (var group:index.values()) validatePairs(group);
         var immutable = new HashMap<Long,List<Volume>>();
         index.forEach((key,value) -> immutable.put(key,List.copyOf(value)));
         chunks = Map.copyOf(immutable);
+        this.fittings=Map.copyOf(fittings);
+        for (var point : fittings.keySet())
+            if (materialAt(point.x,point.y,point.z)!=Material.FITTING)
+                throw new IllegalArgumentException("Lost fitting at "+point);
+    }
+
+    private static void validatePairs(List<Volume> group) {
+        if (group.size()>2048) throw new IllegalArgumentException("Structural chunk budget exceeded");
+        for (int i=0; i<group.size(); i++)
+            for (int j=i+1; j<group.size(); j++) {
+                var a=group.get(i); var b=group.get(j);
+                if (a.priority == b.priority && a.material != b.material && overlap(a.box,b.box))
+                    throw new IllegalArgumentException("Ambiguous structural write: "+a.id+" / "+b.id);
+            }
     }
 
     private static boolean overlap(Box a, Box b) {
@@ -134,7 +176,7 @@ public final class PrisonSpatialPlan {
             if (material == Material.UNOWNED) continue;
             if (!runs.isEmpty()) {
                 var last=runs.getLast();
-                if (last.maxY == from && last.material == material) {
+                if (material!=Material.FITTING && last.maxY == from && last.material == material) {
                     runs.set(runs.size()-1,new Run(last.minY,to,material)); continue;
                 }
             }

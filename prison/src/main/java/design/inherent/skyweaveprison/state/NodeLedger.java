@@ -37,6 +37,17 @@ public final class NodeLedger {
     public Map<UUID, Map<String, Personal>> personal() {
         var result = new HashMap<UUID, Map<String, Personal>>(); personal.forEach((p,v)->result.put(p,Map.copyOf(v))); return Map.copyOf(result);
     }
+    public record HistoryCounts(long visits,long discoveries,long authoredDestinations) {}
+    public HistoryCounts history(UUID player) {
+        long visited=0,discovered=0,authored=0;
+        for(String key:visits.getOrDefault(player,Set.of())){
+            if(key.startsWith(world+"/court/")){
+                if(key.endsWith("/VISIT"))visited++;
+                else if(key.endsWith("/DISCOVERY"))discovered++;
+            }else authored++;
+        }
+        return new HistoryCounts(visited,discovered,authored);
+    }
     public Map<UUID, Set<String>> visits() {
         var result = new HashMap<UUID, Set<String>>(); visits.forEach((p,v)->result.put(p,Set.copyOf(v))); return Map.copyOf(result);
     }
@@ -70,6 +81,30 @@ public final class NodeLedger {
         if (reverse(key).isEmpty()) throw new IllegalArgumentException("Visit has no current destination mapping");
         if(!visited(player,key)&&visits.getOrDefault(player,Set.of()).size()>=4096)throw new IllegalArgumentException("Personal prison history is full; inspect it before adding more mappings");
         visits.computeIfAbsent(player,p->new HashSet<>()).add(key);
+    }
+    /** Generated facts have no authored node dependency. Their namespace cannot match a dimension ID. */
+    public enum Fact { VISIT, DISCOVERY }
+    public record Island(String profile, design.inherent.skyweaveprison.world.MainIslands.Key key) {
+        public Island {
+            if (!profile.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("Invalid island profile");
+            Objects.requireNonNull(key);
+        }
+        String path(Fact fact) {
+            return "/court/"+profile+"/"+key.cellX()+"/"+key.cellZ()+"/"+key.seed()+"/"+fact.name();
+        }
+    }
+    public boolean earn(UUID player,Island island,Fact fact) {
+        var key=world+island.path(fact);
+        if (visited(player,key)) return false;
+        var history=visits.computeIfAbsent(player,p->new HashSet<>());
+        if (history.size()>=4096) throw new IllegalArgumentException("Personal prison history is full");
+        return history.add(key);
+    }
+    public boolean earned(UUID player,Island island,Fact fact) {
+        return visited(player,world+island.path(fact));
+    }
+    public boolean eligible(UUID player,Island island) {
+        return earned(player,island,Fact.VISIT) && earned(player,island,Fact.DISCOVERY);
     }
     public boolean visited(UUID player,String key) { return visits.getOrDefault(player,Set.of()).contains(key); }
     public boolean eligible(UUID player,String node) { var n=node(node); return n.destination!=null && state(player,node).ready() && visited(player,n.destination.key()); }

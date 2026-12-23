@@ -11,6 +11,11 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 @EventBusSubscriber(modid=PrisonContent.ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 public final class PrisonClient {
+    @SubscribeEvent
+    public static void shaders(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+        if (PrisonContent.active()) NightCeiling.reload(event);
+    }
+
     private static Set<BlockPos> awakened=Set.of();
     @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Block event) {
         if(!PrisonContent.active())return;

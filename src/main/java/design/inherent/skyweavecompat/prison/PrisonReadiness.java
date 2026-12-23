@@ -9,6 +9,19 @@ import org.objectweb.asm.tree.ClassNode;
 /** Check only the three selected prison boundaries, without defining foreign classes. */
 public final class PrisonReadiness {
     private PrisonReadiness() {}
+
+    public static boolean content(FeatureSelection selection) {
+        return "0.2.2-prison-dev.3".equals(selection.installed().get("skyweave_prison"))
+                && selection.installed().containsKey("skyweave_resource_patches");
+    }
+
+    /** The older general symbol guard remains independent of this content bridge. */
+    public static boolean marks(FeatureSelection selection) {
+        return selection.enabled(Feature.CHALK_SYMBOL_COMMIT)
+                && "2.0.6".equals(selection.installed().get("chalk"))
+                && content(selection)
+                && selection.installed().containsKey("skyweave_resource_patches");
+    }
     public record Target(String owner,String name,String descriptor,boolean isStatic,boolean field) {
         public Target(String owner,String name,String descriptor,boolean isStatic) { this(owner,name,descriptor,isStatic,false); }
     }
