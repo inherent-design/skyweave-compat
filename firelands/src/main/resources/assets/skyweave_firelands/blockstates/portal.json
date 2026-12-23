@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "skyweave_firelands:block/portal_ew"
+    },
+    "axis=x": {
+      "model": "skyweave_firelands:block/portal_ns"
+    }
+  }
+}

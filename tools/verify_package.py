@@ -16,6 +16,7 @@ reform_maximum = sys.argv[5]
 reform_development_exception = sys.argv[6]
 reform_range = f'[{reform_minimum},{reform_maximum})'
 prison_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('prison_version='))
+firelands_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('firelands_version='))
 with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar') as jar:
     names = set(jar.namelist())
     metadata = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
@@ -65,7 +66,8 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
             assert jar.read(notice) == expected and sources.read(notice) == expected, notice
     bootstrap_path = f'META-INF/jarjar/skyweave-compat-bootstrap-{version}.jar'
     prison_path = f'META-INF/jarjar/skyweave-prison-{prison_version}.jar'
-    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path}) for n in names)
+    firelands_path = f'META-INF/jarjar/skyweave-firelands-{firelands_version}.jar'
+    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path, firelands_path}) for n in names)
     assert json.loads(jar.read('META-INF/jarjar/metadata.json')) == {'jars': [{
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-compat-bootstrap'},
         'version': {'range': f'[{version}]', 'artifactVersion': version},
@@ -74,7 +76,29 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-prison'},
         'version': {'range': f'[{prison_version}]', 'artifactVersion': prison_version},
         'path': prison_path, 'isObfuscated': False,
+    }, {
+        'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-firelands'},
+        'version': {'range': f'[{firelands_version}]', 'artifactVersion': firelands_version},
+        'path': firelands_path, 'isObfuscated': False,
     }]}
+    assert jar.read(firelands_path) == (root / f'firelands/build/libs/skyweave-firelands-{firelands_version}.jar').read_bytes()
+    with zipfile.ZipFile(io.BytesIO(jar.read(firelands_path))) as firelands:
+        assert firelands.testzip() is None
+        mod = tomllib.loads(firelands.read('META-INF/neoforge.mods.toml').decode())['mods'][0]
+        assert (mod['modId'], mod['version']) == ('skyweave_firelands', firelands_version)
+        assert 'design/inherent/skyweavefirelands/Firelands.class' in firelands.namelist()
+        data = 'data/skyweave_firelands/'
+        dimension = json.loads(firelands.read(data + 'dimension/firelands.json'))
+        assert dimension['type'] == 'skyweave_firelands:firelands'
+        assert dimension['generator']['biome_source']['biomes'][0]['biome'] == dimension['type']
+        for feature in ('fire_patch', 'quartz_veins'):
+            modifier = json.loads(firelands.read(data + f'neoforge/biome_modifier/{feature}_biome_modifier.json'))
+            assert modifier['biomes'] == dimension['type']
+            assert modifier['features'] == f'skyweave_firelands:{feature}'
+        for resource in (root / 'firelands/src/main/resources').rglob('*'):
+            if resource.is_file() and resource.suffix in ('.json', '.png', '.mcmeta'):
+                name = resource.relative_to(root / 'firelands/src/main/resources').as_posix()
+                assert firelands.read(name) == resource.read_bytes(), name
     assert jar.read(bootstrap_path) == (root / f'build/libs/skyweave-compat-bootstrap-{version}.jar').read_bytes()
     assert jar.read(prison_path) == (root / f'prison/build/libs/skyweave-prison-{prison_version}.jar').read_bytes()
     with zipfile.ZipFile(io.BytesIO(jar.read(prison_path))) as prison:

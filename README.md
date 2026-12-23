@@ -15,6 +15,7 @@ Compat repairs interactions between supported gameplay, equipment, world-generat
 - **Graphics:** connected glass, held items, shaders, distant terrain, and rendering on moving structures.
 - **Island worlds:** an optional world preset with island-relative resources, climate, water, and structure placement.
 - **Server administration:** permission-controlled terrain discovery, structure searches, and server-policy settings.
+- **Firelands:** build a smooth basalt frame and use a [Firelands Portal Igniter](docs/firelands.md) to reach a volcanic dimension. Firelands ships inside Compat and works without the modpack.
 - **Alpha pack content:** the [Prison dimension](docs/prison.md) adds a spatial labyrinth and personal return nodes when Skyweave: Resource Patches is installed. Temporary operator access is available; natural entrances and challenges remain later work.
 
 The [DnD/Deco catwalk bridge](docs/developers/construction.md#dnd-deco-catwalks) adds ten gold/netherite forms using Deco behavior and DnD finishes. Both providers, Create, and their required dependencies are needed for that bridge. A save opened with the bridge enabled requires that cohort on subsequent opens; keep Compat and those providers installed. Native payment, recovery, saved reopening, and arranged visual checks cover the selected forms; [verification](docs/developers/verification/gameplay.md#dnddeco-catwalk-bridge-december-20-2026) records their limits.

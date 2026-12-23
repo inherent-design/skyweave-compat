@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "skyweave_firelands:item/portal_igniter"
+  }
+}

@@ -262,6 +262,7 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
     def destination = layout.buildDirectory.file('generated/bootstrap/META-INF/jarjar/metadata.json')
     inputs.property 'version', project.version
     inputs.property 'prison_version', prison_version
+    inputs.property 'firelands_version', firelands_version
     outputs.file destination
     doLast {
         def target = destination.get().asFile
@@ -276,6 +277,11 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
             version: [range: "[${prison_version}]", artifactVersion: prison_version.toString()],
             path: "META-INF/jarjar/skyweave-prison-${prison_version}.jar",
             isObfuscated: false
+        ], [
+            identifier: [group: project.group.toString(), artifact: 'skyweave-firelands'],
+            version: [range: "[${firelands_version}]", artifactVersion: firelands_version.toString()],
+            path: "META-INF/jarjar/skyweave-firelands-${firelands_version}.jar",
+            isObfuscated: false
         ]]]) + '\n', 'UTF-8')
     }
 }
@@ -286,6 +292,7 @@ tasks.named('jar', Jar) {
     from('licenses') { into 'licenses' }
     from(bootstrapJar.flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(project(':prison').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
+    from(project(':firelands').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(layout.buildDirectory.dir('generated/bootstrap'))
 }
 tasks.named('sourcesJar', Jar) {
@@ -294,9 +301,11 @@ tasks.named('sourcesJar', Jar) {
     from('licenses') { into 'licenses' }
     from sourceSets.bootstrap.allSource
     from('prison/src') { into 'prison/src' }
+    from('firelands/src') { into 'firelands/src' }
     from('prison/build.gradle') { into 'prison' }
+    from('firelands/build.gradle') { into 'firelands' }
 }
-tasks.named('check') { dependsOn ':prison:check' }
+tasks.named('check') { dependsOn ':prison:check', ':firelands:check' }
 tasks.register('preparePackagedClient') {
     group = 'verification'
     description = 'Prepare native launch inputs for disposable packaged-client probes without launching Minecraft.'

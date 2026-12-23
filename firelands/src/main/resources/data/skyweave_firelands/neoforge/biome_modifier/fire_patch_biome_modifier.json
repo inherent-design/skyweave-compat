@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "skyweave_firelands:firelands",
+  "features": "skyweave_firelands:fire_patch",
+  "step": "surface_structures"
+}
