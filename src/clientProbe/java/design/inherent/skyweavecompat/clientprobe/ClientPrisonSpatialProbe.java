@@ -653,7 +653,7 @@ final class ClientPrisonSpatialProbe {
         }
         if(generator.profile.construction().orElseThrow().version()>=5) {
             int housing=route.indexOf(route.stream().filter(v->v.name().equals("housing")).findFirst().orElseThrow());
-            route.add(housing+1,new View("opposite-housing",local(r+14,7,center),-90,-12,false));
+            route.add(housing+1,new View("opposite-housing",local(r+12,7,center),-90,0,false));
             if (marker.has("housingTour") && marker.get("housingTour").getAsBoolean()) {
                 var survey=generator.housing(socket);
                 report.addProperty("housingRing",survey.ring());
@@ -789,6 +789,14 @@ final class ClientPrisonSpatialProbe {
                     require(!state.isAir(),"Expected fitting at "+at);
                     expected.put(at,state);
                 }
+                if(scene.name().equals("mess")) {
+                    for(var at:List.of(local(-r-44,39,center-15),local(-r-30,54,center-10),
+                            local(-r-28,36,center-10),local(-r-30,39,center-22))) {
+                        var state=generator.stateAt(at.getX(),at.getY(),at.getZ());
+                        require(!state.isAir(),"Missing dining hall enclosure at "+at);
+                        expected.put(at,state);
+                    }
+                }
                 expectedBody=Map.copyOf(expected);
                 require(!expected.get(feet.below()).isAir()&&expected.get(feet.above()).isAir()
                         &&generator.stateAt(feet.getX(),feet.getY(),feet.getZ()).isAir(),"Obstructed "+scene.name());
@@ -919,6 +927,18 @@ final class ClientPrisonSpatialProbe {
             if(courts) {
                 var scene=route.get(view);
                 if(!mc.player.blockPosition().equals(scene.feet())) {frames=0;return;}
+                // A survey can return from a remote wing before Sodium has
+                // rebuilt the dining hall. Queue idle alone can show open sky.
+                if(scene.name().equals("mess")) {
+                    int r=socket.radius();
+                    for(int depth:new int[]{14,22,30,38,44}) {
+                        var floor=local(-r-depth,36,20+r-10);
+                        if(phaseTicks<40 || !mc.levelRenderer.isSectionCompiled(floor)
+                                || !mc.levelRenderer.isSectionCompiled(floor.above(18))) {
+                            frames=0;return;
+                        }
+                    }
+                }
                 if(scene.sky()&&(!mc.levelRenderer.isSectionCompiled(sky)
                         ||!mc.levelRenderer.getFrustum().isVisible(new net.minecraft.world.phys.AABB(sky)))) {
                     frames=0;return;

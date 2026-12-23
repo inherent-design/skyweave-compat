@@ -44,6 +44,17 @@ def controls(report):
     return COMMON
 
 
+def preparation_ticks(report, contact):
+    """The original spawn fixture predates the longer unloaded-center budget."""
+    command_root(report)
+    if report['skyweave_compat'] in ('0.56.0', '0.59.0-prison-dev.1'):
+        return 100
+    require(type(contact.get('mainCenterLoaded')) is bool, 'missing center observation')
+    expected = 100 if contact['mainCenterLoaded'] else 600
+    require(report.get('preparationTicks') == expected, 'wrong contact budget')
+    return expected
+
+
 def timeline(report, marker, reading, *, profile=PROFILE):
     require(report['passed'] is report['actualServerStopped'] is True and report['remainingPlayers'] == 0
             and 'error' not in report and report['mode'] == ('read' if reading else 'write')
@@ -65,7 +76,10 @@ def timeline(report, marker, reading, *, profile=PROFILE):
     trace = report['trace']
     require([s.split()[1] for s in trace] == phases and report['phase'] == phases[-1], 'wrong phases')
     ticks = [int(s.split()[0]) for s in trace] + [report['tick']]
-    require(ticks[0] == 1 and ticks[-1] <= 1600 and all(0 < b-a <= 220 for a, b in zip(ticks, ticks[1:])),
+    crossing = max(220, preparation_ticks(report, actors(report, 'SPAWN_RETURN')[0]) + 20) if reading else 220
+    require(ticks[0] == 1 and ticks[-1] <= 1600
+            and all(0 < b-a <= (crossing if phase == 'SPAWN_RETURN' else 220)
+                    for phase, a, b in zip(phases, ticks, ticks[1:])),
             'phase bounds')
     for phase, tick in zip(phases, ticks):
         pair = actors(report, phase)
@@ -82,7 +96,8 @@ def timeline(report, marker, reading, *, profile=PROFILE):
     require([row['actor'] for row in complete] == [FIRST, SECOND]
             and all(row['visited'] is True and row['travel']['activeTrips'] == 0 and row['operator'] is False
                     for row in complete) and complete[0]['discovered'] is True, 'incomplete final authority')
-    replies = ['eligible'] if reading else ['away', 'visited', 'preparing', 'held', 'eligible']
+    outside = 'idle' if command_root(report) == 'skyweave prison' else 'away'
+    replies = ['eligible'] if reading else [outside, 'visited', 'preparing', 'held', 'eligible']
     questions = rows(report, 'ask-status')
     require(report['peerReplies'] == [] and report['statusReplies'] == replies
             and [r['expectedReply'] for r in questions] == replies, 'private reply mismatch')
@@ -93,7 +108,7 @@ def timeline(report, marker, reading, *, profile=PROFILE):
     for row in questions:
         require(row['actor'] == FIRST and row['operator'] is False and row['visited'] is True,
                 'query actor changed')
-        if row['expectedReply'] != 'away':
+        if row['expectedReply'] != outside:
             require(row['dimension'] == PRISON and row['loadedExit'] is True
                     and row['block'] == (EXIT if row['expectedReply'] in ('held', 'preparing') else APPROACH)
                     and row['discovered'] == (row['expectedReply'] != 'visited'), 'wrong local facts')
@@ -107,6 +122,7 @@ def priority_trace(report):
     hints = []
     ticket = None
     evidence = rows(report, 'priority')
+    window = preparation_ticks(report, start) + 1
     require(start.get('mainCenterLoaded') is False and 1 <= len(evidence) <= 4, 'missing cold priority trace')
     for age, row in enumerate(evidence, 1):
         state = row['travel']
@@ -115,7 +131,7 @@ def priority_trace(report):
                 and row['tick'] == start['tick']+age and row['serverTick'] == start['serverTick']+age
                 and row['visited'] is row['discovered'] is True and row['operator'] is False
                 and row['block'] == state['contact'] == EXIT and row['dimension'] == PRISON
-                and state['pending'] is True and state['activeTrips'] == 1 and state['ticksLeft'] == 101-age
+                and state['pending'] is True and state['activeTrips'] == 1 and state['ticksLeft'] == window-age
                 and state['policy'] == {'additionalChunks': 3, 'reach': 64}, 'priority outside contact budget')
         require(search['batches'] == search['previews'] == len(search['priority']) == age
                 and search['priority'][:-1] == hints and search['originalSize'] == 33
@@ -159,7 +175,8 @@ def preparation_trace(report, start, finish, evidence, *, timeout=False):
     samples = report['preparation']
     reading = report['mode'] == 'read'
     expected = finish['serverTick'] - start['serverTick'] - int(reading)
-    require(len(samples) == expected and 1 <= expected <= 101, 'incomplete preparation timeline')
+    window = preparation_ticks(report, start) + 1
+    require(len(samples) == expected and 1 <= expected <= window, 'incomplete preparation timeline')
     boundaries = {row['serverTick']: row['travel']['search'] for row in evidence}
     last = None
     elapsed = chunks = examined = completed = 0
@@ -167,7 +184,7 @@ def preparation_trace(report, start, finish, evidence, *, timeout=False):
     dispatch = on_miss(report)
     returned = False
     for age, row in enumerate(samples, 1):
-        require(row['serverTick'] == start['serverTick']+age and row['ticksLeft'] == 101-age
+        require(row['serverTick'] == start['serverTick']+age and row['ticksLeft'] == window-age
                 and type(row['elapsedMs']) is int and row['elapsedMs'] >= elapsed,
                 'changed deadline or sample order')
         require(0 <= row['predictions']-completed <= 1 and row['predictions'] <= 24
@@ -202,7 +219,7 @@ def preparation_trace(report, start, finish, evidence, *, timeout=False):
     require(chunks == search['chunks'] and completed == len(search['predictions'])
             and 0 <= search['examined']-examined <= (16 if reading else 0), 'changed final area or budget')
     if timeout:
-        require(reading and finish['why'] == 'return-failed' and search['examined'] == examined
+        require(reading and expected == window and finish['why'] == 'return-failed' and search['examined'] == examined
                 and not search.get('selected') and search['total'].get('READY', 0) == 0,
                 'timeout contains an approved or unobserved landing')
     elif reading:
@@ -270,6 +287,7 @@ def dependency_trace(report, *, timeout=False, prior=None):
     phase = 'RETRY_RETURN' if prior else 'SPAWN_RETURN' if reading else 'CANCEL_PENDING'
     start = actors(report, phase)[0]['serverTick']
     trace = report['arrivalTrace']
+    window = preparation_ticks(report, actors(report, phase)[0]) + 1
     require('arrival-trace-only' in report['checks'] and report['acceptedMain'] == MAIN
             and (trace['chunkX'], trace['chunkZ']) == (MAIN['x']//16, MAIN['z']//16),
             'unmatched arrival observer')
@@ -279,15 +297,15 @@ def dependency_trace(report, *, timeout=False, prior=None):
         end = actors(report, 'CANCEL_HELD')[0]
     centers = end['travel']['search']['centers']
     samples = report['preparation']
-    require(1 <= len(samples) <= 101 and len(centers) <= 4
+    require(1 <= len(samples) <= window and len(centers) <= 4
             and end['serverTick'] == start + len(samples) + int(reading)
-            and (not timeout or len(samples) == 101), 'arrival trace duration')
+            and (not timeout or len(samples) == window), 'arrival trace duration')
     checkpoints = {start: None}
     previous = 0
     for age, sample in enumerate(samples, 1):
         count = sample['chunks']
         require(type(count) is int and previous <= count <= min(previous+1, len(centers))
-                and sample['serverTick'] == start+age and sample['ticksLeft'] == 101-age,
+                and sample['serverTick'] == start+age and sample['ticksLeft'] == window-age,
                 'arrival trace countdown or area order')
         center = centers[count-1] if count else None
         arrival_window(sample, center, sample['readiness'] == 'ready')
@@ -348,7 +366,7 @@ def personal_cancellation(writer):
             and state(peer['ownerBefore']) == state(peer['ownerAfter']) == state(pending['travel'])
             and pending['travel']['activeTrips'] == 1 and pending['travel']['outcome'] == 'preparing'
             and live['contact'] == EXIT and live['activeTrips'] == 1 and live['pending'] is True
-            and live['outcome'] == 'preparing' and live['ticksLeft'] == 97, 'peer changed pending crossing')
+            and live['outcome'] == 'preparing' and live['ticksLeft'] == preparation_ticks(writer, start) - 3, 'peer changed pending crossing')
     end = owner['ownerAfter']
     require(end['contact'] == EXIT and end['outcome'] == 'cancelled' and end['pending'] is False
             and end['ticksLeft'] == end['activeTrips'] == end['ticketRadius'] == 0
@@ -357,11 +375,14 @@ def personal_cancellation(writer):
             and state(end) == state(retired['travel']) == state(repeat['ownerBefore'])
             == state(repeat['ownerAfter']) == state(held['travel']), 'repeat changed retired crossing')
     final, other = rows(writer, 'status-complete')
-    prefix = ['status.away', 'travel.preparing', 'travel.arrived', 'status.visited',
-              'travel.preparing', 'status.preparing']
-    require(packets(peer) == [] and packets(witness) == packets(other) == ['travel.no_pending']
+    current = command_root(writer) == 'skyweave prison'
+    idle = 'travel.idle' if current else 'travel.no_pending'
+    entry = (['status.idle', 'travel.entering', 'travel.entered'] if current else
+             ['status.away', 'travel.preparing', 'travel.arrived'])
+    prefix = entry + ['status.visited', 'travel.preparing', 'status.preparing']
+    require(packets(peer) == [] and packets(witness) == packets(other) == [idle]
             and packets(owner) == prefix and packets(repeat) == prefix + ['travel.cancelled']
-            and packets(final) == prefix + ['travel.cancelled', 'travel.no_pending', 'status.held', 'status.eligible'],
+            and packets(final) == prefix + ['travel.cancelled', idle, 'status.held', 'status.eligible'],
             'incorrect private cancellation packets')
 
 
@@ -515,6 +536,7 @@ def worker_trace(report, *, promoted=None, timeout=False, preview_timeout=False,
     immediate = on_miss(report)
     start = actors(report, phase)[0]
     evidence = rows(report, 'prediction')
+    window = preparation_ticks(report, start) + 1
     require(start.get('mainCenterLoaded') is False and 1 <= len(evidence) <= 8
             and not rows(report, 'priority'), 'missing or mixed worker evidence')
     age = 0
@@ -525,10 +547,10 @@ def worker_trace(report, *, promoted=None, timeout=False, preview_timeout=False,
         state = row['travel']
         search = state['search']
         require(ticket is None and row['phase'] == phase and row['actor'] == FIRST
-                and previous < age <= (101 if reading else 4) and row['serverTick'] == start['serverTick']+age
+                and previous < age <= (window if reading else 4) and row['serverTick'] == start['serverTick']+age
                 and row['visited'] is row['discovered'] is True and row['operator'] is False
                 and row['block'] == state['contact'] == EXIT and row['dimension'] == PRISON
-                and state['pending'] is True and state['activeTrips'] == 1 and state['ticksLeft'] == 101-age
+                and state['pending'] is True and state['activeTrips'] == 1 and state['ticksLeft'] == window-age
                 and state['policy'] == {'additionalChunks': 3, 'reach': 64}, 'worker outside contact budget')
         require(search['originalSize'] == 33
                 and search['original'] == search['total'] == {}
@@ -635,7 +657,7 @@ def writer_checks(writer, marker, *, require_priority=False, require_worker=Fals
             and away['phase'] == 'SPAWN_VISIT' and beside['phase'] == 'BESIDE'
             and beside['tick'] == steps['CANCEL_PENDING'] == steps['BESIDE'] + 15, 'wrong approach')
     require(pending['phase'] == 'CANCEL_PENDING' and pending['tick'] == steps['CANCEL_PENDING'] + 2
-            and pending['travel']['pending'] is True and pending['travel']['ticksLeft'] == 99
+            and pending['travel']['pending'] is True and pending['travel']['ticksLeft'] == preparation_ticks(writer, actors(writer, 'CANCEL_PENDING')[0]) - 1
             and pending['travel']['contact'] == EXIT and steps['CANCEL_HELD'] == pending['tick'] + 2,
             'missing pending crossing')
     require(held['phase'] == 'CANCEL_HELD' and held['tick'] == steps['CANCEL_HELD'] + 3
@@ -699,11 +721,12 @@ def approval(reader, event, *, promoted=None, retry=False):
     elapsed = event['serverTick'] - actors(reader, phase)[0]['serverTick']
     path = search_path(MAIN, state['search'], promoted=promoted)
     x, y, z = xyz(dest['feet'])
+    window = preparation_ticks(reader, actors(reader, phase)[0]) + 1
     require(event['actor'] == FIRST and event['phase'] == phase and event['block'] == EXIT
             and event['operator'] is event['alreadyCancelled'] is False and event['discovered'] is event['visited'] is True
             and state['pending'] is True and state['outcome'] == 'event' and state['readiness'] == 'ready'
-            and state['contact'] == EXIT and state['activeTrips'] == 1 and state['ticksLeft'] == 101 - elapsed
-            and state['search']['batches'] <= elapsed <= 101 and dest['visible'] is dest['entitiesLoaded'] is True
+            and state['contact'] == EXIT and state['activeTrips'] == 1 and state['ticksLeft'] == window - elapsed
+            and state['search']['batches'] <= elapsed <= window and dest['visible'] is dest['entitiesLoaded'] is True
             and dest['dimension'] == WORLD and (dest['chunkX'], dest['chunkZ']) == (x//16, z//16)
             and path[-1] == (x, z) and state['search']['feetY'] == y
             and tuple(map(float, event['target'].split())) == (x+.5, y, z+.5), 'invalid approval')
@@ -717,7 +740,9 @@ def approval(reader, event, *, promoted=None, retry=False):
 
 
 def retry_report(reader):
-    retry = dict(reader['recontact'], mode=reader['mode'], checks=reader['checks'], acceptedMain=reader['acceptedMain'])
+    retry = dict(reader['recontact'], mode=reader['mode'], checks=reader['checks'], acceptedMain=reader['acceptedMain'],
+                 skyweave_compat=reader['skyweave_compat'], skyweave_prison=reader['skyweave_prison'],
+                 preparationTicks=reader.get('preparationTicks'))
     if 'previewSteps' in reader:
         retry['previewSteps'] = reader['previewSteps']
     if on_miss(reader):

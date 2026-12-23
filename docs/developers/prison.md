@@ -164,7 +164,7 @@ A new status check or an exit event clears the previous status reply from closed
 
 ### Landing preparation
 
-When several island chunks need the same structure plan, one worker fits the families in order. After each successful step it publishes an immutable result. A chunk that only needs earlier families can use them while later work continues. A chunk that still needs the active step waits for it. A failed step leaves earlier results intact for the next request. This changes when terrain workers can proceed. The crossing still needs live inspection and approval within 100 ticks.
+When several island chunks need the same structure plan, one worker fits the families in order. After each successful step it publishes an immutable result. A chunk that only needs earlier families can use them while later work continues. A chunk that still needs the active step waits for it. A failed step leaves earlier results intact for the next request. This changes when terrain workers can proceed. Personal crossings still need live inspection and approval within 600 ticks for an initially unloaded center or 100 ticks for a loaded center. Operator trips retain the 100-tick limit.
 
 Within one synchronous family fit, Compat can reuse an island interior decision at the same cell. `FitCavities` checks the field, descriptor, coordinates, height bounds, interior kind, openings and parent frame. Each read still applies its own exterior intervals, water seals, bed protection and skylight. The fit discards its samples on return or failure. No cache travels with the player or enters the save.
 
@@ -208,7 +208,7 @@ All crossings use the same readiness check. `awaiting-visible-chunk` means a ret
 
 The request samples in `PrisonServer.returnStatus` track each current chunk from `queued` through `dispatching`, `native` and `full` or `failed`. Times are nanoseconds since the request entered the queue. A value of -1 marks a boundary the request has yet to reach. A full chunk can still be waiting for visibility or entity data.
 
-The pack can extend the search to the remaining columns in the same chunk and up to three more chunks on that main island. A provider preview must identify dry ground on the same main before the next ticket request. Each new area replaces the previous ticket within the original 100-tick deadline. A traveller whose initial footprint spans multiple chunks keeps the original search.
+The pack can extend the search to the remaining columns in the same chunk and up to three more chunks on that main island. A provider preview must identify dry ground on the same main before the next ticket request. Each new area replaces the previous ticket within the original crossing deadline. A traveller whose initial footprint spans multiple chunks keeps the original search.
 
 Each active search reads at most 16 live columns and one provider preview per tick. The server admits up to four concurrent trips. The cap for one search is 1,024 columns and 24 metadata previews. The center prediction consumes one of those 24 slots. Each initial prediction takes one batch with zero live columns. `PrisonServer.returnStatus` reports the current attempt or last outcome and separates the original sample counts from total rejection counts. Batch timings combine the server's submission and consumption work. The separate `queueNanos` and `providerNanos` values cover the worker wait and metadata call. The result records `lastStep` even when the worker finishes between server ticks. Chunk loading and transport have separate lifecycles.
 

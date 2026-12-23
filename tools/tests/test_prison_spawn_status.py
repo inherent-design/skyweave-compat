@@ -323,6 +323,23 @@ class PersonalCancellation(unittest.TestCase):
         writer['observations'].extend(dict(r, why='cancel-command') for r in commands)
         return json.loads(json.dumps([writer, reader, marker]))
 
+    def test_current_cancel_packets_distinguish_entry_and_personal_return(self):
+        writer, _, _ = self.trial()
+        writer.update(skyweave_compat='0.59.0-prison-dev.5', skyweave_prison='0.2.2-prison-dev.5',
+                      preparationTicks=600)
+        control.actors(writer, 'CANCEL_PENDING')[0]['mainCenterLoaded'] = False
+        control.rows(writer, 'cancel-command')[1]['ownerBefore']['ticksLeft'] = 597
+        for row in writer['observations']:
+            if 'messages' in row:
+                row['messages'] = (row['messages'].replace('status.away', 'status.idle')
+                                   .replace('travel.preparing', 'travel.entering', 1)
+                                   .replace('travel.arrived', 'travel.entered')
+                                   .replace('travel.no_pending', 'travel.idle'))
+        control.personal_cancellation(writer)
+        control.rows(writer, 'cancel-command')[1]['messages'] = '[]'
+        with self.assertRaisesRegex(ValueError, 'incorrect private'):
+            control.personal_cancellation(writer)
+
     def test_peer_owner_and_repeat_cancel_on_the_same_held_contact(self):
         writer, reader, marker = self.trial()
         self.assertTrue(control.cancel_protocol(writer, marker, reader, required=True))
@@ -1744,6 +1761,24 @@ class ArrivalWindow(unittest.TestCase):
 
 
 class SpawnStatus(unittest.TestCase):
+    def test_current_cold_contact_has_one_budget_across_priority_changes(self):
+        writer, reader, _ = cold_pair()
+        for report in (writer, reader):
+            report.update(skyweave_compat='0.59.0-prison-dev.5', skyweave_prison='0.2.2-prison-dev.5',
+                          preparationTicks=600)
+            samples = control.rows(report, 'priority')
+            for sample in samples:
+                sample['travel']['ticksLeft'] += 500
+            control.priority_trace(report)
+            samples[-1]['travel']['ticksLeft'] = 600
+            with self.assertRaises(ValueError):
+                control.priority_trace(report)
+            report['preparationTicks'] = 100
+            with self.assertRaisesRegex(ValueError, 'wrong contact budget'):
+                control.priority_trace(report)
+            self.assertEqual(100, control.preparation_ticks(report, dict(mainCenterLoaded=True)))
+
+
     def test_exterior_checks_fast_results_replaced_jobs_and_stop(self):
         def work(i):
             return dict(submission=i, cavities=dict(requests=0), sinks=dict(entered=0))

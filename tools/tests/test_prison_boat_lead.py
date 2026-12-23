@@ -71,6 +71,29 @@ class BoatControlTest(unittest.TestCase):
         report, fixture = sample()
         self.assertEqual(90, boat.verify(report, fixture)['tick'])
 
+    def test_cold_court_with_current_commands(self):
+        report, fixture = sample()
+        for data in (report, fixture):
+            data.update(constructionVersion=8, skyweave_compat='0.59.0-prison-dev.5',
+                        skyweave_prison='0.2.2-prison-dev.5', preparationTicks=600)
+        report['profile'] = fixture['expectedProfile'] = 'cc4694533591d1a2c5a436a152a46686b030147c0b486e39088955263fc1ae99'
+        report['entry'] = fixture['expectedEntry'] = 'skyweave ' + report['entry']
+        report['checks'] = list(boat.controls(report) | boat.CHECKS)
+        report['statusReplies'][0] = 'idle'
+        boat.rows(report, 'ask-status')[0]['expectedReply'] = 'idle'
+        boat.actors(report, 'LEAD_PENDING')[0]['mainCenterLoaded'] = False
+        for row in report['observations']:
+            if row['tick'] == 79:
+                row['travel']['ticksLeft'] = 600
+        owner = boat.rows(report, 'status-complete')[0]
+        owner['messages'] = (owner['messages'].replace('status.away', 'status.idle')
+                             .replace('travel.preparing', 'travel.entering', 1)
+                             .replace('travel.arrived', 'travel.entered'))
+        self.assertEqual('idle', boat.verify(report, fixture)['replies'][0])
+        fixture['preparationTicks'] = 100
+        with self.assertRaisesRegex(ValueError, 'fixture budget'):
+            boat.verify(report, fixture)
+
     def test_substitutions(self):
         report, fixture = sample()
         for name, patch in [('boat-refused', dict(lead=False)), ('boat-attached', dict(discovered=True)),

@@ -384,7 +384,9 @@ final class PrisonJourneyProbe {
     private void tick(ServerTickEvent.Post event) {
         if (finished || server!=event.getServer()) return;
         try {
-            if (++ticks>1600 || age()>(phase==Phase.STAGE ? PrisonJourneySetup.LIMIT_TICKS : actions ? 400 : 220)) throw new IllegalStateException("Timed out in "+phase);
+            boolean returning=phase==Phase.SPAWN_RETURN || phase==Phase.RETRY_RETURN;
+            int limit=returning ? Math.max(220,preparationTicks+20) : actions ? 400 : 220;
+            if (++ticks>1600 || age()>(phase==Phase.STAGE ? PrisonJourneySetup.LIMIT_TICKS : limit)) throw new IllegalStateException("Timed out in "+phase);
             if (watch!=null) watch.sample();
             if (first!=null) first.drain();
             if (second!=null) second.drain();
@@ -1152,7 +1154,7 @@ final class PrisonJourneyProbe {
     // One row per pending server tick, including the cancellation tick.
     private void preparation(PrisonServer.ReturnStatus state,LandingSearch.Report search) {
         var samples=retry==null ? preparation : retryTicks;
-        if (samples.size()>=101) throw new IllegalStateException("Extended return deadline");
+        if (samples.size()>=preparationTicks+1) throw new IllegalStateException("Extended return deadline");
         var row=new JsonObject();
         row.addProperty("serverTick",server.getTickCount());
         row.addProperty("elapsedMs",(System.nanoTime()-began)/1_000_000L);
@@ -1270,7 +1272,7 @@ final class PrisonJourneyProbe {
                     observe(player,"spawn-sampled");
                 }
                 gear();
-                askStatus("away");
+                askStatus("idle");
                 first.arrange(entry);
                 next(Phase.SPAWN_ENTRY);
             }
@@ -1419,7 +1421,7 @@ final class PrisonJourneyProbe {
                         observe(first,"return-failed");
                         var reason=PrisonServer.returnStatus(first).outcome();
                         if (!reason.equals("timeout")) throw new IllegalStateException("Native return ended with "+reason);
-                        check(age()==102,"original-return-deadline");
+                        check(age()==preparationTicks+2,"original-return-deadline");
                         next(Phase.SPAWN_TIMEOUT);
                     }
                     return;

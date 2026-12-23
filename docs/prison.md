@@ -46,7 +46,7 @@ You can only cancel your own pending crossing. Look for **Travel cancelled**. If
 
 If another player steps onto your landing during the final check, you stay in Prison. Walk out of the white exit and back in to search again.
 
-If the island takes too long to load, the crossing stops. While you remain in the exit, `/skyweave prison status` confirms your visit and discovery. It can also tell you if time ran out before the exit chose an area or checked the ground. Step clear and check again. If you see a reminder to walk back in soon, the exit still remembers an area to try. If you stay within two blocks and return within five seconds at normal tick speed, the exit can check the last promising area first. It still checks that the landing is safe.
+At normal tick speed, the exit waits up to 30 seconds for an unloaded island or five seconds if its center is already loaded. If time runs out, the crossing stops. While you remain in the exit, `/skyweave prison status` confirms your visit and discovery. It can also tell you if time ran out before the exit chose an area or checked the ground. Step clear and check again. If you see a reminder to walk back in soon, the exit still remembers an area to try. If you stay within two blocks and return within five seconds at normal tick speed, the exit can check the last promising area first. It still checks that the landing is safe.
 
 You keep your visit and discovery even if the server finds no safe landing. If the server has paused visit detection, previously discovered exits still work for islands you already visited. Keep older worlds on their recorded layouts.
 
