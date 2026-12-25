@@ -195,6 +195,8 @@ public enum Feature {
     QUESTLOG_INTERFACE("questlog.interface"),
     QUESTLOG_NOTIFICATIONS("questlog.notifications"),
     QUESTLOG_REWARD_VALIDATION("questlog.reward_validation"),
+    BEYOND_FLUID_SAMPLING("sable_beyond.fluid_sampling", false),
+    BEYOND_FLUID_BOUNDS("sable_beyond.fluid_bounds", false),
     FLASHBACK_KEYFRAME_HISTORY("flashback.keyframe_history");
 
     public final String key;

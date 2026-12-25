@@ -101,7 +101,8 @@ public final class SettingsCatalog {
         HOOFPRINT(Category.MAPS, "hoofprint"), DH(Category.MAPS, "distant_horizons"), BLUEMAP(Category.MAPS, "bluemap"), SURVEYOR(Category.MAPS, "surveyor"),
         BETTER_VILLAGE(Category.WORLD, "bettervillage"), C2ME(Category.WORLD, "c2me"), TERRAIN(Category.WORLD, "sky_archipelago"), LITHOSTITCHED(Category.WORLD, "lithostitched"), YUNG(Category.WORLD, "yungsapi"), YUNG_MINESHAFTS(Category.WORLD, "bettermineshafts"), YUNG_WITCH_HUTS(Category.WORLD, "betterwitchhuts"), WATERSHEDS(Category.WORLD, "dynamic_waters"), ISLAND_SKY(Category.RENDERING, "sky_archipelago"), VILLAGES(Category.WORLD, "sky_villages"),
         SNOW_REAL_MAGIC(Category.WORLD, "snow_real_magic"), SNOW_UNDER_TREES(Category.WORLD, "snow_under_trees"),
-        PRESSURE(Category.SHIPS, "sable"), WATER_SHIPS(Category.SHIPS, "dynamic_waters");
+        PRESSURE(Category.SHIPS, "sable"), WATER_SHIPS(Category.SHIPS, "dynamic_waters"),
+        BEYOND(Category.SHIPS, "sable_beyond");
         public final Category category;
         public final String label;
         Group(Category category, String label) { this.category = category; this.label = label; }
@@ -354,6 +355,7 @@ public final class SettingsCatalog {
             case ISLAND_SHADER_ENVIRONMENT -> Group.IRIS;
             case DYNAMIC_WATERS -> Group.WATERSHEDS;
             case DYNAMIC_WATERS_SABLE -> Group.WATER_SHIPS;
+            case BEYOND_FLUID_SAMPLING, BEYOND_FLUID_BOUNDS -> Group.BEYOND;
             case MACAW_LANTERN, MACAW_LANTERN_SABLE -> Group.MACAW;
             case MACAW_GLASS -> Group.MACAW_GLASS;
             case CONFECTIONERY_BACKFACES -> Group.CONFECTIONERY;

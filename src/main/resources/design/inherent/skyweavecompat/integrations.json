@@ -99,7 +99,7 @@
     "refurbished_furniture": "MrCrayfish’s Furniture Mod: Refurbished",
     "rightclickharvest": "RightClickHarvest",
     "sable": "Sable",
-    "sable_beyond": "sable_beyond",
+    "sable_beyond": "Sable Beyond",
     "sablecompanion": "Sable Companion",
     "sabledynlights": "sabledynlights",
     "simulated": "Create Simulated",
@@ -1004,18 +1004,6 @@
         "minecraft",
         "sable",
         "sky_archipelago"
-      ],
-      "conditionalPrimary": false
-    },
-    {
-      "feature": "dynamic_waters.beyond_force_owner",
-      "host": "world",
-      "primary": "dynamicwaters",
-      "mods": [
-        "dynamicwaters",
-        "minecraft",
-        "sable",
-        "sable_beyond"
       ],
       "conditionalPrimary": false
     },

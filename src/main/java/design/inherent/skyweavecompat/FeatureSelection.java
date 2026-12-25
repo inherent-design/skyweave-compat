@@ -398,6 +398,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case ISLAND_SHADER_ENVIRONMENT -> Map.of("sky_archipelago", "1.4", "iris", "1.8.14-beta.1+mc1.21.1");
             case DYNAMIC_WATERS -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4");
             case DYNAMIC_WATERS_SABLE -> Map.of("dynamicwaters", "13.1.0", "sky_archipelago", "1.4", "sable", "2.0.6");
+            case BEYOND_FLUID_SAMPLING, BEYOND_FLUID_BOUNDS -> Map.of("sable", "2.0.6", "sable_beyond", "0.5.0");
             case SABLE_CLIMATE -> Map.of("sky_archipelago", "1.4", "sable", "2.0.6");
             case CONSTRUCT_DISTANCE -> Map.of("ssrd", "2.1.1-beta", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1");
             case CONSTRUCT_OCCLUSION -> Map.of("ssrd", "2.1.1-beta", "sable", "2.0.6", "iris", "1.8.14-beta.1+mc1.21.1", "distanthorizons", "3.4.1");
@@ -612,6 +613,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         "water.WaterGeneratorMixin", "water.WaterFieldMixin", "water.WaterEnvelopeMixin",
                         "water.WaterBiomeMixin", "water.WaterFlowMixin", "water.WaterOceanFlowMixin", "water.WaterProjectionMixin", "water.WaterStoreMixin", "water.WaterColumnQueryMixin", "water.WaterCutOwnershipMixin", "water.WaterRepairMixin");
                 case DYNAMIC_WATERS_SABLE -> List.of("water.WaterSableMixin");
+                case BEYOND_FLUID_SAMPLING, BEYOND_FLUID_BOUNDS -> List.of();
                 case SABLE_CLIMATE -> regional(feature, installed) ? List.of() : List.of("SableClimateMixin");
                 case SNOW_REAL_MAGIC_CLIMATE -> List.of("snow.SnowExtraClimateMixin", "snow.SnowRuntimeClimateMixin");
                 case SNOW_UNDER_TREES_CLIMATE -> List.of("snow.TreeSnowClimateMixin");
@@ -779,6 +781,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         if (enabled(Feature.CLIMATE) && enabled(Feature.DYNAMIC_WATERS))
             result.addAll(List.of("water.FloeClimateMixin", "water.FloeLifetimeClimateMixin", "water.RiverLogClimateMixin",
                     "water.BoulderClimateMixin", "water.WaterPlantClimateMixin"));
+        if (enabled(Feature.BEYOND_FLUID_SAMPLING) || enabled(Feature.BEYOND_FLUID_BOUNDS))
+            result.add("beyond.FluidSamplingMixin");
         if (enabled(Feature.WATER_SPAWNS) && enabled(Feature.DYNAMIC_WATERS)) result.add("water.FloeWaterLevelMixin");
         if (client && (enabled(Feature.TEXT_DISPLAY_LIGHTING) || enabled(Feature.NAMETAG_LIGHTING)))
             result.addAll(List.of("client.WorldTextPipelineMixin", "client.WorldTextShaderMixin"));

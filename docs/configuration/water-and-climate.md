@@ -2,7 +2,20 @@
 
 [Configuration overview](../configuration.md)
 
-## Rivers and lakes
+## Skyweave Islands revision 81
+
+The Skyweave generator owns rivers and ship currents. Use Dynamic Waters 14.1.0 with `Generation.normalRiverMode` set to `DYNAMIC` for the pack’s catchment program. The Sky Archipelago settings below apply only to that older generator.
+
+To find nearby river water, use `/locate_river_terrain` with permission level 2. Skyweave searches loaded chunks within 64 blocks horizontally. Operators can reload palettes and water plants with `/dynamicwaters reload` without a radius.
+
+Under **Ships → Sable Beyond**, both options start off and require Sable 2.0.6 and Sable Beyond 0.5.0.
+
+- **Limit samples to world height** skips positions outside the world and keeps the remaining contacts in order.
+- **Sample thin currents** checks every vertical layer and the middle of three-block spans. It can increase physics work on large or tilted ships.
+
+Sable Beyond still controls its force and cap. Neither option enables propulsion.
+
+## Sky Archipelago rivers and lakes
 
 Dynamic Waters' registered generation values update their owner when saved. The editor keeps these drafts unsaved while an integrated server is running; leave the local world before saving them and follow the saved world policy above. This prevents a native TOML edit from changing terrain underneath the active world. Other local settings retain their registered application timing.
 
@@ -28,7 +41,7 @@ Dynamic Waters' registered generation values update their owner when saved. The 
 
 These native controls remain available when the optional Dynamic Waters adaptation is disabled. They do not enable the global ocean or change sea level. Configured frequency is not realized river coverage. When Dynamic Waters owns hydrology, its watershed plans feed the same solid/fluid columns; the two planners must not run together. Native fluid ticks and later features remain authoritative. See [terrain stages and ownership](../developers/terrain/water-and-climate.md#local-water).
 
-## Dynamic Waters
+## Dynamic Waters 13.1.0 with Sky Archipelago
 
 The optional adaptation uses Dynamic Waters 13.1.0's mountain watershed planner against the accepted island surface. Connected void mouths retain their incoming routed height; impossible uphill water receivers are refused before path publication. These are correctness rules under `dynamic_waters.island_hydrology`, without separate tuning fields. In **World → Dynamic Waters**, the registered TOML editor exposes `config/dynamicwaters-common.toml`, including quoted string lists. Validation, serialization and reloads remain owned by the upstream NeoForge specification. Edits preserve external changes and drafts through the shared optimistic editor. `Generation` changes trigger the generation-change confirmation and enter the saved generator identity; force, visual and audio controls do not change terrain identity. Flow, particle, panorama and sound readers consult current registered values. The main-menu button is created when its screen is initialized; welcome text is checked on the next player join. These are distinct application boundaries, shown on the individual controls.
 
