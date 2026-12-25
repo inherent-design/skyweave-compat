@@ -1891,7 +1891,9 @@ class CourtNetworkTest {
             for(int x=-1;x<=0;x++) for(int z=-1;z<=0;z++) {
                 var d=network.plan(x,z);
                 assertEquals(field.height(),d.complexes().getFirst().height());
-                assertEquals(field.character(),PrisonRegions.describe(d,seed,policy).getFirst().character());
+                var region=PrisonRegions.describe(d,seed,policy).getFirst();
+                assertEquals(field.character(),region.character());
+                assertEquals(field.height(),region.height());
                 d.structure().fittings().values().forEach(f->roles.add(f.fixture()));
                 PrisonProgram.describe(d,seed,policy,32,x,z);
             }
@@ -2003,6 +2005,16 @@ class CourtNetworkTest {
             json.addProperty("version",version);
             var policy=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
             var network=new CourtNetwork(42,policy,new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null));
+            var district=network.plan(0,2);
+            var pieces=PrisonPieces.describe(district,42,policy,32,0,2);
+            var program=PrisonProgram.describe(district,42,policy,32,0,2);
+            assertFalse(pieces.isEmpty());
+            assertFalse(program.rooms().isEmpty());
+            assertEquals(district.structure().fittings().size(),program.equipment().size());
+            assertFalse(PrisonDetails.describe(district,pieces,32,0,2).items().isEmpty());
+            var region=PrisonRegions.describe(district,42,policy).getFirst();
+            assertEquals("abyss",region.character());
+            assertEquals(449,region.height());
             int seen=0;
             for(int dx=0;dx<=1;dx++) for(int dz=2;dz<=3;dz++)
                 for(var fit:network.plan(dx,dz).structure().fittings().values()) if(fit.fixture().cache()) {

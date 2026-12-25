@@ -21,8 +21,6 @@ neoForge {
     enable { version = rootProject.neo_version; disableRecompilation = false }
     mods { skyweave_prison { sourceSet(sourceSets.main) } }
 }
-// Compile inspection metadata for tests only. The game never loads the preview exporter.
-sourceSets.test.java.srcDir(rootProject.file('tools/prison-preview'))
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 dependencies {

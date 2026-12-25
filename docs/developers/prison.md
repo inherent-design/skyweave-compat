@@ -73,14 +73,24 @@ The inspection command reads the current loaded chunk and the player's grounded 
 
 The layout 3 generator binds the seed and verified main-island provider before terrain access. `CourtNetwork.plan` gathers nearby anchors, connects routes, fits courts, and emits room shells and interiors. Each district covers 256 × 256 blocks. The generator keeps up to 32 recent plans. Volumes are clipped to the district. Higher priorities win, and equal priorities cannot specify different materials in the same space. `PrisonSpatialPlan.emitChunk` resolves vertical runs for one chunk. `SpatialPrisonGenerator.fillFromNoise` writes bedrock and block states, initializes fittings, records protected actions, and updates heightmaps.
 
-For an offline preview, compile [PrisonPieces.java](../../tools/prison-preview/PrisonPieces.java) alongside the Java 21 viewer adapter with the matching Prison module on the classpath. The helper belongs to tests and preview tooling only. Keep the original runs and add these fields to the district response.
+For a live preview, open [PrisonPreview](../../src/main/java/design/inherent/skyweavecompat/prison/PrisonPreview.java) on the server thread after the Overworld and Prison are bound. This entry point requires layout 3, construction 17, and the regional Skyweave provider. Call `plan` on one serial worker. Reuse that handle for the session, stop submissions at shutdown, and close it in teardown. Unloading the provider invalidates the handle.
+
+Convert each signed world block coordinate to a district with `Math.floorDiv(block, 256)`. Request one district for detail or up to 4 × 4 sequentially for an overview. The preview uses the saved policy and effective seed without populating the gameplay district cache or loading chunks. To compare a tuning change, pass a construction 17 policy as the third argument to `plan`. The preview validates it with `CourtPolicy.CODEC` for that call. Pass the same policy to the helpers.
+
+Use the helpers from the embedded Prison module. Keep your adapter in its own package. For the default policy, read the plan and its [pieces](../../prison/src/main/java/design/inherent/skyweaveprison/world/PrisonPieces.java) together.
 
 ```java
+var district = preview.plan(districtX, districtZ);
+var policy = preview.policy();
+long effectiveSeed = preview.seed();
+int offset = preview.offset();
 int pieceVersion = PrisonPieces.VERSION;
 var pieces = PrisonPieces.describe(district, effectiveSeed, policy, offset, districtX, districtZ);
 ```
 
-Use the exact seed passed to `CourtNetwork` after applying the profile salt. Pass the resolved district, its decoded policy, and the profile offset once. The helper repeats the directory's deterministic room selection for nearby complexes without rebuilding geometry. Version 1 supports constructions 8 through 11 at offset 32.
+The effective seed already includes the profile salt. `PrisonPieces` version 1 supports constructions 8–17 at offset 32. For construction 17, [PrisonRegions.describe](../../prison/src/main/java/design/inherent/skyweaveprison/world/PrisonRegions.java) takes the district, effective seed, and policy. It returns regional character, cadence, and potential height. Read the fitted height from the district summary.
+
+For resolved runs, call `district.structure().columnTiles(chunkX, chunkZ, sink)` with district-local chunk indices 0–15. The half-open X and Z rectangles are in district blocks. Add the district origin to each horizontal axis and the profile offset once to the plan's vertical runs. The metadata helpers already return world coordinates.
 
 - Select by half-open world bounds on all three axes. Include air inside the shell. Only rooms and primary and secondary courtyards intersecting this district appear. Full bounds can extend across a seam. Deduplicate by `id` within a single seed, provider, and settings snapshot. Clear selection when those inputs change.
 - `parentId` groups pieces by main island. Keep it as a string to preserve its full seed. `anchor` is the Prison exit. A room's `door` is its primary standing position. `turns` counts clockwise quarter turns from south. Mirroring precedes rotation.
@@ -89,13 +99,13 @@ Use the exact seed passed to `CourtNetwork` after applying the profile salt. Pas
 
 ## Preview furnished rooms
 
-Construction 10 keeps the district and route planner from construction 9. It requires a `shape.dressing` policy. The server and client need the same compatible module and generated data. Keep the construction 9 viewer on its matching binary until you select the new module.
+Construction 10 introduced the `shape.dressing` policy. Later constructions retain furnished rooms. Use the matching module and generated data on both server and client.
 
 1. `ShapedRooms` reserves housing first. When both shells fit in one band, the kitchen and mess share a three-block-deep hatch through both walls and the intervening gap. Otherwise rooms can still appear separately. Count the extra cooking furnace before optional infill.
 2. `RoomInterior` places fixed work surfaces, access lanes, storage, and functional positions. Local depth increases away from the entrance. A provider's facing can refer to its back, as with the toilet tank. Apply the provider convention, reflect the local X axis for the negative wing, then rotate to world coordinates. Reject unsupported multipart fittings.
 3. `RoomLayers` uses separate deterministic rolls for trim and furniture. Seat ends and headboards vary on existing footprints. Optional tables use spare positions after the last required fitting. The complex retains ceilings of 64 fittings, 16 processors, 16 caches, and 96 cell bays. Optional trim is limited to 256 boxes per complex. Each affected chunk within a complex is charged for the whole intersecting proposal, up to 32 boxes, 192 blocks, two extra lamps, and two extra tables. Apply those decisions before clipping so either neighbor can generate first.
 
-For a construction 10 preview, compile [PrisonDetails.java](../../tools/prison-preview/PrisonDetails.java) alongside the piece helper. Attach `PrisonDetails.describe(district, pieces, offset, districtX, districtZ)` as `details`. Version 1 returns `budgets` for owned complexes and `items` for this district. Use `kind` to distinguish fitting, opening, seating, and detail proposals. Bounds are clipped, half-open world boxes. A shared hatch can extend beyond its kitchen. Use the resolved runs for visible material. The facing number counts clockwise quarter turns from north before any provider-specific rendering. Never treat the facing of a block without that property as a model guarantee.
+Use [PrisonDetails](../../prison/src/main/java/design/inherent/skyweaveprison/world/PrisonDetails.java) for furnished rooms. Attach `PrisonDetails.describe(district, pieces, offset, districtX, districtZ)` as `details`. Version 1 returns `budgets` for owned complexes and `items` for this district. Use `kind` to distinguish fitting, opening, seating, and detail proposals. Bounds are clipped, half-open world boxes. A shared hatch can extend beyond its kitchen. Use the resolved runs for visible material. The facing number counts clockwise quarter turns from north before any provider-specific rendering. Never treat the facing of a block without that property as a model guarantee.
 
 A budget records whole-complex proposals. Extra tables are already counted in fittings. Lamps are included in detail blocks. Shed counts exclude slots that lost their density roll. A processor position does not establish a runtime ticker or its cost. The isolated spatial probe's `neighbors.probe.prisonSpatial.dressed` mode checks a seed-42 sample on a new server and a different reader JVM. Only the reader attempts direct furnace callbacks after body and profile comparisons. Use a disposable save. Player menu permissions, actual server tick cost, connected textures, and client views require their own checks.
 
@@ -103,7 +113,7 @@ A budget records whole-complex proposals. Extra tables are already counted in fi
 
 Construction 11 requires `shape.dressing.program`. The generator derives each room address from the world and main seed, side, floor, center, and family. Preserve this distinction when comparing identical rooms in different wings. Tier, condition, and layout decisions precede district clipping. Only the original noise writer sets the loot table and seed. Chests belong to guard rooms, administration, infirmaries, forges, and general workshops. Other caches remain barrels. A surviving claim admits only the corresponding Lootr form, with an existing backing entity. Double chests are excluded. The table named by a cache determines its possible contents. The room name alone cannot predict a player's inventory.
 
-Compile the three Java sources under `tools/prison-preview` against the matching module in the viewer. Use [PrisonProgram](../../tools/prison-preview/PrisonProgram.java) only for construction 11. Pass the already planned district, effective seed after the profile salt, decoded policy, vertical offset 32, and signed district X and Z to `describe`. Attach the result as `program`. Keep the ordinary pieces and details alongside it.
+Use [PrisonProgram](../../prison/src/main/java/design/inherent/skyweaveprison/world/PrisonProgram.java) for constructions 11–17. Pass the already planned district, effective seed after the profile salt, decoded policy, vertical offset 32, and signed district X and Z to `describe`. Attach the result as `program`. Keep the ordinary pieces and details alongside it.
 
 - Version 1 keys rooms by piece ID. A support room appends its own name to its host ID. Bounds cover the full half-open world envelope. A host can be present solely because its attachment intersects the district.
 - Join district-local equipment to details by the full item ID. Prefer the equipment parent for a support-room cache. Scenery includes the unlit Cookery stove. The adjacent furnace handles cooking.
@@ -112,7 +122,7 @@ Compile the three Java sources under `tools/prison-preview` against the matching
 
 ## Geography and generation
 
-New pack worlds use the `skyweave_prison:court_network` profile at layout revision 3 and construction version 8. The generator ID stays the same. For the current review, start with the [qualification notes](verification/prison.md).
+New pack worlds use the `skyweave_prison:court_network` profile at layout revision 3 and construction version 17. The pack builds the later policies on top of its construction 8 recipe. The generator ID stays the same. For the current review, start with the [qualification notes](verification/prison.md).
 
 For revisions 1 and 2, `PrisonSpatialPlanner` produces immutable local structural plans from the seed, district coordinates, and explicit layout revision. `PrisonSpatialPlan` owns intersections, air, clearance, rotations, and chunk emission without game APIs. `SpatialPrisonGenerator` realizes only the requested chunk and provides matching base-column and height queries; it does not read neighboring chunks or player progress.
 
@@ -124,7 +134,7 @@ The pack owns `authoring/prison-spatial.json` and `scripts/prison_spatial.py`. T
 
 ## Court network
 
-Revision 3 adds a saved construction policy and binds the Overworld generator, resolved island settings, and admitted terrain fingerprint before terrain access. `PrisonTerrainProfiles` projects accepted main terrain plans through the existing terrain feature. With that feature off or an unsupported generator, there is no automatic island source. The network still connects regions. A changed provider identity refuses reuse of the recorded layout.
+Revision 3 adds a saved construction policy and binds the Overworld generator, resolved island settings, and admitted terrain fingerprint before terrain access. [RegionalPrison](../../src/main/java/design/inherent/skyweavecompat/prison/RegionalPrison.java) projects accepted Skyweave main islands through `IslandAccess`. Retain the full member identity and XYZ when checking an anchor. A descriptor center alone cannot establish a usable landing. A changed provider identity refuses reuse of the recorded layout.
 
 `CourtNetwork` fits the chamber and capped court inside each anchor's nearest-point region. All regions clip the same global corridors and complexes. Two protected flights lead to crossings six and twelve blocks above the court floor. The solid night ceiling and its cap are separate from light propagation and dimension time.
 

@@ -11,7 +11,7 @@ public final class PrisonRegions {
         int pitch=policy.shape().orElseThrow().program().regionPitch().orElseThrow();
         return district.complexes().stream().map(socket->{
             int x=socket.main().blockX(),z=socket.main().blockZ();
-            var field=CourtRegion.sample(seed,x,z,pitch);
+            var field=CourtRegion.sample(seed,x,z,pitch,policy.version());
             return new Region(x,z,field.cellX(),field.cellZ(),field.character(),field.height(),field.cadence());
         }).toList();
     }

@@ -173,6 +173,13 @@ public final class SpatialPrisonGenerator extends ChunkGenerator implements Pris
         if (seeded==null) seeded=new Seeded(seed,layoutRevision==3 ? null : new PrisonSpatialPlanner(seed^profile.salt(),layoutRevision));
         return ChunkGeneratorStructureState.createForFlat(random,seed,getBiomeSource(),java.util.stream.Stream.empty());
     }
+    /** Effective seed for a court plan and its inspection metadata. Already includes the profile salt. */
+    public long courtSeed() {
+        var current=seeded;
+        if(layoutRevision!=3 || current==null) throw new IllegalStateException("Court network is not seeded");
+        return current.seed^profile.salt();
+    }
+
     /** Called after the saved Prison and Overworld identities pass, before terrain access. */
     public synchronized void bindNetwork(String identity, MainIslands source) {
         if (layoutRevision!=3 || seeded==null) throw new IllegalStateException("Court network is not seeded");
@@ -182,7 +189,7 @@ public final class SpatialPrisonGenerator extends ChunkGenerator implements Pris
         }
         providerIdentity=Objects.requireNonNull(identity);
         islands=source;
-        network=new CourtNetwork(seeded.seed^profile.salt(),profile.construction().orElseThrow(),source);
+        network=new CourtNetwork(courtSeed(),profile.construction().orElseThrow(),source);
     }
     public PrisonSpatialPlan.Fitting fittingAt(BlockPos pos) {
         return district(pos.getX()>>8,pos.getZ()>>8).structure().fittings().get(

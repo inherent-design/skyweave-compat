@@ -100,7 +100,7 @@ final class PrisonColdProbe {
             check(actual.equals(owner.get(id).getAsString()),"cohort-"+id); report.addProperty(id,actual);
         }
         boolean async=Boolean.getBoolean("neighbors.probe.prisonAsyncOwnership");
-        check(async==Set.of("0.2.2-prison-dev.3","0.2.2-prison-dev.4","0.2.2-prison-dev.5","0.2.2-prison-dev.6","0.2.2-prison-dev.7","0.2.2-prison-dev.8","0.2.2-prison-dev.9","0.2.2-prison-dev.10","0.2.2-prison-dev.12","0.2.2-prison-dev.13","0.2.2-prison-dev.14","0.2.2-prison-dev.23","0.2.2-prison-dev.24").contains(owner.get("skyweave_prison").getAsString()),
+        check(async==Set.of("0.2.2-prison-dev.3","0.2.2-prison-dev.4","0.2.2-prison-dev.5","0.2.2-prison-dev.6","0.2.2-prison-dev.7","0.2.2-prison-dev.8","0.2.2-prison-dev.9","0.2.2-prison-dev.10","0.2.2-prison-dev.12","0.2.2-prison-dev.13","0.2.2-prison-dev.14","0.2.2-prison-dev.23","0.2.2-prison-dev.24","0.2.2-prison-dev.25").contains(owner.get("skyweave_prison").getAsString()),
                 "exact-ownership-witness-cohort");
         report.addProperty("asyncOwnership",async);
         prison=Objects.requireNonNull(server.getLevel(PrisonContent.DIMENSION));

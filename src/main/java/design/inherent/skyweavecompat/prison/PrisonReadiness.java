@@ -11,7 +11,7 @@ public final class PrisonReadiness {
     private PrisonReadiness() {}
 
     public static boolean content(FeatureSelection selection) {
-        return "0.2.2-prison-dev.24".equals(selection.installed().get("skyweave_prison"))
+        return "0.2.2-prison-dev.25".equals(selection.installed().get("skyweave_prison"))
                 && selection.installed().containsKey("skyweave_resource_patches");
     }
 

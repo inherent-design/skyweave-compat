@@ -139,7 +139,10 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         assert len(mirrors) == 1 and mirrors[0]['versionRange'] == f'[{reflection_version}]'
         assert all(name.startswith('design/inherent/skyweaveprison/') for name in entries if name.endswith('.class'))
         assert not any(name.startswith('data/') for name in entries), 'The pack owns dimension adoption/data'
-        assert 'design/inherent/skyweaveprison/world/SpatialPrisonGenerator.class' in entries
+        assert 'design/inherent/skyweavecompat/prison/PrisonPreview.class' in jar.namelist()
+        for name in ('SpatialPrisonGenerator', 'PrisonPieces', 'PrisonProgram', 'PrisonDetails', 'PrisonRegions'):
+            path = f'design/inherent/skyweaveprison/world/{name}.class'
+            assert path in entries and path not in jar.namelist(), path
         retired_prison = {'PrisonGenerator', 'PrisonProfile', 'RegionPlan', 'AuthoredPrisonGenerator',
                           'PrisonAssembly', 'PrisonAuthoredProfile', 'PrisonRegionPlanner', 'PrisonPiece',
                           'PrisonYard', 'PrisonYardGuides', 'PrisonYardData', 'PrisonCaptureExport',

@@ -4,7 +4,7 @@ package design.inherent.skyweaveprison.world;
 import java.util.*;
 import static design.inherent.skyweaveprison.world.PrisonPieces.Bounds;
 
-/** Optional C11 side record. Full envelopes, clipped equipment, no rolls or inventory data. */
+/** Construction 11–17 metadata. Full envelopes, clipped equipment, no rolls or inventory data. */
 public final class PrisonProgram {
     private PrisonProgram() {}
     public record Room(String parentId,String family,String condition,int layout,Bounds bounds,
@@ -13,10 +13,10 @@ public final class PrisonProgram {
     public record Overlay(int version,Map<String,Room> rooms,Map<String,Equipment> equipment) {}
 
     public static Overlay describe(CourtNetwork.District district,long seed,CourtPolicy policy,int offset,int x,int z) {
-        if((policy.version() < 11 || policy.version() > 15) || offset!=32) throw new IllegalArgumentException("Expected C11–15, offset 32");
+        if((policy.version() < 11 || policy.version() > 17) || offset!=32) throw new IllegalArgumentException("Expected C11–17, offset 32");
         var program=policy.shape().orElseThrow().program();
         var rooms=new TreeMap<String,Room>();
-        int left=x*256, top=z*256;
+        int left=Math.multiplyExact(x,256), top=Math.multiplyExact(z,256);
         for(var socket:district.complexes()) {
             var key=socket.main().key();
             String main="main/"+key.cellX()+"/"+key.cellZ()+"/"+key.seed();

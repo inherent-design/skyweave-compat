@@ -3,7 +3,9 @@ package design.inherent.skyweavecompat.prison;
 
 import design.inherent.skyweavecompat.terrain.IslandAccess;
 import design.inherent.skyweavecompat.terrain.RegionalWorld;
+import design.inherent.skyweaveprison.PrisonContent;
 import design.inherent.skyweaveprison.PrisonHooks;
+import design.inherent.skyweaveprison.world.SpatialPrisonGenerator;
 import design.inherent.skyweaveprison.world.MainIslands;
 import design.inherent.skyweaveprison.world.MainIslands.Main;
 import design.inherent.skyweaveprison.world.VisitSweep;
@@ -12,16 +14,40 @@ import java.util.Base64;
 import java.util.List;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /** The level thread selects the saved generator. Workers retain only the immutable survey. */
 public final class RegionalPrison implements MainIslands.Regional, MainIslands.Surface {
     private final IslandAccess access;
+    private final java.util.Set<PrisonPreview> previews = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private boolean unloaded;
 
     public RegionalPrison(IslandAccess access) {
         this.access = access;
     }
 
+    synchronized PrisonPreview preview(SpatialPrisonGenerator generator, IslandAccess current) {
+        if (unloaded || !access.sameProvider(current)) throw new IllegalStateException("Prison island survey expired");
+        var preview = new PrisonPreview(generator, access);
+        previews.add(preview);
+        return preview;
+    }
+
+    private synchronized void unload() {
+        unloaded = true;
+        previews.forEach(PrisonPreview::close);
+        previews.clear();
+    }
+
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level && level.dimension().equals(PrisonContent.DIMENSION)
+                    && level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator generator
+                    && generator.islands() != null && generator.islands().source() instanceof RegionalPrison regional)
+                regional.unload();
+        });
         var previous = PrisonHooks.mainIslands;
         var settings = PrisonHooks.islandSettings;
         PrisonHooks.mainIslands = level -> {

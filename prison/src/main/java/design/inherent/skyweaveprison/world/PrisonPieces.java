@@ -30,8 +30,8 @@ public final class PrisonPieces {
     /** Use exactly the effective seed passed to CourtNetwork, including the profile salt. */
     public static List<Piece> describe(CourtNetwork.District district, long seed, CourtPolicy policy,
                                        int offset, int districtX, int districtZ) {
-        if ((policy.version() < 8 || policy.version() > 15) || offset != 32)
-            throw new IllegalArgumentException("Expected court construction 8–15 at offset 32");
+        if ((policy.version() < 8 || policy.version() > 17) || offset != 32)
+            throw new IllegalArgumentException("Expected court construction 8–17 at offset 32");
         int x = Math.multiplyExact(districtX, 256), z = Math.multiplyExact(districtZ, 256);
         var pieces = new ArrayList<Piece>();
         for (var socket : district.complexes()) {
