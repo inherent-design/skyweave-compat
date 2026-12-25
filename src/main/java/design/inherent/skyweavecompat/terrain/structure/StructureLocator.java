@@ -10,6 +10,8 @@ import design.inherent.reform.owner.PolicyRefusal;
 import design.inherent.skyweavecompat.mixin.StructureSearchCacheAccess;
 import design.inherent.skyweavecompat.mixin.StructureSearchChunksAccess;
 import design.inherent.skyweavecompat.terrain.LocatorText;
+import design.inherent.skyweavecompat.terrain.IslandAccess;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import design.inherent.skyweavecompat.configuration.SettingsPolicy;
 import design.inherent.skyweavecompat.configuration.SettingsReload;
 import design.inherent.skyweavecompat.configuration.ConfigLocations;
@@ -106,6 +108,7 @@ public final class StructureLocator {
         final Set<String> targetIds;
         final List<RandomSpreadStructurePlacement> placements;
         final long locateOffset;
+        final IslandAccess regional;
         long sourceShift;
         Set<String> unboundedTargets = Set.of();
         final Set<ChunkPos> leases = new HashSet<>();
@@ -138,9 +141,10 @@ public final class StructureLocator {
         final SearchLedger seen;
         final ArrayDeque<Candidate> ready = new ArrayDeque<>();
         volatile boolean limited;
-        Job(CommandSourceStack source, int radius, List<Target> targets, SearchSettings limits,
+        Job(CommandSourceStack source, int radius, List<Target> targets, IslandAccess regional, SearchSettings limits,
                 WorkBudget.Group work, java.util.function.Consumer<Job> cancel) {
             recipient = SearchRecipient.capture(source, 2);
+            this.regional = regional;
             level = recipient.level(); this.radius = radius; this.targets = targets;
             report = new SearchReport<>(SearchReport.Limits.STANDARD, () -> SettingsReload.requireThread(level.getServer()));
             id = report.id();
@@ -212,21 +216,28 @@ public final class StructureLocator {
     }
     private static List<String> suggestions(CommandSourceStack source) {
         var result = new ArrayList<String>();
-        for (var family : StructureFamily.values()) result.add("family=" + family.key);
+        if (RegionalWorld.owns(source.getLevel())) {
+            IslandAccess.open(source.getLevel()).families().values().stream().distinct().sorted()
+                    .forEach(name -> result.add("family=" + name));
+        } else for (var family : StructureFamily.values()) result.add("family=" + family.key);
         var registry = source.registryAccess().registryOrThrow(Registries.STRUCTURE);
         registry.keySet().stream().sorted().forEach(id -> result.add("structure=" + id));
         registry.getTagNames().map(tag -> "structure=#" + tag.location()).sorted().forEach(result::add);
         return result;
     }
-    private static Selection targets(CommandSourceStack source, String raw) {
+    private static Selection targets(CommandSourceStack source, String raw, IslandAccess regional) {
         String[] selector = raw.strip().split("=", -1);
         if (selector.length != 2 || selector[1].isBlank() || selector[1].contains(" ")) throw new IllegalArgumentException("Use one family=… or structure=… selector");
         var level = source.getLevel(); var state = level.getChunkSource().getGeneratorState();
-        var distribution = state instanceof StructurePlacementState configured ? configured.skyweave$structureDistribution() : null;
         var registry = source.registryAccess().registryOrThrow(Registries.STRUCTURE);
         boolean aggregate = selector[0].equals("family") || selector[1].startsWith("#");
         List<Holder<Structure>> selected;
-        if (selector[0].equals("family")) {
+        if (selector[0].equals("family") && regional != null) {
+            var families = regional.families();
+            selected = registry.holders().filter(holder -> selector[1].equals(families.get(holder.key().location().toString())))
+                    .map(holder -> (Holder<Structure>) holder).toList();
+        } else if (selector[0].equals("family")) {
+            var distribution = state instanceof StructurePlacementState configured ? configured.skyweave$structureDistribution() : null;
             var family = Arrays.stream(StructureFamily.values()).filter(value -> value.key.equals(selector[1])).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Unknown structure family"));
             if (distribution == null) throw new IllegalArgumentException("Structure family policy is disabled");
@@ -258,16 +269,18 @@ public final class StructureLocator {
     }
     private int start(CommandSourceStack source, int radius, String selector) {
         try {
-            if (!(source.getLevel().getChunkSource().getGenerator() instanceof design.inherent.skyweavecompat.terrain.GeologicalGenerator generator)
-                    || !generator.skyweave$isEnabled()) return fail(source, "unsupported");
+            var level = source.getLevel();
+            var regional = RegionalWorld.owns(level) ? IslandAccess.open(level) : null;
+            if (regional == null && (!(level.getChunkSource().getGenerator() instanceof design.inherent.skyweavecompat.terrain.GeologicalGenerator generator)
+                    || !generator.skyweave$isEnabled())) return fail(source, "unsupported");
             var state = servers.get(source.getServer());
             if (state == null) return fail(source,"unsupported");
             if (state.job != null && state.job.running) return fail(source, "busy");
             if (state.retiring.get() != 0 || state.work.inUse() != 0 || state.metadataPending != 0
                     || state.worker.getActiveCount() != 0) return fail(source, "settling");
-            var selection = targets(source, selector);
+            var selection = targets(source, selector, regional);
             var limits = state.policy.current();
-            var job = new Job(source, radius, selection.targets(), limits, state.work.group(limits.concurrentChunks()),
+            var job = new Job(source, radius, selection.targets(), regional, limits, state.work.group(limits.concurrentChunks()),
                     selectionJob -> stop(selectionJob, "cancelled", true));
             job.limited = selection.unsupported() > 0;
             if (Math.abs((long)job.x) > 29999983 || Math.abs((long)job.z) > 29999983)
@@ -304,20 +317,33 @@ public final class StructureLocator {
             var state = servers.get(source.getServer()); if (state != null && state.job != null) stop(state.job, "cancelled", false);
             return fail(source, "busy");
         } catch (PolicyRefusal refused) { return fail(source, "missing"); }
+        catch (IslandAccess.Unavailable refused) { return fail(source, "unsupported"); }
         catch (IllegalArgumentException failure) { source.sendFailure(text("invalid", failure.getMessage())); return 0; }
+    }
+    private static java.util.function.Predicate<ResourceLocation> archipelagoShift(Job job) {
+        var settings = job.level.getChunkSource().getGenerator()
+                instanceof org.sathrek.sky_archipelago.worldgen.generator.core.SkyIslandChunkGenerator sky
+                ? sky.resolvedSkyIslandSettings() : null;
+        return id -> settings == null || settings.advanced().customStructureRulesEnabled()
+                && !settings.advanced().structureWhitelist().isWhitelisted(id);
     }
     private static Enumeration enumerate(Job job) {
         var bounds = new StructureSearchBounds(job.level, () -> job.running);
         var unbounded = new TreeSet<String>();
-        var settings = job.level.getChunkSource().getGenerator()
-                instanceof org.sathrek.sky_archipelago.worldgen.generator.core.SkyIslandChunkGenerator sky
-                ? sky.resolvedSkyIslandSettings() : null;
+        var shifted = job.regional == null ? archipelagoShift(job) : null;
         for (var target : job.targets) {
             var measured = bounds.displacement(target.structure().value());
             if (measured.isEmpty()) { unbounded.add(target.structure().getRegisteredName()); continue; }
             long relocation = 0;
             if (target.placements().isEmpty()) unbounded.add(target.structure().getRegisteredName());
             for (var placement : target.placements()) {
+                if (job.regional != null) {
+                    // Regional draws stay in their source cell. An unrelated custom grid cannot prove coverage.
+                    if (placement.getClass() != RandomSpreadStructurePlacement.class
+                            && !job.regional.families().containsKey(target.structure().getRegisteredName()))
+                        unbounded.add(target.structure().getRegisteredName());
+                    continue;
+                }
                 if (placement instanceof ArchipelagoStructurePlacement managed && managed.family() != StructureFamily.VILLAGES)
                     relocation = Math.max(relocation, managed.distribution().maximumAnchorShift());
                 else if (placement instanceof ArchipelagoVillagePlacement sky)
@@ -325,9 +351,7 @@ public final class StructureLocator {
                 else if (!(placement instanceof ArchipelagoStructurePlacement) && placement.getClass() != RandomSpreadStructurePlacement.class)
                     unbounded.add(target.structure().getRegisteredName());
                 else if (!(placement instanceof ArchipelagoStructurePlacement)
-                        && (settings == null || settings.advanced().customStructureRulesEnabled()
-                        && !settings.advanced().structureWhitelist().isWhitelisted(target.structure().unwrapKey().orElseThrow().location()))
-                        )
+                        && shifted.test(target.structure().unwrapKey().orElseThrow().location()))
                     unbounded.add(target.structure().getRegisteredName());
             }
             job.sourceShift = Math.max(job.sourceShift, Math.addExact(measured.getAsLong(), relocation));
@@ -340,13 +364,13 @@ public final class StructureLocator {
         var villages = new LinkedHashSet<ArchipelagoVillagePlacement>();
         var customGrids = new IdentityHashMap<RandomSpreadStructurePlacement, Integer>();
         for (var target : job.targets) for (var placement : target.placements()) {
-            if (placement instanceof ArchipelagoStructurePlacement managed) {
+            if (job.regional == null && placement instanceof ArchipelagoStructurePlacement managed) {
                 var ownership = new Ownership(managed.distribution(), managed.family());
                 owned.computeIfAbsent(ownership, ignored -> new ArrayList<>()).add(placement);
                 ownedTargets.computeIfAbsent(ownership, ignored -> new HashSet<>()).add(target.structure().unwrapKey().orElseThrow().location());
                 continue;
             }
-            if (placement instanceof ArchipelagoVillagePlacement village) {
+            if (job.regional == null && placement instanceof ArchipelagoVillagePlacement village) {
                 villages.add(village); continue;
             }
             // Only exact vanilla placements share a grid contract. Unknown subclasses keep their own implementation/state.
@@ -452,7 +476,9 @@ public final class StructureLocator {
     private void tick(ServerTickEvent.Post event) {
         var state = servers.get(event.getServer()); var job = state == null ? null : state.job;
         if (job == null || !job.running) return;
-        if (job.recipient.current().isEmpty()) { stop(job, "cancelled", false); return; }
+        if (job.recipient.current().isEmpty() || job.regional != null && !job.regional.active()) {
+            stop(job, "cancelled", false); return;
+        }
         long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(job.limits.tickBudgetMillis());
         try {
             while(!job.loaded.isEmpty() && System.nanoTime()<until

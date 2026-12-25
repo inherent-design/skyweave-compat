@@ -1,0 +1,97 @@
+package design.inherent.skyweavecompat.terrain;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class IslandAccessTest {
+    private final Object binding = new Object();
+    private final AtomicBoolean active = new AtomicBoolean(true);
+    private final CompoundTag reply = new CompoundTag();
+
+    private IslandAccess open() {
+        return new IslandAccess(Map.of("families", Map.of("example:hut", "swamp_huts"), "binding", binding, "minY", -128, "maxY", 768,
+                "active", (BooleanSupplier) active::get,
+                "mains", (BiFunction<BoundingBox,Integer,CompoundTag>) (box, cap) -> reply,
+                "floors", (BiFunction<Integer,Integer,CompoundTag>) (x, z) -> reply,
+                "column", (Function<BlockPos,CompoundTag>) p -> reply,
+                "mining", (Function<BlockPos,CompoundTag>) p -> reply));
+    }
+
+    private static CompoundTag row(int member, int bottom, int end) {
+        var row = new CompoundTag();
+        row.putLong("cluster", -1L);
+        row.putInt("member", member);
+        row.putInt("fragment", 0);
+        row.putBoolean("fringe", false);
+        row.putString("material", "SOLID");
+        row.putString("profile", "classic");
+        row.putString("role", member == 0 ? "ANCHOR" : "SATELLITE");
+        row.putIntArray("center", new int[]{-2, end - 5, 1});
+        row.putInt("min", bottom);
+        row.putInt("end", end);
+        row.putInt("reference", 64);
+        row.putInt("depth", 140);
+        return row;
+    }
+
+    @Test void distinguishUnsupportedRetiredAndIncompleteFromEmpty() {
+        var access = open();
+        assertTrue(access.sameProvider(open()));
+        assertEquals(Map.of("example:hut", "swamp_huts"), access.families());
+        assertEquals(IslandAccess.Reason.PROVIDER_FAILURE,
+                assertThrows(IslandAccess.Unavailable.class, () -> access.floors(0, 0)).reason);
+        reply.put("rows", new ListTag());
+        assertTrue(access.mains(0, 0, 1, 1, 0).isEmpty());
+        reply.putString("unavailable", "BUDGET");
+        assertEquals(IslandAccess.Reason.BUDGET,
+                assertThrows(IslandAccess.Unavailable.class, () -> access.mains(0, 0, 1, 1, 0)).reason);
+        active.set(false);
+        assertFalse(access.sameProvider(access));
+        assertEquals(IslandAccess.Reason.EXPIRED,
+                assertThrows(IslandAccess.Unavailable.class, () -> access.column(BlockPos.ZERO)).reason);
+    }
+
+    @Test void onlyTheOwningMemberAndBindingCanClaimThisFloor() {
+        var rows = new ListTag();
+        rows.add(row(0, 2, 90));
+        rows.add(row(1, 120, 150));
+        reply.put("rows", rows);
+        var access = open();
+        var id = new IslandAccess.Id(-1L, 0, 0);
+        var bounds = new IslandAccess.Bounds(-10, 0, -10, 10, 180, 10);
+        var main = new IslandAccess.Main(binding, id, "junction", "classic", BlockPos.ZERO, bounds, false);
+        var floor = access.floor(-2, 90, 1).orElseThrow();
+        assertTrue(floor.on(main));
+        assertFalse(floor.on(new IslandAccess.Main(new Object(), id, "junction", "classic", BlockPos.ZERO, bounds, false)));
+        assertFalse(access.floor(-2, 150, 1).orElseThrow().on(main));
+        assertTrue(access.floor(-2, 91, 1).isEmpty());
+        assertFalse(access.floor(-12, 90, 1).orElseThrow().on(main));
+        var layers = access.column(new BlockPos(-2, 90, 1));
+        assertEquals(id, RegionalLocator.nearest(layers, 90).orElseThrow().run().id());
+        assertEquals(1, RegionalLocator.nearest(layers, 149).orElseThrow().run().id().member());
+        assertTrue(RegionalLocator.nearest(layers, 600).isEmpty());
+        assertTrue(RegionalLocator.Filter.parse("profile=classic marine=false").accepts(main));
+        assertFalse(RegionalLocator.Filter.parse("marine=true").accepts(main));
+        assertThrows(IllegalArgumentException.class, () -> RegionalLocator.Filter.parse("marine=true marine=false"));
+        var point = new HashMap<String,Object>();
+        var data = new HashMap<String,Object>();
+        var survey = new RegionalAtlas(access, 90, data);
+        assertEquals(149, survey.sample(-2, 1, point)); // Top occupied block.
+        assertEquals(150, access.floor(-2, 150, 1).orElseThrow().feetY());
+        assertEquals("island-atlas/2", data.get("format"));
+        assertEquals(2, ((Map<?,?>) data.get("members")).size());
+        assertEquals(List.of(List.of(id.key(), 2, 90, "SOLID", 64),
+                List.of("ffffffffffffffff.1.0", 120, 150, "SOLID", 64)), point.get("runs"));
+    }
+}

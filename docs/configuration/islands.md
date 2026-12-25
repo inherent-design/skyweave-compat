@@ -10,6 +10,23 @@ With `terrain.ore_placement` on, Compat verifies and loads the island ore data f
 
 The regional `island_sites_v1` program reads the installed YUNG replacement switches through Compat. It keeps one placement allowance per family. If a switch changes after creation, restore the original configuration before reopening that world. Replacing a mod or copying a new preset into an existing save does not migrate its starts.
 
+## Find an island in a regional world
+
+Run `/islands` or `/skyweave islands here` for the nearest natural rock in your column and that island’s center. The command looks up to 256 blocks above and below you. It can see another island across a gap. It does not check the blocks you have built or mined.
+
+Operators at level 2 can use the following commands. Each also works under `/skyweave islands`.
+
+| Command                                  | What you get                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/islands inspect` or `/islands details` | The local geological reference, nominal depth, and member ID.                                                                                                       |
+| `/islands ores`                          | Suggested mining levels at this X and Z, when the loaded ore rules supply a guide.                                                                                  |
+| `/islands cluster`                       | The local member’s cluster, member, and fragment numbers.                                                                                                           |
+| `/islands nearby`                        | Main island centers within 2,048 blocks. Add a radius to change the distance.                                                                                       |
+| `/islands search 8192 marine=true`       | Planned marine centers within 8,192 blocks. Use `marine=false` for land or omit the filter for both. Add `profile=<name>` to select an exact profile from a result. |
+| `/islands cluster <id>`                  | A center from your latest search. Select a result to fill in the command.                                                                                           |
+
+Searches accept a radius of 1 to 131,072 blocks. One search runs at a time and keeps the 64 nearest matches. Use `/islands status`, `/islands watch on`, `/islands page 1`, or `/islands cancel` to follow or stop it. A planned center can sit in water, rock, or open air. Check the ground before traveling.
+
 ## Earlier Sky Archipelago worlds
 
 The following settings, mining reports, and commands apply to `skyweave_compat:islands_v1` with Sky Archipelago 1.4. Preserve the original installation for those worlds. Adding Skyweave to it does not convert them.

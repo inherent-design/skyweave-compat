@@ -426,7 +426,7 @@ public final class SettingsCatalog {
             new FileEntry("skyweave_compat-common.toml", "skyweave_compat:sky_villages", Group.VILLAGES, "villages", List.of(Feature.VILLAGE_CLEARANCE, Feature.VILLAGE_PLACEMENT), SectionKind.TUNING),
             new FileEntry("skyweave_compat-generation.json", "skyweave_compat:generation", Group.TERRAIN, "generation", List.of(Feature.TERRAIN), SectionKind.TUNING),
             new FileEntry("skyweave_compat-shapes.json", "skyweave_compat:shapes", Group.TERRAIN, "shapes", List.of(Feature.TERRAIN), SectionKind.TUNING),
-            new FileEntry("skyweave_compat-search.json", "skyweave_compat:search", Group.TERRAIN, "structure_search", List.of(Feature.TERRAIN), SectionKind.TUNING),
+            new FileEntry("skyweave_compat-search.json", "skyweave_compat:search", Group.TERRAIN, "structure_search", List.of(Feature.TERRAIN, Feature.STRUCTURE_LOCATION), SectionKind.TUNING),
             new FileEntry("skyweave_compat-interiors.json", "skyweave_compat:interiors", Group.TERRAIN, "interiors", List.of(Feature.TERRAIN), SectionKind.TUNING),
             new FileEntry("skyweave_compat-climate.json", "skyweave_compat:climate", Group.TERRAIN, "climate", List.of(Feature.CLIMATE, Feature.CAVE_BIOMES), SectionKind.TUNING),
             new FileEntry("skyweave_compat-rivers.json", "skyweave_compat:rivers", Group.TERRAIN, "rivers", List.of(Feature.TERRAIN), SectionKind.TUNING),

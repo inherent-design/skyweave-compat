@@ -4,6 +4,9 @@ import com.google.gson.Gson;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.logging.LogUtils;
+import design.inherent.skyweavecompat.terrain.IslandAccess;
+import design.inherent.skyweavecompat.terrain.RegionalAtlas;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -99,6 +102,21 @@ public final class AtlasExport {
             source.sendFailure(message("busy"));
             return 0;
         }
+        var level = source.getLevel();
+        if (OptionalIntegrations.loaded("skyweave")) {
+            if (RegionalWorld.matches(level) != RegionalWorld.owns(level)) {
+                source.sendFailure(message("unavailable"));
+                return 0;
+            }
+            if (RegionalWorld.matches(level)) {
+                var pos = BlockPos.containing(source.getPosition());
+                int margin = step * (SIZE / 2);
+                if (Math.abs((long)pos.getX()) + margin > 29_999_984 || Math.abs((long)pos.getZ()) + margin > 29_999_984) {
+                    source.sendFailure(message("outside"));
+                    return 0;
+                }
+            }
+        }
         try {
             var survey = new AtlasExport(source,step);
             JOBS.put(source.getServer(),survey);
@@ -134,7 +152,8 @@ public final class AtlasExport {
         data.put("blocks",blocks);
         data.put("structures",starts);
         data.put("points",points);
-        terrain = OptionalIntegrations.selection().enabled(Feature.TERRAIN)
+        if (RegionalWorld.matches(level)) terrain = new RegionalAtlas(IslandAccess.open(level), y, data);
+        else terrain = OptionalIntegrations.selection().enabled(Feature.TERRAIN)
                 ? design.inherent.skyweavecompat.terrain.AtlasIslands.open(level,data) : null;
     }
 

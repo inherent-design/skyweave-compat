@@ -12,7 +12,9 @@ One survey runs at a time per server. Sampling spans several ticks and stops if 
 
 Run `/skyweave debug atlas cancel` to stop sampling. Once saving begins, wait for the result. The command reports a path under the server’s `debug` directory. **Keep the JSON private. It contains the world seed and coordinates.** Use the file for offline comparisons with the same seed, generator, and settings. It is a diagnostic record, not a world backup.
 
-The 65 × 65 grid samples the router and biome source at the selected Y. The biome lists identify registered carvers and features. On supported island terrain the file also records the sampled exterior spans and their owning descriptors. The pre-water surface can differ from the blocks you see. For vanilla noise terrain the base height comes from the generator.
+The 65 × 65 grid samples the router and biome source at the selected Y. The biome lists identify registered carvers and features. For vanilla noise terrain the base height comes from the generator. The earlier Sky Archipelago format records exterior spans and their owning descriptors.
+
+Regional worlds use `island-atlas/2`. Each point’s `runs` lists natural material from bottom to top. Each run gives the member ID, first occupied Y, first excluded Y, material, and geological reference at the survey Y. Use `members` to find a run’s center, role, profile, fringe flag, and nominal depth. Gaps can separate islands at the same X and Z. The highest occupied block can differ from the surface you see. A survey stops if it would exceed 131,072 runs.
 
 Only already loaded full chunks supply current surface blocks, counts, and valid starts in the sampled chunks. The survey requests no chunk tickets. A wider step can skip starts and small islands. A missing observation does not establish absence. Edits during the survey may appear in later samples. The file includes no replay of original carving, decoration, or water simulation.
 
@@ -46,7 +48,7 @@ There is no footing whitelist or maximum-distance setting. Missing optional bloc
 
 ### Structure search commands
 
-Operators can search by family, structure ID, or tag:
+Operators at level 2 can search by family, structure ID, or tag. Regional family suggestions come from the active Skyweave roster after replacements. The regional preset excludes ruined portals. For example, use `/skyweave structures search 2048 family=trial_chambers` to search for trial chambers.
 
 ```text
 /skyweave structures search 24000 family=villages
@@ -57,7 +59,7 @@ Operators can search by family, structure ID, or tag:
 /skyweave structures cancel
 ```
 
-Results are verified native starts; clicking coordinates prepares a teleport without moving the player automatically. Queries keep up to 64 nearby matches, ten per page. Verification can generate and save early chunk metadata. Incomplete or unsupported coverage does not establish absence. Island-discovery results instead describe planned island centers.
+Results are verified native starts. Selecting coordinates prepares a teleport command for review. Queries keep up to 64 nearby matches, ten per page. Verification can generate and save early chunk metadata. Incomplete or unsupported coverage does not establish absence. Island-discovery results instead describe planned island centers.
 
 ### Search budgets
 

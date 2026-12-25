@@ -998,6 +998,23 @@ class FeatureSelectionTest {
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("ftbquests", "future"), client));
         }
     }
+    @Test void regionalStartsUseTheNativeSearchInventoryWithoutArchipelagoRelocation() {
+        var mods = Map.of("skyweave", "0.1.0-SNAPSHOT", "c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");
+        for (boolean client : List.of(false, true)) {
+            var scan = only(Feature.STRUCTURE_LOCATION, Feature.C2ME_SEARCH);
+            assertTrue(FeatureSelection.select(scan, Map.of(), client).mixins(client).isEmpty());
+            var selected = FeatureSelection.select(scan, mods, client);
+            var hooks = selected.mixins(client);
+            assertTrue(hooks.containsAll(List.of("C2meSearchWorkerMixin", "C2meSearchStorageMixin", "PlacementSaltAccessor",
+                    "StructureSearchChunksAccess", "StructureSearchStorageMixin", "StructureRegionStorageAccess",
+                    "TemplatePoolSearchAccess", "JigsawSearchAccess", "StructureSearchCacheAccess")));
+            assertEquals(hooks.size(), hooks.stream().distinct().count());
+            assertFalse(hooks.contains("StructureLocateCheckMixin"));
+            assertFalse(hooks.contains("GeneratorProfileMixin"));
+            assertFalse(FeatureSelection.select(only(Feature.C2ME_SEARCH), mods, client).enabled(Feature.C2ME_SEARCH));
+        }
+    }
+
     @Test void c2meStorageHooksRequireTheExactOptionalBackendAndTerrain() {
         var feature = Feature.C2ME_SEARCH;
         var mods = Map.of("sky_archipelago", "1.4", "c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");

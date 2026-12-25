@@ -51,8 +51,13 @@ public final class SkyweaveCompat {
             NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event)->design.inherent.skyweavecompat.encounters.VariantsPolicy.verify());
         // Pack data can retain this processor when its optional runtime adaptation is disabled.
         design.inherent.skyweavecompat.terrain.structure.NaturalSoilProcessor.register(modBus);
-        if (OptionalIntegrations.loaded("skyweave"))
+        if (OptionalIntegrations.loaded("skyweave")) {
             design.inherent.skyweavecompat.climate.RegionalWeather.register(modBus, selection);
+            design.inherent.skyweavecompat.terrain.IslandAccess.register(modBus);
+            design.inherent.skyweavecompat.terrain.RegionalLocator.register();
+            if (selection.enabled(Feature.STRUCTURE_LOCATION))
+                design.inherent.skyweavecompat.terrain.structure.StructureLocator.register();
+        }
         // Resolve the provider flags once the world has loaded its validated configs.
         modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
                 net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v1",

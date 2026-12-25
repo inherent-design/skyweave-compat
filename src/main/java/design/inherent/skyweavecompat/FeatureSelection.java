@@ -184,7 +184,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
     private static boolean regional(Feature feature, Map<String, String> mods) {
         return mods.containsKey("skyweave") && switch (feature) {
-            case NETHER_ACCESS, ORE_PLACEMENT, PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
+            case NETHER_ACCESS, ORE_PLACEMENT, STRUCTURE_LOCATION, C2ME_SEARCH, PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
                     SNOW_REAL_MAGIC_CLIMATE, SNOW_UNDER_TREES_CLIMATE, SABLE_CLIMATE, BLUEMAP,
                     DELIVERY_CHUNKS, DELIVERY_LANDING, DELIVERY_DISTANCE -> true;
             default -> false;
@@ -204,6 +204,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     }
 
     private static Feature prerequisite(Feature feature, Map<String, String> mods) {
+        if (feature == Feature.C2ME_SEARCH && regional(feature, mods)) return Feature.STRUCTURE_LOCATION;
         return regional(feature, mods) ? null : prerequisite(feature);
     }
 
@@ -754,13 +755,15 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         Feature.CONFECTIONERY_BACKFACES, Feature.BUBBLE_GUM_BACKFACES,
                         Feature.ORNATE_GRATE_BACKFACES, Feature.INDUSTRIAL_GRATING_BACKFACES).anyMatch(this::enabled))
             result.addAll(List.of("client.CopycatsBackfaceMixin", "client.CopycatsRenderSessionMixin"));
-        if (enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER) || enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
+        boolean regionalSearch = enabled(Feature.STRUCTURE_LOCATION) && regional(Feature.STRUCTURE_LOCATION, installed);
+        if (regionalSearch) result.addAll(List.of("StructureSearchStorageMixin", "StructureRegionStorageAccess"));
+        if (regionalSearch || enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER) || enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
             result.add("StructureSearchCacheAccess");
-        if (!enabled(Feature.TERRAIN) && enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
+        if (!enabled(Feature.TERRAIN) && (regionalSearch || enabled(Feature.DELIVERY_STRUCTURE_SEARCH)))
             result.add("StructureSearchChunksAccess");
         if (enabled(Feature.WAYFINDER)) result.add("WayfinderTeleportAccess");
-        if (enabled(Feature.TERRAIN) || enabled(Feature.VILLAGE_PLACEMENT)) result.add("PlacementSaltAccessor");
-        if (enabled(Feature.STRUCTURE_LOCATION) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");
+        if (regionalSearch || enabled(Feature.TERRAIN) || enabled(Feature.VILLAGE_PLACEMENT)) result.add("PlacementSaltAccessor");
+        if ((!regionalSearch && enabled(Feature.STRUCTURE_LOCATION)) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");
         if (client && (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_OCCLUSION)))
             result.addAll(List.of("client.ConstructDrawMixin", "client.ConstructBufferMixin", "client.ConstructProgramMixin"));
         if (client && enabled(Feature.CONSTRUCT_DISTANCE) && "2.1.1-beta".equals(installed.get("ssrd")))

@@ -10,6 +10,10 @@ The synchronized `skyweave:islands` dimension type selects sky and pressure. Res
 
 On a dedicated server BlueMap checks both the regional generator and dimension type. It retains its configured map allowlist, save-folder check, and viewer bundle check. Only the older terrain path consults `skyweave-generation.json`.
 
+Open `IslandAccess` on the server thread for a matching regional Overworld. The `skyweave:island_survey_v1` provider supplies immutable answers on workers. Recheck the generator binding, level, and recipient before acting. A refused or expired request gives no evidence of absence. A main’s transformed bounds are a search aid. Match the exact support at the requested X, feet Y, and Z to the same generation, cluster, and member. A fringe cannot stand in for its parent. Check live blocks and collision separately before any movement.
+
+Structure discovery resolves the active `IslandAccess.families()` mapping and uses each level’s actual random-spread placements. Keep distinct custom grids separate, including the regional draws that reuse old placement inputs. The saved-start cursor, live holders, and ticketed native verification still share the search budget. A candidate never counts as a generated structure. Unknown layout bounds limit the result even when a start is found.
+
 ### Sky Archipelago
 
 The `skyweave_compat:islands_v1` preset combines Sky Archipelago's island bodies with Compat's geometry, geological frames, material stages, and placement rules. The default-on terrain switch makes the built-in preset available; it does not select a world type for the player or convert an existing world. [Operator configuration](../configuration/islands.md) owns tuning and usage.
