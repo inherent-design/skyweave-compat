@@ -466,7 +466,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case LINEAR_PONDER -> Map.of("linearbearing", "1.3.5", "create", "6.0.10", "ponder", "1.0.92+mc1.21.1");
             case LINEAR_JADE -> Map.of("linearbearing", "1.3.5", "jade", "15.10.6+neoforge");
             case LINEAR_COPYCAT_MATERIALS -> Map.of("linearbearing","1.3.5","create","6.0.10","minecraft","1.21.1");
-            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_HANDOFF, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.1");
+            case DH_NETWORK_REQUESTS, DH_EXECUTOR_LIFECYCLE, DH_RENDER_RESOURCES, DH_CLIENT_COMPLETION, DH_UPDATE_QUEUE, DH_PARENT_MATERIAL, DH_HANDOFF, DH_SQLITE_PATHS, DH_INITIALIZATION -> Map.of("distanthorizons", "3.4.1");
             case DH_SHUTDOWN, DH_CACHE -> Map.of("distanthorizons", "3.4.1", "sky_archipelago", "1.4");
             case BLUEMAP -> Map.of("bluemap", "5.7", "sky_archipelago", "1.4");
             case SURVEYOR_STRUCTURES -> Map.of("surveyor", "1.2.4_1.21", "sky_archipelago", "1.4");
@@ -689,6 +689,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DH_NETWORK_REQUESTS -> List.of("dh.NetworkRequestLifecycleMixin");
                 case DH_EXECUTOR_LIFECYCLE -> List.of("dh.ExecutorLifecycleMixin", "dh.TaskPickerLifecycleMixin");
                 case DH_UPDATE_QUEUE -> List.of("dh.UpdateQueueProgressMixin");
+                case DH_PARENT_MATERIAL -> List.of("dh.ParentMaterialChangeMixin");
+                case DH_SQLITE_PATHS -> List.of("dh.SqlitePathMixin");
                 case DH_HANDOFF -> List.of("dh.ClientWrapperHandoffMixin");
                 case FLASHBACK_SOUND_RECORDING -> List.of("flashback.RecorderSoundMixin");
                 case FLASHBACK_KEYFRAME_HISTORY -> List.of("flashback.KeyframeHistoryMixin");

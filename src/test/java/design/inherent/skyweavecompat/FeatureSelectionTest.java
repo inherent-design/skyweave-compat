@@ -695,6 +695,17 @@ class FeatureSelectionTest {
         assertEquals(SettingsCatalog.Group.DH, SettingsCatalog.group(Feature.DH_UPDATE_QUEUE));
     }
 
+    @Test void parentMaterialUpdatesAreIndependentlyOptionalOnBothPhysicalSides() {
+        var feature=Feature.DH_PARENT_MATERIAL;
+        for(boolean client:List.of(false,true)) {
+            assertEquals(List.of("dh.ParentMaterialChangeMixin"),FeatureSelection.select(only(feature),Map.of("distanthorizons","3.4.1"),client).mixins(client));
+            assertTrue(FeatureSelection.select(only(feature),Map.of(),client).mixins(client).isEmpty());
+            assertTrue(FeatureSelection.select(only(),Map.of("distanthorizons","future"),client).mixins(client).isEmpty());
+            assertThrows(IllegalStateException.class,()->FeatureSelection.select(only(feature),Map.of("distanthorizons","3.3.3"),client));
+        }
+        assertEquals(SettingsCatalog.Group.DH,SettingsCatalog.group(feature));
+    }
+
     @Test void dhNetworkRetirementIsOptionalClientOnlyAndExact() {
         var feature = Feature.DH_NETWORK_REQUESTS;
         assertEquals(List.of("dh.NetworkRequestLifecycleMixin"), FeatureSelection.select(only(feature), Map.of("distanthorizons", "3.4.0"), true).mixins(true));
@@ -1764,7 +1775,7 @@ class FeatureSelectionTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureSettings.read(new StringReader("terrain.preset=true\nterrain.preset=false")));
         var defaults = FeatureSettings.load(directory);
         assertTrue(defaults.enabled(Feature.TERRAIN));
-        var optIn = java.util.EnumSet.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_JUKEBOXES, Feature.FWA_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS,
+        var optIn = java.util.EnumSet.of(Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_JUKEBOXES, Feature.FWA_CAULDRONS, Feature.SUBTLE_CAULDRON_PARTICLES, Feature.TOUCH_CAULDRONS, Feature.CHUNK_UNLOAD_OWNER, Feature.SKYBOUND_SHARED_USE, Feature.DH_SQLITE_PATHS, Feature.DH_INITIALIZATION, Feature.FLASHBACK_DH_LEVELS, Feature.FLASHBACK_RECORDING_ACTIONS,
                 Feature.BEYOND_FLUID_SAMPLING, Feature.BEYOND_FLUID_BOUNDS);
         for (Feature feature : Feature.values()) assertEquals(!optIn.contains(feature), defaults.enabled(feature), feature.key);
         Files.writeString(directory.resolve(FeatureSettings.FILE), "terrain.preset=false\n");

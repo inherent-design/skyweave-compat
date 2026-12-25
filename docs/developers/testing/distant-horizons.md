@@ -25,6 +25,12 @@ Use the existing marked disposable dedicated-server fixture with `tools/startup_
 
 Require useful decoded data, normal server exit, absence of the native world after stop, all six captured executors retired, and every lifecycle control passed. An expected OFF failure retains the original native report; loader refusal or an incomplete observer is not evidence of the lifecycle defect. The observer does not clear native world queues, cancel shared futures, or force old-world collection. [DH integration](../lod.md#executor-retirement) owns the supported repair boundary.
 
+## Material and storage controls
+
+Run `./gradlew dhParentMaterialOriginal dhParentMaterialRepaired` to compare the provider's same-detail save and parent merge with the corrected methods. Exercise matching IDs for different blocks and biomes, different IDs for the same material, air, and ordinary light and shape changes. `ParentMaterialContractTest` covers changed and missing merge bodies independently of unrelated method changes.
+
+Run `./gradlew dhSqlitePathProbe dhSqliteRepoProbe dhSqliteRepoInitialization` for the JDBC driver and repository controls. Verify the reported platform, reopening, journal, WAL, and lock behavior. A passing macOS or Linux run leaves long Windows paths unqualified. Neither these fixtures nor the material checks enable distant shadows.
+
 ## Full and cropped coverage storage
 
 `check` transforms the actual DH conversion and source classes and executes the injected coverage observer against controlled full and four border windows. These controls preserve unknown columns, generation-step eligibility, and renderer-definition identity, and reject out-of-window reads. The native window utility supplies the border bounds; this is headless adapter behavior, not a GPU occlusion scene.

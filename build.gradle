@@ -765,6 +765,49 @@ tasks.register('dhUpdateQueueProbe', JavaExec) {
 
 tasks.named('check') { dependsOn 'dhUpdateQueueProbe' }
 
+tasks.register('dhSqlitePathProbe', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'design.inherent.skyweavecompat.dh.SqlitePathProbe'
+    maxHeapSize = '256m'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    args layout.buildDirectory.file('reports/dh-sqlite-paths.json').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'dhSqlitePathProbe' }
+
+tasks.register('dhSqliteRepoProbe', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'design.inherent.skyweavecompat.dh.SqliteRepoProbe'
+    maxHeapSize = '256m'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    args layout.buildDirectory.file('reports/dh-sqlite-repository.json').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'dhSqliteRepoProbe' }
+
+tasks.register('dhSqliteRepoInitialization', JavaExec) {
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'design.inherent.skyweavecompat.dh.SqliteRepoProbe'
+    maxHeapSize = '256m'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    args layout.buildDirectory.file('reports/dh-sqlite-initialization.json').get().asFile.absolutePath, 'initialization'
+}
+
+// Same actual native merge caller on original and repaired parent data.
+['Original': [], 'Repaired': ['patched']].each { suffix, controlArgs ->
+    tasks.register("dhParentMaterial${suffix}", JavaExec) {
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'design.inherent.skyweavecompat.dh.DhParentMaterialProbe'
+        maxHeapSize = '256m'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+        args layout.buildDirectory.file("reports/dh-parent-material-${suffix.toLowerCase()}.json").get().asFile.absolutePath
+        args controlArgs
+    }
+}
+tasks.named('check') { dependsOn 'dhParentMaterialOriginal', 'dhParentMaterialRepaired' }
+
 // Same constructor/dispatch observation boundary on original and repaired native workers.
 ['ServerOriginal': ['admission'], 'ServerRepaired': ['admission', 'patched'],
  'ClientOriginal': ['admission', 'client'], 'ClientRepaired': ['admission', 'client', 'patched']].each { suffix, controlArgs ->

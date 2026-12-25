@@ -22,19 +22,21 @@ Retain the network, executor, cache identity, initialization, wrapper handoff, a
 
 ## Activation and evidence
 
-| Switch                                | Default | Physical scope and purpose                          |
-| ------------------------------------- | ------- | --------------------------------------------------- |
-| `distant_horizons.client_handoff`     | On      | Client wrapper publication and retirement           |
-| `distant_horizons.shutdown`           | On      | Yielding during island server shutdown              |
-| `distant_horizons.world_cache`        | On      | Saved-world UUID cache identity                     |
-| `distant_horizons.client_completion`  | On      | Client render-queue dependencies during close       |
-| `distant_horizons.update_queue`       | On      | Native update-worker retry progress                 |
-| `distant_horizons.network_requests`   | On      | Client request admission during close               |
-| `distant_horizons.executor_lifecycle` | On      | Executor subscription and picker retirement         |
-| `distant_horizons.render_resources`   | On      | Client buffer-loan cleanup                          |
-| `distant_horizons.generic_rendering`  | On      | Client unsupported generic-effect setup/cleanup     |
-| `distant_horizons.initialization`     | Off     | Engineering rollback for failed client construction |
-| `flashback.distant_horizons_levels`   | Off     | Flashback replacement-level lifecycle bridge        |
+| Switch                                     | Default | Physical scope and purpose                          |
+| ------------------------------------------ | ------- | --------------------------------------------------- |
+| `distant_horizons.client_handoff`          | On      | Client wrapper publication and retirement           |
+| `distant_horizons.shutdown`                | On      | Yielding during island server shutdown              |
+| `distant_horizons.world_cache`             | On      | Saved-world UUID cache identity                     |
+| `distant_horizons.client_completion`       | On      | Client render-queue dependencies during close       |
+| `distant_horizons.parent_material_updates` | On      | Mapped material comparisons on both sides           |
+| `distant_horizons.sqlite_long_paths`       | Off     | Long Windows paths for ordinary SQLite files        |
+| `distant_horizons.update_queue`            | On      | Native update-worker retry progress                 |
+| `distant_horizons.network_requests`        | On      | Client request admission during close               |
+| `distant_horizons.executor_lifecycle`      | On      | Executor subscription and picker retirement         |
+| `distant_horizons.render_resources`        | On      | Client buffer-loan cleanup                          |
+| `distant_horizons.generic_rendering`       | On      | Client unsupported generic-effect setup/cleanup     |
+| `distant_horizons.initialization`          | Off     | Engineering rollback for failed client construction |
+| `flashback.distant_horizons_levels`        | Off     | Flashback replacement-level lifecycle bridge        |
 
 Each switch remains independently configurable. Disabled or absent providers must not load foreign classes; no client hook may resolve on a dedicated server. [Operator configuration](../configuration/integrations.md#distant-horizons) owns usage, and [DH fixtures](testing/distant-horizons.md) own test invocations.
 
@@ -81,6 +83,16 @@ DH's executor wait is already completion-aware. The repaired dependency is that 
 World/session/renderer retirement must invalidate publication without pretending native work stopped. Delayed wrapper removal remains owner-checked by the existing handoff adapter; late uploads cannot attach to a new section with reused coordinates or GL identifiers. Release only owned handles. Recheck `DhClientLevel`, client-side/render-source close, `LodRenderSection` upload futures, `LodBufferContainer` scheduling, `RenderThreadTaskHandler`, and executor await/interrupt semantics when dependencies change. Retire this wrapper only when the released native owner resolves the same dependency and passes useful-data/resource controls.
 
 Matched TCP controls retained useful terrain and reconnect while separating request admission from render completion. Request admission alone left the close warning. Servicing the original DH render queue during the level join settled the observed callbacks. Selected Complementary/Euphoria and BSL, resize, idle-queue, Nether-return, and child-upload-fault controls added lifecycle evidence. They do not establish every shader, arbitrary-failure recovery, or a numerical latency improvement.
+
+## Material updates
+
+Each DH data source has a local table of block states and biomes. Equal IDs in two tables can refer to different materials. The same material can also have different IDs. `distant_horizons.parent_material_updates` compares incoming values using the destination table for both same-detail saves and coarser parent updates. DH still assigns IDs, writes columns, and schedules updates. The empty-data sentinel passes through unchanged.
+
+The Mixin plugin checks the two reviewed merge methods before enabling the hook. If an implementation changes, startup reports `SKYWEAVE_DH_PARENT_MATERIAL_BODY_CHANGED`. Set `distant_horizons.parent_material_updates=false` and restart to use the provider's own change detection. See the [native merge controls](testing/distant-horizons.md#material-and-storage-controls).
+
+## Windows cache paths
+
+`distant_horizons.sqlite_long_paths` is off by default. When enabled on Windows, the connection uses the driver's `win32-longpath` filesystem only for a plain, absolute DH database filename whose journal path could reach 260 characters. It keeps normal file locking. Explicit URI, memory, and custom connections pass through. No database moves or cache resets are required. Keep the option experimental until the [storage checks](testing/distant-horizons.md#material-and-storage-controls) also pass on Windows.
 
 ## Update queue progress
 

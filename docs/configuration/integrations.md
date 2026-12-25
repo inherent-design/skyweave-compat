@@ -34,6 +34,10 @@ Compat develops against DH 3.4.1 and admits stable `[3.4.0,3.5.0)` releases. The
 
 DH remains responsible for its ordinary generation, delivery, and rendering. The [startup feature reference](features.md#adaptation-switches) owns the independent startup switches. `ssrd.distant_horizons_projection` restores SSRD camera alignment for the admitted DH family; `distant_horizons.generic_rendering` keeps the native macOS restriction on generic effects from disabling terrain rendering. Both default on and can be disabled independently.
 
+**Distant block updates** keeps edits visible even when only a block or biome changes. Leave it on unless a Distant Horizons update reports `SKYWEAVE_DH_PARENT_MATERIAL_BODY_CHANGED`. In that case, set `distant_horizons.parent_material_updates=false` and restart before trying the update again.
+
+**Long Windows cache paths** is an experimental option for long database filenames on Windows. It stays off by default pending a native Windows check. It leaves existing world folders and file locks in place.
+
 `distant_horizons.initialization` remains off by default. Failed repository construction releases acquired storage; client construction also withdraws owned handlers and an atomically owned partial level before resource cleanup. A failed wrapper can retry at most once per second without a terminal deadline or sleeping the caller. Unknown wrappers retain native level publication. Original errors remain visible. This does not shorten paths, change SQLite options, move caches, or repair an inaccessible database itself. See [construction boundaries](../developers/lod.md#failed-client-construction) for qualification limits.
 
 `flashback.distant_horizons_levels` is a separate experimental opt-in for replacement replay worlds. It notifies DH when Flashback publishes a new server-level instance and when that exact instance retires. Existing registrations are retained without duplicate initialization. It leaves ordinary worlds, recorded LOD paths, replay read-only protection, and shader settings unchanged. Source and focused checks support the lifecycle repair; actual corrected replay rendering remains unverified.
