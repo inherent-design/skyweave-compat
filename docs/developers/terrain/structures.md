@@ -2,7 +2,13 @@
 
 [Generation overview and saved identity](../terrain.md) · [Operator settings](../../configuration.md)
 
-This is an implementation contract for the marked `skyweave_compat:islands_v1` generator. Other generators retain their native paths. [Verification](../verification.md) records executed inputs and limits; source invariants do not establish every physical generation or survival outcome.
+The regional preset uses Skyweave's village planner and Compat's soil processor. The remaining placement rules on this page cover the marked `skyweave_compat:islands_v1` generator. Other generators retain their native paths. [Verification](../verification.md) records the tested inputs and limits.
+
+## Regional village soil
+
+On the `skyweave:islands` generator, Skyweave owns village selection, fitting, and placement. Compat still registers `skyweave_compat:natural_soil` for the four CTOV swamp and fortified swamp road and town center processor lists. It accepts one `skyweave:natural_soil_v1` provider from Skyweave. The provider returns a saved pre-decoration surface only during placement of a bound village piece in its own chunk and island member.
+
+The processor can replace plain dirt or grass at the template base with local mud, clay, moss, or sculk. Missing input, authored paving, raised floors, and block entity data leave the output unchanged. The [older ground support settings](../../configuration.md) apply to the marked generator below.
 
 ## Structures
 

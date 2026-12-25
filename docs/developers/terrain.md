@@ -1,5 +1,7 @@
 # Island generation
 
+The regional intake uses `skyweave:islands`. Skyweave owns its terrain, structure plans, and geological frame. Compat supplies the [regional village soil processor](terrain/structures.md#regional-village-soil) without enabling the Archipelago planner. The Archipelago settings below apply only to the older preset.
+
 The `skyweave_compat:islands_v1` preset combines Sky Archipelago's island bodies with Compat's geometry, geological frames, material stages, and placement rules. The default-on terrain switch makes the built-in preset available; it does not select a world type for the player or convert an existing world. [Operator configuration](../configuration/islands.md) owns tuning and usage.
 
 ## Find the contract
