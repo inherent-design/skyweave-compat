@@ -5,8 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import net.minecraft.server.level.ChunkMap;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import net.minecraft.server.level.ServerLevel;
-import org.sathrek.sky_archipelago.worldgen.generator.core.SkyIslandChunkGenerator;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,7 +22,7 @@ abstract class ChunkUnloadBudgetMixin {
     private Object skyweave$yieldShutdown(Queue<?> queue, Operation<Object> original,
             @Share("skyweave$unloads") LocalIntRef processed) {
         if (!level.getServer().isRunning()
-                && level.getChunkSource().getGenerator() instanceof SkyIslandChunkGenerator) {
+                && RegionalWorld.usesIslandLods(level)) {
             // An unfinished generation reference can requeue the same unload.
             // Shutdown supplies an always-true time budget; draining forever
             // prevents the queued DH cleanup from releasing that reference.

@@ -27,6 +27,7 @@ class GeneratorIsolationSelectionTest {
         features.removeAll(List.of(Feature.NETHER_ACCESS, Feature.ORE_PLACEMENT));
         // Search readers follow either provider. Regional selection has its own exact hook assertions.
         features.removeAll(List.of(Feature.STRUCTURE_LOCATION, Feature.C2ME_SEARCH));
+        features.removeAll(List.of(Feature.DH_CACHE, Feature.DH_SHUTDOWN));
         features.removeAll(ENVIRONMENT);
         features.removeAll(List.of(Feature.BLUEMAP, Feature.DELIVERY_DISTANCE, Feature.DELIVERY_CHUNKS,
                 Feature.DELIVERY_LANDING, Feature.DELIVERY_STRUCTURE_SEARCH));
@@ -56,6 +57,26 @@ class GeneratorIsolationSelectionTest {
             assertTrue(vanilla.mixins(client).isEmpty());
             assertTrue(skyweave.mixins(client).isEmpty());
             assertEquals(FeatureSelection.InactiveKind.MISSING, skyweave.reasons().get(Feature.TERRAIN).kind());
+        }
+    }
+
+    @Test void distantHorizonsKeepsSaveIsolationAndBoundedShutdownAcrossProviders() {
+        var options = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var feature : Feature.values()) options.put(feature, feature == Feature.DH_CACHE || feature == Feature.DH_SHUTDOWN);
+        var settings = new FeatureSettings(options);
+        var dh = Map.of("distanthorizons", "3.4.1");
+        for (boolean client : List.of(false, true)) {
+            assertTrue(FeatureSelection.select(settings, dh, client).active().isEmpty());
+            for (var provider : List.of(Map.of("skyweave", "0.1.0-SNAPSHOT"), Map.of("sky_archipelago", "1.4"))) {
+                var installed = new HashMap<>(dh);
+                installed.putAll(provider);
+                var selection = FeatureSelection.select(settings, installed, client);
+                assertEquals(EnumSet.of(Feature.DH_CACHE, Feature.DH_SHUTDOWN), selection.active());
+                var hooks = selection.mixins(client);
+                assertTrue(hooks.containsAll(List.of("dh.ChunkUnloadBudgetMixin", "dh.WorldLevelKeyMixin")));
+                assertEquals(client, hooks.contains("dh.LegacyCacheMixin"));
+                assertTrue(FeatureSelection.select(settings, provider, client).active().isEmpty());
+            }
         }
     }
 

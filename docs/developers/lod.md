@@ -25,7 +25,7 @@ Retain the network, executor, cache identity, initialization, wrapper handoff, a
 | Switch                                | Default | Physical scope and purpose                          |
 | ------------------------------------- | ------- | --------------------------------------------------- |
 | `distant_horizons.client_handoff`     | On      | Client wrapper publication and retirement           |
-| `distant_horizons.shutdown`           | On      | Yielding during Sky Archipelago server shutdown     |
+| `distant_horizons.shutdown`           | On      | Yielding during island server shutdown              |
 | `distant_horizons.world_cache`        | On      | Saved-world UUID cache identity                     |
 | `distant_horizons.client_completion`  | On      | Client render-queue dependencies during close       |
 | `distant_horizons.update_queue`       | On      | Native update-worker retry progress                 |
@@ -44,7 +44,7 @@ Each switch remains independently configurable. Disabled or absent providers mus
 
 DH's `ClientLevelWrapper_neoforge.getWrapper` publishes a server-keyed wrapper after retiring its predecessor. Concurrent readers can claim the same predecessor, and delayed unconditional removal can erase a replacement. `ClientWrapperHandoffMixin` publishes the replacement under the cache lock before cleanup. `WrapperCache` removes entries only while the retiring wrapper owns them. Cleanup runs outside the cache lock, and delayed upstream publication cannot overwrite a newer owner. This hook loads only on physical clients.
 
-`ChunkUnloadBudgetMixin` limits each shutdown unload pass to 1,024 queue polls in Sky Archipelago dimensions when DH is installed. An unfinished generation reference can requeue an unload callback. Draining indefinitely prevents queued server cleanup from releasing that reference. Yielding preserves queued work and lets Minecraft service the executor between passes. Running servers and foreign generators retain native behavior. Previous integrated-client investigation observed this livelock; verification of the extracted fix is tracked in [verification](verification.md).
+`ChunkUnloadBudgetMixin` limits each shutdown unload pass to 1,024 queue polls in island worlds when DH is installed. Both shutdown and cache selection check the saved generator codec. They cover Sky Archipelago and the Skyweave Overworld without requiring both mods. An unfinished generation reference can requeue an unload callback. Draining indefinitely prevents queued server cleanup from releasing that reference. Yielding preserves queued work and lets Minecraft service the executor between passes. Running servers and foreign generators retain native behavior. Previous integrated-client investigation observed this livelock; verification of the extracted fix is tracked in [verification](verification.md).
 
 ## Cache identity
 

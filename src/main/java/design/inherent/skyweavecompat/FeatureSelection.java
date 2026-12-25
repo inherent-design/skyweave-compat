@@ -184,7 +184,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
     private static boolean regional(Feature feature, Map<String, String> mods) {
         return mods.containsKey("skyweave") && switch (feature) {
-            case NETHER_ACCESS, ORE_PLACEMENT, STRUCTURE_LOCATION, C2ME_SEARCH, PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
+            case NETHER_ACCESS, ORE_PLACEMENT, STRUCTURE_LOCATION, C2ME_SEARCH, DH_CACHE, DH_SHUTDOWN,
+                    PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
                     SNOW_REAL_MAGIC_CLIMATE, SNOW_UNDER_TREES_CLIMATE, SABLE_CLIMATE, BLUEMAP,
                     DELIVERY_CHUNKS, DELIVERY_LANDING, DELIVERY_DISTANCE -> true;
             default -> false;

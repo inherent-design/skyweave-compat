@@ -8,7 +8,16 @@ import net.minecraft.world.level.Level;
 public final class RegionalWorld {
     public static final ResourceLocation ISLANDS = ResourceLocation.parse("skyweave:islands");
 
+    private static final ResourceLocation ARCHIPELAGO = ResourceLocation.parse("sky_archipelago:sky_island");
+
     private RegionalWorld() {}
+
+    /** DH's existing cache and shutdown policy applies to both saved generators, even when only one is installed. */
+    public static boolean usesIslandLods(ServerLevel level) {
+        return level.getChunkSource().getGenerator().getTypeNameForDataFixer()
+                .filter(key -> ARCHIPELAGO.equals(key.location())
+                        || (level.dimension().equals(Level.OVERWORLD) && ISLANDS.equals(key.location()))).isPresent();
+    }
 
     /** The dimension type travels with the level even on clients without a generator. */
     public static boolean matches(Level level) {
