@@ -152,7 +152,7 @@ public final class PrisonLifecycleProbe {
                     && first.blockPosition().equals(new BlockPos(-137,73,-171)),"saved-away-from-physical-exit");
             origin();
             status("operator_ready",true);
-            request("skyweave prison exit","returning",false);
+            request("skyweave prison exit entry","returning");
             status("returning",true);oldCancel=cancelLink();
             next(10);
         } else {
@@ -160,7 +160,7 @@ public final class PrisonLifecycleProbe {
                     && !first.getPersistentData().contains(ORIGIN),"outside-without-return-record");
             home=first.position();yaw=first.getYRot();pitch=first.getXRot();
             releaseArmed=true;moveArmed=true;
-            request("skyweave prison enter court -140 73 -171","entering",true);
+            request("skyweave prison enter court -140 73 -171","entering");
             check(PrisonServer.returnStatus(first).pending(),"native-entry-queued");
             next(1);
         }
@@ -177,7 +177,7 @@ public final class PrisonLifecycleProbe {
     private void status(String expected,boolean operator) throws Exception {
         first.drain();second.drain();
         boolean pending=Set.of("entering","returning","preparing","pending").contains(expected);
-        String expectedCommand=pending ? cancelLink() : expected.equals("operator_ready") ? "skyweave prison exit" : null;
+        String expectedCommand=pending ? cancelLink() : expected.equals("operator_ready") ? "skyweave prison exit entry" : null;
         for(String root:List.of("skyweave prison","prison")) {
             first.drain();second.drain();
             int replies=first.privateReplies().size(),peer=second.privateReplies().size();
@@ -215,23 +215,16 @@ public final class PrisonLifecycleProbe {
         String command=click.getValue().substring(1);checkLink(message,"cancel",command);return command;
     }
     private String pendingCancel;
-    private void request(String command,String key,boolean result) throws Exception {
+    private void request(String command,String key) throws Exception {
         first.drain();second.drain();
         int start=first.privateReplies().size(),peer=second.privateReplies().size();
         first.arrange(command);first.drain();second.drain();
         var added=first.privateReplies().subList(start,first.privateReplies().size());
-        check(added.size()==(result?2:1) && second.privateReplies().size()==peer,"exact-new-request-batch");
+        check(added.size()==1 && second.privateReplies().size()==peer,"exact-new-request-batch");
         var actionable=added.stream().filter(c->c.getContents() instanceof TranslatableContents text
                 && text.getKey().equals("skyweave_prison.travel."+key)).toList();
         check(actionable.size()==1,"one-current-request-envelope");
         pendingCancel=cancelLink(actionable.getFirst());
-        if(result) {
-            var harmless=added.stream().filter(c->c.getContents() instanceof TranslatableContents text
-                    && text.getKey().equals("skyweave_prison.authoring.result") && text.getFallback()==null
-                    && text.getArgs().length==1 && text.getArgs()[0] instanceof String
-                    && c.getStyle().isEmpty() && c.getSiblings().isEmpty()).count();
-            check(harmless==1,"one-plain-current-authoring-result");
-        }
     }
     private String cancelLink() {
         check(pendingCancel!=null,"current-request-was-observed");return pendingCancel;
@@ -269,7 +262,7 @@ public final class PrisonLifecycleProbe {
                 oldActor=first;oldActor.logOut();
                 first=JourneyPlayer.login(server,"PrisonVisit",firstId);first.endArrangement();first.drain();gear();
                 check(server.getPlayerList().getPlayer(firstId)==first && first!=oldActor,"replacement-native-session");
-                request("prison enter court -140 73 -171","entering",true);
+                request("prison enter court -140 73 -171","entering");
                 status("entering",true);
                 check(!cancelLink().equals(oldCancel),"replacement-trip-has-new-cancel-identity");
                 check(server.getCommands().getDispatcher().execute(oldCancel,first.createCommandSourceStack())==0,
@@ -278,11 +271,11 @@ public final class PrisonLifecycleProbe {
                 check(PrisonServer.returnStatus(first).pending(),"old-actor-cannot-cancel-replacement-trip");
                 next(11);
             } else if(phase==11 && first.level().dimension().equals(PrisonContent.DIMENSION)) {
-                first.endArrangement();origin();request("prison exit","returning",false);
+                first.endArrangement();origin();request("prison exit entry","returning");
                 status("returning",true);next(12);
             } else if(phase==12 && first.serverLevel()==server.overworld()) {
                 returned();status("idle",false);
-                request("skyweave prison enter court -140 73 -171","entering",true);
+                request("skyweave prison enter court -140 73 -171","entering");
                 check(PrisonServer.returnStatus(first).pending(),"server-stop-requested-with-real-pending-trip");
                 first.drain();stoppingId=cancelLink().substring("skyweave prison cancel ".length());
                 UUID.fromString(stoppingId);

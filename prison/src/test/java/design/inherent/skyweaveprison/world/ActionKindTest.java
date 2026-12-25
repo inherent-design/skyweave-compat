@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActionKindTest {
     @Test void stationAndPanelAuthorityStaySeparate() {
         for (var kind:values()) {
-            assertEquals(Set.of(CRAFT,WORKBENCH,LOOM,SMITH,FURNACE,ANVIL,CHIPPED,DAMAGED,BARREL,LOOTR).contains(kind),kind.menu());
+            assertEquals(Set.of(CRAFT,WORKBENCH,LOOM,SMITH,FURNACE,ANVIL,CHIPPED,DAMAGED,BARREL,LOOTR,CHEST,PERSONAL_CHEST,POT,PERSONAL_POT,SHULKER,PERSONAL_SHULKER).contains(kind),kind.menu());
             for (var cause:Change.values()) {
                 assertFalse(kind.retains(NONE,cause));
                 assertFalse(NONE.retains(kind,cause));
@@ -24,7 +24,7 @@ class ActionKindTest {
     @Test void onlyForwardNativeTransitionsCanSurviveReplacement() {
         for (var initial:values()) for (var next:values()) {
             if (initial==next) continue;
-            var conversion=initial==BARREL && next==LOOTR;
+            var conversion=initial==BARREL && next==LOOTR || initial==CHEST && next==PERSONAL_CHEST || initial==POT && next==PERSONAL_POT || initial==SHULKER && next==PERSONAL_SHULKER;
             var wear=initial==ANVIL && next==CHIPPED || initial==CHIPPED && next==DAMAGED;
             var workbench=initial==CRAFT && next==WORKBENCH;
             assertEquals(conversion,initial.retains(next,REPLACEMENT));

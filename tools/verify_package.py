@@ -17,6 +17,7 @@ reform_development_exception = sys.argv[6]
 reform_range = f'[{reform_minimum},{reform_maximum})'
 prison_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('prison_version='))
 firelands_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('firelands_version='))
+reflection_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('reflection_version='))
 with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar') as jar:
     names = set(jar.namelist())
     metadata = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
@@ -67,7 +68,8 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
     bootstrap_path = f'META-INF/jarjar/skyweave-compat-bootstrap-{version}.jar'
     prison_path = f'META-INF/jarjar/skyweave-prison-{prison_version}.jar'
     firelands_path = f'META-INF/jarjar/skyweave-firelands-{firelands_version}.jar'
-    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path, firelands_path}) for n in names)
+    reflection_path = f'META-INF/jarjar/re-flection-{reflection_version}.jar'
+    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path, firelands_path, reflection_path}) for n in names)
     assert json.loads(jar.read('META-INF/jarjar/metadata.json')) == {'jars': [{
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-compat-bootstrap'},
         'version': {'range': f'[{version}]', 'artifactVersion': version},
@@ -80,7 +82,33 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-firelands'},
         'version': {'range': f'[{firelands_version}]', 'artifactVersion': firelands_version},
         'path': firelands_path, 'isObfuscated': False,
+    }, {
+        'identifier': {'group': 'design.inherent.reflection', 'artifact': 're-flection'},
+        'version': {'range': f'[{reflection_version}]', 'artifactVersion': reflection_version},
+        'path': reflection_path, 'isObfuscated': False,
     }]}
+    assert jar.read(reflection_path) == (root / f'reflection/build/libs/re-flection-{reflection_version}.jar').read_bytes()
+    with zipfile.ZipFile(io.BytesIO(jar.read(reflection_path))) as reflection:
+        assert reflection.testzip() is None
+        module = tomllib.loads(reflection.read('META-INF/neoforge.mods.toml').decode())
+        assert module['mods'][0]['modId'] == 'reflection'
+        assert [d for d in module['dependencies']['reflection'] if d['modId'] == 'reform'] == [{
+            'modId': 'reform', 'type': 'required', 'versionRange': reform_range, 'side': 'CLIENT', 'ordering': 'AFTER'}]
+        assert 'design/inherent/reflection/ReflectionSettings.class' in reflection.namelist()
+        assert not any(n.startswith('design/inherent/reform/') or n.endswith('.jar') for n in reflection.namelist())
+        assert module['mods'][0]['displayName'] == 're:flection'
+        assert module['mixins'] == [{'config': 'reflection.mixins.json'}]
+        assert 'reflection.mixins.json' in reflection.namelist()
+        assert json.loads(reflection.read('assets/reflection/lang/en_us.json'))['reflection.settings.title'] == 're:flection'
+        for ext in ('json', 'fsh', 'vsh'):
+            assert reflection.read(f'assets/reflection/shaders/core/mirror.{ext}')
+        assert [d for d in module['dependencies']['reflection'] if d['modId'] == 'sodium'] == [{
+            'modId': 'sodium', 'type': 'optional', 'side': 'CLIENT', 'ordering': 'AFTER', 'versionRange': '[0,)',
+        }]
+        assert 'design/inherent/reflection/mixin/MirrorTerrainMixin.class' in reflection.namelist()
+        assert not any(n.startswith('net/caffeinemc/mods/sodium/') for n in reflection.namelist())
+        assert 'design/inherent/reflection/client/MirrorPass.class' in reflection.namelist()
+        assert not any(n.startswith('foundry/') for n in reflection.namelist())
     assert jar.read(firelands_path) == (root / f'firelands/build/libs/skyweave-firelands-{firelands_version}.jar').read_bytes()
     with zipfile.ZipFile(io.BytesIO(jar.read(firelands_path))) as firelands:
         assert firelands.testzip() is None
@@ -105,7 +133,10 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         entries = prison.namelist()
         assert len(entries) == len(set(entries))
         assert prison.testzip() is None
-        assert tomllib.loads(prison.read('META-INF/neoforge.mods.toml').decode())['mods'][0]['modId'] == 'skyweave_prison'
+        metadata = tomllib.loads(prison.read('META-INF/neoforge.mods.toml').decode())
+        assert metadata['mods'][0]['modId'] == 'skyweave_prison'
+        mirrors = [d for d in metadata['dependencies']['skyweave_prison'] if d['modId'] == 'reflection']
+        assert len(mirrors) == 1 and mirrors[0]['versionRange'] == f'[{reflection_version}]'
         assert all(name.startswith('design/inherent/skyweaveprison/') for name in entries if name.endswith('.class'))
         assert not any(name.startswith('data/') for name in entries), 'The pack owns dimension adoption/data'
         assert 'design/inherent/skyweaveprison/world/SpatialPrisonGenerator.class' in entries

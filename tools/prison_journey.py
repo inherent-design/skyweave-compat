@@ -16,15 +16,25 @@ def require(condition, message):
 def command_root(report):
     """Current generated links are canonical; dated 0.56 fixtures retain their alias."""
     cohort = report.get('skyweave_compat'), report.get('skyweave_prison')
-    roots = {('0.56.0', '0.2.0'): 'prison',
+    roots = {('0.59.1-worldgen-intake.9-prison-dev.31', '0.2.2-prison-dev.24'): 'skyweave prison', ('0.59.0-prison-dev.30', '0.2.2-prison-dev.23'): 'skyweave prison',
+             ('0.56.0', '0.2.0'): 'prison',
              ('0.59.0-prison-dev.1', '0.2.2-prison-dev.1'): 'skyweave prison',
              ('0.59.0-prison-dev.2', '0.2.2-prison-dev.2'): 'skyweave prison',
              ('0.59.0-prison-dev.3', '0.2.2-prison-dev.3'): 'skyweave prison',
              ('0.59.0-prison-dev.4', '0.2.2-prison-dev.4'): 'skyweave prison',
              ('0.59.0-prison-dev.5', '0.2.2-prison-dev.5'): 'skyweave prison',
-             ('0.59.0-prison-dev.6', '0.2.2-prison-dev.6'): 'skyweave prison'}
+             ('0.59.0-prison-dev.6', '0.2.2-prison-dev.6'): 'skyweave prison',
+             ('0.59.0-prison-dev.7', '0.2.2-prison-dev.7'): 'skyweave prison',
+             ('0.59.0-prison-dev.8', '0.2.2-prison-dev.8'): 'skyweave prison',
+             ('0.59.0-prison-dev.10', '0.2.2-prison-dev.10'): 'skyweave prison',
+             ('0.59.0-prison-dev.9', '0.2.2-prison-dev.9'): 'skyweave prison'}
     require(cohort in roots, 'unexpected journey versions')
     return roots[cohort]
+
+
+def guide_root(report):
+    root = command_root(report)
+    return root + ' guide' if report['skyweave_prison'] in ('0.2.2-prison-dev.23', '0.2.2-prison-dev.24') else root
 
 
 def xyz(position):
@@ -303,7 +313,7 @@ def compare_journey(writer, reader, marker, chamber, reader_phases, require_gene
     staging(writer, reader, require_generation)
     verify_progress(writer, reader)
     x, _, z = xyz(writer['exit'])
-    require(writer['listing'] == f'{command_root(writer)} courts {x // 256} {z // 256} housing'
+    require(writer['listing'] == f'{guide_root(writer)} courts {x // 256} {z // 256} housing'
             and writer['suggestion'] == '/' + marker['entry']
             and writer['courtFeedback'].count(writer['suggestion']) == 1, 'wrong command link')
     require({'court-entry-requires-operator', 'wrong-floor-and-adjacent-position-refused-without-progress',

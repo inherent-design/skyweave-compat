@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from prison_doors import SLOTS, compare
-from prison_journey import actors, command_root, entry_race, identity, milestones, packed, require, upper_chamber, xyz
+from prison_journey import actors, guide_root, entry_race, identity, milestones, packed, require, upper_chamber, xyz
 
 
 PROFILE_7 = 'cd3fc71a679b3d354ae9bf8dd61efac059591b2f25cd332a7cb877e185ab1396'
@@ -120,7 +120,7 @@ def directory(writer, reader, marker, profile=PROFILE_7):
         forward = 20 + radius + along
         return f'{x + forward * fx + distance * side * fz} {y} {z + forward * fz - distance * side * fx}'
 
-    commands = ['/' + command_root(writer) + ' rooms 213 97 726 ' + level for level in ('lower', 'middle', 'upper')]
+    commands = ['/' + guide_root(writer) + ' rooms 213 97 726 ' + level for level in ('lower', 'middle', 'upper')]
     require(writer['courtFeedback'].splitlines().count(commands[0]) == 1, 'missing room suggestion')
     require(len(writer['roomPages']) == 3, 'wrong number of directory pages')
     seen = set()
@@ -260,7 +260,7 @@ def validate(writer, reader, marker, *, require_rooms=False, require_crossings=F
         require_crossings = True
     write = timeline(writer, WRITE.replace('REFUSAL', 'TRAVEL_RACE REFUSAL') if late else WRITE, WRITER_CHECKS)
     read = timeline(reader, READ, READER_CHECKS)
-    require(writer['listing'] == command_root(writer) + ' courts 0 2 housing' and writer['suggestion'] == '/' + marker['entry']
+    require(writer['listing'] == guide_root(writer) + ' courts 0 2 housing' and writer['suggestion'] == '/' + marker['entry']
             and writer['courtFeedback'].count(writer['suggestion']) == 1, 'wrong chamber suggestion')
     controls = require_crossings or 'crossingControl' in marker or any(
         'pinned-crossing-control' in r['checks'] or any(o['why'] == 'crossing-control' for o in r['observations'])
@@ -314,7 +314,7 @@ def validate(writer, reader, marker, *, require_rooms=False, require_crossings=F
         feedback(writer, write, ['REFUSAL'], 'PrisonDiscover')
         feedback(reader, read, ['HELD', 'HELD_AGAIN'], 'PrisonVisit')
     require(reader['spawnOrigin'] == origin and marker['spawn'] == packed(origin)
-            and reader['recovery'] == 'prison test-return ' + origin.replace(',', ''), 'wrong recovery command')
+            and reader['recovery'] == 'prison test return ' + origin.replace(',', ''), 'wrong recovery command')
     events = [r for r in reader['observations'] if r['why'] == 'spawn-recovery-event']
     require(len(events) == 1 and all(r['why'] != 'spawn-recovery-event' for r in writer['observations']),
             'missing or extra recovery')

@@ -194,19 +194,25 @@ public final class StructureLocator {
         SettingsReload.requireThread(source.getServer());
         var state = servers.get(source.getServer());
         if (state == null) throw new IllegalStateException("Structure search is unavailable in this server context");
-        return state.policy.read(() -> source.hasPermission(2));
+        return state.policy.read(() -> source.hasPermission(3));
     }
     public static SettingsPolicy.Snapshot<SearchSettings> applyPolicy(CommandSourceStack source,
             SettingsPolicy.Revision expected, SearchSettings candidate) {
         SettingsReload.requireThread(source.getServer());
         var state = servers.get(source.getServer());
         if (state == null) throw new IllegalStateException("Structure search is unavailable in this server context");
-        return state.policy.prepare(expected,candidate,() -> source.hasPermission(2)).apply(() -> source.hasPermission(2));
+        return state.policy.prepare(expected,candidate,() -> source.hasPermission(3)).apply(() -> source.hasPermission(3));
     }
     private void commands(RegisterCommandsEvent event) {
-        for (String name : List.of("skyweave", "skyweavecompat"))
-            event.getDispatcher().register(Commands.literal(name)
-                .then(reporting.branch().requires(source -> source.hasPermission(2))
+        if (design.inherent.skyweavecompat.SkyweaveCommands.free(event,"structures"))
+            event.getDispatcher().register(Commands.literal("skyweave")
+                .then(design.inherent.skyweavecompat.terrain.SearchCancellation.bind(reporting.branch(), source -> {
+                    var state = servers.get(source.getServer());
+                    var job = state == null ? null : state.job;
+                    if (job == null || !job.running || job.level != source.getLevel()) return null;
+                    return new design.inherent.skyweavecompat.terrain.SearchCancellation.Active(
+                            job.id, job.recipient, () -> stop(job, "cancelled", true));
+                }).requires(source -> source.hasPermission(2))
                     .then(Commands.literal("search").then(Commands.argument("radius", IntegerArgumentType.integer(1, 131072))
                         .then(Commands.argument("target", StringArgumentType.greedyString()).suggests((ctx, builder) -> {
                             for (var value : suggestions(ctx.getSource())) if (value.startsWith(builder.getRemaining())) builder.suggest(value);
@@ -758,7 +764,7 @@ public final class StructureLocator {
     }
     private static Component action(String label, String suffix) {
         return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweave structures " + suffix)));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave structures " + suffix)));
     }
     private static Component text(String key, Object... args) { return LocatorText.text("structures", key, args); }
     private static int fail(CommandSourceStack source, String key) { source.sendFailure(text(key)); return 0; }

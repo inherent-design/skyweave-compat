@@ -151,7 +151,7 @@ class RecordingActionBufferTest {
         assertFalse(FeatureSelection.select(enabled,Map.of(),true).enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
         var selected=FeatureSelection.select(enabled,providers,true);
         assertTrue(selected.enabled(Feature.FLASHBACK_RECORDING_ACTIONS));
-        var hooks=List.of("flashback.RecordingActionMixin","flashback.RecordingActionNameAccess","flashback.RecordingTaskMixin","flashback.RecordingFailureMixin","flashback.RecordingControllerMixin","flashback.FlashbackToastAccess","client.RecordingToastWidthAccess");
+        var hooks=List.of("flashback.RecordingActionMixin","flashback.RecordingActionNameAccess","flashback.RecordingTaskMixin","flashback.RecordingFailureMixin","flashback.RecordingControllerMixin","flashback.FlashbackToastAccess","client.RecordingToastWidthAccess", "client.RecordingPrivacyMixin");
         assertTrue(selected.mixins(true).containsAll(hooks));
         for(var hook:hooks) {
             assertFalse(FeatureSelection.select(enabled,providers,false).mixins(false).contains(hook));

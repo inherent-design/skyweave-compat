@@ -73,7 +73,7 @@ final class CourtRooms {
             circulation();
         }
         for (var room:rooms) {
-            side=room.side; x=radius+12; y=room.floor; z=room.center;
+            site=room; side=room.side; x=radius+12; y=room.floor; z=room.center;
             new RoomInterior(this,room.family,version).build();
         }
         // Shared serving window between the two food rooms. The sill stays solid.
@@ -90,6 +90,75 @@ final class CourtRooms {
         box("serving",start,1,-1,start+7,1,1,QUARTZ,80);
         box("opening",start,2,-1,start+7,3,1,AIR,81);
         routes.ifPresent(policy -> new WingRoutes(this,radius).build(rooms,policy,seed,nodeRise));
+    }
+
+    private boolean shaped;
+    private int revision;
+    boolean backed() { return revision>=13; }
+    private RoomProgram program;
+    private Room site;
+    private RoomProgram.State state;
+
+    private String extension;
+    int layout() { return state==null ? 0 : state.layout(); }
+    boolean maintained() { return state!=null && state.condition().equals("staffed"); }
+    void prop(int u,int v,Fixture role,int rise) {
+        fit(u,v,role,0,rise);
+    }
+    boolean abandoned() { return state!=null && state.condition().equals("abandoned"); }
+
+    CourtNetwork.Summary buildShaped(CourtShape shape,CourtNetwork.Socket socket,int requestedHeight,int revision) {
+        this.revision=revision;
+        shaped=true;
+        var layout=new ShapedRooms(shape,radius);
+        var rooms=layout.program(policy,random);
+        int links=Math.min(shape.levels(),shape.crosslinks());
+        boolean upper=new SplittableRandom(seed^0x45cda41e728b9b1eL).nextInt(100)<routes.orElseThrow().upperCrossing();
+        layout.build(this,radius,output,links,shape.serviceRoutes(),socket.annexes(),upper,seed);
+        program=shape.program();
+
+        boolean dressed=shape.dressing().isPresent();
+        for (var room:rooms) {
+            locate(room,shape);
+            if(program!=null) state=program.resolve(seed,room);
+            new RoomInterior(this,room.family,revision).build();
+            if (dressed && room.family==KITCHEN && rooms.contains(new Room(MESS,side,y,z+21))) {
+                box("hatch/sill",9,1,7,12,1,9,QUARTZ,87);
+                box("hatch/open",9,2,7,12,3,9,AIR,87);
+                box("hatch/lintel",9,4,7,12,4,9,TRIM,87);
+                for (int at:new int[]{8,13}) box("hatch/jamb",at,1,7,at,4,9,TRIM,87);
+            }
+        }
+        if (dressed) {
+            if(program!=null) for(var room:rooms) {
+                locate(room,shape);
+                state=program.resolve(seed,room);
+                extension=state.attachment();
+                RoomAnnex.build(this,room,state);
+                extension=null;
+            }
+            var layers=new RoomLayers(shape.dressing().orElseThrow(),seed);
+            for (var room:rooms) {
+                locate(room,shape);
+                layers.furnish(this,room,socket);
+            }
+            if (output.near(socket.main().blockX(),socket.main().blockZ(),0))
+                output.layers.add(layers.report(socket,fittings,processing,caches,cells));
+        }
+        return new CourtNetwork.Summary(socket.main().blockX(),socket.main().blockZ(),requestedHeight,
+                socket.height(),rooms.size(),(int)rooms.stream().filter(r->WingRoutes.housing(r.family)).count(),
+                (int)rooms.stream().map(Room::floor).distinct().count(),links,shape.serviceRoutes(),socket.annexes());
+    }
+
+    private void locate(Room room,CourtShape shape) {
+        site=room; side=room.side; x=radius+shape.door(); y=room.floor; z=room.center;
+    }
+
+    boolean spareFitting() { return fittings<64; }
+
+    void extraTable(int u,int v,long roll) {
+        if (++fittings>64) throw new IllegalStateException("Prison fitting budget exceeded");
+        output.fit(side*(x+u),y+1,z+v,Fixture.TABLE,2,roll,"extra/table");
     }
 
     boolean connected() { return routes.isPresent(); }
@@ -120,14 +189,14 @@ final class CourtRooms {
         for (int i=0;i<6;i++) step(7+i,-2+i,STAIR_SOUTH);
     }
 
-    private void corridor(int a,int floor,int from,int b,int to) {
-        box("service",Math.max(-2,a-2),floor,from-2,b+2,floor+4,to+2,WALL,50);
+    void corridor(int a,int floor,int from,int b,int to) {
+        box("service",a < -2 ? a : Math.max(-2,a-2),floor,from-2,b+2,floor+4,to+2,WALL,50);
         box("walk",a-1,floor,from-1,b+1,floor,to+1,FLOOR,52);
         box("passage",a-1,floor+1,from-1,b+1,floor+3,to+1,AIR,54);
         if (a==b) for (int i=from;i<=to;i+=9) box("lamp",a,floor,i,a,floor,i,LIGHT,53);
     }
 
-    private void step(int floor,int at,Material stair) {
+    void step(int floor,int at,Material stair) {
         box("stairwell",2,floor-1,at,6,floor+4,at,WALL,56);
         box("step",3,floor,at,5,floor,at,stair,57);
         box("headroom",3,floor+1,at,5,floor+3,at,AIR,58);
@@ -136,8 +205,9 @@ final class CourtRooms {
 
     // All interior dimensions are local, with +X leading away from the court.
     void box(String name,int a,int b,int c,int d,int e,int f,Material m,int priority) {
-        if (++primitives>3500) throw new IllegalStateException("Wing primitive limit exceeded");
+        if (++primitives>(shaped ? 6000 : 3500)) throw new IllegalStateException("Wing primitive limit exceeded");
         if (side<0) {
+            if (m.facing()==1 || m.facing()==3) m=m.rotated(2);
             if (m==STAIR_EAST) m=STAIR_WEST;
             else if (m==STAIR_WEST) m=STAIR_EAST;
         }
@@ -151,7 +221,43 @@ final class CourtRooms {
         if (++fittings>64 || role.cache() && ++caches>16 ||
                 (role==Fixture.STOVE || role==Fixture.FURNACE) && ++processing>16)
             throw new IllegalStateException("Prison fitting budget exceeded");
-        output.fit(side*(x+u),y+1+rise,z+v,role,side>0 ? facing : -facing,random.nextLong()|1L);
+        long roll=random.nextLong()|1L;
+        if(program==null || !role.cache()) {
+            output.fit(side*(x+u),y+1+rise,z+v,role,side>0 ? facing : -facing,roll);
+            return;
+        }
+        String name=extension==null ? RoomProgram.id(site.family) : extension;
+        long key=RoomProgram.address(seed,site)^((long)u<<32)^((long)rise<<16)^(v+64L);
+        boolean tiered=revision>=16;
+        boolean hidden=extension==null && site.family==MAINTENANCE;
+        int tier=tiered ? program.stock(name,state.condition(),key,hidden) : program.tier(name,state.condition(),key);
+        String pool=tier==0?"scrap":program.rooms().get(name).pool();
+        boolean chest=(!tiered || tier!=2) && extension==null && switch(site.family) {
+            case ADMIN,GUARD,INFIRMARY,FORGE,WORKSHOP -> true;
+            default -> false;
+        };
+        if(revision>=17) {
+            // Secure desks and records get chests. Small domestic finds use pots.
+            boolean desk=extension==null && switch(site.family) {
+                case GUARD,ADMIN,ARCHIVE,FORGE,WORKSHOP,INFIRMARY -> true;
+                default -> false;
+            };
+            chest=switch(tier) {
+                case 0 -> desk;
+                case 1 -> desk && !pool.equals("food") && !pool.equals("medical") || pool.equals("records");
+                case 2 -> desk || pool.equals("records") || pool.equals("personal");
+                case 3 -> false;
+                default -> throw new IllegalStateException("Unknown cache tier");
+            };
+        }
+        if(chest || revision>=17 && tier==3) box("lid",u,2+rise,v,u,2+rise,v,AIR,94);
+        output.fit(side*(x+u),y+1+rise,z+v,role,side>0 ? facing : -facing,roll,
+                "fixture", (revision>=17 ? "provisions/" : tiered ? "reserves/" : "stores/")+pool+"_"+tier,chest);
+    }
+    void supply(int u,int v) {
+        if(!extension.equals("lift") && fittings<64 && caches<16 && program.rooms().get(extension).score()>0)
+            fit(u,v,Fixture.SERVICE,3);
+
     }
     void reserveBay() {
         if (++cells>96) throw new IllegalStateException("Prison cell budget exceeded");

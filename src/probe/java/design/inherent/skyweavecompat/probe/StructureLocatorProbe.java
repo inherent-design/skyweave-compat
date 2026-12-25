@@ -59,7 +59,7 @@ final class StructureLocatorProbe {
             throw new AssertionError("Unprivileged structure search accepted");
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) { }
         try {
-            server.getCommands().getDispatcher().execute("skyweavecompat islands search 100", source.withPermission(0));
+            server.getCommands().getDispatcher().execute("skyweave islands search 100", source.withPermission(0));
             throw new AssertionError("Unprivileged island search accepted");
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) { }
         query = "search " + Integer.getInteger("neighbors.probe.searchRadius", 12800) + " "
@@ -398,7 +398,7 @@ final class StructureLocatorProbe {
     }
     private static void command(MinecraftServer server, String command) throws Exception { command(server, command, source); }
     private static void command(MinecraftServer server, String command, CommandSourceStack origin) throws Exception {
-        int admitted = server.getCommands().getDispatcher().execute("skyweavecompat structures " + command, origin);
+        int admitted = server.getCommands().getDispatcher().execute("skyweave structures " + command, origin);
         if (admitted == 1 && command.startsWith("search ") && System.getProperty("neighbors.probe.searchFixture", "").equals("resumable")) {
             var accepted = acceptedJob(server);
             var age = accepted.getClass().getDeclaredField("began"); age.setAccessible(true);

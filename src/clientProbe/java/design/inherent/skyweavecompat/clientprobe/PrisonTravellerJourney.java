@@ -49,7 +49,7 @@ final class PrisonTravellerJourney {
                     checks.addProperty("directCrossingKeptMount",p.getVehicle()==boat&&boat.getPassengers().contains(p));
                     checks.addProperty("directCrossingKeptDimension",p.serverLevel()==level);
                 }finally{p.stopRiding();boat.discard();if(p.serverLevel()!=level)throw new IllegalStateException("Unexpected cross-dimension effect; actor recovery required");p.teleportTo(before.x,before.y,before.z);}
-                if(run(p,"prison test-return "+origin.getX()+" "+origin.getY()+" "+origin.getZ())!=1)throw new IllegalStateException("Original native return after observed fixture teardown refused");return null;
+                if(run(p,"prison test return "+origin.getX()+" "+origin.getY()+" "+origin.getZ())!=1)throw new IllegalStateException("Original native return after observed fixture teardown refused");return null;
             });phase=2;return null;
         }
         if(phase==2){if(!bothOverworld())return null;checks.addProperty("nativeSafeJourneyRestored",server(()->actor().blockPosition().equals(origin)&&actor().isAlive()&&actor().getInventory().isEmpty()));return checks;}
@@ -58,7 +58,7 @@ final class PrisonTravellerJourney {
     void reset(){var p=actor();if(!p.isAlive()||!p.serverLevel().dimension().equals(Level.OVERWORLD)||p.isPassenger()||!p.getInventory().isEmpty())throw new IllegalStateException("Traveller fixture custody not restored");}
     private boolean bothPrison()throws Exception{return mc.level.dimension().equals(PrisonContent.DIMENSION)&&server(()->actor().serverLevel().dimension().equals(PrisonContent.DIMENSION));}
     private boolean bothOverworld()throws Exception{return mc.level.dimension().equals(Level.OVERWORLD)&&server(()->actor().serverLevel().dimension().equals(Level.OVERWORLD));}
-    private static int run(ServerPlayer p,String c){var value=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withCallback((ok,n)->value.set(ok?n:0)),c);return value.get();}
+    private static int run(ServerPlayer p,String c){var value=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(c.startsWith("prison test return ")?3:2).withCallback((ok,n)->value.set(ok?n:0)),c);return value.get();}
     private ServerPlayer actor(){return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());}
     private <T>T server(Supplier<T> work)throws Exception{return mc.getSingleplayerServer().submit(work::get).get(30,TimeUnit.SECONDS);}
 }

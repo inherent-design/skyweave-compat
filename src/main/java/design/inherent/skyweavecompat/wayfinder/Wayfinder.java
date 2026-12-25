@@ -80,7 +80,10 @@ public final class Wayfinder {
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> SERVERS.put(event.getServer(),
                 new State(event.getServer(), WayfinderSettings.load(ConfigLocations.ownedDirectory(FMLPaths.CONFIGDIR.get())))));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
-            var branch = Commands.literal("wayfinder").requires(source -> source.hasPermission(2))
+            if (!design.inherent.skyweavecompat.SkyweaveCommands.free(event,"wayfinder")) return;
+            var branch = Commands.literal("wayfinder").requires(source -> source.hasPermission(2)
+                    && source.getEntity() instanceof ServerPlayer player && source.source == player
+                    && player.hasPermissions(2) && player.server.getPlayerList().getPlayer(player.getUUID()) == player)
                     .executes(ctx -> design.inherent.skyweavecompat.SkyweaveCommands.help(ctx.getSource(), "wayfinder"))
                     .then(Commands.literal("warp").executes(ctx -> {
                         start(ctx.getSource().getPlayerOrException()); return 1;
@@ -96,7 +99,6 @@ public final class Wayfinder {
                         return 1;
                     }));
             event.getDispatcher().register(Commands.literal("skyweave").then(branch));
-            event.getDispatcher().register(Commands.literal("skyweavecompat").then(branch));
         });
         SettingsReload.registerPolicy("wayfinder", WayfinderSettings.FILE, design.inherent.skyweavecompat.configuration.PolicyDefinitions.WAYFINDER,
                 server -> SERVERS.get(server).policy);
@@ -129,14 +131,14 @@ public final class Wayfinder {
         SettingsReload.requireThread(source.getServer());
         var state = SERVERS.get(source.getServer());
         if (state == null) throw new IllegalStateException("Wayfinder is unavailable in this server context");
-        return state.policy.read(() -> source.hasPermission(2));
+        return state.policy.read(() -> source.hasPermission(3));
     }
     public static SettingsPolicy.Snapshot<WayfinderSettings> applyPolicy(net.minecraft.commands.CommandSourceStack source,
             SettingsPolicy.Revision expected, WayfinderSettings candidate) {
         SettingsReload.requireThread(source.getServer());
         var state = SERVERS.get(source.getServer());
         if (state == null) throw new IllegalStateException("Wayfinder is unavailable in this server context");
-        return state.policy.prepare(expected,candidate,() -> source.hasPermission(2)).apply(() -> source.hasPermission(2));
+        return state.policy.prepare(expected,candidate,() -> source.hasPermission(3)).apply(() -> source.hasPermission(3));
     }
     private static boolean permitted(ServerPlayer player, State state) { return player.hasPermissions(2); }
     private static boolean usable(ServerPlayer player) { return !player.isPassenger() && !player.isVehicle() && !player.isFallFlying() && !player.isSpectator() && player.isAlive(); }

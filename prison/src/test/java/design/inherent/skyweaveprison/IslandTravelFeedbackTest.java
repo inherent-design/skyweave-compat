@@ -16,7 +16,7 @@ class IslandTravelFeedbackTest {
             var seen=new java.util.HashSet<String>();
             for (boolean detecting:new boolean[]{true,false}) {
                 var status=language.get("skyweave_prison.status."+(detecting ? "discovered" : "saved_paused")).getAsString();
-                assertTrue(status.contains("No island visit recorded"));
+                assertTrue(status.contains(detecting ? "Visit the island before crossing" : "No island visit recorded"));
                 assertTrue(seen.add(status));
                 for (boolean fresh:new boolean[]{true,false}) {
                     var key=IslandTravel.refusal(fresh,detecting);
@@ -64,7 +64,7 @@ class IslandTravelFeedbackTest {
                 var text=language.get("skyweave_prison."+key).getAsString();
                 assertTrue(seen.add(text));
                 assertFalse(text.matches(".*[%0-9].*"));
-                assertEquals(key.equals("travel.busy"),text.contains("/prison cancel"));
+                assertFalse(text.contains("/prison cancel")); // Only the live trip supplies its cancel link.
                 assertEquals(key.endsWith("_capacity"),text.contains("Step out"));
             }
         }

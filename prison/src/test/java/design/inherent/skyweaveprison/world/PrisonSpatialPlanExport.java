@@ -88,12 +88,19 @@ public final class PrisonSpatialPlanExport {
             case AIR -> new Color(0xe3ebee);
             case WALL -> new Color(0x44505a);
             case FLOOR,STAIR_NORTH,STAIR_EAST,STAIR_SOUTH,STAIR_WEST -> new Color(0xf4b65c);
-            case DETAIL, TRIM, DECK, SKY, QUARTZ, GLASS, BARS, CROSS_BARS, WOOL, BOOKS, WOOD, TROUGH, PANEL, FITTING -> new Color(0x718a98);
+            case RAIL_NORTH, RAIL_EAST, RAIL_SOUTH, RAIL_WEST, DETAIL, TRIM, DECK, SKY, QUARTZ, GLASS, BARS, CROSS_BARS, WOOL, BOOKS, WOOD, TROUGH, PANEL, FITTING -> new Color(0x718a98);
             case MASONRY -> new Color(0x879484);
             case IRON -> new Color(0x546271);
             case CELL_BRICK -> new Color(0x848582);
             case BENCH -> new Color(0xa87948);
-            case LIGHT, EXIT -> new Color(0xfff0af);
+            case MIRROR_NORTH,MIRROR_EAST,MIRROR_SOUTH,MIRROR_WEST -> new Color(0x82b3ca);
+            case BED_HEAD_NORTH,BED_HEAD_EAST,BED_HEAD_SOUTH,BED_HEAD_WEST,
+                    BED_FOOT_NORTH,BED_FOOT_EAST,BED_FOOT_SOUTH,BED_FOOT_WEST,
+                    BAG_HEAD_NORTH,BAG_HEAD_EAST,BAG_HEAD_SOUTH,BAG_HEAD_WEST,
+                    BAG_FOOT_NORTH,BAG_FOOT_EAST,BAG_FOOT_SOUTH,BAG_FOOT_WEST,
+                    COT,LINEN,BLANKET,ENAMEL -> new Color(0xbcbdbb);
+            case BLUE_NORTH,BLUE_EAST,BLUE_SOUTH,BLUE_WEST -> new Color(0x6abaff);
+            case LIGHT, EXIT,CAGE_NORTH,CAGE_EAST,CAGE_SOUTH,CAGE_WEST -> new Color(0xfff0af);
         };
     }
 }

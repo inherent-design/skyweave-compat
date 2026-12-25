@@ -10,6 +10,7 @@ Open **Mods → Skyweave: Compatibility Patches → Config**. Choose a mod, then
 - [Integration preferences](configuration/integrations.md): journals, maps, combat input, graphics, and animation.
 - [Managed shader recipes](configuration/shaders.md): inspect or rebuild pack-provided shader outputs.
 - [Island settings](configuration/islands.md), [water and climate](configuration/water-and-climate.md), and [structure placement](configuration/structures.md): generation and environment.
+- [Mirror settings](prison.md#adjust-mirrors) in re:flection control reflection depth, refresh rate, and resolution on this client.
 - [Operator tools](configuration/operator-tools.md): discovery, searches, and running server policies.
 
 BlueMap viewer settings belong to BlueMap. Its adaptation runs on dedicated servers; a client’s inactive state does not describe a remote server. Use Information for the current process’s selection and physical scope.

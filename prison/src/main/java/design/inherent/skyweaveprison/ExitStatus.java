@@ -98,13 +98,7 @@ final class ExitStatus {
                 || !level.dimension().equals(PrisonContent.DIMENSION)
                 || !(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator generator)
                 || generator.islands()==null || generator.layoutRevision!=3) return "away";
-        var exit=nearby(player.blockPosition(),at->{
-            var chunk=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
-            if (chunk==null) return Cell.CLOSED;
-            var block=chunk.getBlockState(at);
-            if (block.is(PrisonContent.EXIT.get())) return Cell.EXIT;
-            return block.isAir() ? Cell.OPEN : Cell.CLOSED;
-        });
+        var exit=PrisonCommands.nearby(player);
         if (exit==null) return "away";
         var main=generator.mainAt(exit);
         if (!generator.islands().accepts(main))

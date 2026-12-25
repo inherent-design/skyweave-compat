@@ -61,7 +61,7 @@ final class DistrictRoutes {
             link(ax,az,spine.x,az);
             for (int j=i+1;j<anchors.size();j++) {
                 var b=anchors.get(j);
-                if (Math.hypot(a.projectedX()-b.projectedX(),a.projectedZ()-b.projectedZ())>CourtNetwork.LINK)
+                if (Math.hypot(a.projectedX()-b.projectedX(),a.projectedZ()-b.projectedZ())>out.reach)
                     continue;
                 // Choose either monotone elbow. Neither ordering increases the
                 // Manhattan length or depends on which district loads first.
@@ -97,7 +97,7 @@ final class DistrictRoutes {
     private boolean fits(Edge e,int side) {
         // The full pair of flights must miss every rotated court reservation,
         // every node shortcut and every feeder. The central hub is >=88 away.
-        for (var a:anchors) if (Math.abs(a.blockX()-e.x)<=118 && Math.abs(a.blockZ()-e.z)<=118) return false;
+        for (var a:anchors) if (Math.abs(a.blockX()-e.x)<=out.keepout && Math.abs(a.blockZ()-e.z)<=out.keepout) return false;
         int x=e.alongX ? e.x : e.x-side*11, z=e.alongX ? e.z+side*11 : e.z;
         int width=e.alongX ? 30 : 5,depth=e.alongX ? 5 : 30;
         for (var link:links) if (link.touches(x-width,z-depth,x+width,z+depth)) return false;

@@ -53,7 +53,7 @@ def pair():
                   courtFeedback='Court\n/'+entry)
     reader = report('read', dict(DISCOVERY_REOPEN=1, HELD=21, REARM=39, HELD_AGAIN=42,
                                  RELEASE=60, SPAWN_RECOVERY=63, HOME=80), 100, control.READER_CHECKS)
-    reader.update(spawnOrigin=spawn, recovery='prison test-return -833 337 -909')
+    reader.update(spawnOrigin=spawn, recovery='prison test return -833 337 -909')
     home, peer = journey.actors(reader, 'HOME')
     home.update(discovered=True, unvisited=2, preparing=1, arrived=1)
     peer.update(discovered=True, dimension=control.PRISON, block=waiting)

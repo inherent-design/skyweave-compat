@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prison_journey import command_root, describe_stage, packed, setup_timeline, validate
+from prison_journey import command_root, guide_root, describe_stage, packed, setup_timeline, validate
 
 
 def pair():
@@ -88,9 +88,17 @@ def stalled():
 
 
 class JourneyReports(unittest.TestCase):
+    def test_guide_paths_do_not_relabel_historical_reports(self):
+        current = dict(skyweave_compat='0.59.0-prison-dev.30', skyweave_prison='0.2.2-prison-dev.23')
+        self.assertEqual('skyweave prison', command_root(current))
+        self.assertEqual('skyweave prison guide', guide_root(current))
+        self.assertEqual('prison', guide_root(pair()[0]))
+        with self.assertRaisesRegex(ValueError, 'unexpected journey versions'):
+            guide_root(dict(current, skyweave_prison='0.2.2-prison-dev.22'))
+
     def test_command_roots_match_exact_native_cohort(self):
         current = dict(skyweave_compat='0.59.0-prison-dev.1', skyweave_prison='0.2.2-prison-dev.1')
-        for number in (1, 2, 3, 4, 5, 6):
+        for number in (1, 2, 3, 4, 5, 6, 7, 8):
             admitted = dict(skyweave_compat=f'0.59.0-prison-dev.{number}', skyweave_prison=f'0.2.2-prison-dev.{number}')
             self.assertEqual('skyweave prison', command_root(admitted))
         mixed = dict(current, skyweave_prison='0.2.2-prison-dev.3')

@@ -38,6 +38,20 @@ public final class GeneratedActions {
         return LOOTR.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
+    private static final ResourceLocation PERSONAL_CHEST=ResourceLocation.parse("lootr:lootr_chest");
+    public static boolean convertedChest(BlockState state) {
+        return PERSONAL_CHEST.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
+    private static final ResourceLocation SHULKER=ResourceLocation.parse("lootr:lootr_shulker");
+    public static boolean convertedShulker(BlockState state) {
+        return SHULKER.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+    private static final ResourceLocation POT=ResourceLocation.parse("lootr:decorated_pot");
+    public static boolean convertedPot(BlockState state) {
+        return POT.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
     static ActionKind kind(BlockState state) {
         if (state.is(Blocks.CRACKED_STONE_BRICKS)) return ActionKind.PANEL;
         if (state.getBlock()==Blocks.CRAFTING_TABLE) return ActionKind.CRAFT;
@@ -48,11 +62,28 @@ public final class GeneratedActions {
         if (state.is(Blocks.ANVIL)) return ActionKind.ANVIL;
         if (state.is(Blocks.CHIPPED_ANVIL)) return ActionKind.CHIPPED;
         if (state.is(Blocks.DAMAGED_ANVIL)) return ActionKind.DAMAGED;
+        if (state.is(Blocks.CHEST) || convertedChest(state)) {
+            var property=net.minecraft.world.level.block.state.properties.BlockStateProperties.CHEST_TYPE;
+            if (state.hasProperty(property) && state.getValue(property)!=net.minecraft.world.level.block.state.properties.ChestType.SINGLE)
+                return ActionKind.NONE;
+            return state.is(Blocks.CHEST)?ActionKind.CHEST:ActionKind.PERSONAL_CHEST;
+        }
+        if (state.is(Blocks.SHULKER_BOX)) return ActionKind.SHULKER;
+        if (convertedShulker(state)) return ActionKind.PERSONAL_SHULKER;
+        if (state.is(Blocks.DECORATED_POT)) return ActionKind.POT;
+        if (convertedPot(state)) return ActionKind.PERSONAL_POT;
         if (state.is(Blocks.BARREL)) return ActionKind.BARREL;
         return convertedBarrel(state) ? ActionKind.LOOTR : ActionKind.NONE;
     }
 
     public static boolean menu(BlockState state) { return kind(state).menu(); }
+
+    // Generation writes a vanilla seed container. Wait for the provider before opening it.
+    public static boolean awaitingConversion(SpatialPrisonGenerator generator,BlockState state) {
+        return (state.is(Blocks.BARREL) || state.is(Blocks.CHEST) || state.is(Blocks.SHULKER_BOX)
+                || state.is(Blocks.DECORATED_POT))
+                && generator.profile.construction().orElseThrow().version()>=17;
+    }
 
     public static boolean convertedTable(BlockState state) { return WorkbenchTable.matches(state); }
 
@@ -107,7 +138,7 @@ public final class GeneratedActions {
         return switch(kind(state)) {
             case WORKBENCH -> WorkbenchTable.grid(chunk,pos,state)!=null;
             case FURNACE -> furnace(chunk,pos)!=null;
-            case BARREL, LOOTR -> storage(chunk,pos,state)!=null;
+            case BARREL, LOOTR, CHEST, PERSONAL_CHEST, POT, PERSONAL_POT, SHULKER, PERSONAL_SHULKER -> storage(chunk,pos,state)!=null;
             default -> true;
         };
     }

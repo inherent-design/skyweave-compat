@@ -14,7 +14,16 @@ public final class CourtNetwork {
     private final CourtPolicy policy;
     private final MainIslands provider;
 
-    public record Socket(MainIslands.Main main, int turns, int radius, int height, int rise) {
+    public record Socket(MainIslands.Main main, int turns, int radius, int height, int rise,CourtShape shape,int annexes) {
+        public Socket(MainIslands.Main main,int turns,int radius,int height,int rise) {
+            this(main,turns,radius,height,rise,null,0);
+        }
+        public int shoulder() { return height==449 ? Math.max(156,shape.floor(shape.levels()-1)+36) : height; }
+        int doorDepth() { return shape==null ? 12 : shape.door(); }
+        List<CourtRooms.Room> program(long seed,RoomPolicy policy) {
+            var random=CourtRooms.roomRandom(seed^main.key().seed());
+            return shape==null ? CourtRooms.program(policy,random) : new ShapedRooms(shape,radius).program(policy,random);
+        }
         public int exitY() { return 49+rise; }
 
         // Exact operator entry keeps the marker inside the arrival ticket.
@@ -28,8 +37,21 @@ public final class CourtNetwork {
      * The lower gallery is on the right (+1) or left (-1) facing east or south. */
     public record Crossing(int x,int z,boolean alongX,int lowerSide) {}
 
-    public record District(PrisonSpatialPlan structure, List<Socket> sockets, List<Crossing> crossings) {
+    public record Summary(int x,int z,int requestedHeight,int height,int rooms,int wings,int levels,int crosslinks,int serviceRoutes,int secondaryCourts) {}
+
+    /** Planned proposals for one whole complex. Processing roles are not a runtime ticker count. */
+    public record Layers(int x,int z,int fittings,int processors,int caches,int bays,int extraTables,
+                         int detailBoxes,int detailBlocks,int lamps,int shedDetails,int shedTables) {}
+
+    public record District(PrisonSpatialPlan structure, List<Socket> sockets, List<Crossing> crossings,
+                           List<Summary> summaries,List<Socket> complexes,List<Layers> layers) {
+        public District(PrisonSpatialPlan structure,List<Socket> sockets,List<Crossing> crossings) {
+            this(structure,sockets,crossings,List.of(),sockets,List.of());
+        }
         public District {
+            summaries=List.copyOf(summaries);
+            layers=List.copyOf(layers);
+            complexes=List.copyOf(complexes);
             sockets = List.copyOf(sockets);
             crossings = List.copyOf(crossings);
         }
@@ -59,6 +81,11 @@ public final class CourtNetwork {
         if (Math.abs((long)x) > 30_000_256 || Math.abs((long)z) > 30_000_256)
             throw new IllegalArgumentException("Outside Prison domain");
         var output = new Builder(x,z,policy.lampInterval());
+        output.expanded=policy.version()>=14;
+        output.braced=policy.version()>=15;
+        var complexes=new ArrayList<Socket>();
+        var summaries=new ArrayList<Summary>();
+        policy.shape().ifPresent(shape->{output.reach=shape.linkReach();output.keepout=168;});
         var sockets = new ArrayList<Socket>();
         var anchors = neighborhood(x,z);
         if (policy.routes().isPresent()) {
@@ -83,21 +110,27 @@ public final class CourtNetwork {
                     output.route(b.blockX(),az,b.blockX(),b.blockZ());
                 }
             }
-            if (!output.near(ax,az,90)) continue;
+            if (!output.near(ax,az,policy.version()>=9 ? 136 : 90)) continue;
             var socket = fit(a,anchors);
             if (output.near(ax,az,0)) sockets.add(socket);
+            complexes.add(socket);
             output.complex(socket);
+            if(policy.version()>=12) region(a).build(output,socket.radius(),socket.shoulder());
             policy.rooms().ifPresent(rooms -> {
                 var wings=new CourtRooms(rooms,seed ^ a.key().seed(),socket.radius(),output,policy.routes());
-                wings.build(policy.version(),socket.rise());
+                if (policy.shape().isEmpty()) wings.build(policy.version(),socket.rise());
+                else {
+                    var summary=wings.buildShaped(policy.shape().get(),socket,requestedHeight(a),policy.version());
+                    if (output.near(ax,az,0)) summaries.add(summary);
+                }
             });
         }
-        return new District(output.build(policy.rooms().isPresent()),sockets,output.crossings);
+        return new District(output.build(policy.rooms().isPresent()),sockets,output.crossings,summaries,complexes,output.layers);
     }
 
     private List<MainIslands.Main> neighborhood(int x, int z) {
         if (provider == null) return List.of();
-        int halo=HALO+(policy.routes().isPresent()?32:0);
+        int halo=policy.shape().map(s->Math.max(464,s.linkReach()+36)).orElse(HALO+(policy.routes().isPresent()?32:0));
         int x0 = Math.max(-30_000_000,(x-halo)*8), z0 = Math.max(-30_000_000,(z-halo)*8);
         int x1 = Math.min(29_999_999,(x+256+halo)*8-1), z1 = Math.min(29_999_999,(z+256+halo)*8-1);
         if (x0>x1 || z0>z1) return List.of();
@@ -112,27 +145,61 @@ public final class CourtNetwork {
         return list;
     }
 
+    private CourtRegion region(MainIslands.Main a) {
+        int pitch=policy.shape().orElseThrow().program().regionPitch().orElseThrow();
+        return CourtRegion.sample(seed,a.blockX(),a.blockZ(),pitch,policy.version());
+    }
+
+    private int requestedHeight(MainIslands.Main a) {
+        var random=new SplittableRandom(seed ^ a.key().seed());
+        int roll=random.nextInt(100);
+        random.nextInt(4);
+        int override=policy.shape().map(CourtShape::courtHeight).orElse(0);
+        return override!=0 ? override : policy.version()>=12 ? region(a).height() : roll<policy.reference() ? 27 : roll>=100-policy.monumental() ? 129 :
+                random.nextBoolean() ? 65 : 97;
+    }
+
     private Socket fit(MainIslands.Main a, List<MainIslands.Main> anchors) {
         var random = new SplittableRandom(seed ^ a.key().seed());
-        int roll = random.nextInt(100), first = random.nextInt(4);
-        int height = roll < policy.reference() ? 27 : roll >= 100-policy.monumental() ? 129 :
-                random.nextBoolean() ? 65 : 97;
-        int radius = height == 129 ? 32 : height == 97 ? 24 : 16;
+        random.nextInt(100);
+        int first=random.nextInt(4),height=requestedHeight(a);
+        // The upper hall is centered on the anchor. Require its complete
+        // footprint in the same nearest-island cell on every district seam.
+        if(height==449 && !upperFits(a,anchors)) height=153;
+        int radius=height>=129 ? 32 : height==97 ? 24 : 16;
         // A convex nearest-anchor cell contains the whole reservation iff it contains all corners.
-        // At most eight attempts, independent of the order in which chunks arrive.
+        // Fit mandatory volumes first. A secondary court must never displace the primary.
+        var shape=policy.shape().orElse(null);
         for (int r : new int[]{radius,16}) for (int n=0; n<4; n++) {
             int turns = (first+n)%4;
-            if (reserved(a,anchors,r,turns,policy.rooms().isPresent()))
-                return new Socket(a,turns,r,r == radius ? height : 65,
-                        policy.nodeLevels().map(levels->NodeStairs.rise(seed,levels,a,anchors)).orElse(0));
+            if (reserved(a,anchors,r,turns,policy.rooms().isPresent(),false)) {
+                int annexes=shape!=null && shape.secondaryCourts()>0 && reserved(a,anchors,r,turns,true,true)
+                        ? shape.secondaryCourts() : 0;
+                return new Socket(a,turns,r,r == radius || height==449 ? height : 65,
+                        policy.nodeLevels().map(levels->NodeStairs.rise(seed,levels,a,anchors)).orElse(0),shape,annexes);
+            }
         }
         throw new IllegalStateException("Cannot reserve court and chamber for "+a.key());
     }
 
-    private static boolean reserved(MainIslands.Main a, List<MainIslands.Main> anchors, int r, int turns, boolean furnished) {
+    private static boolean upperFits(MainIslands.Main a,List<MainIslands.Main> anchors) {
+        for(var other:anchors) if(other!=a) {
+            double dx=other.projectedX()-a.projectedX(), dz=other.projectedZ()-a.projectedZ();
+            if(dx*dx+dz*dz<=194*(Math.abs(dx)+Math.abs(dz))) return false;
+        }
+        return true;
+    }
+
+    private boolean reserved(MainIslands.Main a, List<MainIslands.Main> anchors, int r, int turns, boolean furnished,boolean annex) {
         int half=furnished ? r+53 : r+1;
         int min=furnished ? Math.min(-7,20+r-51) : -7;
         int max=furnished ? 20+r+Math.max(31,r+1) : 21+2*r;
+        if (policy.shape().isPresent()) {
+            var shape=policy.shape().get();
+            half=r+shape.door()+41+(shape.program()==null?0:10);
+            min=Math.min(-21,20+r-51);
+            max=20+r+Math.max(32,r+4)+(annex ? 40 : 3);
+        }
         for (int dx : new int[]{-half,half}) for (int dz : new int[]{min,max}) {
             int x=dx, z=dz;
             for (int i=0;i<turns;i++) { int t=x; x=-z; z=t; }
@@ -147,9 +214,12 @@ public final class CourtNetwork {
     static final class Builder {
         final List<Crossing> crossings=new ArrayList<>(4);
         final Map<Point,Fitting> fittings=new HashMap<>();
+        final List<Layers> layers=new ArrayList<>();
         final int x, z, interval;
         final List<Volume> volumes = new ArrayList<>();
         int ox, oz, turns;
+        boolean expanded,braced;
+        int reach=LINK,keepout=118,courtHeight;
         Builder(int x,int z,int interval) { this.x=x; this.z=z; this.interval=interval; }
 
         boolean near(int px,int pz,int margin) {
@@ -169,12 +239,20 @@ public final class CourtNetwork {
         }
 
         void fit(int x0,int y0,int z0,Fixture type,int facing,long seed) {
+            fit(x0,y0,z0,type,facing,seed,"fixture");
+        }
+
+        void fit(int x0,int y0,int z0,Fixture type,int facing,long seed,String name) {
+            fit(x0,y0,z0,type,facing,seed,name,null,false);
+        }
+        void fit(int x0,int y0,int z0,Fixture type,int facing,long seed,String name,String table,boolean chest) {
             int before=volumes.size();
-            box("fixture",x0,y0,z0,x0,y0,z0,FITTING,95);
+            box(name,x0,y0,z0,x0,y0,z0,FITTING,95);
             if (before==volumes.size()) return;
             var box=volumes.getLast().box();
             var point=new Point(box.minX(),box.minY(),box.minZ());
-            if (fittings.putIfAbsent(point,new Fitting(type,(facing+turns)&3,seed))!=null)
+            if (fittings.putIfAbsent(point,table==null ? new Fitting(type,(facing+turns)&3,seed)
+                    : new Fitting(type,(facing+turns)&3,seed,table,chest))!=null)
                 throw new IllegalArgumentException("Duplicate Prison fitting "+point);
         }
 
@@ -194,7 +272,8 @@ public final class CourtNetwork {
 
         void complex(Socket socket) {
             ox=socket.main.blockX(); oz=socket.main.blockZ(); turns=socket.turns;
-            int r=socket.radius, h=socket.height;
+            int r=socket.radius, h=socket.shoulder();
+            courtHeight=h;
             box("exit",0,1+socket.rise,0,0,1+socket.rise,0,EXIT,socket.rise==0?55:95);
             if (socket.rise>0) NodeStairs.build(this,socket.rise);
             box("chamber",-5,0,-6,5,8,6,WALL,15);
@@ -217,7 +296,33 @@ public final class CourtNetwork {
             box("cap_and_walls",-r,0,-r,r,h-1,r,WALL,15);
             box("court",-r+1,1,-r+1,r-1,h-3,r-1,AIR,20);
             box("paving",-r+1,0,-r+1,r-1,0,r-1,FLOOR,20);
-            box("night",-r+1,h-2,-r+1,r-1,h-2,r-1,SKY,25);
+            if(h==socket.height) box("night",-r+1,h-2,-r+1,r-1,h-2,r-1,SKY,25);
+            else {
+                // Overhang the low wings, leaving their doors, stairways and routes intact.
+                int center=-20-r, top=socket.height-1;
+                box("abyss_shell",-96,h,center-96,96,top,center+96,WALL,15);
+                box("abyss_clear",-95,h+1,center-95,95,top-2,center+95,AIR,20);
+                box("abyss_open",1-r,h-2,1-r,r-1,h,r-1,AIR,21);
+                box("night",-95,top-1,center-95,95,top-1,center+95,SKY,25);
+                for(int i=-84;i<=84;i+=28) for(int side:new int[]{-1,1}) {
+                    int edge=side*94;
+                    box("buttress",edge-1,h+1,center+i,edge+1,top-2,center+i+2,TRIM,34);
+                    box("rib",i,h+1,center+edge-1,i+2,top-2,center+edge+1,TRIM,34);
+                }
+                int layer=0;
+                for(int y=h+12;y<top-8;y+=56) {
+                    int z=layer++%2==0?center-33:center+36;
+                    gantry(95,y,z);
+                    box("belt",-95,y-4,center-95,95,y-2,center-93,IRON,32);
+                    for(int side:new int[]{-1,1}) {
+                        int x=side*71;
+                        int cable=braced ? z+side*2 : z;
+                        if(braced) box("saddle",x,y-1,z-2,x,y-1,z+2,IRON,35);
+                        box("suspension",x,y-1,cable,x,top-2,cable,TRIM,36);
+                        box("warning",x,y+2,cable,x,y+3,cable,LIGHT,37);
+                    }
+                }
+            }
             for (int i=-r+4;i<r;i+=interval) {
                 for (int j=-r+4;j<r;j+=interval)
                     box("floor_light",i,0,j,i,0,j,LIGHT,35);
@@ -252,9 +357,15 @@ public final class CourtNetwork {
             }
         }
 
+        void gantry(int end,int y,int z) {
+            box("gantry",-end,y,z-1,end,y,z+1,DECK,32);
+            box("rail",-end,y+1,z-1,end,y+1,z-1,RAIL_NORTH,32);
+            box("rail",-end,y+1,z+1,end,y+1,z+1,RAIL_SOUTH,32);
+        }
+
         PrisonSpatialPlan build(boolean furnished) {
             if (!furnished) return new PrisonSpatialPlan(new Box(0,0,0,256,192,256),volumes);
-            return PrisonSpatialPlan.furnished(new Box(0,0,0,256,192,256),volumes,fittings);
+            return PrisonSpatialPlan.furnished(new Box(0,0,0,256,expanded?480:192,256),volumes,fittings);
         }
     }
 }

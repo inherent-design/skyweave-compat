@@ -24,7 +24,7 @@ final class PrisonTurnCheck implements CommandSource {
 
     static void record(ServerPlayer player,int leg,JsonObject entry) {
         String target=leg<12 ? "hall" : leg<=19 ? "2" : leg<30 ? "2 back" : "hall back";
-        String command="skyweave prison rooms 213 97 726 lower "+target+" next";
+        String command="skyweave prison guide rooms 213 97 726 lower "+target+" next";
         var check=inspect(player,leg,command);
         entry.add("turnCheck",check);
         var links=check.getAsJsonObject("links");
@@ -35,7 +35,7 @@ final class PrisonTurnCheck implements CommandSource {
                 case "hall" -> "hall back";
                 default -> "hall";
             };
-            String other="skyweave prison rooms 213 97 726 lower "+opposite+" next";
+            String other="skyweave prison guide rooms 213 97 726 lower "+opposite+" next";
             if (!links.get("Turn back").getAsString().equals("/"+other))
                 throw new IllegalStateException("Unexpected reverse command");
             check.add("reverse",inspect(player,leg,other));

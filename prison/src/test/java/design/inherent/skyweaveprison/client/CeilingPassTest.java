@@ -32,17 +32,38 @@ class CeilingPassTest {
                 assertFalse(call.owner.startsWith("net/irisshaders/"));
             }
             assertEquals(List.of("AFTER_LEVEL"), stages);
-            assertEquals(Set.of("SkyView", "SkyProjection", "SkyPixel"), uniforms);
+            assertEquals(Set.of("SkyView", "SkyProjection", "SkyPixel", "SkyPhase", "SkyMoon[0]"), uniforms);
             assertTrue(render.contains("mainSurface") && render.indexOf("getMainRenderTarget") >= 0);
             assertTrue(render.indexOf("mainSurface") < render.indexOf("begin"));
             assertEquals(1, Collections.frequency(render, "draw"));
             assertEquals(3, Collections.frequency(draw, "upload"));
+            for (var uniform : List.of("glUniform1f", "glUniform3fv")) {
+                assertTrue(draw.indexOf(uniform) > draw.indexOf("_glUseProgram"));
+                assertTrue(draw.indexOf(uniform) < draw.indexOf("draw"));
+            }
             assertEquals(1, Collections.frequency(draw, "draw"));
             for (var name : List.of("depthFunc", "depthMask", "_glUseProgram")) {
                 assertTrue(draw.indexOf(name) >= 0 && draw.indexOf(name) < draw.indexOf("draw"));
                 assertTrue(draw.lastIndexOf(name) > draw.indexOf("draw"));
             }
         }
+    }
+
+    @Test void fullMoonSamplesOnlyTheCentralFaceAtBothResolutions() {
+        for (int scale : new int[]{1, 2}) {
+            var rgb = CeilingMoon.sample(128 * scale, 64 * scale, (x, y) ->
+                    0xff000000 | (y / scale << 8) | (x / scale));
+            assertNotNull(rgb);
+            assertEquals(192, rgb.length);
+            for (int i = 0; i < 64; i++) {
+                assertEquals((12 + i % 8) / 255f, rgb[i * 3]);
+                assertEquals((12 + i / 8) / 255f, rgb[i * 3 + 1]);
+                assertEquals(0f, rgb[i * 3 + 2]);
+            }
+        }
+        assertNull(CeilingMoon.sample(128, 64, (x, y) -> 0x00ffffff));
+        assertNull(CeilingMoon.sample(8192, 4092, (x, y) -> fail()));
+        assertNull(CeilingMoon.sample(128, 128, (x, y) -> fail()));
     }
 
     private static double depth(Matrix4f clip, float height, float z) {

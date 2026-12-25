@@ -1,9 +1,7 @@
 package design.inherent.skyweaveprison;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
 import com.mojang.serialization.JsonOps;
 import design.inherent.skyweaveprison.state.*;
 import design.inherent.skyweaveprison.world.CourtNetwork;
@@ -18,7 +16,6 @@ import design.inherent.skyweaveprison.world.SpatialPrisonGenerator;
 import java.util.*;
 import java.util.concurrent.*;
 import net.minecraft.commands.*;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -85,7 +82,7 @@ public final class PrisonServer {
     }
     private static final class Trip {
         final UUID id=UUID.randomUUID();final ServerPlayer player;final ServerLevel source,destination;final Vec3 origin;
-        BlockPos landing;final IslandTravel.Contact contact;final String node;final long deadline;Set<ChunkPos> chunks;
+        BlockPos landing;final IslandTravel.Contact contact;final int requiredLevel;final long deadline;Set<ChunkPos> chunks;
         final EntryOrigin departure,returning;
         Vec3 arrival(){return returning==null?Vec3.atBottomCenterOf(landing):returning.point();}
         final LandingSearch search;
@@ -96,10 +93,10 @@ public final class PrisonServer {
         final net.minecraft.server.packs.resources.ResourceManager resources;
         final int ticketRadius;
         final TicketType<UUID> ticket;
-        final NodeLedger.Destination mapping;boolean ticketsHeld;volatile boolean active=true;CompletableFuture<?> loaded;
-        Trip(ServerPlayer player,ServerLevel destination,BlockPos landing,String node,NodeLedger.Destination mapping,long started,
+        boolean ticketsHeld;volatile boolean active=true;CompletableFuture<?> loaded;
+        Trip(ServerPlayer player,ServerLevel destination,BlockPos landing,int requiredLevel,long started,
              IslandTravel.Contact contact,LandingPolicy policy,CourtNetwork.Socket entrance,LandingColumns.Column retry,EntryOrigin returning) {
-            this.contact=contact;
+            this.contact=contact;this.requiredLevel=requiredLevel;
             resources=player.server.getResourceManager();
             if(contact==null)ownership=null;
             else {
@@ -109,9 +106,9 @@ public final class PrisonServer {
             this.entrance=entrance;
             this.player=player;source=player.serverLevel();origin=player.position();this.destination=destination;
             this.returning=returning;
-            this.departure=contact==null && node==null && source!=destination && destination.dimension().equals(PrisonContent.DIMENSION)
+            this.departure=contact==null && source!=destination && destination.dimension().equals(PrisonContent.DIMENSION)
                     ? EntryOrigin.capture(player,id):null;
-            this.landing=landing;this.node=node;this.mapping=mapping;chunks=footprintChunks(player,arrival());
+            this.landing=landing;chunks=footprintChunks(player,arrival());
             boolean loaded=destination.getChunkSource().getChunkNow(landing.getX()>>4,landing.getZ()>>4)!=null;
             int preparation=PrisonChunkRequest.preparationTicks(contact!=null,loaded);
             this.deadline=Math.addExact(started,preparation);
@@ -151,8 +148,7 @@ public final class PrisonServer {
         });
         NeoForge.EVENT_BUS.addListener(PrisonServer::commands);
         NeoForge.EVENT_BUS.addListener(PrisonServer::tick);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{if(e.getEntity() instanceof ServerPlayer p)NodeAppearance.send(p);});
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->{if(e.getEntity() instanceof ServerPlayer p){cancel(p);interruptSweep(p);if(!p.level().dimension().equals(PrisonContent.DIMENSION))EntryOrigin.clear(p);NodeAppearance.send(p);}});
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->{if(e.getEntity() instanceof ServerPlayer p){cancel(p);interruptSweep(p);if(!p.level().dimension().equals(PrisonContent.DIMENSION))EntryOrigin.clear(p);}});
         NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e)->{
             if(e.getOriginal() instanceof ServerPlayer old && e.getEntity() instanceof ServerPlayer next)EntryOrigin.respawn(old,next);
         });
@@ -170,7 +166,6 @@ public final class PrisonServer {
         });
         PrisonProtection.register();
     }
-    private static NodeLedger.Position position(BlockPos p){return new NodeLedger.Position(p.getX(),p.getY(),p.getZ());}
     private static void verifyGeneration(ServerLevel level) {
         PrisonHooks.requireProtection();
         if(!(level.getChunkSource().getGenerator() instanceof PrisonTerrain))throw new IllegalStateException("Prison dimension requires its recorded prison generator");
@@ -178,7 +173,6 @@ public final class PrisonServer {
         if (level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g && g.layoutRevision==3)
             g.bindNetwork(fingerprint,PrisonHooks.mainIslands.apply(level.getServer().overworld()));
     }
-    private static BlockPos block(NodeLedger.Position p){return new BlockPos(p.x(),p.y(),p.z());}
     public static String provider(ServerLevel level) {
         var encoded=ChunkGenerator.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE,level.registryAccess()),level.getChunkSource().getGenerator()).getOrThrow();
         return ResourceLocation.parse(encoded.getAsJsonObject().get("type").getAsString()).toString();
@@ -196,10 +190,6 @@ public final class PrisonServer {
                     + (islands==null ? "/empty" : "/"+islands.spacing()+"/"+islands.halo());
         }
         return GenerationFingerprint.of(level.getSeed(),json,additional);
-    }
-    private static boolean current(ServerLevel level,NodeLedger.Destination d,NodeLedger ledger) {
-        return ledger.world().toString().equals(d.world())&&level.dimension().location().toString().equals(d.dimension())
-                &&provider(level).equals(d.provider())&&profile(level).equals(d.profile());
     }
     public static boolean safe(ServerLevel level,ServerPlayer player,BlockPos feet) {
         return space(level,player,feet)==Reason.READY;
@@ -316,7 +306,7 @@ public final class PrisonServer {
                 ||state.is(net.minecraft.tags.TagKey.create(Registries.BLOCK,PrisonContent.id("unsafe_landings")));
     }
     static TravelBlocker traveller(ServerPlayer player) {
-        if (!player.connection.hasChannel(NodeAppearance.TYPE)) return TravelBlocker.CLIENT;
+        if (!player.connection.hasChannel(PrisonChannel.TYPE)) return TravelBlocker.CLIENT;
         if (!player.isAlive() || player.isSleeping()) return TravelBlocker.REST;
         if (player.isPassenger()) return TravelBlocker.RIDING;
         if (player.isVehicle()) return TravelBlocker.PASSENGER;
@@ -328,19 +318,6 @@ public final class PrisonServer {
                 entity->entity instanceof net.minecraft.world.entity.Leashable leash
                         && leash.isLeashed() && leash.getLeashHolder()==player).isEmpty()) return TravelBlocker.LEAD;
         return TravelBlocker.carried(PrisonHooks.carriedAttachment.apply(player));
-    }
-    public static void use(ServerPlayer player,BlockPos pos) {
-        try {
-            if(!player.level().dimension().equals(PrisonContent.DIMENSION)||player.distanceToSqr(Vec3.atCenterOf(pos))>36)throw new IllegalArgumentException("Use a return node within reach inside the prison");
-            var data=PrisonData.get(player.server);var ledger=data.ledger();
-            var node=ledger.at(position(pos)).orElseThrow(()->new IllegalArgumentException("This node is unregistered; ask an operator to inspect it"));
-            var personal=ledger.state(player.getUUID(),node.id());
-            if(!personal.discovered()) {ledger.state(player.getUUID(),node.id(),new NodeLedger.Personal(true,personal.stabilized(),personal.awakened()));data.changed();}
-            if(!ledger.eligible(player.getUUID(),node.id())) {message(player,"inert");return;}
-            var target=node.destination();var destination=player.server.getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(target.dimension())));
-            if(destination==null||!current(destination,target,ledger)) {message(player,"stale");return;}
-            request(player,destination,block(target.landing()),node.id(),target);
-        }catch(IllegalArgumentException|IllegalStateException error){player.sendSystemMessage(Component.translatable("skyweave_prison.travel.failed",error.getMessage()));}
     }
     /** Server-thread diagnostic counters for a connected player. */
     public static design.inherent.skyweaveprison.world.VisitObservations.Metrics visitMetrics(ServerPlayer player) {
@@ -393,21 +370,14 @@ public final class PrisonServer {
         // The accepting path retires its trip before issuing its own teleport.
         cancel(player);
     }
-    static void cross(ServerPlayer player,IslandTravel.Contact contact,LandingColumns.Column retry) {
+    static boolean cross(ServerPlayer player,IslandTravel.Contact contact,LandingColumns.Column retry) {
         var main=contact.main();
-        request(player,player.server.overworld(),new BlockPos(main.x(),main.y(),main.z()),null,null,contact,null,retry);
+        return request(player,player.server.overworld(),new BlockPos(main.x(),main.y(),main.z()),
+                contact.command()?2:0,contact,null,retry,null);
     }
-    private static boolean request(ServerPlayer player,ServerLevel destination,BlockPos landing,String node,NodeLedger.Destination mapping) {
-        return request(player,destination,landing,node,mapping,null,null,null);
-    }
-    private static boolean request(ServerPlayer player,ServerLevel destination,BlockPos landing,String node,
-                                   NodeLedger.Destination mapping,IslandTravel.Contact contact,CourtNetwork.Socket entrance,
-                                   LandingColumns.Column retry) {
-        return request(player,destination,landing,node,mapping,contact,entrance,retry,null);
-    }
-    private static boolean request(ServerPlayer player,ServerLevel destination,BlockPos landing,String node,
-            NodeLedger.Destination mapping,IslandTravel.Contact contact,CourtNetwork.Socket entrance,
-            LandingColumns.Column retry,EntryOrigin returning) {
+
+    private static boolean request(ServerPlayer player,ServerLevel destination,BlockPos landing,int requiredLevel,
+            IslandTravel.Contact contact,CourtNetwork.Socket entrance,LandingColumns.Column retry,EntryOrigin returning) {
         var state=SERVERS.get(player.server);if(state==null){message(player,"unavailable");return false;}
         // The native handoff is no longer pending and cannot be cancelled
         // or replaced by a command dispatched inside the travel event.
@@ -420,7 +390,7 @@ public final class PrisonServer {
             message(player,contact==null ? refusal : IslandTravel.feedback(refusal));
             return false;
         }
-        var trip=new Trip(player,destination,landing,node,mapping,state.tick,contact,state.islands.landings(),entrance,retry,returning);
+        var trip=new Trip(player,destination,landing,requiredLevel,state.tick,contact,state.islands.landings(),entrance,retry,returning);
         state.trips.put(player.getUUID(),trip);
         try {
             if (!trip.chunks.isEmpty()) prepare(state,trip);
@@ -523,6 +493,7 @@ public final class PrisonServer {
         }
         for(var trip:List.copyOf(state.trips.values())) {
             if(!trip.active)continue;
+            if(trip.requiredLevel>0 && !trip.player.hasPermissions(trip.requiredLevel)){finish(state,trip,"denied");continue;}
             if(state.tick>trip.deadline){finish(state,trip,"timeout");continue;}
             if(trip.player.isRemoved()||trip.player.serverLevel()!=trip.source||trip.player.position().distanceToSqr(trip.origin)>4||traveller(trip.player)!=null){finish(state,trip,"cancelled");continue;}
             if(trip.contact!=null && !trip.contact.stillInside(trip.player)) {
@@ -542,8 +513,7 @@ public final class PrisonServer {
                     com.mojang.logging.LogUtils.getLogger().warn("Prison landing check failed for {}",trip.player.getUUID(),error);
                     finish(state,trip,"unavailable");continue;
                 }
-            } else if(trip.node==null&&!trip.player.hasPermissions(2)){finish(state,trip,"denied");continue;}
-            if(trip.node!=null && !currentNode(trip)) {finish(state,trip,"stale");continue;}
+            } else if(!trip.player.hasPermissions(trip.requiredLevel)){finish(state,trip,"denied");continue;}
             if(!sameFootprint(trip)){finish(state,trip,"unsafe");continue;}
             try {
                 if (!currentEntrance(trip)) {finish(state,trip,"stale");continue;}
@@ -603,7 +573,7 @@ public final class PrisonServer {
             if (trip.contact!=null) state.islands.outcome(trip.player.getUUID(),moved ? "arrived" : "rejected",trip.search);
             if(moved){trip.player.setDeltaMovement(Vec3.ZERO);trip.player.fallDistance=0;
                 if(trip.departure!=null){
-                    trip.player.sendSystemMessage(Component.translatable("skyweave_prison.travel.entered").append(" ").append(link("exit","exit")));
+                    trip.player.sendSystemMessage(Component.translatable("skyweave_prison.travel.entered").append(" ").append(link("exit","exit entry")));
                 }else{
                     if(trip.returning!=null)trip.player.sendSystemMessage(Component.translatable("skyweave_prison.travel.returned",trip.destination.dimension().location().toString()));
                     else message(trip.player,"arrived");
@@ -611,7 +581,6 @@ public final class PrisonServer {
             }
             else message(trip.player,trip.player.serverLevel()==trip.source&&trip.player.position().distanceToSqr(trip.origin)<.01?"denied":"uncertain");
         }
-        if(state.tick%20==0)for(var player:event.getServer().getPlayerList().getPlayers())visit(player);
     }
     // Both event boundaries protect the exact selected floor. The ticket is
     // retained until native travel returns, even after removal from trips.
@@ -640,7 +609,7 @@ public final class PrisonServer {
     private static boolean authorizedAfterEvent(Trip trip) {
         if(trip.returning!=null && !trip.returning.equals(EntryOrigin.read(trip.player)))return false;
         if (trip.contact!=null) return trip.contact.confirms(trip.player,trip.destination,trip.landing,trip.ownership);
-        return (trip.node==null ? trip.player.hasPermissions(2) : currentNode(trip))
+        return trip.player.hasPermissions(trip.requiredLevel)
                 && currentEntrance(trip) && safe(trip.destination,trip.player,trip.arrival());
     }
 
@@ -661,27 +630,6 @@ public final class PrisonServer {
                 && provider.accepts(main);
     }
 
-    private static boolean currentNode(Trip trip) {
-        var ledger=PrisonData.get(trip.player.server).ledger();
-        var node=ledger.nodes().get(trip.node);
-        return node!=null && Objects.equals(node.destination(),trip.mapping)
-                && trip.source.getBlockState(block(node.position())).is(PrisonContent.NODE.get())
-                && trip.player.distanceToSqr(Vec3.atCenterOf(block(node.position())))<=36
-                && ledger.eligible(trip.player.getUUID(),trip.node)
-                && current(trip.destination,node.destination(),ledger);
-    }
-
-    private static void visit(ServerPlayer player) {
-        if(player.level().dimension().equals(PrisonContent.DIMENSION))return;
-        var data=PrisonData.get(player.server);var ledger=data.ledger();
-        for(var node:ledger.nodes().values()) {
-            var destination=node.destination();if(destination==null||ledger.visited(player.getUUID(),destination.key()))continue;
-            var landing=block(destination.landing());
-            if(player.distanceToSqr(Vec3.atCenterOf(landing))<64&&current(player.serverLevel(),destination,ledger)&&safe(player.serverLevel(),player,landing)) {
-                ledger.visit(player.getUUID(),destination.key());data.changed();
-            }
-        }
-    }
     private static void finish(State state,Trip trip,String reason) {
         if(!trip.active)return;trip.active=false;state.trips.remove(trip.player.getUUID(),trip);
         release(trip);
@@ -726,8 +674,13 @@ public final class PrisonServer {
         try{return footprintChunks(trip.player,trip.arrival()).equals(trip.chunks);}catch(IllegalArgumentException unsupported){return false;}
     }
     static void message(ServerPlayer player,String key){player.sendSystemMessage(Component.translatable(key.startsWith("skyweave_")?key:"skyweave_prison.travel."+key));}
-    private static int author(CommandSourceStack source,Callable<String> action) {
-        return authorFeedback(source,()->Component.literal(action.call()));
+    private static int queueEntry(CommandSourceStack source,Callable<Boolean> action) {
+        try {
+            return action.call() ? 1 : 0;
+        } catch (Exception error) {
+            source.sendFailure(Component.translatable("skyweave_prison.authoring.failed",error.getMessage()));
+            return 0;
+        }
     }
     private static int authorFeedback(CommandSourceStack source,Callable<Component> action) {
         return authorFeedback(source,AuthorReply.RESULT,action);
@@ -757,7 +710,7 @@ public final class PrisonServer {
                 reply=ExitStatus.inspect(player,state.islands,false,null,state.tick);
                 if(reply.equals("away") && player.hasPermissions(2) && EntryOrigin.read(player)!=null) {
                     player.sendSystemMessage(Component.translatable("skyweave_prison.status.operator_ready")
-                            .append(" ").append(link("exit","exit")));
+                            .append(" ").append(link("exit","exit entry")));
                     return 1;
                 }
             }
@@ -777,7 +730,7 @@ public final class PrisonServer {
 
     static Component roomSuggestion(CourtNetwork.Socket socket,RoomDirectory.Level level) {
         var main=socket.main();
-        var command="/skyweave prison rooms "+main.blockX()+" "+socket.exitY()+" "+main.blockZ()+" "+level.argument();
+        var command="/skyweave prison guide rooms "+main.blockX()+" "+socket.exitY()+" "+main.blockZ()+" "+level.argument();
         return Component.literal(command).withStyle(style->style.withColor(ChatFormatting.AQUA)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,command)));
     }
@@ -786,16 +739,16 @@ public final class PrisonServer {
                               List<RoomDirectory.Door> doors,int verticalOffset) {
         int ground=17+verticalOffset;
         String facing=RoomDirectory.heading(socket);
-        var rows=Component.literal(level.label()+" rooms at Y"+level.standingY(verticalOffset)+". Face "+facing+
+        var rows=Component.literal(level.label()+" rooms at Y"+(ground+level.floor(socket))+". Face "+facing+
                 " at Y"+ground+".");
         rows.append("\n").append(RoomDirections.hallLink(socket,level,false))
                 .append("  ").append(RoomDirections.hallLink(socket,level,true));
-        for (var other:RoomDirectory.Level.values()) if (other!=level)
+        for (var other:RoomDirectory.Level.available(socket)) if (other!=level)
             rows.append("  ").append(RoomDirections.floorLink(socket,other));
 
-        var climb="Climb to Y"+RoomDirectory.Level.LOWER.standingY(verticalOffset);
-        if (level!=RoomDirectory.Level.LOWER) climb+=", Y"+RoomDirectory.Level.MIDDLE.standingY(verticalOffset);
-        if (level==RoomDirectory.Level.UPPER) climb+=", Y"+level.standingY(verticalOffset);
+        var climb="Climb to Y"+(ground+6);
+        for (var band:RoomDirectory.Level.available(socket))
+            if (band.ordinal()>0 && band.ordinal()<=level.ordinal()) climb+=", Y"+(ground+band.floor(socket));
         int side=0,number=0;
         for (var door:doors) {
             if (side!=door.side()) {
@@ -829,7 +782,7 @@ public final class PrisonServer {
             var exit=new BlockPos(IntegerArgumentType.getInteger(command,"exit_x"),
                     IntegerArgumentType.getInteger(command,"exit_y"),IntegerArgumentType.getInteger(command,"exit_z"));
             var socket=g.socketAt(exit);
-            if (socket==null) throw new IllegalArgumentException("Use the exact exit coordinates from /prison courts");
+            if (socket==null) throw new IllegalArgumentException("Use the exact exit coordinates from /prison guide courts");
             var doors=g.roomDoors(socket,floor);
             int offset=g.profile.verticalOffset();
             if (directions==RoomDirections.PAGE) return roomPage(socket,floor,doors,offset);
@@ -883,7 +836,7 @@ public final class PrisonServer {
                         default -> wing.family();
                     };
                     rows.append("\n"+(wing.side()>0 ? "Left" : "Right")
-                            +(wing.floor()==66 ? ", up both long stairs" : "")+" for "+style
+                            +(socket.shape()!=null ? ", band "+(1+(wing.floor()-6)/socket.shape().separation()) : wing.floor()==66 ? ", up both long stairs" : "")+" for "+style
                             +" at "+door.x()+" "+(door.y()+g.profile.verticalOffset())+" "+door.z());
                 }
                 rows.append("\n").append(roomSuggestion(socket,RoomDirectory.Level.LOWER));
@@ -903,7 +856,7 @@ public final class PrisonServer {
         var state=SERVERS.get(player.server);
         var trip=state==null?null:state.trips.get(player.getUUID());
         if(trip==null || trip.player!=player || id!=null && !trip.id.equals(id)) {
-            message(player,"idle");return 0;
+            message(player,id==null?"no_pending":"idle");return 0;
         }
         finish(state,trip,"cancelled");return 1;
     }
@@ -915,27 +868,24 @@ public final class PrisonServer {
         if(origin==null){message(player,"no_origin");return 0;}
         var level=player.server.getLevel(origin.dimension());
         if(level==null){message(player,"unavailable");return 0;}
-        return request(player,level,BlockPos.containing(origin.point()),null,null,null,null,null,origin)?1:0;
+        return request(player,level,BlockPos.containing(origin.point()),2,null,null,null,origin)?1:0;
     }
     private static void commands(RegisterCommandsEvent event) {
-        var root=Commands.literal("prison").executes(c->{
-            var source=c.getSource();var help=Component.literal("Prison ").append(link("status","status")).append(" ").append(link("visits","visits"));
-            if(source.hasPermission(2))help.append(" ").append(link("enter","enter")).append(" ").append(link("exit","exit")).append(" ").append(link("node","node "));
-            source.sendSuccess(()->help,false);return 1;
-        });
-        root.then(Commands.literal("exit").requires(c->c.hasPermission(2)).executes(c->exit(c.getSource().getPlayerOrException())));
-        root.then(Commands.literal("islands").executes(c->{
-            c.getSource().sendFailure(Component.translatable("skyweave_prison.preview","island directory"));return 0;
-        }));
-        root.then(Commands.literal("visits").executes(c->{
+        var root=Commands.literal("prison")
+                .executes(c->PrisonCommands.player(c.getSource())?exitStatus(c.getSource().getPlayerOrException()):PrisonCommands.help(c.getSource()));
+        root.then(Commands.literal("help").executes(c->PrisonCommands.help(c.getSource())));
+        root.then(Commands.literal("exit").requires(PrisonCommands::operator)
+                .executes(c->PrisonCommands.cross(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("entry").executes(c->exit(c.getSource().getPlayerOrException()))));
+        root.then(Commands.literal("visits").requires(PrisonCommands::player).executes(c->{
             var player=c.getSource().getPlayerOrException();
             var counts=PrisonData.get(player.server).ledger().history(player.getUUID());
-            player.sendSystemMessage(Component.translatable("skyweave_prison.history",counts.visits(),counts.discoveries(),counts.authoredDestinations()));return 1;
+            player.sendSystemMessage(Component.translatable("skyweave_prison.history",counts.visits(),counts.discoveries()));return 1;
         }));
-        root.then(Commands.literal("status").executes(c->exitStatus(c.getSource().getPlayerOrException())));
-        root.then(Commands.literal("cancel").executes(c->cancelOwn(c.getSource().getPlayerOrException(),null))
+        root.then(Commands.literal("status").requires(PrisonCommands::player).executes(c->PrisonCommands.player(c.getSource())?exitStatus(c.getSource().getPlayerOrException()):PrisonCommands.help(c.getSource())));
+        root.then(Commands.literal("cancel").requires(PrisonCommands::player).executes(c->cancelOwn(c.getSource().getPlayerOrException(),null))
                 .then(Commands.argument("trip",UuidArgument.uuid()).executes(c->cancelOwn(c.getSource().getPlayerOrException(),UuidArgument.getUuid(c,"trip")))));
-        root.then(Commands.literal("enter").requires(s->s.hasPermission(2)).executes(c->enter(c.getSource(),0,0))
+        root.then(Commands.literal("enter").requires(PrisonCommands::operator).executes(c->enter(c.getSource(),0,0))
                 .then(Commands.literal("court")
                     .then(Commands.argument("exit_x",IntegerArgumentType.integer(-3750000,3749999))
                     .then(Commands.argument("exit_y",IntegerArgumentType.integer(49,97))
@@ -944,107 +894,66 @@ public final class PrisonServer {
                                 IntegerArgumentType.getInteger(c,"exit_y"),IntegerArgumentType.getInteger(c,"exit_z"))))))))
                 .then(Commands.argument("region_x",IntegerArgumentType.integer(-200000,200000))
                     .then(Commands.argument("region_z",IntegerArgumentType.integer(-200000,200000)).executes(c->enter(c.getSource(),IntegerArgumentType.getInteger(c,"region_x"),IntegerArgumentType.getInteger(c,"region_z"))))));
-        root.then(Commands.literal("test-return").requires(s->s.hasPermission(2)).then(Commands.argument("position",BlockPosArgument.blockPos()).executes(c->author(c.getSource(),()->{
-            var player=c.getSource().getPlayerOrException();
-            if(!player.level().dimension().equals(PrisonContent.DIMENSION))throw new IllegalArgumentException("Temporary return access starts inside the prison");
-            if(!request(player,player.server.overworld(),BlockPosArgument.getBlockPos(c,"position"),null,null))throw new IllegalStateException("Temporary return was not queued; inspect the travel feedback");
-            return "Temporary return queued; no node progression was granted";
-        }))));
-        root.then(Commands.literal("courts").requires(s->s.hasPermission(2))
+        root.then(Commands.literal("test").requires(s->PrisonCommands.operator(s) && s.hasPermission(3)
+                && s.getEntity() instanceof ServerPlayer p && p.hasPermissions(3))
+                .then(Commands.literal("return").then(Commands.argument("position",BlockPosArgument.blockPos()).executes(c->{
+                    var player=c.getSource().getPlayerOrException();
+                    if(player.serverLevel().dimension()!=PrisonContent.DIMENSION){message(player,"inside");return 0;}
+                    return request(player,player.server.overworld(),BlockPosArgument.getBlockPos(c,"position"),3,null,null,null,null)?1:0;
+                }))));
+        var inspect=Commands.literal("inspect").requires(PrisonCommands::operator)
+                .executes(c->PrisonCommands.inspect(c.getSource(),"room"));
+        for(String kind:List.of("connections","block","loot","exit"))
+            inspect.then(Commands.literal(kind).executes(c->PrisonCommands.inspect(c.getSource(),kind)));
+        root.then(inspect);
+        var guide=Commands.literal("guide").requires(source->source.hasPermission(2))
+                .executes(c->PrisonCommands.guide(c.getSource()));
+        guide.then(Commands.literal("exits").requires(PrisonCommands::operator).executes(c->PrisonCommands.exits(c.getSource(),128))
+                .then(Commands.argument("radius",IntegerArgumentType.integer(1,512))
+                    .executes(c->PrisonCommands.exits(c.getSource(),IntegerArgumentType.getInteger(c,"radius")))));
+        guide.then(Commands.literal("courts").requires(source->source.hasPermission(2))
                 .then(Commands.argument("region_x",IntegerArgumentType.integer(-14649,14648))
                 .then(Commands.argument("region_z",IntegerArgumentType.integer(-14649,14648))
                         .executes(c->listCourts(c,false))
                         .then(Commands.literal("housing").executes(c->listCourts(c,true))))));
         var roomZ=Commands.argument("exit_z",IntegerArgumentType.integer(-3750000,3749999));
-        for (var floor:RoomDirectory.Level.values())
+        var here=Commands.literal("here").requires(PrisonCommands::operator).executes(c->PrisonCommands.roomsHere(c.getSource(),null));
+        for (var floor:RoomDirectory.Level.values()) {
+            here.then(Commands.literal(floor.argument()).executes(c->PrisonCommands.roomsHere(c.getSource(),floor)));
             roomZ.then(Commands.literal(floor.argument()).executes(c->listRooms(c,floor,RoomDirections.PAGE,false))
                     .then(roomWalk(Commands.literal("hall"),floor,RoomDirections.HALL,RoomDirections.ENTRY))
-                    .then(roomWalk(Commands.argument("door",IntegerArgumentType.integer(1,6)),
+                    .then(roomWalk(Commands.argument("door",IntegerArgumentType.integer(1,32)).suggests((ctx,builder)->PrisonCommands.doors(ctx,builder,floor)),
                             floor,RoomDirections.OUT,RoomDirections.BACK)));
-        root.then(Commands.literal("rooms").requires(s->s.hasPermission(2))
+        }
+        guide.then(Commands.literal("rooms").then(here).requires(source->source.hasPermission(2))
                 .then(Commands.argument("exit_x",IntegerArgumentType.integer(-3750000,3749999))
                 .then(Commands.argument("exit_y",IntegerArgumentType.integer(49,97)).then(roomZ))));
-        var node=Commands.literal("node").requires(s->s.hasPermission(2));
-        node.then(Commands.literal("place").then(Commands.argument("id",ResourceLocationArgument.id()).then(Commands.argument("position",BlockPosArgument.blockPos()).executes(c->author(c.getSource(),()->{
-            var level=c.getSource().getLevel();if(!level.dimension().equals(PrisonContent.DIMENSION))throw new IllegalArgumentException("Place nodes inside the prison");
-            var pos=BlockPosArgument.getLoadedBlockPos(c,"position");var data=PrisonData.get(level.getServer());var ledger=data.ledger();
-            if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.below()).isSolid())throw new IllegalArgumentException("Choose clear space above a solid floor");
-            var id=ResourceLocationArgument.getId(c,"id").toString();ledger.place(id,position(pos));
-            if(!level.setBlockAndUpdate(pos,PrisonContent.NODE.get().defaultBlockState())){ledger.remove(id);throw new IllegalStateException("Node placement refused; no mapping retained");}
-            data.changed();return "Placed "+id+" at "+pos.toShortString();
-        })))));
-        for(boolean replace:new boolean[]{false,true})node.then(Commands.literal(replace?"replace":"bind").then(Commands.argument("id",ResourceLocationArgument.id()).then(Commands.argument("cluster",ResourceLocationArgument.id()).executes(c->author(c.getSource(),()->{
-            var player=c.getSource().getPlayerOrException();var level=player.serverLevel();
-            if(!level.dimension().equals(Level.OVERWORLD))throw new IllegalArgumentException("Bind from the actual Overworld landing");
-            var landing=player.blockPosition();if(!safe(level,player,landing))throw new IllegalArgumentException("The current position is not a safe landing");
-            var data=PrisonData.get(player.server);var ledger=data.ledger();var id=ResourceLocationArgument.getId(c,"id").toString();
-            var destination=new NodeLedger.Destination(ledger.world().toString(),level.dimension().location().toString(),provider(level),profile(level),ResourceLocationArgument.getId(c,"cluster").toString(),position(landing));
-            ledger.bind(id,destination,replace);data.changed();return "Bound "+id+" to "+destination.cluster()+" at "+landing.toShortString()+"; visit and personal node state are separate";
-        })))));
-        for(String action:List.of("inspect","unbind","remove","validate"))node.then(Commands.literal(action).then(Commands.argument("id",ResourceLocationArgument.id()).executes(c->author(c.getSource(),()->{
-            var data=PrisonData.get(c.getSource().getServer());var ledger=data.ledger();var id=ResourceLocationArgument.getId(c,"id").toString();var n=ledger.node(id);
-            if(action.equals("unbind")){ledger.unbind(id);data.changed();return "Unbound "+id+"; personal facts retained";}
-            if(action.equals("remove")) {
-                var level=c.getSource().getServer().getLevel(PrisonContent.DIMENSION);var pos=block(n.position());
-                if(level==null||!level.hasChunkAt(pos)||!level.getBlockState(pos).is(PrisonContent.NODE.get()))throw new IllegalStateException("Load the original node and inspect its block before removing it");
-                if(!level.removeBlock(pos,false))throw new IllegalStateException("Node block removal refused; mapping retained");ledger.remove(id);data.changed();return "Removed "+id+"; personal facts retained";
-            }
-            if(action.equals("validate")) {
-                if(n.destination()==null)return "Unbound node; travel refused";
-                var target=c.getSource().getServer().getLevel(ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(n.destination().dimension())));
-                return target!=null&&current(target,n.destination(),ledger)?"Mapping identity valid; landing safety is checked again during travel":"Mapping is stale or unavailable; travel refused";
-            }
-            return n.toString();
-        }))));
-        node.then(Commands.literal("bind-satellite").then(Commands.argument("id",ResourceLocationArgument.id()).then(Commands.argument("cluster",ResourceLocationArgument.id())
-                .then(Commands.argument("island",ResourceLocationArgument.id()).executes(c->author(c.getSource(),()->{
-                    var player=c.getSource().getPlayerOrException();var level=player.serverLevel();var landing=player.blockPosition();
-                    if(!level.dimension().equals(Level.OVERWORLD)||!safe(level,player,landing))throw new IllegalArgumentException("Bind from the actual safe Overworld satellite landing");
-                    var data=PrisonData.get(player.server);var ledger=data.ledger();var cluster=ResourceLocationArgument.getId(c,"cluster").toString();
-                    if(ledger.nodes().values().stream().noneMatch(n->n.destination()!=null&&!n.destination().satellite()&&n.destination().cluster().equals(cluster)&&current(level,n.destination(),ledger)))
-                        throw new IllegalArgumentException("Register the parent main-cluster mapping in this world/profile first");
-                    var destination=new NodeLedger.Destination(ledger.world().toString(),level.dimension().location().toString(),provider(level),profile(level),cluster,
-                            ResourceLocationArgument.getId(c,"island").toString(),true,position(landing));
-                    var id=ResourceLocationArgument.getId(c,"id").toString();ledger.bind(id,destination,false);data.changed();return "Bound satellite "+destination.island()+" within "+cluster+"; no local-warp gameplay or visit was granted";
-                }))))));
-        node.then(Commands.literal("reverse").then(Commands.argument("cluster",ResourceLocationArgument.id()).executes(c->author(c.getSource(),()->{
-            var ledger=PrisonData.get(c.getSource().getServer()).ledger();var cluster=ResourceLocationArgument.getId(c,"cluster").toString();
-            return ledger.nodes().values().stream().filter(n->n.destination()!=null&&!n.destination().satellite()&&n.destination().cluster().equals(cluster)).map(n->n.id()+" "+n.position()).findFirst().orElse("No mapping for "+cluster);
-        }))));
-        node.then(Commands.literal("reverse-target").then(Commands.argument("cluster",ResourceLocationArgument.id()).then(Commands.argument("island",ResourceLocationArgument.id()).executes(c->author(c.getSource(),()->{
-            var ledger=PrisonData.get(c.getSource().getServer()).ledger();var cluster=ResourceLocationArgument.getId(c,"cluster").toString();var island=ResourceLocationArgument.getId(c,"island").toString();
-            return ledger.nodes().values().stream().filter(n->n.destination()!=null&&n.destination().cluster().equals(cluster)&&n.destination().island().equals(island))
-                    .map(n->n.id()+" "+n.position()).findFirst().orElse("No mapping for "+cluster+" / "+island);
-        })))));
-        node.then(Commands.literal("state").then(Commands.argument("id",ResourceLocationArgument.id()).then(Commands.argument("player",EntityArgument.player()).then(
-                Commands.argument("discovered",BoolArgumentType.bool()).then(Commands.argument("stabilized",BoolArgumentType.bool()).then(Commands.argument("awakened",BoolArgumentType.bool()).executes(c->author(c.getSource(),()->{
-                    var player=EntityArgument.getPlayer(c,"player");var data=PrisonData.get(player.server);var id=ResourceLocationArgument.getId(c,"id").toString();
-                    data.ledger().state(player.getUUID(),id,new NodeLedger.Personal(BoolArgumentType.getBool(c,"discovered"),BoolArgumentType.getBool(c,"stabilized"),BoolArgumentType.getBool(c,"awakened")));data.changed();NodeAppearance.send(player);
-                    return "Set operator test state for "+player.getScoreboardName()+" at "+id+"; this does not mark a destination visit";
-                }))))))));
-        root.then(node);event.getDispatcher().register(Commands.literal("skyweave").then(root));event.getDispatcher().register(root);
+        root.then(guide);
+        var dispatcher=event.getDispatcher();
+        var shared=dispatcher.getRoot().getChild("skyweave");
+        if(shared==null || shared.getChild("prison")==null)
+            dispatcher.register(Commands.literal("skyweave").then(root));
+        if(dispatcher.getRoot().getChild("prison")==null)dispatcher.register(root);
     }
+
     private static int enterCourt(CommandSourceStack source,BlockPos exit) {
-        return author(source,()->{
+        return queueEntry(source,()->{
             var player=source.getPlayerOrException();
             var level=player.server.getLevel(PrisonContent.DIMENSION);
             if (level==null || !(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator generator)
                     || generator.islands()==null) throw new IllegalStateException("No bound main-island chambers");
             var socket=generator.socketAt(exit);
-            if (socket==null) throw new IllegalArgumentException("Use the exact exit coordinates from /prison courts");
+            if (socket==null) throw new IllegalArgumentException("Use the exact exit coordinates from /prison guide courts");
             var approach=new BlockPos(socket.approachX(),exit.getY(),exit.getZ());
-            if (!request(player,level,approach,null,null,null,socket,null))
-                throw new IllegalStateException("Temporary chamber entry was not queued. Check the travel feedback.");
-            return "Temporary entry queued beside "+exit.toShortString()+". No progression was granted.";
+            return request(player,level,approach,2,null,socket,null,null);
         });
     }
     private static int enter(CommandSourceStack source,int regionX,int regionZ) {
-        return author(source,()->{
+        return queueEntry(source,()->{
             var player=source.getPlayerOrException();var level=player.server.getLevel(PrisonContent.DIMENSION);
             if(level==null||!(level.getChunkSource().getGenerator() instanceof PrisonTerrain generator))throw new IllegalStateException("The prison dimension data pack is not enabled");
             var entry=generator.entry(regionX,regionZ);
-            if(!request(player,level,new BlockPos(entry.x(),entry.y(),entry.z()),null,null))throw new IllegalStateException("Temporary entry was not queued; inspect the travel feedback");
-            return "Temporary entry queued; no progression was granted";
+            return request(player,level,new BlockPos(entry.x(),entry.y(),entry.z()),2,null,null,null,null);
         });
     }
 }

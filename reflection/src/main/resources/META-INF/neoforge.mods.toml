@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="Apache-2.0"
+[[mods]]
+modId="reflection"
+version="${version}"
+displayName="re:flection"
+authors="inherent.design contributors"
+description="Real-time reflections with a shared frame budget."
+[[dependencies.reflection]]
+modId="veil"
+type="optional"
+versionRange="[0,)"
+side="CLIENT"
+ordering="AFTER"
+
+[[dependencies.reflection]]
+modId="sodium"
+type="optional"
+versionRange="[0,)"
+side="CLIENT"
+ordering="AFTER"
+
+[[dependencies.reflection]]
+modId="reform"
+type="required"
+versionRange="${reform_range}"
+side="CLIENT"
+ordering="AFTER"
+
+[[mixins]]
+config="reflection.mixins.json"

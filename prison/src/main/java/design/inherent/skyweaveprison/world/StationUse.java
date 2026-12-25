@@ -58,6 +58,10 @@ public final class StationUse {
             return null;
         var state=loaded(level,target);
         if(state==null || !GeneratedActions.menu(state))return null;
+        if(GeneratedActions.awaitingConversion(g,state)) {
+            denied.dispatchDenied=true;
+            return denied;
+        }
         var chunk=level.getChunkSource().getChunkNow(target.getX()>>4,target.getZ()>>4);
         var original=GeneratedActions.authorized(level,target,state);
         if(!original.menu()) {
@@ -70,7 +74,7 @@ public final class StationUse {
         var use=new StationUse(level,actor,target,original);
         if(original==ActionKind.FURNACE) {
             if(chunk==null || (use.furnace=GeneratedActions.furnace(chunk,target))==null)return denied;
-        } else if(original==ActionKind.BARREL || original==ActionKind.LOOTR) {
+        } else if(original.storage()) {
             if(chunk==null || (use.storage=GeneratedActions.storage(chunk,target,state))==null)return denied;
         } else if(GeneratedActions.convertedTable(state)) {
             if(chunk==null || (use.grid=WorkbenchTable.grid(chunk,target,state))==null)return denied;
@@ -133,7 +137,7 @@ public final class StationUse {
         var state=chunk.getBlockState(pos);
         var kind=GeneratedActions.kind(state);
         if (!original.matchesPlan(kind)) return false;
-        if(kind==ActionKind.BARREL || kind==ActionKind.LOOTR)
+        if(kind.storage())
             return storage!=null && chunk.getBlockEntities().get(pos)==storage
                     && !storage.isRemoved() && storage.getLevel()==level;
         if (kind==ActionKind.WORKBENCH) return grid!=null && grid==WorkbenchTable.grid(chunk,pos,state);

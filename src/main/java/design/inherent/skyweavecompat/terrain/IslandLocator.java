@@ -27,6 +27,7 @@ import org.sathrek.sky_archipelago.worldgen.generator.core.SkyIslandChunkGenerat
 import org.sathrek.sky_archipelago.worldgen.generator.field.IslandShapeArchetype;
 import org.sathrek.sky_archipelago.worldgen.generator.field.model.IslandDescriptor;
 import org.sathrek.sky_archipelago.worldgen.generator.field.model.IslandFamily;
+import static design.inherent.skyweavecompat.SkyweaveCommands.row;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -81,7 +82,11 @@ public final class IslandLocator {
             publication = new SearchCommands.Job<>(recipient, report, work, match -> result(this, match), () -> cancel(this));
         }
 
+        List<String> clusters = List.of();
+
         void observe(Snapshot current) {
+            clusters = current.results().stream().limit(32).map(Match::id)
+                    .map(IslandLocator::clusterFromMember).distinct().toList();
             report.observe(new SearchReport.Progress(current.visited(), current.visited(), 0, OptionalLong.of(current.total())),
                     current.matches(), current.results());
         }
@@ -108,11 +113,30 @@ public final class IslandLocator {
     }
     private void commands(RegisterCommandsEvent event) {
         // Brigadier merges identical roots. Permission checks belong on the privileged children.
-        var reports = reporting.branch().build();
+        var reports = SearchCancellation.bind(reporting.branch(), source -> {
+            var state = servers.get(source.getServer());
+            var job = state == null ? null : state.job;
+            if (job == null || job.cancelled || job.report.status().terminal() || job.level != source.getLevel()) return null;
+            return new SearchCancellation.Active(job.report.id(), job.recipient, () -> cancel(job));
+        }).build();
         var islands = Commands.literal("islands")
-                .then(Commands.literal("ores").executes(ctx -> here(ctx.getSource(), "ores")))
-                .then(Commands.literal("details").executes(ctx -> here(ctx.getSource(), "details")))
-                .executes(ctx -> ctx.getSource().hasPermission(2) ? reports.getCommand().run(ctx) : here(ctx.getSource()))
+                .then(Commands.literal("ores").requires(s->s.hasPermission(2)).executes(ctx -> here(ctx.getSource(),"ores")))
+                .then(Commands.literal("details").requires(s->s.hasPermission(2)).executes(ctx -> here(ctx.getSource(),"details")))
+                .then(Commands.literal("inspect").requires(s->s.hasPermission(2)).executes(ctx->here(ctx.getSource(),"inspect")))
+                .then(Commands.literal("nearby").requires(s->s.hasPermission(2)).executes(ctx->start(ctx.getSource(),2048,"family=any"))
+                    .then(Commands.argument("radius",IntegerArgumentType.integer(1,131072))
+                        .executes(ctx->start(ctx.getSource(),IntegerArgumentType.getInteger(ctx,"radius"),"family=any"))))
+                .then(Commands.literal("cluster").requires(s->s.hasPermission(2)).executes(ctx->here(ctx.getSource(),"cluster"))
+                    .then(Commands.argument("id",net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                        .suggests((ctx,builder)->{
+                            var state=servers.get(ctx.getSource().getServer());
+                            if (state != null && state.job != null && state.job.level == ctx.getSource().getLevel()
+                                    && state.job.recipient.owns(ctx.getSource()))
+                                state.job.clusters.stream().filter(id -> id.startsWith(builder.getRemaining()))
+                                        .forEach(builder::suggest);
+                            return builder.buildFuture();
+                        })
+                        .executes(ctx->here(ctx.getSource(),net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx,"id").toString()))))
                 .then(Commands.literal("here").executes(ctx -> here(ctx.getSource())));
         for (var child : reports.getChildren()) {
             var guarded = child.createBuilder().requires(source -> source.hasPermission(2) && child.canUse(source));
@@ -132,26 +156,37 @@ public final class IslandLocator {
                                 })
                                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"),
                                         StringArgumentType.getString(ctx, "filters"))))));
-        event.getDispatcher().register(Commands.literal("skyweavecompat").then(islands));
+
         islands.executes(ctx -> here(ctx.getSource()));
-        event.getDispatcher().register(Commands.literal("skyweave").then(islands));
+        if(design.inherent.skyweavecompat.SkyweaveCommands.free(event,"islands"))
+            event.getDispatcher().register(Commands.literal("skyweave").then(islands));
         if (event.getDispatcher().getRoot().getChild("islands") == null)
             event.getDispatcher().register(islands);
     }
     static int here(CommandSourceStack source) { return here(source, "here"); }
 
     private static int here(CommandSourceStack source, String view) {
+        if(!view.equals("here") && !source.hasPermission(2))return 0;
         var chunks = source.getLevel().getChunkSource();
         if (!(chunks.getGenerator() instanceof SkyIslandChunkGenerator generator)
                 || !((GeologicalGenerator)(Object)generator).skyweave$isEnabled()) return fail(source, "unsupported");
         var owner = (GeologicalGenerator)(Object)generator;
         var field = owner.skyweave$field(chunks.randomState());
         var settings = generator.resolvedSkyIslandSettings();
+        if(view.contains(":")) {
+            var cell=parseCluster(view,((ProfiledTerrain)(Object)field).skyweave$profile().spacing());
+            if(cell==null)return fail(source,"cluster_invalid");
+            return describe(source,(ClusterField)(Object)field,settings,cell,null,true);
+        }
         var pos = net.minecraft.core.BlockPos.containing(source.getPosition());
         var column = ((InteriorField)(Object)field).skyweave$contextAt(pos.getX(), pos.getZ(), settings);
         var body = column.owner(pos.getY(), 256);
         if (body == null) return fail(source, "here.empty");
         var island = body.island();
+        if(view.equals("inspect") || view.equals("cluster")) {
+            var clusters=(ClusterField)(Object)field;
+            return describe(source,clusters,settings,clusters.skyweave$owner(island,settings),island,view.equals("cluster"));
+        }
         var frame = body.geology();
         boolean details = view.equals("details");
         boolean ores = view.equals("ores");
@@ -168,14 +203,12 @@ public final class IslandLocator {
             var anchor = clusters.skyweave$members(cell.x(), cell.z(), settings).getFirst();
             report.append("\n").append(text("here.anchor", anchor.centerX(), anchor.centerZ()));
         }
-        if (!ores) report.append("\n").append(details
-                ? text("here.frame", frame.bottom(), frame.surface(), span)
-                : text("here.bounds", frame.bottom(), frame.surface()));
-        report.append("\n").append(details
-                ? text("here.depth", y, y - frame.bottom(), Math.round(100.0 * (y - frame.bottom()) / span))
-                : text("here.level", y, Math.round(100.0 * (y - frame.bottom()) / span)));
+        if(details) {
+            report.append("\n  ").append(text("here.frame",frame.bottom(),frame.surface(),span))
+                    .append("\n  ").append(text("here.depth",y,y-frame.bottom(),Math.round(100.0*(y-frame.bottom())/span)));
+        }
         boolean guided = false;
-        if (!details && source.getLevel().dimension() == Level.OVERWORLD
+        if (source.hasPermission(2) && source.getLevel().dimension() == Level.OVERWORLD
                 && design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.ORE_PLACEMENT)) {
             var roster = owner.skyweave$ores();
             var gold = roster.guidance("minecraft:ore_gold");
@@ -184,16 +217,53 @@ public final class IslandLocator {
                 var levels = MiningLevels.forFrame(frame, gold);
                 boolean platinum = net.neoforged.fml.ModList.get().isLoaded("createpropulsion")
                         && roster.guidance("createpropulsion:ore_platinum") != null;
-                report.append("\n").append(text(platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
+                if(ores)report.append("\n  ").append(text(platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
                 guided = true;
                 if (ores) report.append("\n").append(text("here.targets", levels.gold(), levels.iron()));
             }
         }
         if (ores && !guided) report.append("\n").append(text("here.no_guide"));
         if (!ores && guided) report.append("\n").append(action("here.all", "ores"));
-        if (!details) report.append(guided && !ores ? " " : "\n").append(action("here.details", "details"));
+        if (source.hasPermission(2) && !details) report.append(guided && !ores ? " " : "\n").append(action("here.details", "details"));
         source.sendSuccess(() -> report, false);
         return 1;
+    }
+
+    static ClusterLayout.Cell parseCluster(String id,int spacing) {
+        if(!id.matches("skyweave:cluster/-?[0-9]{1,8}/-?[0-9]{1,8}"))return null;
+        var parts=id.split("/");
+        int x=Integer.parseInt(parts[1]),z=Integer.parseInt(parts[2]);
+        if(Math.max(Math.abs((long)x),Math.abs((long)z))*spacing>30_000_000L+spacing)return null;
+        return new ClusterLayout.Cell(x,z);
+    }
+    static String clusterFromMember(String id) {
+        var parts=id.split("/");
+        return "skyweave:cluster/"+parts[1]+"/"+parts[2];
+    }
+    private static String memberId(ClusterLayout.Cell cell,int index) {
+        String address=cell.x()+"/"+cell.z();
+        return index==0?"skyweave:main/"+address:"skyweave:companion/"+address+"/"+index;
+    }
+    private static Component copy(String value) {
+        return Component.literal(value).withStyle(s->s.withColor(ChatFormatting.AQUA)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD,value)));
+    }
+    private static int describe(CommandSourceStack source,ClusterField field,SkyIslandSettings settings,
+                                ClusterLayout.Cell cell,IslandDescriptor selected,boolean all) {
+        var members=field.skyweave$members(cell.x(),cell.z(),settings);
+        if(members.isEmpty() || selected!=null&&!members.contains(selected))return fail(source,"cluster_invalid");
+        var main=members.getFirst();
+        var message=Component.literal(all?"Island cluster":"Island").append("\n  Cluster  ").append(copy(clusterFromMember(memberId(cell,0))));
+        for(int i=0;i<members.size();i++) {
+            var member=members.get(i);
+            if(!all && !member.equals(selected))continue;
+            message.append("\n  ").append(copy(memberId(cell,i))).append(row("Center",member.centerX()+" "+member.centerY()+" "+member.centerZ()));
+        }
+        if(source.getLevel().dimension()==Level.OVERWORLD && main.family()==IslandFamily.ANCHOR_PLATEAU) {
+            int x=Math.floorDiv(main.centerX(),8),z=Math.floorDiv(main.centerZ(),8);
+            message.append(row("Prison projection","X "+x+"  Z "+z)).append(row("District",(x>>8)+" "+(z>>8)));
+        }
+        source.sendSuccess(()->message,false);return 1;
     }
 
     private int start(CommandSourceStack source, int radius, String raw) {
@@ -245,13 +315,14 @@ public final class IslandLocator {
                 while (!job.cancelled && !Thread.currentThread().isInterrupted() && !job.search.complete()
                         && job.search.visited() < end && System.nanoTime() < deadline) {
                     var cell = job.search.next();
-                    var matches = job.field.skyweave$members(cell.x(), cell.z(), job.settings).stream()
+                    var members = job.field.skyweave$members(cell.x(), cell.z(), job.settings);
+                    var matches = members.stream()
                             .filter(island -> {
                                 long dx = (long)island.centerX() - job.x, dz = (long)island.centerZ() - job.z;
                                 return quickMatch(job.filters, dx * dx + dz * dz, (long)job.radius * job.radius,
                                         name(island.family()), name(island.archetype()));
                             })
-                            .map(island -> match(job, cell, island)).toList();
+                            .map(island -> match(job, cell, island,members.indexOf(island))).toList();
                     job.search.accept(matches, match -> match.distanceSquared() <= (long)job.radius * job.radius
                             && job.filters.entrySet().stream().allMatch(filter -> value(match, filter.getKey()).equals(filter.getValue())));
                 }
@@ -291,11 +362,11 @@ public final class IslandLocator {
         return distance <= limit && (!filters.containsKey("family") || filters.get("family").equals(family))
                 && (!filters.containsKey("archetype") || filters.get("archetype").equals(archetype));
     }
-    private Match match(Job job, ClusterLayout.Cell cell, IslandDescriptor island) {
+    private Match match(Job job, ClusterLayout.Cell cell, IslandDescriptor island,int index) {
         var style = job.styles.style(island);
         var components = IslandComponents.resolve(island, job.styles);
         long dx = (long)island.centerX() - job.x, dz = (long)island.centerZ() - job.z;
-        return new Match(cell.x() + "," + cell.z() + "/" + Long.toUnsignedString(island.seed(), 16),
+        return new Match(memberId(cell,index),
                 island.centerX(), island.centerY(), island.centerZ(), dx * dx + dz * dz, name(island.archetype()),
                 name(style.kind()), name(IslandInteriors.kind(island, InteriorConfiguration.profile(),style.kind())),
                 style.kind() == IslandStyles.Kind.DEEP_DARK ? "minecraft:deep_dark" : style.hostBiome(), name(components.shoreline()), name(components.fringe()), name(island.family()));
@@ -314,8 +385,8 @@ public final class IslandLocator {
                 .copy().withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, details)));
     }
     private static Component action(String label, String suffix) {
-        return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweave islands " + suffix)));
+        return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave islands " + suffix)));
     }
     static Map<String, String> filters(String raw) {
         var filters = new LinkedHashMap<String, String>(); filters.put("family", "anchor_plateau");

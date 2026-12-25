@@ -371,11 +371,11 @@ class ExitChatTest {
 
     @Test void entryReturnLinkAndOperatorReadyRemainOwnedUntilTheNextMovementOutcome() throws Exception {
         var wait=add(system(linked("travel.entering",false)),true);
-        var entered=system(Component.translatable("skyweave_prison.travel.entered").append(" ").append(actualLink("exit","exit")));
+        var entered=system(Component.translatable("skyweave_prison.travel.entered").append(" ").append(actualLink("exit","exit entry")));
         var title=add(entered,false);var action=add(entered,true);
         superseded(wait);
         var ready=add(system(Component.translatable("skyweave_prison.status.operator_ready")
-                .append(" ").append(actualLink("exit","exit"))),true);
+                .append(" ").append(actualLink("exit","exit entry"))),true);
         superseded(title);superseded(action);visible(ready);
         var returning=add(system(linked("travel.returning",false)),true);
         superseded(ready);
@@ -402,7 +402,7 @@ class ExitChatTest {
                 Component.translatable("skyweave_prison.travel.returning").append(" ")
                         .append(actualLink("cancel","cancel not-a-uuid")),
                 Component.translatable("skyweave_prison.travel.returning").append(" ")
-                        .append(actualLink("exit","exit")),
+                        .append(actualLink("exit","exit entry")),
                 Component.translatable("skyweave_prison.travel.returned",Component.translatable("minecraft:overworld")));
         var rows=new java.util.ArrayList<GuiMessage.Line>();
         for(var body:malformed)rows.add(add(system(body),true));

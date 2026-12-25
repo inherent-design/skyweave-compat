@@ -13,7 +13,16 @@ public final class RoomDirectory {
     private RoomDirectory() {}
 
     public enum Level {
-        LOWER(6), MIDDLE(36), UPPER(66);
+        LOWER(6), MIDDLE(36), UPPER(66), FOURTH(-1), FIFTH(-1), SIXTH(-1);
+
+        public static Level[] legacy() { return new Level[]{LOWER,MIDDLE,UPPER}; }
+        public static Level[] available(CourtNetwork.Socket socket) {
+            return socket.shape()==null ? legacy() : java.util.Arrays.copyOf(values(),socket.shape().levels());
+        }
+        public int floor(CourtNetwork.Socket socket) {
+            if (ordinal()>=available(socket).length) throw new IllegalArgumentException("No such occupied band");
+            return socket.shape()==null ? floor : socket.shape().floor(ordinal());
+        }
 
         final int floor;
         Level(int floor) { this.floor=floor; }
@@ -96,7 +105,11 @@ public final class RoomDirectory {
                     || z<Math.min(from.z(),to.z()) || z>Math.max(from.z(),to.z())) continue;
             var low=from.y()<to.y() ? from : to;
             int distance=Math.abs(x-low.x())+Math.abs(z-low.z());
-            if (!standing(low.y(),Math.abs(from.y()-to.y()),distance,y)) continue;
+            int rise=Math.abs(from.y()-to.y());
+            int span=Math.abs(from.x()-to.x())+Math.abs(from.z()-to.z());
+            if (rise>=12 && span==rise+5) {
+                if (!flight(low.y(),distance-4,rise,y)) continue;
+            } else if (!standing(low.y(),rise,distance,y)) continue;
             if (found!=0) return 0;
             found=i;
         }
@@ -141,9 +154,12 @@ public final class RoomDirectory {
     }
 
     static List<Door> doors(CourtNetwork.Socket socket, long seed, RoomPolicy policy, Level level) {
-        var random=CourtRooms.roomRandom(seed ^ socket.main().key().seed());
-        return CourtRooms.program(policy,random).stream()
-                .filter(room -> room.floor()==level.floor)
+        return doors(socket,seed,policy,level.floor(socket));
+    }
+
+    static List<Door> doors(CourtNetwork.Socket socket,long seed,RoomPolicy policy,int floor) {
+        return socket.program(seed,policy).stream()
+                .filter(room -> room.floor()==floor)
                 .sorted(Comparator.comparingInt(CourtRooms.Room::side).reversed()
                         .thenComparingInt(CourtRooms.Room::center))
                 .map(room -> {
@@ -153,7 +169,7 @@ public final class RoomDirectory {
                 }).toList();
     }
 
-    private static String label(CourtRooms.Family family) {
+    static String label(CourtRooms.Family family) {
         return switch (family) {
             case DOUBLE -> "Double-loaded cells";
             case GALLERY -> "Stacked gallery";

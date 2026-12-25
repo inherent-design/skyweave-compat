@@ -39,9 +39,13 @@ public final class PrisonSpatialProbe {
     private final boolean doors=Boolean.getBoolean("neighbors.probe.prisonSpatial.doors");
     private final boolean costs=Boolean.getBoolean("neighbors.probe.prisonSpatial.costs");
     private final boolean read=Boolean.getBoolean("neighbors.probe.prisonSpatialReopen");
+    private final PrisonRoomSample rooms=Boolean.getBoolean("neighbors.probe.prisonSpatial.dressed")
+            ? new PrisonRoomSample() : null;
     private final JsonObject report=new JsonObject();
     private final JsonArray checks=new JsonArray();
     private MinecraftServer pending;
+    private PrisonSupplyProbe supply;
+    private final PrisonDistanceProbe distance=Boolean.getBoolean("neighbors.probe.prisonSpatial.distance") ? new PrisonDistanceProbe() : null;
     private final Map<String,List<BlockPos>> connectedWalks=new LinkedHashMap<>();
     private final Set<Long> sweptWalkChunks=new HashSet<>();
     private int peakLoadedChunks;
@@ -67,7 +71,29 @@ public final class PrisonSpatialProbe {
                     }
                 });
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event)->pending=event.getServer());
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event)->{if(pending!=null){var server=pending;pending=null;run(server);}});
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event)->{if(pending!=null) {
+            var server=pending;
+            if(distance!=null) try {
+                if(!distance.ready(server,report,NOISE.size())) return;
+            } catch(Throwable failure) {
+                pending=null;report.addProperty("passed",false);report.addProperty("error",failure.toString());
+                failure.printStackTrace();write();server.halt(false);return;
+            }
+            pending=null;run(server);
+        }});
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event)->{
+            if(supply==null) return;
+            try {
+                if (!supply.complete()) return;
+                report.addProperty("passed",true);
+            } catch(Throwable error) {
+                report.addProperty("error",error.toString());
+                error.printStackTrace();
+            }
+            supply=null;
+            write();
+            event.getServer().halt(false);
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event)->{report.addProperty("actualServerStopped",true);write();});
     }
 
@@ -103,7 +129,21 @@ public final class PrisonSpatialProbe {
                 throw new IllegalArgumentException("Door walks need a separate construction 7 or later run");
             if (read) check(doors==expected.contains("doorWalks"),"same-door-walk-mode");
             CourtNetwork.Socket sample=null;
-            if (oracle==null) {
+            if (rooms!=null) {
+                check(oracle==null && !doors && Set.of(10,11,12,13,14,15,16,17).contains(generator.profile.construction().orElseThrow().version())
+                        && level.getSeed()==42,"dressed-seed42");
+                rooms.select(generator,positions);
+                if(generator.profile.construction().orElseThrow().version()>=14) {
+                    var socket=generator.district(0,2).sockets().stream()
+                            .filter(s->s.main().blockX()==213 && s.main().blockZ()==726).findFirst().orElseThrow();
+                    report.addProperty("abyssHeight",socket.height());
+                    report.addProperty("abyssTurns",socket.turns());
+                    check(level.getHeight()==512 && socket.height()==449,"expanded-seed42");
+                    for(int x:new int[]{118,213,308}) positions.add(new ChunkPos(x>>4,726>>4));
+                    positions.add(new ChunkPos(213>>4,693>>4));
+                    positions.add(new ChunkPos(180>>4,726>>4));
+                }
+            } else if (oracle==null) {
                 sample=courtSample(level,generator,positions);
                 if (report.has("housingSurvey")) {
                     check(foundation.equals(PrisonData.get(server)
@@ -146,11 +186,14 @@ public final class PrisonSpatialProbe {
                     for (int local : new int[]{0,8,15}) {
                         int x=position.getMinBlockX()+local,z=position.getMinBlockZ()+local;
                         var column=generator.getBaseColumn(x,z,level,level.getChunkSource().randomState());
-                        for (int y=0;y<256;y++) checkVoxel(column.getBlock(y)==noise.getBlockState(new BlockPos(x,y,z)),"base column",x,y,z);
+                        for (int y=0;y<generator.getGenDepth();y++) checkVoxel(column.getBlock(y)==noise.getBlockState(new BlockPos(x,y,z)),"base column",x,y,z);
                         check(generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE_WG,level,level.getChunkSource().randomState())
                                 ==noise.getHeight(Heightmap.Types.WORLD_SURFACE_WG,local,local)+1,"native-height-query-"+position+"-"+local);
                     }
             }
+            boolean interiors=generator.profile.construction().map(c->c.version()>=13).orElse(false);
+            int rails=0,sky=0;
+            var connections=new TreeMap<String,Integer>();
             long cells=0;
             for (var position : positions) {
                 var plan=oracle==null ? generator.structure(position.x>>4,position.z>>4)
@@ -158,12 +201,52 @@ public final class PrisonSpatialProbe {
                 var chunk=request(level,position,ChunkStatus.FULL);
                 int nonAir=0, entityStates=0;
                 var hash=MessageDigest.getInstance("SHA-256");var at=new BlockPos.MutableBlockPos();
-                for (int y=0;y<256;y++) for (int z=0;z<16;z++) for (int x=0;x<16;x++) {
+                for (int y=0;y<generator.getGenDepth();y++) for (int z=0;z<16;z++) for (int x=0;x<16;x++) {
                     int worldX=position.getMinBlockX()+x,worldZ=position.getMinBlockZ()+z;
                     var material=plan.materialAt(Math.floorMod(worldX,256),y-generator.profile.verticalOffset(),Math.floorMod(worldZ,256));
+                    boolean bar=interiors && (material==PrisonSpatialPlan.Material.BARS || material==PrisonSpatialPlan.Material.CROSS_BARS);
                     var predicted=y==0 ? Blocks.BEDROCK.defaultBlockState() :
-                            material==PrisonSpatialPlan.Material.FITTING ? generator.stateAt(worldX,y,worldZ) : generator.state(material);
+                            (bar || material==PrisonSpatialPlan.Material.FITTING) ? generator.stateAt(worldX,y,worldZ) : generator.state(material);
                     var actual=chunk.getBlockState(at.set(worldX,y,worldZ));
+                    if(interiors && (bar || material.bedding() || material==PrisonSpatialPlan.Material.FITTING
+                            || material==PrisonSpatialPlan.Material.BLANKET || material==PrisonSpatialPlan.Material.LINEN
+                            || material.name().startsWith("RAIL_") || material.name().startsWith("CAGE_")
+                            || material.name().startsWith("BLUE_"))) {
+                        String id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString();
+                        connections.merge(id,1,Integer::sum);
+                        if(x>0 && x<15 && z>0 && z<15)
+                            checkVoxel(actual.canSurvive(level,at),"native support "+id,worldX,y,worldZ);
+                        if(material.name().startsWith("CAGE_") || material.name().startsWith("BLUE_")) {
+                            var facing=actual.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+                            var back=at.relative(facing.getOpposite());
+                            if(position.equals(new ChunkPos(back)))
+                                checkVoxel(chunk.getBlockState(back).isFaceSturdy(chunk,back,facing),"lamp backing",worldX,y,worldZ);
+                        }
+                    }
+                    if(material.name().startsWith("RAIL_")) {
+                        int arm=0;
+                        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
+                            if(actual.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(side))) arm++;
+                        checkVoxel(arm==1 && chunk.getBlockState(at.below())==generator.state(PrisonSpatialPlan.Material.DECK),
+                                "single supported railing",worldX,y,worldZ);
+                        rails++;
+                    }
+                    if(y==495 && material==PrisonSpatialPlan.Material.SKY) sky++;
+                    if(bar) {
+                        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                            var next=at.relative(side);
+                            if(!position.equals(new net.minecraft.world.level.ChunkPos(next))) continue;
+                            var neighbor=chunk.getBlockState(next);
+                            boolean sturdy=neighbor.isFaceSturdy(chunk,next,side.getOpposite());
+                            boolean attached=((net.minecraft.world.level.block.IronBarsBlock)Blocks.IRON_BARS).attachsTo(neighbor,sturdy);
+                            checkVoxel(actual.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(side))==attached,
+                                    "native bar joint",worldX,y,worldZ);
+                        }
+                    }
+                    if(material.bedding() && actual.is(Blocks.GRAY_BED))
+                        checkVoxel(level.getChunkSource().getChunkNow(position.x,position.z).getBlockEntity(at,
+                                net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK)
+                                instanceof net.minecraft.world.level.block.entity.BedBlockEntity,"bed entity",worldX,y,worldZ);
                     if (costs) {
                         if (!actual.isAir()) nonAir++;
                         if (actual.hasBlockEntity()) entityStates++;
@@ -173,8 +256,10 @@ public final class PrisonSpatialProbe {
                         checkFitting(level,at.immutable(),fit,actual);
                     } else if (material==PrisonSpatialPlan.Material.PANEL)
                         check(GeneratedActions.owns(level,at,actual),"native-panel-claim-"+at);
-                    if (material==PrisonSpatialPlan.Material.FITTING && predicted.is(Blocks.BARREL)
-                            && GeneratedActions.convertedBarrel(actual)) report.addProperty("lootrConversionObserved",true);
+                    if (material==PrisonSpatialPlan.Material.FITTING && (predicted.is(Blocks.BARREL) && GeneratedActions.convertedBarrel(actual)
+                            || predicted.is(Blocks.CHEST) && GeneratedActions.convertedChest(actual)
+                            || predicted.is(Blocks.SHULKER_BOX) && GeneratedActions.convertedShulker(actual)
+                            || predicted.is(Blocks.DECORATED_POT) && GeneratedActions.convertedPot(actual))) report.addProperty("lootrConversionObserved",true);
                     else checkVoxel(predicted==actual,"complete spatial body",worldX,y,worldZ);
                     int value=Block.BLOCK_STATE_REGISTRY.getId(actual);
                     hash.update((byte)(value>>>24));hash.update((byte)(value>>>16));hash.update((byte)(value>>>8));hash.update((byte)value);cells++;
@@ -210,19 +295,37 @@ public final class PrisonSpatialProbe {
                 if (read) check(expected.getString("stallSurvey").equals(profiles.toString()),"saved-stallSurvey");
                 else expected.putString("stallSurvey",profiles.toString());
             }
-            if (sample!=null) courtMovement(level,sample);
+            if (rooms!=null) {
+                report.addProperty("noiseBeforeCooking",NOISE.size());
+                if (read) check(NOISE.isEmpty(),"cold-room-bodies-without-noise-generation");
+                rooms.verify(level,report,read);
+                report.addProperty("noiseAfterCooking",NOISE.size());
+                if (read) report.addProperty("noisePositions",NOISE.stream().map(ChunkPos::new)
+                        .map(ChunkPos::toString).sorted().limit(32).toList().toString());
+            }
+            else if (sample!=null) courtMovement(level,sample);
             else movement(level,generator);
             if (report.has("returnSurvey")) check(foundation.equals(PrisonData.get(server)
                     .save(new CompoundTag(),level.registryAccess())),"return-survey-no-discovery");
+            if(rooms!=null && generator.profile.construction().orElseThrow().version()>=14) {
+                report.addProperty("upperSky",sky);
+                report.addProperty("decoRails",rails);
+                report.add("connections",new Gson().toJsonTree(connections));
+                check(rails>0 && sky>0,"native-gantry-and-night");
+            }
             if (read) check(NOISE.isEmpty(),"complete-cold-body-and-movement-case-without-noise-generation");
             else check(NOISE.size()>=positions.size(),"original-native-noise-callbacks-observed");
             if (!read) {expected.put("bodies",bodies);NbtIo.writeCompressed(expected,server.getFile("prison-spatial-expected.nbt"));}
             report.addProperty("seed",level.getSeed());report.addProperty("profile",profile);
             report.addProperty("chunkCount",positions.size());report.addProperty("cellsCompared",cells);
-            report.addProperty("nativeNoiseChunks",NOISE.size());report.addProperty("passed",true);
-            report.addProperty("limitation","Dedicated FakePlayer collision and native saved chunks; no TCP input, client rendering, owner acceptance, or full modpack cohort");
+            report.addProperty("nativeNoiseChunks",NOISE.size());
+            if(Boolean.getBoolean("neighbors.probe.prisonSpatial.reserves")) {
+                check(!read && rooms!=null && generator.profile.construction().orElseThrow().version()>=16,"fresh-reserves-fixture");
+                supply=new PrisonSupplyProbe(level,generator,report);
+            } else report.addProperty("passed",true);
+            report.addProperty("limitation",rooms!=null ? "Dedicated fitting chunks and direct furnace callbacks. No TCP or renderer." : "Dedicated FakePlayer collision and native saved chunks; no TCP input, client rendering, owner acceptance, or full modpack cohort");
         } catch (Throwable error) {report.addProperty("error",error.toString());error.printStackTrace();}
-        finally {report.add("checks",checks);write();server.halt(false);}
+        finally {report.add("checks",checks);write();if(supply==null)server.halt(false);}
     }
 
     private CourtNetwork.Socket courtSample(ServerLevel level,SpatialPrisonGenerator generator,Set<ChunkPos> positions)
@@ -360,6 +463,7 @@ public final class PrisonSpatialProbe {
         if (state.hasBlockEntity()) {
             check(entity!=null && entity.getType().isValid(state),"native-entity-"+pos);
             fittingEntities++;
+            if (rooms!=null) rooms.count(level,pos,fit,entity);
         }
         check(level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP),
                 "native-fitting-support-"+pos);
@@ -367,11 +471,11 @@ public final class PrisonSpatialProbe {
             check(GeneratedActions.owns(level,pos,state),"native-action-"+pos);
         if (!fit.fixture().cache()) return;
         var key=net.minecraft.resources.ResourceKey.create(Registries.LOOT_TABLE,
-                PrisonContent.id("rooms/"+fit.fixture().name().toLowerCase(Locale.ROOT)));
-        if (GeneratedActions.convertedBarrel(state))
+                PrisonContent.id(fit.table()));
+        if (GeneratedActions.convertedBarrel(state) || GeneratedActions.convertedChest(state) || GeneratedActions.convertedPot(state) || GeneratedActions.convertedShulker(state))
             check(key.equals(entity.getClass().getMethod("getInfoLootTable").invoke(entity)),"lootr-table-"+pos);
         else {
-            var barrel=(net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity)entity;
+            var barrel=(net.minecraft.world.RandomizableContainer)entity;
             check(key.equals(barrel.getLootTable()) && barrel.getLootTableSeed()==fit.seed(),"native-cache-"+pos);
         }
         check(level.getServer().reloadableRegistries().getLootTable(key)!=net.minecraft.world.level.storage.loot.LootTable.EMPTY,
@@ -477,7 +581,7 @@ public final class PrisonSpatialProbe {
             owner.addProperty("turns",socket.turns());
             check(socket.main().equals(generator.mainAt(exit)) && generator.housingDoors(socket).contains(wing),
                     "housing-owner-"+wing.family());
-            var command="skyweave prison courts "+(exit.getX()>>8)+" "+(exit.getZ()>>8)+" housing";
+            var command="skyweave prison guide courts "+(exit.getX()>>8)+" "+(exit.getZ()>>8)+" housing";
             check(PrisonCommandAssertions.denied(dispatcher,command,source.withPermission(0)),
                     "housing-directions-denied-"+wing.family());
             check(dispatcher.execute(command,source.withPermission(2))==1,"housing-directions-"+wing.family());
@@ -578,7 +682,7 @@ public final class PrisonSpatialProbe {
                 var half=pairedPoint(c,side,49,0);
                 int rx=half.getX()>>8,rz=half.getZ()>>8;
                 check(generator.district(rx,rz).crossings().contains(c),"paired-owner-"+side);
-                String command="skyweave prison courts "+rx+" "+rz;
+                String command="skyweave prison guide courts "+rx+" "+rz;
                 check(PrisonCommandAssertions.denied(dispatcher,command,source.withPermission(0))
                         && dispatcher.execute(command,source.withPermission(2))==1,"paired-directions-"+side);
             }

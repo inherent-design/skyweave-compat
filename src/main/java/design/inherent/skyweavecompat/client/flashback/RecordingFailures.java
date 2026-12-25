@@ -20,14 +20,13 @@ public final class RecordingFailures {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> {
             var dispatcher=event.getDispatcher();
-            dispatcher.register(Commands.literal("skyweave_recording_status").executes(ctx -> summary()));
             RecordingRecoveryControls.register(dispatcher);
         });
         // Only this client knows whether local recording commands are installed.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
             if (event.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
                     && title.getKey().equals("skyweave_compat.commands.title")) {
-                event.setMessage(event.getMessage().copy().append(" ").append(Component.literal("[recording]")
+                event.setMessage(event.getMessage().copy().append("\n  ").append(Component.literal("[Recording]")
                         .withStyle(style -> style.withColor(net.minecraft.ChatFormatting.AQUA)
                                 .withClickEvent(new net.minecraft.network.chat.ClickEvent(
                                         net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/skyweave recording")))));

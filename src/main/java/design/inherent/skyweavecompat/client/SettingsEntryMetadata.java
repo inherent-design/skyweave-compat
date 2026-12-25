@@ -47,7 +47,7 @@ final class SettingsEntryMetadata {
                 text("scope." + scope.name().toLowerCase(java.util.Locale.ROOT) + ".help"));
     }
 
-    private static ClientEntryFacts entry(SettingsCatalog.Scope scope, SettingsCatalog.Timing timing) {
+    static ClientEntryFacts entry(SettingsCatalog.Scope scope, SettingsCatalog.Timing timing) {
         var application = switch (timing) {
             case IMMEDIATE -> ClientEntryFacts.Application.IMMEDIATE;
             case SERVER_START -> ClientEntryFacts.Application.WORLD_REOPEN;

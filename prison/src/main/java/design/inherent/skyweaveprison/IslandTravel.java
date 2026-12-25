@@ -163,7 +163,10 @@ final class IslandTravel {
         }
     }
 
-    record Contact(BlockPos position, MainIslands.Main main, NodeLedger.Island island) {
+    record Contact(BlockPos position, MainIslands.Main main, NodeLedger.Island island, boolean command) {
+        Contact(BlockPos position,MainIslands.Main main,NodeLedger.Island island) {
+            this(position,main,island,false);
+        }
         boolean current(ServerPlayer player,ServerLevel target) {
             if (!player.isAlive() || player.isRemoved() || player.isSpectator()
                     || player.serverLevel()!=player.server.getLevel(PrisonContent.DIMENSION)
@@ -176,7 +179,8 @@ final class IslandTravel {
         }
 
         boolean stillInside(ServerPlayer player) {
-            return position.equals(player.blockPosition())
+            return (command ? player.hasPermissions(2) && position.equals(PrisonCommands.nearby(player))
+                    : position.equals(player.blockPosition()))
                     && player.serverLevel().getChunkSource().getChunkNow(position.getX()>>4,position.getZ()>>4)!=null
                     && player.level().getBlockState(position).is(PrisonContent.EXIT.get());
         }
@@ -188,7 +192,7 @@ final class IslandTravel {
             var column=new LandingColumns.Column(feet.getX(),feet.getZ());
             var g=(SpatialPrisonGenerator)player.serverLevel().getChunkSource().getGenerator();
             if(!ownership.approved(g.islands(),g.providerIdentity(),main,column))return false;
-            var checked=inspectLive(player,target,column,at->{
+            var checked=inspectLive(player,target,column,ownership,at->{
                 var now=(SpatialPrisonGenerator)player.serverLevel().getChunkSource().getGenerator();
                 return ownership.approved(now.islands(),now.providerIdentity(),main,at)
                         ? LandingOwnership.Status.OWNED : LandingOwnership.Status.OTHER;
@@ -207,15 +211,22 @@ final class IslandTravel {
             if(!ownership.matches(g.islands(),g.providerIdentity(),main))
                 throw new IllegalStateException("Prison ownership metadata changed");
             if(ownership.waitingFor(column))return new LandingSearch.Finding(OWNERSHIP_PENDING,0);
-            return inspectLive(player,target,column,at->ownership.poll(g.islands(),g.providerIdentity(),main,at,worker));
+            return inspectLive(player,target,column,ownership,at->ownership.poll(g.islands(),g.providerIdentity(),main,at,worker));
         }
 
         private LandingSearch.Finding inspectLive(ServerPlayer player,ServerLevel target,LandingColumns.Column column,
-                      java.util.function.Function<LandingColumns.Column,LandingOwnership.Status> ownership) {
+                      LandingOwnership lookup, java.util.function.Function<LandingColumns.Column,LandingOwnership.Status> ownership) {
             int x=column.x(),z=column.z();
             var chunk=target.getChunkSource().getChunkNow(x>>4,z>>4);
             if (chunk==null) return new LandingSearch.Finding(NOT_LOADED,0);
-            int y=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15);
+            int y;
+            if (main.witness()!=null) {
+                // The heightmap may belong to an entirely different island above us.
+                var decision=ownership.apply(column);
+                if(decision!=LandingOwnership.Status.OWNED)
+                    return new LandingSearch.Finding(decision==LandingOwnership.Status.PENDING ? OWNERSHIP_PENDING : OTHER_ISLAND,0);
+                y=lookup.feet().orElseThrow()-1;
+            } else y=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15);
             if (y<main.minY() || y>main.maxY()) return new LandingSearch.Finding(BOUNDS,y);
             var support=new BlockPos(x,y,z);
             var state=chunk.getBlockState(support);

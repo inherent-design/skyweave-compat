@@ -77,7 +77,7 @@ final class ClientSettingsMenus {
         var client = Minecraft.getInstance();
         if (client.getSingleplayerServer() == null || client.player == null)
             return Optional.of(text("server_requires_world"));
-        if (!client.player.hasPermissions(2)) return Optional.of(text("server_requires_operator"));
+        if (!client.player.hasPermissions(3)) return Optional.of(text("server_requires_operator"));
         return Optional.empty();
     }
 
@@ -99,6 +99,16 @@ final class ClientSettingsMenus {
         var controlForm = keys.form(text("controls"));
         forms.put("controls", controlForm);
         var groups = new ArrayList<>(integrationGroups(integrations, forms, nativePreferences::fields, SettingsPresentation::documentHelp));
+        if (net.neoforged.fml.ModList.get().isLoaded("reflection")) {
+            var mirrors = design.inherent.reflection.ReflectionSettings.form();
+            forms.put("mirrors", mirrors);
+            var help = Component.translatable("reflection.settings.mirrors.help");
+            var category = new ClientWorkflowLayout.Category(new DocumentId("reflection", "settings"),
+                    Component.translatable("reflection.settings.title"), help);
+            groups.add(new ClientWorkflowLayout.Group(List.of(category),
+                    List.of(placement(new DocumentId("reflection", "mirrors"), mirrors, mirrors.title(), help,
+                            Optional.empty(), Set.of(ApplicationEffects.Timing.OWNER_MANAGED))), List.of()));
+        }
         groups.add(new ClientWorkflowLayout.Group(List.of(
                 category("catalog/files", "status_files", "files_status_help")), List.of(), files.actions()));
         if (shaders != null) groups.add(new ClientWorkflowLayout.Group(
@@ -254,7 +264,7 @@ final class ClientSettingsMenus {
 
     private static <T> ClientForm policy(String filename, design.inherent.reform.definition.Schema<T> definition) {
         var entry = SettingsCatalog.file(filename);
-        return IntegratedSettings.form(Component.translatable(entry.labelKey()), DocumentId.parse(entry.id()), 2, definition,
+        return IntegratedSettings.form(Component.translatable(entry.labelKey()), DocumentId.parse(entry.id()), 3, definition,
                 new ClientFormOptions<>(SettingsPresentation.policy(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename)), Map.of()))
                 .withEntryFacts(SettingsEntryMetadata.json(design.inherent.skyweavecompat.configuration.JsonSettings.find(filename), true));
     }

@@ -4,6 +4,112 @@
 
 The retained generator is `skyweave_prison:spatial_labyrinth`. The dimension and dimension type remain `skyweave_prison:labyrinth`. Foundation and authored-template codecs, the yard, capture/history/guide commands, and the weighted/WFC experiment are retired. Do not restore one of those paths to mask an incompatible saved descriptor.
 
+## Check construction 15
+
+Use the pack's `--braced` preview on a fresh world. Keep the saved version when reopening older worlds. The plan resolves overlapping volumes by priority before converting materials into native states. Inspect the final column, including any later furnishing pass. A box placed earlier in the room can disappear under higher priority detail.
+
+| Joint                 | What to trace                                                                                                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abyss catwalk         | Walk the middle lane between two outward Deco rails. At each support the deck continues under two air blocks. The saddle passes beneath the deck and connects to a cable outside the rail. Check the upper hall and the narrower court below. |
+| Cell bars and screens | Resolve each arm against the neighboring state at the same height with the native iron bar attachment rule. Query the adjacent plan at a district edge. The checkpoint bench belongs behind the screen so the posts meet both rows of bars.   |
+| Laundry               | Check both wall returns at rack height. The iron end pieces anchor the horizontal bars. Fabric hangs below them.                                                                                                                              |
+| Dormitory             | Follow the head post on the outside of the bed up to the transverse bracket. The beam carries the upper cot. Keep the lower head, foot, and aisle clear.                                                                                      |
+| Lamps and plumbing    | Rotate the lamp facing toward the room and inspect its backing. The toilet points toward its tank. Apply that reversal before reflecting a wing or turning the court.                                                                         |
+| Storage and stations  | Inspect the saved original claim, matching kind, current block entity, actor, and reach. A new barrel at the same position must not inherit an open menu. See [survival use](../prison.md) for the player contract.                           |
+
+Run `CourtNetworkTest.gantryClearance` and `furnitureSupports` for resolved geometry. The seed 42 dressed spatial probe reports native block counts in `connections`. It checks interior survival, same-chunk bar arms and lamp supports, and deck support under each rail. It does not force neighbor loads for the audit. Compare writer and fresh reader bodies separately. The action fixture uses fixed maintenance coordinates from construction 8. The version 15 journey fixture can add `-Dneighbors.probe.prisonJourney.rest=true` to test an unprivileged bed interaction after entry.
+
+## Distant Horizons in constructions 14 and 15
+
+Compat offers a level-specific generator for the 512-block Prison with Distant Horizons 3.4.1 and the matching Prison module. It leaves other dimensions, existing providers, and pack-wide generation settings alone. An older save keeps its existing generation path.
+
+The server uses the same district plan as native terrain. Within each 16×16 chunk, `columnTiles` splits the footprint at structural X boundaries and then at the Z boundaries active in each strip. All columns in each rectangle share one immutable set of resolved vertical runs. Unowned space still receives an explicit air column and bedrock. Each 64×64 section encodes vertical spans, explicit air, the bedrock floor, and source emission. DH handles lower resolutions. The prediction preserves openings, decks, and rails. It skips small fittings, bedding, and active effects. It does not simulate light propagation or render the animated sky. Predictions use the FEATURES step so native LIGHT columns take priority.
+
+For the isolated dedicated check, add `-Dneighbors.probe.prisonSpatial.distance=true` to the seed 42 dressed spatial probe. Check the four results before native terrain generation. Inspect the sky and central opening, signed coordinates, native edit precedence, and the noise count. A dedicated check cannot establish client visuals.
+
+## Check construction 14
+
+Use the 512-block dimension type with the matching profile. The 480-block local plan starts at world Y 32. Keep X and Z districts at 256. The tower rises from Y 48 to 496 inclusive. An opening above the existing court joins an anchor-centered 193 × 193 upper hall. Its ceiling plane sits at Y 495. The extra height leaves the horizontal footprint of low circulation unchanged.
+
+Reserve the upper square against other projected main islands before clipping. Check the aperture, the far corners across district boundaries, and the reduced court at a crowded site. Use at least 16 bits for vertical endpoints in preview transport. Do not send the expanded plan through a byte-height encoder.
+
+Create Deco rails occupy the air above the outermost platform blocks. Set the facing edge explicitly after rotation. The rail supports only itself. Retain bars for cells and the solid parapets at stair landings. Test the opaque night fallback from the packaged block model and its own block sprite behind these cutouts.
+
+## Check construction 13
+
+Use the matching Resource Patches and a fresh save. Inspect the outside of the sanitary wing, both sides of the mirror, and the forge walk at floor offset 12. Follow the flue behind the walk. Compare the resolved bar arms against the adjacent blocks at each height and across chunk edges.
+
+A communal wing can add one usable lower berth. Count both block entities for a gray bed. The gray Traveler’s Backpack bag uses a block model and creates no block entity. With `bed_works` enabled, `PrisonRest` rechecks the non-natural dimension refusal, rejects spawn writes to beds, and keeps the level out of sleep voting. Test both ends, a second player, obstruction, wake, and a saved Overworld spawn across reconnect. Include forced bag spawn and a zero-percent sleep rule. Check normal Overworld sleep separately.
+
+## re:flection mirrors
+
+Sodium is optional on the client. With Veil 4.6.0, Iris 1.8.14-beta.1+mc1.21.1, and Sodium 0.8.15+mc1.21.1, reflected terrain draws use a scratch command buffer per renderer. This keeps the main camera’s cached face choices separate from each bounce. Other versions skip this hook. The mirror cannot request extra chunks from the server.
+
+Compat bundles `re-flection` (mod ID `reflection`) next to Prison and Firelands. Prison owns the opaque block, its facing, and the chunk index. re:flection owns the frame allowance, reflected cameras, and compositing. Use the shader bundled with re:flection under `assets/reflection/shaders/core` and the admitted Veil 4.6.0 client. Other Veil versions leave an opaque face. With Iris installed, use the admitted 1.8.14-beta.1+mc1.21.1 build. The main camera keeps its selected shader pack. The mirror camera uses Iris’s vanilla pipeline and the Minecraft lightmap, so bloom, shadows, and color grading can differ. MC2 Interactive Foliage 2.3.1 keeps its shader cache for the main camera. The secondary view skips Distant Horizons 3.4.1 terrain and fade passes to preserve the main view’s terrain cache.
+
+The namespace change is a clean break. Existing prefixed configs are ignored. Before upgrading a restricted server, set the policy explicitly in the new file. Clients start with defaults.
+
+In the server's `config/reflection-server.toml`, set `mirrorVisibility` to `REFLECTED` (default), `SCREEN`, or `SOLID`. Reopen the world after editing. The server synchronizes the policy. REFLECTED allows loaded scenery outside the main view to appear through the aperture. SCREEN samples the current frame's color and depth only. Rays without a visible hit leave the backing exposed. SOLID disables the effect. These controls cannot conceal data already delivered to modified clients.
+
+re:flection requires re:form 0.9.x on the client. Its Mods screen and the Compat menu share the same registered client document. The client owns mirror quality in `config/reflection-client.toml`. Save in **re:flection → Mirrors** to apply changes while playing. The previous server key `extraBounces` has no effect. Set `reflectionDepth` from 1 to 16. The default of 8 includes the first reflection. The first reflection stays clear. Each deeper view loses more red and blue than green and gains stable grain. At the selected depth the last reflection preserves brightness detail in green alone. A chain that ends early keeps its intermediate tint.
+
+The client indexes up to 512 mirror blocks per vertical chunk section, independently of the ceiling mesh limit. It considers two sections above and below the camera as well as the current section. Edge-connected tiles with the same facing form panels across chunk boundaries. Each panel fits a 16 × 16 plane. Larger surfaces split into bounded components. A hole stays open. Visibility checks run before ranking the eight most prominent nearby panels within 12 blocks. Each gets independent history. Screen mode shares a single color and depth snapshot across all panels.
+
+Each grant refreshes one panel and at most one deeper camera. Panel age competes with projected area, whose advantage is capped at two grants. A breadth-first plan admits up to four children per aperture and 16 views per root, including the root. Ordered paths distinguish opposite mirrors revisiting each other. The planner checks projected overlap against occupied rectangles. The actual face meshes and parent depth buffer decide which pixels survive. A branched scene can exhaust the view budget before reaching the chosen depth.
+
+The renderer allocates targets on demand across eight banks of 16 slots. Primary width is 192, 288, or 384 pixels. Each deeper level halves it down to 24 pixels. Cached images propagate back toward the viewer over successive updates. Each published view records its capture eye, generation, and oldest contributing generation. Reproject into its depth texture for small changes in viewpoint. Keep original samples near depth breaks or outside the captured image. Previously visible paths get 1/32 block of overlap tolerance at the aperture, with the same face and depth clipping. Stable views prioritize deeper updates. The nearest return gets another turn after at most three deeper grants, sooner for motion over two capture pixels. Each refresh uses a spare target per width. Only a completed capture replaces the displayed image. A panel rebuilding its mesh can show its last image for up to half a second. Removing a panel invalidates the paths that used it. A large camera jump or policy change invalidates old images. Level reset and resource reload retire the targets.
+
+`RenderBudget.shared()` supplies a single render-thread allowance. Acquire once and charge elapsed nanoseconds even on failure. Completed GPU timestamps inform the estimate when supported. The target follows the frame cap with a 60 FPS reference when unlimited. Recent frame work and variation reduce the allowance. A small refill under load prevents starvation. Moving views aim for 15–30 captures per second when affordable. Stationary views reuse the last frame for at least 125 ms.
+
+## Compare court shapes
+
+Construction 9 adds a required `shape` to the saved court policy. Earlier versions reject it. Use the pack's separate preview output on a fresh world. The generator codec carries the shape into the generation fingerprint. Never change a saved profile in place.
+
+`CourtNetwork` fits the primary court before testing the larger annex reservation. Only the primary has a socket. `ShapedRooms` reserves occupied envelopes before clipping. Count housing wings separately from the number of distinct styles. The summary reports realized counts. A shortfall means no matching space or fitting budget remained. Crosslinks occupy at most one rear crossing per band. The upper crossing roll selects which end of the stack gets priority. Extra service paths loop back to the main spine.
+
+The inspection command reads the current loaded chunk and the player's grounded position. Its expected height comes from the district plan. The report describes the primary room opening and inclusive bounds, without granting discoveries or searching for a destination. Confirm native collision separately, especially for partial blocks.
+
+## Inspect planned pieces
+
+The layout 3 generator binds the seed and verified main-island provider before terrain access. `CourtNetwork.plan` gathers nearby anchors, connects routes, fits courts, and emits room shells and interiors. Each district covers 256 × 256 blocks. The generator keeps up to 32 recent plans. Volumes are clipped to the district. Higher priorities win, and equal priorities cannot specify different materials in the same space. `PrisonSpatialPlan.emitChunk` resolves vertical runs for one chunk. `SpatialPrisonGenerator.fillFromNoise` writes bedrock and block states, initializes fittings, records protected actions, and updates heightmaps.
+
+For an offline preview, compile [PrisonPieces.java](../../tools/prison-preview/PrisonPieces.java) alongside the Java 21 viewer adapter with the matching Prison module on the classpath. The helper belongs to tests and preview tooling only. Keep the original runs and add these fields to the district response.
+
+```java
+int pieceVersion = PrisonPieces.VERSION;
+var pieces = PrisonPieces.describe(district, effectiveSeed, policy, offset, districtX, districtZ);
+```
+
+Use the exact seed passed to `CourtNetwork` after applying the profile salt. Pass the resolved district, its decoded policy, and the profile offset once. The helper repeats the directory's deterministic room selection for nearby complexes without rebuilding geometry. Version 1 supports constructions 8 through 11 at offset 32.
+
+- Select by half-open world bounds on all three axes. Include air inside the shell. Only rooms and primary and secondary courtyards intersecting this district appear. Full bounds can extend across a seam. Deduplicate by `id` within a single seed, provider, and settings snapshot. Clear selection when those inputs change.
+- `parentId` groups pieces by main island. Keep it as a string to preserve its full seed. `anchor` is the Prison exit. A room's `door` is its primary standing position. `turns` counts clockwise quarter turns from south. Mirroring precedes rotation.
+- `controls` lists related construction keys. Read values from the selected policy. A control can change the whole complex. These keys do not explain every random draw. Use the owning district's summary for realized counts.
+- An envelope records where the planner placed a shell. An overlapping stair, clearance cut, or fitting can determine the final block. Use resolved material runs for that question. Neither result describes later player edits.
+
+## Preview furnished rooms
+
+Construction 10 keeps the district and route planner from construction 9. It requires a `shape.dressing` policy. The server and client need the same compatible module and generated data. Keep the construction 9 viewer on its matching binary until you select the new module.
+
+1. `ShapedRooms` reserves housing first. When both shells fit in one band, the kitchen and mess share a three-block-deep hatch through both walls and the intervening gap. Otherwise rooms can still appear separately. Count the extra cooking furnace before optional infill.
+2. `RoomInterior` places fixed work surfaces, access lanes, storage, and functional positions. Local depth increases away from the entrance. A provider's facing can refer to its back, as with the toilet tank. Apply the provider convention, reflect the local X axis for the negative wing, then rotate to world coordinates. Reject unsupported multipart fittings.
+3. `RoomLayers` uses separate deterministic rolls for trim and furniture. Seat ends and headboards vary on existing footprints. Optional tables use spare positions after the last required fitting. The complex retains ceilings of 64 fittings, 16 processors, 16 caches, and 96 cell bays. Optional trim is limited to 256 boxes per complex. Each affected chunk within a complex is charged for the whole intersecting proposal, up to 32 boxes, 192 blocks, two extra lamps, and two extra tables. Apply those decisions before clipping so either neighbor can generate first.
+
+For a construction 10 preview, compile [PrisonDetails.java](../../tools/prison-preview/PrisonDetails.java) alongside the piece helper. Attach `PrisonDetails.describe(district, pieces, offset, districtX, districtZ)` as `details`. Version 1 returns `budgets` for owned complexes and `items` for this district. Use `kind` to distinguish fitting, opening, seating, and detail proposals. Bounds are clipped, half-open world boxes. A shared hatch can extend beyond its kitchen. Use the resolved runs for visible material. The facing number counts clockwise quarter turns from north before any provider-specific rendering. Never treat the facing of a block without that property as a model guarantee.
+
+A budget records whole-complex proposals. Extra tables are already counted in fittings. Lamps are included in detail blocks. Shed counts exclude slots that lost their density roll. A processor position does not establish a runtime ticker or its cost. The isolated spatial probe's `neighbors.probe.prisonSpatial.dressed` mode checks a seed-42 sample on a new server and a different reader JVM. Only the reader attempts direct furnace callbacks after body and profile comparisons. Use a disposable save. Player menu permissions, actual server tick cost, connected textures, and client views require their own checks.
+
+## Inspect an occupied wing
+
+Construction 11 requires `shape.dressing.program`. The generator derives each room address from the world and main seed, side, floor, center, and family. Preserve this distinction when comparing identical rooms in different wings. Tier, condition, and layout decisions precede district clipping. Only the original noise writer sets the loot table and seed. Chests belong to guard rooms, administration, infirmaries, forges, and general workshops. Other caches remain barrels. A surviving claim admits only the corresponding Lootr form, with an existing backing entity. Double chests are excluded. The table named by a cache determines its possible contents. The room name alone cannot predict a player's inventory.
+
+Compile the three Java sources under `tools/prison-preview` against the matching module in the viewer. Use [PrisonProgram](../../tools/prison-preview/PrisonProgram.java) only for construction 11. Pass the already planned district, effective seed after the profile salt, decoded policy, vertical offset 32, and signed district X and Z to `describe`. Attach the result as `program`. Keep the ordinary pieces and details alongside it.
+
+- Version 1 keys rooms by piece ID. A support room appends its own name to its host ID. Bounds cover the full half-open world envelope. A host can be present solely because its attachment intersects the district.
+- Join district-local equipment to details by the full item ID. Prefer the equipment parent for a support-room cache. Scenery includes the unlit Cookery stove. The adjacent furnace handles cooking.
+- Show the baseline score and ceiling as authoring values. Display missing data as unavailable. A zero score is a real setting. The preview does not expose rolled contents, personal state, or authority.
+- For a disposable seed 42 fixture, run the dressed spatial writer and cold reader first. The separate `neighbors.probe.prisonStores=true` mode needs its own clone of the closed writer and a second process with `neighbors.probe.prisonSpatialReopen=true`. It places two test markers in native menus and replaces block entities during the adverse check. Never point it at a player save.
+
 ## Geography and generation
 
 New pack worlds use the `skyweave_prison:court_network` profile at layout revision 3 and construction version 8. The generator ID stays the same. For the current review, start with the [qualification notes](verification/prison.md).
@@ -30,6 +136,8 @@ Iris can composite over geometry drawn at the block entity stage. The client dra
 
 The position-only shader in Resource Patches uses the camera-relative world direction for a fixed midnight sky. The client supplies the actual reciprocal viewport size as `SkyPixel`. The vertex stage allows a bounded difference from the backing depth for subpixel jitter. The pass tests terrain depth and disables depth writes, so check opaque occlusion and inspect effects such as translucent particles that may leave no depth.
 
+On resource reload, `CeilingMoon` samples the central 8 × 8 face of phase zero from the selected `minecraft:textures/environment/moon_phases.png`. The first visible draw uploads those RGB values to `SkyMoon`. Walk the pack stack from highest priority to vanilla, skipping invalid grids before decoding. Cubic Sun & Moon 1.8.5 supplies 8192 × 4092 instead of 8192 × 4096. The vanilla 128 × 64 atlas supplies the face at X and Y 12 through 19. Only use the procedural moon if no layer works. The shader uses a 64-second `SkyPhase` cycle for independent glints on small stars. Both uniforms belong to the bound program and need no texture unit.
+
 The solid block model remains visible during compilation or if the shader cannot load. The pack stitches the End sky sprite into the block atlas and applies color and light to the underside vertices. The block still emits zero light. Use `-Dskyweave_prison.staticCeiling=true` in a separate comparison process to force this path and skip the directional index.
 
 Use the [packaged client observer](testing/packaged-client.md) to check the actual sky on both sides of resource reload. Inspect occlusion, chunk edges, shadows, motion, disconnect and performance with the selected shader pack on and off. Geometry tests and recorded draw submissions cannot establish visible output.
@@ -46,7 +154,7 @@ Construction version 5 and later require `cell_masonry`. A stacked gallery has f
 
 Radial housing has a second stair and an inspection walk over the booth. Dormitories gain reading benches along the back wall. Isolation cells keep their sanitary fixtures behind deeper thresholds. The room program, exits and rear returns keep their original positions.
 
-The level 2 command `/prison courts <region_x> <region_z> housing` lists housing doors and suggests a room directory for each exit in construction 5 or later. Run `/prison rooms <exit_x> <exit_y> <exit_z> lower` for the first six rooms. Substitute `middle` for six more or `upper` for the last five. All pages use the exact exit Y. An adjacent block or the same X/Z on another floor fails.
+The level 2 command `/prison guide courts <region_x> <region_z> housing` lists housing doors and suggests a room directory for each exit in construction 5 or later. Run `/prison guide rooms <exit_x> <exit_y> <exit_z> lower` for the first six rooms. Substitute `middle` for six more or `upper` for the last five. All pages use the exact exit Y. An adjacent block or the same X/Z on another floor fails.
 
 Successful room pages and directions use the private `skyweave_prison.authoring.guide` message with one rich text argument. In closed chat each guide hides the wrapped lines of older guides. Opening chat shows the original history and links. Room navigation suppresses the admin broadcast so operators can follow different routes at the same time. Exit instructions, court listings and command errors stay separate. Check both chat states after following a route link to a shorter page.
 
@@ -82,9 +190,9 @@ Construction 6 and later require `node_levels`. The saved middle and upper perce
 
 The ground hall retains three-wide central and perimeter paths. For elevated exits, two or four masonry flights reverse on enclosed landings. The upper room has a quartz surround. `Socket.exitY()` is the single standing height for commands, entry and destination checks. Only the matching height and projected X/Z resolve the main island. Housing directions begin at ground level. Versions 1 through 5 keep their original exits at Y49. Use a fresh world to change construction or weights.
 
-Both forms of `/prison courts` print a level 2 `/prison enter court <exit_x> <exit_y> <exit_z>` command per exit. Use absolute Prison block coordinates. The regional command still selects the first socket and lands east of it. Exact entry selects one unambiguous generated socket and lands two blocks east, or west when east would cross a chunk edge. This keeps the live exit in the arrival ticket. A missing marker, changed plan or rejected main cancels the transfer. The server checks these again after the cancellable teleport event.
+Both forms of `/prison guide courts` print a level 2 `/prison enter court <exit_x> <exit_y> <exit_z>` command per exit. Use absolute Prison block coordinates. The regional command still selects the first socket and lands east of it. Exact entry selects one unambiguous generated socket and lands two blocks east, or west when east would cross a chunk edge. This keeps the live exit in the arrival ticket. A missing marker, changed plan or rejected main cancels the transfer. The server checks these again after the cancellable teleport event.
 
-Temporary entry, test return and node travel reject a living, non-spectating player inside the requested standing box. A player who steps in during the event also blocks arrival. Island returns still search for a different column before the event. No crossing changes columns after authorization. Only contact with the exit earns discovery.
+Temporary entry, test return, and generated exit travel reject a living, non-spectating player inside the requested standing box. A player who steps in during the event also blocks arrival. Island returns still search for a different column before the event. No crossing changes columns after authorization. Only contact with the exit earns discovery.
 
 `RoomInterior` places the shell, circulation, and fixtures in room coordinates. `CourtNetwork` rotates and clips the result. The planner limits each complex to 96 bays, 64 fitting positions including non-entity stations, 16 processing positions, and 16 caches. The two maintenance panel blocks have individual claims. The full plan uses the same fitted states for noise, base columns, and height queries.
 
@@ -132,11 +240,15 @@ The dedicated spatial observer now accepts revision 3 with a supported island so
 
 `GenerationIdentity`, `GenerationFingerprint`, and the node ledger compare the complete saved generator, world seed, and additional provider identity. Canonical object ordering is stable; actual input changes remain meaningful. Profile mismatches refuse before terrain conversion. Keep the ordinary fingerprint size/depth limits and malformed-data behavior.
 
-## Personal return-node authority
+## Generated exit authority
 
-Layout and collision are shared. `NodeLedger` and `PrisonData` own personal visits, discovery, stabilization, awakening, mappings, and saved provenance. Operator-authored mappings continue to check proximity to an already bound safe landing.
+Layout and collision are shared. The server records personal visits and discoveries. Legacy authored mappings remain inert in saved data. No command places, binds, or activates a marker.
 
-Generated sockets use the saved world, network fingerprint, provider cell, and main seed. `IslandTravel` samples eligible Overworld players every ten ticks and tests a continuous segment against the effective bounds with a 64-block horizontal and upper margin. These margins come from `data/skyweave_prison/prison_policy/visits.json`. Server resource replacement loads the policy before the next sample. Missing or invalid data disables automatic detection and logs a warning. Disabling detection or changing either margin discards uncommitted observations. The profile, saved facts, physical discovery and return checks stay independent.
+On Skyweave Islands, each socket identifies its saved world, generation fingerprint, canonical island source, profile, cluster, member, and fragment. Capture the survey on the level thread after seeding. A district query splits the projected rectangle into windows of at most 8,192 blocks per side and deduplicates repeated parents. Incomplete or expired results cannot describe an empty district. Earlier Sky Archipelago profiles keep their original cell and seed keys.
+
+For a Skyweave visit, the sampled endpoint must also belong to the main island’s natural column. Overlapping bounds alone grant no credit. For a return, the worker selects the highest qualifying two-block opening on that exact parent. The server checks live support, clearance, hazards, and occupants before moving the player. An island overhead cannot supply the return floor.
+
+`IslandTravel` samples eligible Overworld players every ten ticks and tests a continuous segment against the effective bounds with a 64-block horizontal and upper margin. These margins come from `data/skyweave_prison/prison_policy/visits.json`. Server resource replacement loads the policy before the next sample. Missing or invalid data disables automatic detection and logs a warning. Disabling detection or changing either margin discards uncommitted observations. The profile, saved facts, physical discovery and return checks stay independent.
 
 `VisitObservations` keeps up to eight sweeps per player. A single metadata worker reads up to 16 provider cells per batch. The server consumes completed batches in order, including overlapping hits. A repeated endpoint reuses the previous observation. Teleport corrections reset continuity. Overflow refuses the new observation and warns. Disconnect or generator replacement drops unfinished work. `PrisonServer.visitMetrics` reports counts, queue depth and longest completed metadata batch for a connected player. That duration excludes queue delay and the main thread's ledger work.
 
@@ -144,7 +256,7 @@ Each new visit and discovery takes one entry in the existing 4,096-entry persona
 
 ### Crossing requests and cancellation
 
-After the traveller checks, an existing trip for the caller takes precedence over the four-trip limit. Only that player gets the `busy` suggestion to cancel. When the server has no free slots, commands and authored nodes report `capacity`. A generated exit reports `return_capacity` and records `capacity` for that contact. These refusals create no trip, ticket or waiting list. A status check at that held exit describes the previous refusal. It makes no prediction about current capacity.
+After the traveller checks, an existing trip for the caller takes precedence over the four-trip limit. The caller can use status to get the pending trip’s Cancel link. When the server has no free slots, commands and authored nodes report `capacity`. A generated exit reports `return_capacity` and records `capacity` for that contact. These refusals create no trip, ticket or waiting list. A status check at that held exit describes the previous refusal. It makes no prediction about current capacity.
 
 `/prison cancel` returns 1 when the caller has an active trip and the server retires it through the normal cleanup path. It returns 0 and sends a private reply for an idle caller or unavailable travel service. A second cancellation leaves the held contact, last search and saved facts alone. Lifecycle calls keep their existing silent behavior when idle.
 
@@ -218,7 +330,7 @@ A live landing must have the exact prepared footprint, stable dry support, body 
 
 ## Travel and protection
 
-The server verifies current node identity, personal facts, destination identity, safe standing clearance, and carried attachments before committing transport. Players keep carried/equipped gear. Vehicles and other entities do not cross. Native inventory, grave, permissions, and world ownership remain authoritative.
+The server verifies the current generated exit, personal facts, destination identity, safe standing clearance, and carried attachments before committing transport. Players keep carried/equipped gear. Vehicles and other entities do not cross. Native inventory, grave, permissions, and world ownership remain authoritative.
 
 An approved crossing authorizes one native `DimensionTransition`. The boundary checks the exact player, source level, destination level and transition object at the start of `changeDimension`. The travel event must follow on that thread for that player and those levels. A listener cannot reuse the approval through another transition or either direct teleport overload, even with identical coordinates. The permission expires when the call returns or throws. Same-level movement uses its existing path.
 

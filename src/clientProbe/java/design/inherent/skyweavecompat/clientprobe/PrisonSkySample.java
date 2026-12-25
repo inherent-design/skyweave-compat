@@ -63,7 +63,7 @@ final class PrisonSkySample {
             throw new IllegalStateException("Unexpected first-person zenith obstruction, expected "+expected);
     }
 
-    static void backing(Minecraft mc,BlockPos sky,JsonObject row) {
+    static void backing(Minecraft mc,BlockPos sky,JsonObject row,String sprite) {
         var state=mc.level.getBlockState(sky);
         var model=mc.getBlockRenderer().getBlockModel(state);
         var faces=model.getQuads(state,Direction.DOWN,RandomSource.create(42),ModelData.EMPTY,RenderType.solid());
@@ -76,7 +76,7 @@ final class PrisonSkySample {
         var vertices=face.getVertices();
         row.addProperty("backingUV2",vertices[IQuadTransformer.UV2]);
         row.addProperty("backingABGR",Integer.toHexString(vertices[IQuadTransformer.COLOR]));
-        boolean ok=id.equals("minecraft:environment/end_sky") && !face.hasAmbientOcclusion();
+        boolean ok=id.equals(sprite) && !face.hasAmbientOcclusion();
         for(int v=0;v<4;v++) {
             int offset=v*IQuadTransformer.STRIDE;
             ok&=vertices[offset+IQuadTransformer.UV2]==LightTexture.pack(13,0)

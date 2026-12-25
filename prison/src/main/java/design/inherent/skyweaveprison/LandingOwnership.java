@@ -16,6 +16,8 @@ final class LandingOwnership implements AutoCloseable {
     private final MainIslands.Main main;
     private Column column;
     private FutureTask<Boolean> task;
+    private volatile java.util.OptionalInt feet=java.util.OptionalInt.empty();
+    java.util.OptionalInt feet() { return feet; }
     private Executor worker;
     private boolean retired;
     private volatile long started=-1,finished=-1;
@@ -47,7 +49,11 @@ final class LandingOwnership implements AutoCloseable {
             var boundSurface=surface;var boundMain=main;var boundColumn=at;
             var next=new FutureTask<Boolean>(()->{
                 started=System.nanoTime();
-                try{return evaluate(boundSurface,boundMain,boundColumn);}
+                try {
+                    if(boundMain.witness()==null)return evaluate(boundSurface,boundMain,boundColumn);
+                    feet=boundSurface.feet(boundMain,boundColumn.x(),boundColumn.z());
+                    return feet.isPresent();
+                }
                 finally{finished=System.nanoTime();}
             });
             task=next;

@@ -8,5 +8,5 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 @EventBusSubscriber(modid=PrisonContent.ID,value=Dist.CLIENT)
 public final class PrisonConnection {
-    @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) { PrisonClient.reset(); NightCeiling.disconnect(); }
+    @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) { NightCeiling.disconnect(); }
 }

@@ -9,7 +9,14 @@ import com.mojang.serialization.DataResult;
 public record CourtPolicy(int version, int reference, int monumental, int lampInterval,
                           String trim, String deck, String table, String basin, String sink, String toilet,
                           Optional<RoomPolicy> rooms, Optional<RoutePolicy> routes, Optional<Galleries> galleries,
-                          Optional<String> cellMasonry, Optional<NodeLevels> nodeLevels) {
+                          Optional<String> cellMasonry, Optional<NodeLevels> nodeLevels, Optional<CourtShape> shape) {
+    public CourtPolicy(int version,int reference,int monumental,int lampInterval,String trim,String deck,
+                       String table,String basin,String sink,String toilet,Optional<RoomPolicy> rooms,
+                       Optional<RoutePolicy> routes,Optional<Galleries> galleries,Optional<String> cellMasonry,
+                       Optional<NodeLevels> nodeLevels) {
+        this(version,reference,monumental,lampInterval,trim,deck,table,basin,sink,toilet,rooms,routes,galleries,
+                cellMasonry,nodeLevels,Optional.empty());
+    }
     public record NodeLevels(int middle,int upper) {
         private static final Codec<NodeLevels> CODEC=RecordCodecBuilder.<NodeLevels>create(i->i.group(
                 Codec.intRange(1,98).fieldOf("middle_percent").forGetter(NodeLevels::middle),
@@ -57,7 +64,7 @@ public record CourtPolicy(int version, int reference, int monumental, int lampIn
         this(version,reference,monumental,lampInterval,trim,deck,table,basin,sink,toilet,Optional.empty());
     }
     public static final Codec<CourtPolicy> CODEC = RecordCodecBuilder.<CourtPolicy>create(i -> i.group(
-            Codec.intRange(1,8).fieldOf("version").forGetter(CourtPolicy::version),
+            Codec.intRange(1,17).fieldOf("version").forGetter(CourtPolicy::version),
             Codec.intRange(1,98).fieldOf("reference_percent").forGetter(CourtPolicy::reference),
             Codec.intRange(1,98).fieldOf("monumental_percent").forGetter(CourtPolicy::monumental),
             Codec.intRange(6,12).fieldOf("lamp_interval").forGetter(CourtPolicy::lampInterval),
@@ -71,10 +78,19 @@ public record CourtPolicy(int version, int reference, int monumental, int lampIn
             RoutePolicy.CODEC.optionalFieldOf("routes").forGetter(CourtPolicy::routes),
             Galleries.CODEC.optionalFieldOf("galleries").forGetter(CourtPolicy::galleries),
             Codec.STRING.optionalFieldOf("cell_masonry").forGetter(CourtPolicy::cellMasonry),
-            NodeLevels.CODEC.optionalFieldOf("node_levels").forGetter(CourtPolicy::nodeLevels)
+            NodeLevels.CODEC.optionalFieldOf("node_levels").forGetter(CourtPolicy::nodeLevels),
+            CourtShape.CODEC.optionalFieldOf("shape").forGetter(CourtPolicy::shape)
     ).apply(i,CourtPolicy::new)).validate(CourtPolicy::validate);
 
     private DataResult<CourtPolicy> validate() {
+        if ((version>=12)!=shape.flatMap(CourtShape::dressing).flatMap(Dressing::program).flatMap(RoomProgram::regionPitch).isPresent())
+            return DataResult.error(()->"Regional pitch requires construction 12 or later");
+        if ((version>=11)!=shape.flatMap(CourtShape::dressing).flatMap(Dressing::program).isPresent())
+            return DataResult.error(()->"Construction 11 requires a room program");
+        if ((version>=10)!=shape.flatMap(CourtShape::dressing).isPresent())
+            return DataResult.error(()->"Construction 10 and later require room dressing settings");
+        if ((version>=9)!=shape.isPresent())
+            return DataResult.error(()->"Construction 9 and later require shape settings");
         if ((version>=7)!=routes.flatMap(RoutePolicy::paired).isPresent())
             return DataResult.error(() -> "Construction 7 and later require paired regional crossings");
         if ((version>=6)!=nodeLevels.isPresent())

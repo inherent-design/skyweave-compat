@@ -15,6 +15,12 @@ public final class ClientDistanceMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String name) {}
     public String getRefMapperConfig() { return null; }
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".MirrorPixelMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.prisonSpatial")
+                    && Boolean.getBoolean("reflection.probe.pixels");
+        if (mixin.endsWith(".MirrorCaptureFaultMixin"))
+            return Boolean.getBoolean("skyweave_compat.probe.prisonSpatial")
+                    && Boolean.getBoolean("reflection.probe.refuseCapture");
         if (mixin.endsWith(".PrisonExitChatWitnessMixin"))
             return Boolean.getBoolean("skyweave_compat.probe.prisonSpatial")
                     && (Boolean.getBoolean("skyweave_compat.probe.prisonExitChat")

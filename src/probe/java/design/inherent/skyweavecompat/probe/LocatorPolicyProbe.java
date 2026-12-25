@@ -150,7 +150,7 @@ final class LocatorPolicyProbe {
         var field=owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
     }
     private static void command(String tail) throws Exception {
-        source.getServer().getCommands().getDispatcher().execute("skyweavecompat structures "+tail,source);
+        source.getServer().getCommands().getDispatcher().execute("skyweave structures "+tail,source);
         ProbePlayers.drainChat(player, messages);
     }
     private static boolean has(String key) {

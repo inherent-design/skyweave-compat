@@ -111,7 +111,12 @@ public final class RegionalLocator {
     }
     private void commands(RegisterCommandsEvent event) {
         // Brigadier merges identical roots. Permission checks belong on the privileged children.
-        var reports = reporting.branch().build();
+        var reports = SearchCancellation.bind(reporting.branch(), source -> {
+            var state = servers.get(source.getServer());
+            var job = state == null ? null : state.job;
+            if (job == null || !job.islands.active() || job.cancelled || job.report.status().terminal() || job.level != source.getLevel()) return null;
+            return new SearchCancellation.Active(job.report.id(), job.recipient, () -> cancel(job));
+        }).build();
         var islands = Commands.literal("islands")
                 .executes(ctx -> local(ctx.getSource(), "here"))
                 .then(Commands.literal("here").executes(ctx -> local(ctx.getSource(), "here")))
@@ -148,8 +153,7 @@ public final class RegionalLocator {
                                 })
                                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"),
                                         StringArgumentType.getString(ctx, "filters"))))));
-        var root = event.getDispatcher().getRoot().getChild("skyweave");
-        if (root == null || root.getChild("islands") == null)
+        if (design.inherent.skyweavecompat.SkyweaveCommands.free(event,"islands"))
             event.getDispatcher().register(Commands.literal("skyweave").then(islands));
         if (event.getDispatcher().getRoot().getChild("islands") == null)
             event.getDispatcher().register(islands);
@@ -378,7 +382,7 @@ public final class RegionalLocator {
 
     private static Component action(String label, String suffix) {
         return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/skyweave islands " + suffix)));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave islands " + suffix)));
     }
     private static Component text(String key, Object... args) {
         return LocatorText.text("islands", key, args);

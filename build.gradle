@@ -17,19 +17,23 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
     withSourcesJar()
 }
-repositories {
-    exclusiveContent {
-        forRepository {
-            if (reformRepository.isPresent()) maven { url = uri(reformRepository.get()) }
-            else ivy {
-                name = 'reformRelease'
-                url = uri('https://github.com/inherent-design/reform/releases/download')
-                patternLayout { artifact 'v[revision]/reform-[revision]-mc1.21.1-neoforge.[ext]' }
-                metadataSources { artifact() }
+configure([project, project(":reflection"), project(":prison")]) {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                if (reformRepository.isPresent()) maven { url = uri(reformRepository.get()) }
+                else ivy {
+                    name = 'reformRelease'
+                    url = uri('https://github.com/inherent-design/reform/releases/download')
+                    patternLayout { artifact 'v[revision]/reform-[revision]-mc1.21.1-neoforge.[ext]' }
+                    metadataSources { artifact() }
+                }
             }
+            filter { includeModule 'design.inherent', reformModule }
         }
-        filter { includeModule 'design.inherent', reformModule }
     }
+}
+repositories {
     maven {
         url = 'https://cursemaven.com'
         content {
@@ -102,6 +106,8 @@ dependencies {
     bootstrapCompileOnly('org.ow2.asm:asm:9.10.1') { transitive = false }
     bootstrapCompileOnly('org.apache.maven:maven-artifact:3.8.5') { transitive = false }
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
+    compileOnly project(':reflection')
+    testRuntimeOnly project(':reflection')
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
     compileOnly('maven.modrinth:veil:MI5M3dWo') { transitive = false }
     testImplementation('maven.modrinth:veil:MI5M3dWo') { transitive = false }
@@ -263,6 +269,7 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
     inputs.property 'version', project.version
     inputs.property 'prison_version', prison_version
     inputs.property 'firelands_version', firelands_version
+    inputs.property 'reflection_version', reflection_version
     outputs.file destination
     doLast {
         def target = destination.get().asFile
@@ -282,6 +289,11 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
             version: [range: "[${firelands_version}]", artifactVersion: firelands_version.toString()],
             path: "META-INF/jarjar/skyweave-firelands-${firelands_version}.jar",
             isObfuscated: false
+        ], [
+            identifier: [group: project(':reflection').group.toString(), artifact: 're-flection'],
+            version: [range: "[${reflection_version}]", artifactVersion: reflection_version.toString()],
+            path: "META-INF/jarjar/re-flection-${reflection_version}.jar",
+            isObfuscated: false
         ]]]) + '\n', 'UTF-8')
     }
 }
@@ -293,6 +305,7 @@ tasks.named('jar', Jar) {
     from(bootstrapJar.flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(project(':prison').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(project(':firelands').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
+    from(project(':reflection').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(layout.buildDirectory.dir('generated/bootstrap'))
 }
 tasks.named('sourcesJar', Jar) {
@@ -302,10 +315,12 @@ tasks.named('sourcesJar', Jar) {
     from sourceSets.bootstrap.allSource
     from('prison/src') { into 'prison/src' }
     from('firelands/src') { into 'firelands/src' }
+    from('reflection/src') { into 'reflection/src' }
     from('prison/build.gradle') { into 'prison' }
     from('firelands/build.gradle') { into 'firelands' }
+    from('reflection/build.gradle') { into 'reflection' }
 }
-tasks.named('check') { dependsOn ':prison:check', ':firelands:check' }
+tasks.named('check') { dependsOn ':prison:check', ':firelands:check', ':reflection:check' }
 tasks.register('preparePackagedClient') {
     group = 'verification'
     description = 'Prepare native launch inputs for disposable packaged-client probes without launching Minecraft.'
@@ -356,11 +371,13 @@ tasks.register('verifyUpstream') {
             if (artifact == null || artifact.moduleVersion.id.version != expected)
                 throw new GradleException("Development metadata for ${coordinate} must match the resolved version ${expected}")
         }
-        def reformArtifact = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
-            it.moduleVersion.id.group == 'design.inherent' && it.name == reformModule
-        }.file
-        if (!(reformSha256 ==~ /[0-9a-f]{64}/) || java.security.MessageDigest.getInstance('SHA-256').digest(reformArtifact.bytes).encodeHex().toString() != reformSha256)
-            throw new GradleException('Unexpected re:form development artifact digest')
+        [project, project(':reflection')].each { consumer ->
+            def reformArtifact = consumer.configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
+                it.moduleVersion.id.group == 'design.inherent' && it.name == reformModule
+            }.file
+            if (!(reformSha256 ==~ /[0-9a-f]{64}/) || java.security.MessageDigest.getInstance('SHA-256').digest(reformArtifact.bytes).encodeHex().toString() != reformSha256)
+                throw new GradleException("Unexpected re:form development artifact digest for ${consumer.path}")
+        }
         def parachutist = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts.find {
             it.moduleVersion.id.group == 'curse.maven' && it.name == 'parachutist-1736997'
         }?.file
@@ -591,7 +608,7 @@ tasks.register('animationPacketIoTest', JavaExec) {
 }
 
 tasks.register('verifyPackage', Exec) {
-    dependsOn jar
+    dependsOn jar, 'sourcesJar'
     commandLine 'python3', 'tools/verify_package.py', project.version.toString(), reformVersion, reformMinimum, reformSha256, reformMaximum, reformDevelopmentException
 }
 tasks.register('releaseToolTest', Exec) {
@@ -693,6 +710,7 @@ def sodiumReleaseTestJar = pinnedNestedJar('extractSodiumRelease', configuration
         'META-INF/jarjar/net.caffeinemc.sodium-neoforge-0.8.15+mc1.21.1-mod.jar',
         '2cb5842101f43d21ebeaa03dc0cf3cd5c88e3893306d00431f276ddfa599bb9a',
         'a65961b7aba6bb67af3fb3c0c9055f5bbcd77f84a9a6105ece7b6f34be557db1')
+ext.reflectionSodiumApi = sodiumReleaseTestJar
 def constructionConfigApi = pinnedNestedJar('extractConstructionConfigApi', configurations.constructionSource,
         'META-INF/jarjar/kaleido-config-0.3.3+1.3.2.jar',
         '6a9d40b17bd658faf762f07a9b5a9c244f06bd864b26979d508c70d6f7f2356f',

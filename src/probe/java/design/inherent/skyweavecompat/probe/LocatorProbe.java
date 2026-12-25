@@ -154,12 +154,12 @@ final class LocatorProbe {
                 .filter(Objects::nonNull)
                 .filter(click -> click.getAction() == ClickEvent.Action.RUN_COMMAND)
                 .map(ClickEvent::getValue)
-                .filter(value -> value.startsWith("/skyweavecompat islands page at ") && value.endsWith(" " + page))
+                .filter(value -> value.startsWith("/skyweave islands page at ") && value.endsWith(" " + page))
                 .findFirst().orElseThrow(() -> new AssertionError("Exact page " + page + " action missing")).substring(1);
     }
     private static void command(MinecraftServer server, String text) throws Exception { command(server, text, source); }
     private static void command(MinecraftServer server, String text, CommandSourceStack origin) throws Exception {
-        server.getCommands().getDispatcher().execute("skyweavecompat islands " + text, origin);
+        server.getCommands().getDispatcher().execute("skyweave islands " + text, origin);
         ProbePlayers.drainChat(player, messages);
     }
     private static void exact(MinecraftServer server, String command) throws Exception {

@@ -4,6 +4,8 @@
 
 Run `/skyweave` for available commands. Use `/skyweave help islands` to explore a branch. Selecting a link fills in chat for review. Older `/skyweavecompat` paths remain available. On clients with recording support, `/skyweave recording status` shows the local report and `/skyweave recording details` opens its diagnostics.
 
+For [Prison travel](../prison.md#operator-entry-and-return), use `/skyweave prison status` to check your own trip. Entry and return require operator level 2.
+
 ## Island atlas
 
 An operator with permission level 4 can run `/skyweave debug atlas 128` to survey 8,192 blocks across from their position. Use `/skyweave debug atlas 4` to examine 256 blocks across an island edge. The optional argument is the number of blocks between samples, from 1 to 256. It defaults to 16. Set your position and Y first. Console operators can use `/execute in minecraft:overworld positioned 0 128 0 run skyweave debug atlas 128`.
@@ -84,8 +86,14 @@ After editing the owning server’s policy file, an operator or server console c
 /skyweave settings search reload-live
 ```
 
-These permission-level-2 commands validate the complete existing file and apply it on the owning server thread. The command accepts the request first and reports the actual application outcome when it finishes. Invalid or unreadable files retain the active policy. Each command accepts only its declared policy. Search requires the terrain adaptation, and Wayfinder has its own admission switch. The `/skyweave settings wayfinder` and `/skyweave settings search` branches also support inspection, staged edits, review, saving and applying saved values. Use tab completion for fields. For example, `settings search reload` reads the draft while `settings search reload-live` applies the saved policy to the running server.
+These level 3 commands validate the complete existing file and apply it on the owning server thread. The command accepts the request first and reports the actual application outcome when it finishes. Invalid or unreadable files retain the active policy. Each command accepts only its declared policy. Search requires the terrain adaptation, and Wayfinder has its own admission switch. The `/skyweave settings wayfinder` and `/skyweave settings search` branches also support inspection, staged edits, review, saving and applying saved values. Use tab completion for fields. For example, `settings search reload` reads the draft while `settings search reload-live` applies the saved policy to the running server.
 
 New requests use the published policy. Existing jobs retain their captured work limits and deadlines; reduced concurrency limits new native requests while outstanding work drains. Wayfinder rechecks current permission and both captured/current hazard exclusions before landing. Identical reloads leave the effective revision unchanged. Startup loading still reads the policy normally.
 
-The configuration screen opens the installation workspace Home directly. Saving Wayfinder or search there changes installation defaults and leaves the current server policy intact. During singleplayer play, open **This world → Edit world policies** to edit the running Wayfinder or structure-search policy. The shared editor reports persistence and application separately. This requires operator permission on the current integrated server. Other settings stay in the installation workspace, with registered COMMON settings retaining their native shared-process behavior. Use the native operator commands for remote servers. Operational policies do not alter saved terrain identity.
+The configuration screen opens the installation workspace Home directly. Saving Wayfinder or search there changes installation defaults and leaves the current server policy intact. During singleplayer play, open **This world → Edit world policies** to edit the running Wayfinder or structure-search policy. The shared editor reports persistence and application separately. This requires operator level 3 on the current integrated server. Other settings stay in the installation workspace, with registered COMMON settings retaining their native shared-process behavior. Use the native operator commands for remote servers. Operational policies do not alter saved terrain identity.
+
+## Check access and search progress
+
+At level 2, run `/skyweave settings limits search` or `/skyweave settings limits wayfinder` to see running limits. Use `/skyweave help settings` to find available editors. Changing a running policy requires level 3.
+
+Use `/islands inspect` for the current island and `/islands cluster` for its cluster. Run `/islands nearby 512` for a search within 512 blocks. Cluster suggestions come from your own results. You can cancel your current search. Cancelling another operator’s active search requires level 3, the same dimension, and the exact job ID.

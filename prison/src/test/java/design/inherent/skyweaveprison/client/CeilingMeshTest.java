@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package design.inherent.skyweaveprison.client;
+import design.inherent.reflection.client.CeilingMesh;
 
 import design.inherent.skyweaveprison.world.*;
 import java.util.*;

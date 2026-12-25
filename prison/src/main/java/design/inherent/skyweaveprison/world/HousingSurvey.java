@@ -12,7 +12,7 @@ public record HousingSurvey(int ring,int cells,int anchors,List<Wing> wings) {
     public record Wing(String family,CourtNetwork.Socket socket,int side,int floor) {
         /** Absolute X/Z and standing Y relative to the profile offset. */
         public PrisonSpatialPlan.Point point(int depth,int rise,int across) {
-            int x=side*(socket.radius()+12+depth),z=20+socket.radius()+across;
+            int x=side*(socket.radius()+socket.doorDepth()+depth),z=20+socket.radius()+across;
             for (int i=0;i<socket.turns();i++) {int tmp=x; x=-z; z=tmp;}
             return new PrisonSpatialPlan.Point(socket.main().blockX()+x,17+floor+rise,socket.main().blockZ()+z);
         }
@@ -25,23 +25,26 @@ public record HousingSurvey(int ring,int cells,int anchors,List<Wing> wings) {
 
         /** Other room doors open along the same outer corridor. */
         List<PrisonSpatialPlan.Point> approach(int across) {
-            int center=-socket.radius()-12;
+            int depth=socket.doorDepth(),center=-socket.radius()-depth;
+            int separation=socket.shape()==null ? 30 : socket.shape().separation();
             var path=new ArrayList<PrisonSpatialPlan.Point>();
             path.add(point(center,-floor,-socket.radius()-16));
             path.add(point(center,-floor,-12));
-            path.add(point(-16,-floor,-12));
-            path.add(point(-16,6-floor,-4));
-            path.add(point(-8,6-floor,-4));
-            for (int base=6;base<floor;base+=30) {
-                path.add(point(-8,base+30-floor,-46));
-                path.add(point(-2,base+30-floor,-46));
-                if (base+30<floor) {
-                    path.add(point(-2,base+30-floor,-4));
-                    path.add(point(-8,base+30-floor,-4));
+            path.add(point(-depth-4,-floor,-12));
+            path.add(point(-depth-4,6-floor,-4));
+            path.add(point(4-depth,6-floor,-4));
+            for (int base=6;base<floor;base+=separation) {
+                if (socket.shape()!=null)
+                    path.add(point(4-depth,base+separation-floor,-9-separation));
+                path.add(point(4-depth,base+separation-floor,-46));
+                path.add(point(10-depth,base+separation-floor,-46));
+                if (base+separation<floor) {
+                    path.add(point(10-depth,base+separation-floor,-4));
+                    path.add(point(4-depth,base+separation-floor,-4));
                 }
             }
-            if (floor==6) path.add(point(-2,0,-4));
-            path.add(point(-2,0,across));
+            if (floor==6) path.add(point(10-depth,0,-4));
+            if (socket.shape()==null || across!=(floor==6 ? -4 : -46)) path.add(point(10-depth,0,across));
             path.add(point(0,0,across));
             return List.copyOf(path);
         }
@@ -60,8 +63,7 @@ public record HousingSurvey(int ring,int cells,int anchors,List<Wing> wings) {
     /** Resolve the doors of this one fitted complex only. This path never
      * calls the provider or searches other regions. */
     static List<Wing> local(CourtNetwork.Socket socket,long seed,RoomPolicy policy) {
-        var random=CourtRooms.roomRandom(seed^socket.main().key().seed());
-        return CourtRooms.program(policy,random).stream().filter(room->WingRoutes.housing(room.family()))
+        return socket.program(seed,policy).stream().filter(room->WingRoutes.housing(room.family()))
                 .map(room->new Wing(room.family().name().toLowerCase(Locale.ROOT),socket,room.side(),room.floor())).toList();
     }
 
@@ -74,7 +76,7 @@ public record HousingSurvey(int ring,int cells,int anchors,List<Wing> wings) {
         if (span<2048) throw new IllegalStateException("Housing survey exceeds provider cell budget");
         int limit=(int)Math.min(8,(span/2048-1)/2);
         var cells=new HashMap<Long,Optional<MainIslands.Main>>();
-        var cached=new MainIslands(source.spacing(),source.halo(),(x,z)->{
+        var cached=source.source() instanceof MainIslands.Regional ? source : new MainIslands(source.spacing(),source.halo(),(x,z)->{
             long key=((long)x<<32)|Integer.toUnsignedLong(z);
             return cells.computeIfAbsent(key,k->Optional.ofNullable(source.source().accepted(x,z))).orElse(null);
         });

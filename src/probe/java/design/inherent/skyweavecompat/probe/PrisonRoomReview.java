@@ -25,7 +25,7 @@ final class PrisonRoomReview {
     PrisonRoomReview(CourtNetwork.Socket socket,SpatialPrisonGenerator generator,JsonObject report) {
         this.socket=socket;
         this.generator=generator;
-        prefix="/skyweave prison rooms "+socket.main().blockX()+" "+socket.exitY()+" "+socket.main().blockZ()+" ";
+        prefix="/skyweave prison guide rooms "+socket.main().blockX()+" "+socket.exitY()+" "+socket.main().blockZ()+" ";
         report.addProperty("courtTurns",socket.turns());
         report.addProperty("courtRadius",socket.radius());
         report.add("roomPages",pages);
@@ -51,7 +51,7 @@ final class PrisonRoomReview {
         if (player.guides()!=index || peer.guides()!=0)
             throw new IllegalStateException("Missing, repeated or misdirected guide "+index);
         var result=index==0 ? player.authorResult() : player.guide();
-        var levels=RoomDirectory.Level.values();
+        var levels=RoomDirectory.Level.legacy();
         if (index==0) listing=result;
         else verify(result,levels[index-1]);
         if (index==levels.length) return true;
@@ -67,8 +67,8 @@ final class PrisonRoomReview {
         var author=source.withPermission(2);
         if (index==0) {
             var main=socket.main();
-            String stale="skyweave prison rooms "+main.blockX()+" 49 "+main.blockZ()+" lower";
-            String adjacent="skyweave prison rooms "+socket.approachX()+" "+socket.exitY()+" "+main.blockZ()+" lower";
+            String stale="skyweave prison guide rooms "+main.blockX()+" 49 "+main.blockZ()+" lower";
+            String adjacent="skyweave prison guide rooms "+socket.approachX()+" "+socket.exitY()+" "+main.blockZ()+" lower";
             if (dispatcher.execute(stale,author)!=0 || dispatcher.execute(adjacent,author)!=0)
                 throw new IllegalStateException("Directory accepted a mismatched exit");
         }
@@ -99,7 +99,7 @@ final class PrisonRoomReview {
         page.addProperty("text",result.getString());
         var links=new JsonArray();
         page.add("links",links);
-        for (var other:RoomDirectory.Level.values()) if (other!=level) links.add(suggestion(result,other,true));
+        for (var other:RoomDirectory.Level.legacy()) if (other!=level) links.add(suggestion(result,other,true));
         var doors=new JsonArray();
         page.add("doors",doors);
         for (var door:generator.roomDoors(socket,level)) {

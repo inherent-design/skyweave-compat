@@ -1,0 +1,46 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+group = 'design.inherent.reflection'
+version = rootProject.reflection_version
+base.archivesName = 're-flection'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+neoForge {
+    enable { version = rootProject.neo_version; disableRecompilation = false }
+    mods { reflection { sourceSet(sourceSets.main) } }
+}
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+dependencies {
+    implementation("design.inherent:reform-neoforge-${rootProject.minecraft_version}:${rootProject.reform_version}") { transitive = false }
+    compileOnly rootProject.ext.reflectionSodiumApi
+    testRuntimeOnly rootProject.ext.reflectionSodiumApi
+    compileOnly('maven.modrinth:veil:MI5M3dWo') { transitive = false }
+    compileOnly('maven.modrinth:iris:KduFYu4t') { transitive = false }
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+tasks.named('processResources', ProcessResources) {
+    inputs.property 'version', project.version
+    def range = "[${rootProject.reform_minimum},${rootProject.reform_maximum})"
+    inputs.property 'reform_range', range
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version, reform_range: range }
+}
+tasks.named('jar', Jar) { from rootProject.file('LICENSE') }
+tasks.named('sourcesJar', Jar) { from rootProject.file('LICENSE') }
+tasks.named('test', Test) { useJUnitPlatform() }

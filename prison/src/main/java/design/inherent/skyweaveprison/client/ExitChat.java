@@ -68,7 +68,7 @@ public final class ExitChat {
         if(parts.isEmpty())return !RETURN_LINKS.contains(key);
         if(text.getArgs().length!=0)return false;
         if(!parts.getFirst().equals(Component.literal(" ")))return false;
-        if(RETURN_LINKS.contains(key))return parts.size()==2 && exactLink(parts.getLast(),"exit","/skyweave prison exit");
+        if(RETURN_LINKS.contains(key))return parts.size()==2 && exactLink(parts.getLast(),"exit","/skyweave prison exit entry");
         if(!CANCEL_LINKS.contains(key))return false;
         boolean cold=key.equals("skyweave_prison.travel.preparing") && parts.size()==4
                 && parts.get(1).equals(Component.translatable("skyweave_prison.travel.cold_wait"))

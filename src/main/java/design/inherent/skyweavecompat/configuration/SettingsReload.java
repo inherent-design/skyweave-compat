@@ -1,5 +1,6 @@
 package design.inherent.skyweavecompat.configuration;
 
+import static design.inherent.skyweavecompat.SkyweaveCommands.row;
 import design.inherent.reform.definition.DocumentId;
 import design.inherent.reform.minecraft.command.SearchRecipient;
 import design.inherent.reform.neoforge.configuration.ServerPolicyCommands;
@@ -34,29 +35,52 @@ public final class SettingsReload {
             ServerSettings.forServer(event.getServer()).serverPolicy(design.inherent.reform.neoforge.configuration.NeoForgeServerRegistration.of(container), store, ApplicationEffects.OWNER_PUBLICATION, application);
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
+            var root = event.getDispatcher().getRoot().getChild("skyweave");
+            var settings = root == null ? null : root.getChild("settings");
+            if (settings != null && (settings.getChild(destination) != null
+                    || settings.getChild("limits") != null && settings.getChild("limits").getChild(destination) != null)) {
+                com.mojang.logging.LogUtils.getLogger().warn("Another owner registered settings for {}", destination);
+                return;
+            }
             var live = Commands.literal("reload-live")
                     .executes(ctx -> reload(ctx.getSource(), destination, definition.id(), domain));
-            for (String name : java.util.List.of("skyweave", "skyweavecompat")) {
-                event.getDispatcher().register(Commands.literal(name).then(Commands.literal("settings")
-                        .requires(source -> source.hasPermission(2))
-                        .executes(ctx -> design.inherent.skyweavecompat.SkyweaveCommands.help(ctx.getSource(), "settings"))
-                        .then(ServerPolicyCommands.branch(destination, definition).then(live))
-                        .then(Commands.literal("reload").then(Commands.literal(destination)
-                                .executes(ctx -> reload(ctx.getSource(), destination, definition.id(), domain))))));
-            }
+            var editor=ServerPolicyCommands.branch(destination,definition,3);
+            var available=editor.getRequirement();
+            editor.requires(source->design.inherent.skyweavecompat.SkyweaveCommands.admin(source) && available.test(source));
+            event.getDispatcher().register(Commands.literal("skyweave").then(Commands.literal("settings")
+                    .requires(source -> source.hasPermission(2))
+                    .executes(ctx -> design.inherent.skyweavecompat.SkyweaveCommands.help(ctx.getSource(), "settings"))
+                    .then(editor.then(live))
+                    .then(Commands.literal("limits").then(Commands.literal(destination)
+                            .executes(ctx->limits(ctx.getSource(),domain))))));
         });
+    }
+
+    private static <T> int limits(CommandSourceStack source,Function<MinecraftServer,SettingsPolicy<T>> domain) {
+        var policy=domain.apply(source.getServer()).read(()->source.hasPermission(2)).value();
+        var report=Component.empty();
+        if(policy instanceof design.inherent.skyweavecompat.terrain.structure.SearchSettings s) {
+            report.append("Structure search limits").append(row("Candidates per batch",s.membershipBatchSize()))
+                    .append(row("Concurrent start requests",s.concurrentChunks())).append(row("Tick budget",s.tickBudgetMillis()+" ms"));
+        } else if(policy instanceof design.inherent.skyweavecompat.wayfinder.WayfinderSettings w) {
+            report.append("Wayfinder limits").append(row("Required level",2)).append(row("Cooldown",w.cooldownTicks()+" ticks"))
+                    .append(row("Landing search height",w.placementLookupHeight()+" blocks")).append(row("Steps per tick",w.stepsPerTick()))
+                    .append(row("Concurrent requests",w.concurrentRequests())).append(row("Destination timeout",w.requestTimeoutTicks()+" ticks"))
+                    .append(row("Blocked entries",w.blockedBlocks().size()));
+        } else {source.sendFailure(Component.literal("Running limits unavailable."));return 0;}
+        source.sendSuccess(()->report,false);return 1;
     }
 
     private static <T> int reload(CommandSourceStack source, String destination, DocumentId definition,
             Function<MinecraftServer, SettingsPolicy<T>> domain) {
         try {
             var server = source.getServer();
-            var recipient = SearchRecipient.capture(source, 2);
+            var recipient = SearchRecipient.capture(source, 3);
             var document = ServerSettings.admittedDocument(server, definition)
                     .orElseThrow(() -> new IllegalStateException("Policy is unavailable in this server context"));
             var owner = domain.apply(server);
-            var before = owner.read(() -> source.hasPermission(2)).revision();
-            document.reloadFromSaved(source, 2).whenComplete((receipt, failure) -> server.execute(() ->
+            var before = owner.read(() -> source.hasPermission(3)).revision();
+            document.reloadFromSaved(source, 3).whenComplete((receipt, failure) -> server.execute(() ->
                     recipient.current().ifPresent(current -> {
                         if (failure != null) refuse(current, destination, reason(failure));
                         else if (receipt.application() != CommitReceipt.Application.APPLIED) {
@@ -65,7 +89,7 @@ public final class SettingsReload {
                                     .map(issue -> issue.fallback()).orElse(receipt.application().name());
                             refuse(current, destination, message);
                         } else {
-                            boolean changed = before != owner.read(() -> current.hasPermission(2)).revision();
+                            boolean changed = before != owner.read(() -> current.hasPermission(3)).revision();
                             current.sendSuccess(() -> Component.translatable(changed ? "skyweave_compat.settings.policy_reloaded"
                                     : "skyweave_compat.settings.policy_unchanged", destination), false);
                         }

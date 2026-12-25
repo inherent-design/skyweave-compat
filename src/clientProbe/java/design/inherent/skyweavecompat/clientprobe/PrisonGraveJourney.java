@@ -103,7 +103,7 @@ final class PrisonGraveJourney {
                 checks.addProperty("repeatClaimRefusedWithoutMutation",repeat==net.minecraft.world.InteractionResult.FAIL&&before.equals(p.getInventory().save(new net.minecraft.nbt.ListTag()))&&p.totalExperience==xp);
                 checks.addProperty("noOwnedGearDrops",p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(grave.getPos()).inflate(12)).stream().noneMatch(i->i.getItem().is(Items.DIAMOND_SWORD)||i.getItem().is(Items.SHULKER_BOX)||i.getItem().is(Items.IRON_BOOTS)));
                 row.addProperty("historicalBackupRetained",!grave.getInventoryComponent().isEmpty());return null;});
-            command("prison test-return "+origin.getX()+" "+origin.getY()+" "+origin.getZ());phase=7;ticks=0;return null;
+            command("prison test return "+origin.getX()+" "+origin.getY()+" "+origin.getZ());phase=7;ticks=0;return null;
         }
         if(phase==7){
             if(!bothOverworld())return null;
@@ -123,7 +123,7 @@ final class PrisonGraveJourney {
     private boolean gearMatches(ServerPlayer p){return ItemStack.matches(sword,p.getInventory().getItem(9))&&ItemStack.matches(box,p.getInventory().getItem(11))&&ItemStack.matches(boots,p.getInventory().armor.get(0))&&p.getInventory().countItem(Items.DIAMOND_SWORD)==1&&p.getInventory().countItem(Items.SHULKER_BOX)==1&&p.getInventory().countItem(Items.IRON_BOOTS)==1;}
     private boolean bothPrison()throws Exception{return mc.level.dimension().equals(PrisonContent.DIMENSION)&&server(()->actor().serverLevel().dimension().equals(PrisonContent.DIMENSION));}
     private boolean bothOverworld()throws Exception{return mc.level.dimension().equals(Level.OVERWORLD)&&server(()->actor().serverLevel().dimension().equals(Level.OVERWORLD));}
-    private void command(String c)throws Exception{server(()->{var p=actor();var value=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withCallback((ok,n)->value.set(ok?n:0)),c);if(value.get()!=1)throw new IllegalStateException("Native grave journey action refused: "+c);return null;});}
+    private void command(String c)throws Exception{server(()->{var p=actor();var value=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(c.startsWith("prison test return ")?3:2).withCallback((ok,n)->value.set(ok?n:0)),c);if(value.get()!=1)throw new IllegalStateException("Native grave journey action refused: "+c);return null;});}
     private ServerPlayer actor(){return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());}
     private <T>T server(Supplier<T> work)throws Exception{return mc.getSingleplayerServer().submit(work::get).get(30,TimeUnit.SECONDS);}
 }

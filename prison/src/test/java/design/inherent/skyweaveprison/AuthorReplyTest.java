@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AuthorReplyTest {
     @Test void onlyTheRequesterGetsTheInteractiveRoomPage() {
-        var link = new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/prison rooms 213 97 726 lower");
+        var link = new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/prison guide rooms 213 97 726 lower");
         var page = Component.literal("Hall to entry").withStyle(style -> style.withClickEvent(link));
         assertFalse(AuthorReply.GUIDE.informAdmins);
         var message = AuthorReply.GUIDE.message(page);

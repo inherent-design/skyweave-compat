@@ -23,7 +23,7 @@ public final class ProbeEntry {
             new PrisonJourneyProbe(false);
             return;
         }
-        if (!System.getProperty("neighbors.probe.prisonSpatial", "").isEmpty()) { new PrisonSpatialProbe(); return; }
+        if (!System.getProperty("neighbors.probe.prisonSpatial", "").isEmpty()) { if(Boolean.getBoolean("neighbors.probe.prisonStores")) new PrisonStoresProbe(); else new PrisonSpatialProbe(); return; }
         if (!System.getProperty("neighbors.probe.carryonStack", "").isEmpty()) { new CarryOnStackProbe(); return; }
         if (!System.getProperty("neighbors.probe.commonAnimation", "").isEmpty()) { new CommonAnimationActionProbe(); return; }
         if (Boolean.getBoolean("neighbors.probe.sideLoadingOnly")) return;

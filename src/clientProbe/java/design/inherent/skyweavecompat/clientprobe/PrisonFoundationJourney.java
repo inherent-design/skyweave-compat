@@ -20,7 +20,7 @@ import net.minecraft.world.item.*;
 
 /** M1 adapter for the existing acknowledged packet runner; owns one world in the shared runtime. */
 final class PrisonFoundationJourney {
-    static final Set<String> CASES = Set.of("prison_foundation_entry", "prison_foundation_reader", "prison_nodes_writer", "prison_nodes_reader", "prison_authoring", "prison_region", "prison_protection", "prison_travellers", "prison_grave_recovery");
+    static final Set<String> CASES = Set.of("prison_foundation_entry", "prison_foundation_reader", "prison_region", "prison_protection", "prison_travellers", "prison_grave_recovery");
     private static final String WORLD = "prison-foundation";
     private final Minecraft mc;
     private final JsonObject request;
@@ -33,7 +33,6 @@ final class PrisonFoundationJourney {
     private JsonObject landingSetupRecord;
     private BlockPos origin;
     private String selected;
-    private PrisonNodeJourney nodes;
     private PrisonMaintenanceJourney maintenance;
     private PrisonTravellerJourney travellers;
     private PrisonGraveJourney grave;
@@ -81,7 +80,7 @@ final class PrisonFoundationJourney {
                 if(Files.size(source)>32768||!java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(source))).equals(plan.get(regionRecovery?"recoverPrisonActor206":"recoverPrisonActor203").getAsString()))throw new IllegalStateException("Actor recovery evidence changed");
                 var old=JsonParser.parseString(Files.readString(source)).getAsJsonObject();
                 if(!old.get("error").getAsString().contains(regionRecovery?"Native region is not fully loaded":"Native center crop exceeded its bound")||!server(()->actor().isAlive()&&actor().getInventory().isEmpty()))throw new IllegalStateException("Unexpected actor custody for203 recovery");
-                command("prison test-return -1120 470 542");recoveryQueued=true;
+                command("prison test return -1120 470 542");recoveryQueued=true;
             }
             if(++recoveryTicks>240)throw new IllegalStateException("Explicit native actor recovery did not complete");
             return false;
@@ -137,8 +136,7 @@ final class PrisonFoundationJourney {
         access.check();selected=id;phase=0;ticks=0;frames=0;captured=false;
         if(id.equals("prison_grave_recovery")){grave=new PrisonGraveJourney(mc,access,output);return;}
         if(id.equals("prison_travellers")){travellers=new PrisonTravellerJourney(mc,access);return;}
-        if(java.util.Set.of("prison_authoring","prison_region","prison_protection").contains(id)){maintenance=new PrisonMaintenanceJourney(mc,access,output,id);return;}
-        if(id.startsWith("prison_nodes_")){nodes=new PrisonNodeJourney(mc,access,output,id.endsWith("reader"),request.getAsJsonObject("plan"));return;}
+        if(java.util.Set.of("prison_region","prison_protection").contains(id)){maintenance=new PrisonMaintenanceJourney(mc,access,output,id);return;}
         if(!CASES.contains(id))throw new IllegalArgumentException("Unknown prison case");
         server(()->{
             var p=actor();origin=p.blockPosition();
@@ -152,7 +150,6 @@ final class PrisonFoundationJourney {
         if(grave!=null)return grave.tick(row);
         if(travellers!=null)return travellers.tick(row);
         if(maintenance!=null)return maintenance.tick(row);
-        if(nodes!=null)return nodes.tick(row);
         access.check();ticks++;row.addProperty("prisonPhase",phase);row.addProperty("prisonTicks",ticks);row.add("landingSetup",landingSetupRecord);
         if(phase==0){
             if(!bothPrison())return null;
@@ -164,20 +161,12 @@ final class PrisonFoundationJourney {
                 value.addProperty("gearSurvivedEntry",inventory.equals(p.getInventory().save(new net.minecraft.nbt.ListTag())));
                 return value;
             });measured.add("entry",observations);
-            if(selected.equals("prison_foundation_entry")){
-                for(String id:List.of("a","b","c","satellite")){
-                    int dx=List.of("a","b","c","satellite").indexOf(id)*2;
-                    command("prison node place skyweave_test:"+id+" "+(70+dx)+" 81 70");
-                }
-                measured.addProperty("fourPhysicalNodesRegistered",server(()->PrisonData.get(actor().server).ledger().nodes().size()==4));
-            }else{
-                measured.addProperty("fourNodesReopened",server(()->PrisonData.get(actor().server).ledger().nodes().size()==4));
-            }
+            measured.addProperty("noAuthoredNodes",server(()->PrisonData.get(actor().server).ledger().nodes().isEmpty()));
             phase=1;ticks=0;return null;
         }
         if(phase==1){
             if(!captured)return null;
-            command("prison test-return "+origin.getX()+" "+origin.getY()+" "+origin.getZ());phase=2;ticks=0;return null;
+            command("prison test return "+origin.getX()+" "+origin.getY()+" "+origin.getZ());phase=2;ticks=0;return null;
         }
         if(phase==2){
             if(!bothOverworld())return null;
@@ -194,7 +183,6 @@ final class PrisonFoundationJourney {
     void renderFrame() throws Exception {
         if(grave!=null){grave.renderFrame();return;}
         if(maintenance!=null){maintenance.renderFrame();return;}
-        if(nodes!=null){nodes.renderFrame();return;}
         if(phase!=1||captured||mc.screen!=null||mc.getOverlay()!=null||!mc.isWindowActive())return;
         if(++frames<8)return;
         mc.player.setYRot(150);mc.player.setXRot(10);
@@ -205,14 +193,13 @@ final class PrisonFoundationJourney {
         if(grave!=null){grave.reset();grave=null;return;}
         if(travellers!=null){travellers.reset();travellers=null;return;}
         if(maintenance!=null){maintenance.reset();maintenance=null;return;}
-        if(nodes!=null){nodes.reset();nodes=null;return;}
         var p=actor();if(!p.isAlive()||!p.serverLevel().dimension().equals(Level.OVERWORLD)||!p.blockPosition().equals(origin))throw new IllegalStateException("M1 actor did not return; no synthetic reset");
         p.getInventory().clearContent();p.inventoryMenu.setCarried(ItemStack.EMPTY);p.inventoryMenu.sendAllDataToRemote();
     }
     void stopInput(){if(maintenance!=null)maintenance.stopInput();}
     private boolean bothPrison() throws Exception {return mc.level.dimension().equals(PrisonContent.DIMENSION)&&server(()->actor().serverLevel().dimension().equals(PrisonContent.DIMENSION));}
     private boolean bothOverworld() throws Exception{return mc.level.dimension().equals(Level.OVERWORLD)&&server(()->actor().serverLevel().dimension().equals(Level.OVERWORLD));}
-    private void command(String command)throws Exception{server(()->{var p=actor();var result=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withCallback((success,value)->result.set(success?value:0)),command);if(result.get()!=1)throw new IllegalStateException("Native operator action refused: "+command+" result="+result.get());return null;});}
+    private void command(String command)throws Exception{server(()->{var p=actor();var result=new java.util.concurrent.atomic.AtomicInteger(-1);p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(command.startsWith("prison test return ")?3:2).withCallback((success,value)->result.set(success?value:0)),command);if(result.get()!=1)throw new IllegalStateException("Native operator action refused: "+command+" result="+result.get());return null;});}
     private ServerPlayer actor(){var p=mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());if(p==null)throw new IllegalStateException("M1 actor unavailable");return p;}
     private static int items(ServerPlayer p){int n=0;for(int i=0;i<p.getInventory().getContainerSize();i++)n+=p.getInventory().getItem(i).getCount();return n;}
     private <T>T server(Supplier<T> action)throws Exception{return mc.getSingleplayerServer().submit(action::get).get(15,TimeUnit.SECONDS);}

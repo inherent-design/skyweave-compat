@@ -28,7 +28,7 @@ final class PrisonHallGuide {
         return Boolean.getBoolean("skyweave_compat.probe.prisonGuideChat");
     }
 
-    private static final String PAGE = "skyweave prison rooms 213 97 726 lower";
+    private static final String PAGE = "skyweave prison guide rooms 213 97 726 lower";
     private static final String RESULT = "skyweave_prison.authoring.guide";
     private static final List<String> HALL = List.of("page", "out", "back");
     private static final List<String> EXTENDED = List.of("page", "out", "back", "rooms", "room-out", "room-back");

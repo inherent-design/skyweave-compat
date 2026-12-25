@@ -70,8 +70,10 @@ public final class AtlasExport {
     }
 
     static void install(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var root = dispatcher.getRoot().getChild("skyweave");
+        if (root != null && root.getChild("debug") != null) return;
         dispatcher.register(Commands.literal("skyweave")
-                .then(Commands.literal("debug").requires(s -> s.hasPermission(4))
+                .then(Commands.literal("debug").requires(s -> SkyweaveCommands.trusted(s, 4))
                     .executes(c -> SkyweaveCommands.help(c.getSource(),"debug"))
                     .then(Commands.literal("atlas")
                         .executes(c -> start(c.getSource(),16))
@@ -85,7 +87,7 @@ public final class AtlasExport {
     }
 
     private static int cancel(CommandSourceStack source) {
-        if (!source.hasPermission(4)) return 0;
+        if (!SkyweaveCommands.trusted(source, 4)) return 0;
         var job = JOBS.get(source.getServer());
         if (job != null && job.writing != null) {
             source.sendFailure(message("writing"));
@@ -97,7 +99,7 @@ public final class AtlasExport {
     }
 
     private static int start(CommandSourceStack source, int step) {
-        if (!source.hasPermission(4)) return 0;
+        if (!SkyweaveCommands.trusted(source, 4)) return 0;
         if (JOBS.containsKey(source.getServer())) {
             source.sendFailure(message("busy"));
             return 0;
@@ -164,7 +166,7 @@ public final class AtlasExport {
                 if (!writing.isDone()) return;
                 JOBS.remove(server,this);
                 var name = writing.join();
-                source.sendSuccess(() -> message("saved",name),false);
+                if (SkyweaveCommands.trusted(source, 4)) source.sendSuccess(() -> message("saved",name),false);
                 return;
             }
             var player = source.getPlayer();

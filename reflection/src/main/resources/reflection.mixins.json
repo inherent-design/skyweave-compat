@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "design.inherent.reflection.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "design.inherent.reflection.ReflectionMixinPlugin"
+}

@@ -20,3 +20,8 @@ modId="neoforge"
 type="required"
 versionRange="[21.1.265,21.2)"
 side="BOTH"
+[[dependencies.skyweave_prison]]
+modId="reflection"
+type="required"
+versionRange="[${reflection_version}]"
+side="BOTH"

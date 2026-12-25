@@ -245,7 +245,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (id.equals("create")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[6.0.10,6.1.0)");
             if (id.equals("sable")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[2.0.6,2.1.0)");
             if (id.equals("sablecompanion")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[1.6.0,1.7.0)");
-            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.2.2-prison-dev.6","0.2.0","0.1.0-spatial-dev.20","0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
+            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.2.2-prison-dev.24","0.2.0","0.1.0-spatial-dev.20","0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
             return DependencyVersions.exact(baseline);
         }
         if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
@@ -694,7 +694,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case DH_HANDOFF -> List.of("dh.ClientWrapperHandoffMixin");
                 case FLASHBACK_SOUND_RECORDING -> List.of("flashback.RecorderSoundMixin");
                 case FLASHBACK_KEYFRAME_HISTORY -> List.of("flashback.KeyframeHistoryMixin");
-                case FLASHBACK_RECORDING_ACTIONS -> List.of("flashback.RecordingActionMixin", "flashback.RecordingActionNameAccess", "flashback.RecordingTaskMixin", "flashback.RecordingFailureMixin", "flashback.RecordingControllerMixin", "flashback.FlashbackToastAccess", "client.RecordingToastWidthAccess");
+                case FLASHBACK_RECORDING_ACTIONS -> List.of("flashback.RecordingActionMixin", "flashback.RecordingActionNameAccess", "flashback.RecordingTaskMixin", "flashback.RecordingFailureMixin", "flashback.RecordingControllerMixin", "flashback.FlashbackToastAccess", "client.RecordingToastWidthAccess", "client.RecordingPrivacyMixin");
                 case FLASHBACK_DH_LEVELS -> List.of("flashback.ReplayLevelPublicationMixin", "flashback.ReplayLevelRetirementMixin");
                 case DH_SHUTDOWN -> List.of("dh.ChunkUnloadBudgetMixin");
                 case DH_INITIALIZATION -> client ? List.of("dh.RepoInitializationMixin", "dh.ClientLevelBindingMixin", "dh.ClientLevelFactoryMixin", "dh.ClientLevelInitializationMixin") : List.of("dh.RepoInitializationMixin");

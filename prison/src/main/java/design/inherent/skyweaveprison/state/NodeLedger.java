@@ -90,6 +90,7 @@ public final class NodeLedger {
             Objects.requireNonNull(key);
         }
         String path(Fact fact) {
+            if(!key.destination().isEmpty())return "/court/"+profile+"/regional/"+key.destination()+"/"+fact.name();
             return "/court/"+profile+"/"+key.cellX()+"/"+key.cellZ()+"/"+key.seed()+"/"+fact.name();
         }
     }

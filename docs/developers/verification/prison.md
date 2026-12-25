@@ -1,8 +1,14 @@
 # Prison qualification
 
-## Court network review
+## Construction 14
 
-This branch uses the `spatial_labyrinth` generator with the `court_network` profile, layout revision 3, and construction version 8. Use the [player walkthrough](../../prison.md) with the matching pack. A new review world avoids mixing generations. Keep existing worlds on their saved profiles.
+Run `CourtNetworkTest.distantTilesExactlyCoverAbyssAndNeighbor` to compare all 131,072 columns in two neighboring districts of the seed 42 fixture. Each column must appear exactly once with the same ordered material and air runs as an independent point query. The rectangle count measures avoided queries. Check frame pacing and time to fill a distant view separately.
+
+Use `PrisonDistanceTest` for signed section addressing, native column encoding, and cancellation. Use `MirrorViewTest` for the capture interval and projection. In a client, move past the same mirror with and without shaders, then turn away and check that secondary captures stop.
+
+## Construction 8 court network review
+
+The original review used the `spatial_labyrinth` generator with the `court_network` profile, layout revision 3, and construction version 8. Use the [player walkthrough](../../prison.md) with the matching pack. A new review world avoids mixing generations. Keep existing worlds on their saved profiles.
 
 ### Launch scope
 
@@ -21,7 +27,7 @@ Two separate ModDev launches failed before world entry. One hit a concurrent mod
 
 ### Continuous survival route
 
-In seed 42, use `/prison courts 0 2 housing` and select `213 97 726`. The integrated client followed the guide down all four flights from Y97 to Y49 and returned on foot. Both sets of directions matched the dedicated writer and reader. Verify with `tools/prison_contact.py --hall SERVER_WRITER SERVER_READER CLIENT_REPORT COMPAT_JAR CAPTURES`.
+In seed 42, use `/prison guide courts 0 2 housing` and select `213 97 726`. The integrated client followed the guide down all four flights from Y97 to Y49 and returned on foot. Both sets of directions matched the dedicated writer and reader. Verify with `tools/prison_contact.py --hall SERVER_WRITER SERVER_READER CLIENT_REPORT COMPAT_JAR CAPTURES`.
 
 During the walk, 14,512 frame intervals had a 12.28 ms p95 and an 88.89 ms maximum. The 1,914 integrated server tick event spans had an 8.28 ms p95 and a 59.53 ms maximum. The samples include observer and screenshot work. They do not isolate rendering cost or predict multiplayer performance.
 
@@ -29,10 +35,10 @@ During the walk, 14,512 frame intervals had a 12.28 ms p95 and an 88.89 ms maxim
 
 Use `tools/prison_costs.py` on the writer and reader spatial proofs. With seed 42 and 99 selected chunks, the bundled dedicated server reported the following times in milliseconds. Both runs counted 195,771 non-air blocks and 62 block entity states. The reader generated no new terrain.
 
-| Work | Fresh median | Fresh p95 | Reopened median | Reopened p95 |
-| --- | ---: | ---: | ---: | ---: |
-| Full chunk request | 4.41 | 12.52 | 1.40 | 14.44 |
-| Lighting | 1.95 | 4.69 | 0.14 | 0.24 |
+| Work               | Fresh median | Fresh p95 | Reopened median | Reopened p95 |
+| ------------------ | -----------: | --------: | --------------: | -----------: |
+| Full chunk request |         4.41 |     12.52 |            1.40 |        14.44 |
+| Lighting           |         1.95 |      4.69 |            0.14 |         0.24 |
 
 The slower tail on reopen remains visible despite lower median latency. This is one run per condition. The phase timings overlap and include waits. They do not measure server tick duration or establish a speedup over another release.
 

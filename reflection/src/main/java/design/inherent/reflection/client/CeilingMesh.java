@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-package design.inherent.skyweaveprison.client;
+package design.inherent.reflection.client;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Greedy partition of a single chunk row plane. Exclusive maxima keep seams exact. */
-final class CeilingMesh {
-    record Face(int x, int z, int endX, int endZ) {}
+public final class CeilingMesh {
+    public record Face(int x, int z, int endX, int endZ) {}
 
-    static List<Face> partition(int[] masks) {
+    public static List<Face> partition(int[] masks) {
         if (masks.length != 16) throw new IllegalArgumentException("Expected 16 rows");
         int[] rows = masks.clone();
         var faces = new ArrayList<Face>();

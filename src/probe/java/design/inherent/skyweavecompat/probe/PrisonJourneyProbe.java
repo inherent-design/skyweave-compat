@@ -9,6 +9,10 @@ import design.inherent.skyweaveprison.world.*;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -489,10 +493,10 @@ final class PrisonJourneyProbe {
         if (pinned || actions || returnHeight!=0) {
             int version=owner.has("constructionVersion") ? owner.get("constructionVersion").getAsInt() : 3;
             report.addProperty("constructionVersion",generator.profile.construction().orElseThrow().version());
-            check((version>=3 && version<=8) && generator.profile.construction().orElseThrow().version()==version,
+            check(((version>=3 && version<=8) || (version==15 || version==17) && !actions) && generator.profile.construction().orElseThrow().version()==version,
                     version==3 ? "connected-construction-three" : version==4 ? "high-gallery-construction-four" :
                     version==5 ? "housing-construction-five" : version==6 ? "return-construction-six" :
-                    version==7 ? "paired-construction-seven" : "wall-tank-construction-eight");
+                    version==7 ? "paired-construction-seven" : version==17 ? "stock-construction-seventeen" : version==15 ? "braced-construction-fifteen" : "wall-tank-construction-eight");
         }
         if (pinned) {
             check(exit.toShortString().equals(owner.get("expectedSocket").getAsString())
@@ -693,7 +697,7 @@ final class PrisonJourneyProbe {
         first=JourneyPlayer.login(server,"PrisonVisit",visitorId);
         milestone("login-discoverer");
         second=JourneyPlayer.login(server,"PrisonDiscover",discovererId);
-        check(first.connection.hasChannel(NodeAppearance.TYPE) && second.connection.hasChannel(NodeAppearance.TYPE),
+        check(first.connection.hasChannel(PrisonChannel.TYPE) && second.connection.hasChannel(PrisonChannel.TYPE),
                 "both-native-mock-channels");
         if (pinned || returnHeight!=0) check(PrisonServer.returnStatus(first).policy().equals(new LandingPolicy(3,64)),
                 "pack-landing-policy");
@@ -769,17 +773,37 @@ final class PrisonJourneyProbe {
         var before=data.save(new net.minecraft.nbt.CompoundTag(),prison.registryAccess());
         check(!ordinary.hasPermission(2) && denied(entry,ordinary),
                 "court-entry-requires-operator");
-        var author=ordinary.withPermission(2);
+        check(denied(entry,ordinary.withPermission(2)),"no-delegated-entry");
+        first.beginOperator();
+        var author=first.createCommandSourceStack();
+        var sky=dispatcher.getRoot().getChild("skyweave");
+        for (var root:java.util.List.of(sky.getChild("prison"),dispatcher.getRoot().getChild("prison"))) {
+            if (root.getChild("node")!=null || root.getChild("test-return")!=null
+                    || root.getChild("exit").getChildren().size()!=1
+                    || root.getChild("exit").getChild("entry")==null
+                    || root.getChild("test").canUse(author)
+                    || !root.getChild("status").canUse(author)
+                    || !root.getChild("exit").canUse(author))
+                throw new IllegalStateException("Prison command scope changed");
+        }
+        for (var root:java.util.List.of(sky.getChild("islands"),dispatcher.getRoot().getChild("islands"))) {
+            for (String name:java.util.List.of("ores","details","cluster","inspect","nearby")) {
+                if (root.getChild(name).canUse(ordinary) || !root.getChild(name).canUse(author))
+                    throw new IllegalStateException("Island permission mismatch for "+name);
+            }
+        }
+        report.addProperty("commandScopeChecked",true);
         check(dispatcher.execute(command(exit.atY(returnHeight==49 ? 73 : 49)),author)==0
                 && dispatcher.execute(command(approach),author)==0
                 && !PrisonServer.returnStatus(first).pending()
                 && before.equals(data.save(new net.minecraft.nbt.CompoundTag(),prison.registryAccess())),
                 "wrong-floor-and-adjacent-position-refused-without-progress");
-        String listing="skyweave prison courts "+(exit.getX()>>8)+" "+(exit.getZ()>>8)+" housing";
+        String listing="skyweave prison guide courts "+(exit.getX()>>8)+" "+(exit.getZ()>>8)+" housing";
         check(dispatcher.execute(listing,author)==1
                 && before.equals(data.save(new net.minecraft.nbt.CompoundTag(),prison.registryAccess())),
                 "chamber-listing-preserved-ledger");
         report.addProperty("listing",listing);
+        first.endArrangement();
     }
 
     private boolean denied(String command,net.minecraft.commands.CommandSourceStack source) throws Exception {
@@ -822,7 +846,13 @@ final class PrisonJourneyProbe {
         report.addProperty("main",main.toString());
     }
 
-    private BlockPos above(int margin) { return new BlockPos(main.x(),main.maxY()+margin,main.z()); }
+    private BlockPos above(int margin) {
+        // A transformed bounding box can extend far above the rock in this column.
+        int top = main.maxY();
+        if (main.witness()!=null)
+            top=generator.islands().surface().feet(main,main.x(),main.z()).orElseThrow()-1;
+        return new BlockPos(main.x(),top+margin,main.z());
+    }
 
     private boolean entered(JourneyPlayer actor) {
         if (actor.serverLevel()!=prison) return false;
@@ -836,6 +866,37 @@ final class PrisonJourneyProbe {
     private void gear() {
         first.verifyGear(17);
         second.verifyGear(31);
+    }
+
+    // Temporary bed in the owned fixture. The actor has completed ordinary entry.
+    private void rest(JourneyPlayer player) {
+        player.endArrangement();
+        check(PrisonRest.active(prison) && server.getPlayerList().getPlayer(player.getUUID())==player,
+                "active-survival-rest");
+        var foot=approach.south();
+        var head=foot.south();
+        var spawn=player.getRespawnPosition();
+        var dimension=player.getRespawnDimension();
+        var position=player.position();
+        long time=prison.getDayTime();
+        for(var pos:List.of(head,foot))
+            check(prison.getBlockState(pos).isAir() && prison.getBlockState(pos.above()).isAir()
+                    && prison.getBlockState(pos.below()).isFaceSturdy(prison,pos.below(),Direction.UP),"clear-rest-"+pos);
+        var state=Blocks.GRAY_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.SOUTH);
+        prison.setBlock(foot,state.setValue(BedBlock.PART,BedPart.FOOT),2);
+        prison.setBlock(head,state.setValue(BedBlock.PART,BedPart.HEAD),2);
+        var result=player.gameMode.useItemOn(player,prison,player.getMainHandItem(),net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(foot),Direction.UP,foot,false));
+        report.addProperty("bedUse",result.toString());
+        check(player.isSleeping(),"native-bed-rest");
+        player.setRespawnPosition(prison.dimension(),head,0,true,false);
+        player.stopSleepInBed(true,true);
+        check(!player.isSleeping() && Objects.equals(spawn,player.getRespawnPosition()) &&
+                dimension.equals(player.getRespawnDimension()) && time==prison.getDayTime(),"rest-no-respawn-or-immediate-clock-change");
+        for(var pos:List.of(head,foot)) prison.setBlock(pos,Blocks.AIR.defaultBlockState(),2);
+        player.teleportTo(position.x,position.y,position.z);
+        prison.getChunkSource().move(player);
+        player.drain();
     }
 
     private void writeStep() throws Exception {
@@ -877,6 +938,7 @@ final class PrisonJourneyProbe {
             }
             case FIRST_ENTRY -> {
                 if (!entered(second)) return;
+                if (Boolean.getBoolean("neighbors.probe.prisonJourney.rest")) rest(second);
                 if (returnHeight!=0) {
                     first.arrange(entry);
                     next(Phase.BLOCKED_ENTRY);
@@ -945,7 +1007,7 @@ final class PrisonJourneyProbe {
                 }
                 var status=PrisonServer.returnStatus(first);
                 check(status!=null && !status.pending() && status.contact().isEmpty()
-                        && first.connection.hasChannel(NodeAppearance.TYPE)
+                        && first.connection.hasChannel(PrisonChannel.TYPE)
                         && !ledger.earned(a,island,DISCOVERY) && ledger.earned(a,island,VISIT),
                         "entry-retired-trigger-clear-personal-visit");
                 observe(first,"before-first-contact");
@@ -1608,7 +1670,7 @@ final class PrisonJourneyProbe {
             }
             case RELEASE -> {
                 if (age()<3) return;
-                var command="skyweave prison test-return "+origin.getX()+" "+origin.getY()+" "+origin.getZ();
+                var command="skyweave prison test return "+origin.getX()+" "+origin.getY()+" "+origin.getZ();
                 check(PrisonServer.returnStatus(first).contact().isEmpty() && first.refusals()==2
                         && !first.hasPermissions(2) && denied(command,first.createCommandSourceStack()),
                         "recovery-requires-operator-after-release");
@@ -1675,7 +1737,7 @@ final class PrisonJourneyProbe {
                 first.setNoGravity(true);
                 first.positionInOverworld(landing.atY(main.maxY()+20));
                 milestone("landing-clear");
-                second.arrange("skyweave prison test-return "+landing.getX()+" "+landing.getY()+" "+landing.getZ());
+                second.arrange("skyweave prison test return "+landing.getX()+" "+landing.getY()+" "+landing.getZ());
                 next(Phase.RECOVERY);
             }
             case RECOVERY -> {
@@ -1772,6 +1834,7 @@ final class PrisonJourneyProbe {
         check(at.getX()>=main.minX() && at.getX()<=main.maxX() && at.getZ()>=main.minZ() && at.getZ()<=main.maxZ()
                 && at.getY()-1>=main.minY() && at.getY()-1<=main.maxY()
                 && generator.islands().surface().belongs(main,at.getX(),at.getZ())
+                && (main.witness()==null || generator.islands().surface().feet(main,at.getX(),at.getZ()).orElseThrow()==at.getY())
                 && PrisonServer.safe(server.overworld(),actor,at) && actor.fallDistance==0,
                 "supported-main-landing-"+actor.getScoreboardName());
         gear();
@@ -1791,7 +1854,7 @@ final class PrisonJourneyProbe {
         row.addProperty("position",actor.position().toString());
         row.addProperty("block",actor.blockPosition().toShortString());
         row.addProperty("alive",actor.isAlive());
-        row.addProperty("channel",actor.connection.hasChannel(NodeAppearance.TYPE));
+        row.addProperty("channel",actor.connection.hasChannel(PrisonChannel.TYPE));
         row.addProperty("operator",actor.hasPermissions(2));
         row.addProperty("spectator",actor.isSpectator());
         row.addProperty("passenger",actor.isPassenger());

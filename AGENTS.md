@@ -2,6 +2,8 @@
 
 Maintain independently installable, optional adaptations. Use **Create: Skyweave** for the modpack, **Skyweave: Compatibility Patches** for this mod, **Skyweave: Resource Patches** for shared resources, and **Skyweave: Visual Patches** for the client resource pack. Preserve machine identities unless their migration is explicitly selected. Follow the pack’s [naming policy](https://github.com/inherent-design/create-skyweave/blob/main/AGENTS.md#naming-and-artifact-identity).
 
+Follow the re:form naming convention for independently usable libraries. Use **re:flection** in prose and UI, `re-flection` for repository, artifact, and provider slugs, `reflection` for the mod ID, namespace, config prefix, and Gradle module, and `design.inherent.reflection` for Java packages and the Maven group. Use `re_flection` or `reflection` where identifier rules require it. Keep shaders, translations, and config in the library. Consumers own their blocks and integrations.
+
 ## Implementation boundaries
 
 Use Java 21 and the checked-in Gradle wrapper. Keep exact build/test pins separate from [runtime admission](docs/developers/runtime-admission-policy.md). Stable adaptations default on when their providers and physical side qualify; explicit false remains authoritative. Disabled or absent integrations must neither resolve foreign classes nor constrain their versions. Select optional hooks from loader metadata before resolving their targets, and keep client code off dedicated servers.

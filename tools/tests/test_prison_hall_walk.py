@@ -17,7 +17,7 @@ TEXT = {**CONTACT_TEXT, hall.RESULT: 'Prison authoring: %s', hall.GUIDE: 'Prison
 
 
 def guide_frames(path, checks, room=None):
-    page = '/skyweave prison rooms 213 97 726 lower'
+    page = '/skyweave prison guide rooms 213 97 726 lower'
     out, back = page+' hall', page+' hall back'
     middle, upper = (page.replace('lower', f) for f in ('middle', 'upper'))
     lines = ['Lower rooms at Y55. Face south at Y49.', 'Entry to hall  Hall to entry  Middle  Upper',

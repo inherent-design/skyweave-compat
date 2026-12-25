@@ -45,7 +45,7 @@ final class LocatorShutdownProbe {
             write();
         });
         int result = server.getCommands().getDispatcher().execute(
-                "skyweavecompat structures search 131072 family=villages", server.createCommandSourceStack());
+                "skyweave structures search 131072 family=villages", server.createCommandSourceStack());
         if (result != 1) throw new AssertionError("Actual shutdown query was not admitted");
         active = true;
     }

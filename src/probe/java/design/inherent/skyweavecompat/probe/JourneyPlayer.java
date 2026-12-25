@@ -22,7 +22,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** Embedded native endpoint for an owned server. No persistent ops or personal accounts. */
 final class JourneyPlayer extends ServerPlayer {
-    private boolean arranging;
+    private int arranging;
     private Component authorResult=Component.empty();
     Component authorResult() { return authorResult; }
 
@@ -59,16 +59,18 @@ final class JourneyPlayer extends ServerPlayer {
         return actor;
     }
 
-    @Override public int getPermissionLevel() { return arranging ? 2 : 0; }
+    @Override public int getPermissionLevel() { return arranging; }
+
+    void beginOperator() { arranging=2; }
 
     void arrange(String command) throws Exception {
-        arranging = true;
+        arranging = command.contains("prison test return ") ? 3 : 2;
         if (server.getCommands().getDispatcher().execute(command, createCommandSourceStack()) != 1)
             throw new IllegalStateException("Arrangement command refused: " + command);
     }
 
     void endArrangement() {
-        arranging = false;
+        arranging = 0;
         if (hasPermissions(2) || gameMode.getGameModeForPlayer() != GameType.SURVIVAL || isSpectator())
             throw new IllegalStateException("Expected an unprivileged survival actor");
     }
@@ -234,7 +236,7 @@ final class JourneyPlayer extends ServerPlayer {
     String feedback() { return messages.toString(); }
 
     void logOut() {
-        arranging = false;
+        arranging = 0;
         var endpoint = (EmbeddedChannel)connection.getConnection().channel();
         try { server.getPlayerList().remove(this); }
         finally { endpoint.finishAndReleaseAll(); }

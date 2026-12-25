@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecordingCommandsTest {
+    @Test void retiredNamesRejectLocalInputsWithoutClaimingOtherCommands() {
+        assertTrue(RecordingRecoveryControls.retired("skyweave_recording_status"));
+        assertTrue(RecordingRecoveryControls.retired("skyweave_recording_recovery retry private-id"));
+        assertFalse(RecordingRecoveryControls.retired("skyweave_recording_recovery_other"));
+        assertFalse(RecordingRecoveryControls.retired("skyweave recording recovery status"));
+        assertFalse(RecordingRecoveryControls.retired("skyweave prison status"));
+    }
+
     @Test void localRecordingConsumesMalformedInputButLeavesServerBranchesAlone() {
         var commands = new CommandDispatcher<CommandSourceStack>();
         RecordingRecoveryControls.register(commands);

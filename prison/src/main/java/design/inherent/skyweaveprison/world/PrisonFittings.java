@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -21,11 +21,15 @@ final class PrisonFittings {
     PrisonFittings(CourtPolicy policy) {
         var rooms=policy.rooms().orElseThrow();
         for (var role:Fixture.values()) {
+            if(policy.version()<12 && (role==Fixture.WOK || role==Fixture.RACK || role==Fixture.OIL)) continue;
             var state=switch (role) {
                 case TABLE -> SpatialPrisonGenerator.fitting(policy.table());
                 case BASIN -> SpatialPrisonGenerator.fitting(policy.basin());
                 case SINK -> SpatialPrisonGenerator.fitting(policy.sink());
                 case TOILET -> SpatialPrisonGenerator.fitting(policy.toilet());
+                case WOK -> SpatialPrisonGenerator.fitting("kaleidoscope_cookery:pot");
+                case RACK -> SpatialPrisonGenerator.fitting("kaleidoscope_cookery:kitchenware_racks");
+                case OIL -> SpatialPrisonGenerator.fitting("kaleidoscope_cookery:oil_pot");
                 case STOVE -> SpatialPrisonGenerator.fitting(rooms.stove());
                 case DESK -> SpatialPrisonGenerator.fitting(rooms.desk());
                 case LOOM -> Blocks.LOOM.defaultBlockState();
@@ -44,7 +48,9 @@ final class PrisonFittings {
     }
 
     BlockState state(Fitting fitting) {
-        var state=states.get(fitting.fixture());
+        // A vertical lid clears the reserved headspace without pushing into the aisle.
+        if(fitting.shulker()) return Blocks.SHULKER_BOX.defaultBlockState().setValue(BlockStateProperties.FACING,Direction.UP);
+        var state=fitting.pot()?Blocks.DECORATED_POT.defaultBlockState():fitting.chest()?Blocks.CHEST.defaultBlockState():states.get(fitting.fixture());
         var direction=FACING[fitting.facing()];
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
             return state.setValue(BlockStateProperties.HORIZONTAL_FACING,direction);
@@ -60,9 +66,20 @@ final class PrisonFittings {
         if (entity==null || !entity.getType().isValid(state))
             throw new IllegalStateException("Invalid native Prison fitting at "+pos);
         if (fitting.fixture().cache()) {
-            var path="rooms/"+fitting.fixture().name().toLowerCase(Locale.ROOT);
+            var path=fitting.table();
             var table=ResourceKey.create(Registries.LOOT_TABLE,ResourceLocation.fromNamespaceAndPath("skyweave_prison",path));
-            ((RandomizableContainerBlockEntity)entity).setLootTable(table,fitting.seed());
+            ((RandomizableContainer)entity).setLootTable(table,fitting.seed());
+        }
+        if(fitting.fixture()==Fixture.RACK) {
+            var items=new net.minecraft.nbt.CompoundTag();
+            for(var key:List.of("LeftItem","RightItem")) {
+                var stack=new net.minecraft.nbt.CompoundTag();
+                stack.putString("id","kaleidoscope_cookery:"+(key.equals("LeftItem")?"iron_kitchen_knife":"kitchen_shovel"));
+                stack.putInt("count",1);
+                items.put(key,stack);
+            }
+            entity.loadWithComponents(items,net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(
+                    net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
         }
         chunk.setBlockEntity(entity);
     }

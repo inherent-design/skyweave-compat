@@ -172,7 +172,7 @@ def survey(proof, required):
             row = walks[key]
             socket = proof['returnSurvey'][str(y)]
             a, _, b = map(int, socket['exit'].split(', '))
-            command = f'skyweave prison rooms {a} {y} {b} lower'
+            command = f'skyweave prison guide rooms {a} {y} {b} lower'
             labels = lower_page(row['page'], a, b, socket['radius'], socket['turns'])
             if y == height:
                 require(labels == [walks[f'door-lower-{n}']['door'] for n in range(1, 7)], 'different lower doors')
@@ -183,7 +183,7 @@ def survey(proof, required):
             record(key, points)
 
     for level, floor in enumerate(('lower', 'middle', 'upper')):
-        command = f'skyweave prison rooms {x} {height} {z} {floor}'
+        command = f'skyweave prison guide rooms {x} {height} {z} {floor}'
         for index, (side, along, allowed) in enumerate(SLOTS[level], 1):
             key = f'door-{floor}-{index}'
             row = walks[key]

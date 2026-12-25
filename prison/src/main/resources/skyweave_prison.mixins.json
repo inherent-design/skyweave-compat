@@ -4,7 +4,7 @@
   "package": "design.inherent.skyweaveprison.mixin",
   "plugin": "design.inherent.skyweaveprison.PrisonMixinPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["GeneratedActionMixin", "StationMenuMixin", "StationOpenMixin", "StationValidityMixin", "StationRecipeMixin", "StationLoomMixin", "StationPacketMixin", "StationTickMixin", "VisitTeleportMixin", "TravelBoundaryMixin", "PlayerTeleportBoundaryMixin", "FluidBoundaryMixin", "PotionBoundaryMixin"],
+  "mixins": ["BedChecks", "RestVoteMixin", "GeneratedActionMixin", "StationMenuMixin", "StationOpenMixin", "StationValidityMixin", "StationRecipeMixin", "StationLoomMixin", "StationPacketMixin", "StationTickMixin", "VisitTeleportMixin", "TravelBoundaryMixin", "PlayerTeleportBoundaryMixin", "FluidBoundaryMixin", "PotionBoundaryMixin"],
   "client": ["CeilingUpdateMixin", "ExitChatMixin"],
   "injectors": { "defaultRequire": 1 }
 }

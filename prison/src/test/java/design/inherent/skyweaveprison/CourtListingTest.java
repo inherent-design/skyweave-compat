@@ -37,19 +37,19 @@ class CourtListingTest {
                 assertEquals(i==0 ? "Entry to hall" : "Hall to entry",link.getString());
                 assertTrue(link.getStyle().isUnderlined());
                 assertEquals(ClickEvent.Action.SUGGEST_COMMAND,click.getAction());
-                assertEquals("/skyweave prison rooms -140 73 -171 middle hall"+(i==0 ? "" : " back"),click.getValue());
+                assertEquals("/skyweave prison guide rooms -140 73 -171 middle hall"+(i==0 ? "" : " back"),click.getValue());
             }
             var doorLink=links.getLast();
             assertEquals("Maintenance  -168 85 -172",doorLink.getString());
             assertEquals(ClickEvent.Action.SUGGEST_COMMAND,doorLink.getStyle().getClickEvent().getAction());
-            assertEquals("/skyweave prison rooms -140 73 -171 middle 1",doorLink.getStyle().getClickEvent().getValue());
+            assertEquals("/skyweave prison guide rooms -140 73 -171 middle 1",doorLink.getStyle().getClickEvent().getValue());
             assertTrue(doorLink.getStyle().isUnderlined());
             links=links.subList(2,4);
             for (var link:links) {
                 var click=link.getStyle().getClickEvent();
                 assertEquals(ClickEvent.Action.SUGGEST_COMMAND,click.getAction());
                 assertTrue(link.getStyle().isUnderlined());
-                assertEquals("/skyweave prison rooms -140 73 -171 "+link.getString().toLowerCase(java.util.Locale.ROOT),
+                assertEquals("/skyweave prison guide rooms -140 73 -171 "+link.getString().toLowerCase(java.util.Locale.ROOT),
                         click.getValue());
             }
         }
@@ -93,11 +93,11 @@ class CourtListingTest {
                 -1215,300,-1461,-1015,500,-1261);
         for (int turns=0;turns<4;turns++) for (int rise:new int[]{0,24,48}) {
             var socket=new CourtNetwork.Socket(main,turns,16,65,rise);
-            for (var floor:RoomDirectory.Level.values()) {
+            for (var floor:RoomDirectory.Level.legacy()) {
                 var out=instructions(RoomDirections.HALL.hall(socket,floor).describe(32,details::put));
                 var back=instructions(RoomDirections.ENTRY.hall(socket,floor).describe(32,details::put));
                 var arrival="-138 "+(49+rise)+" -171";
-                var command="/skyweave prison rooms -140 "+(49+rise)+" -171 "+floor.argument();
+                var command="/skyweave prison guide rooms -140 "+(49+rise)+" -171 "+floor.argument();
                 assertEquals("Start at "+arrival,out.get(1));
                 assertTrue(back.get(back.size()-3).endsWith("  "+arrival));
                 assertEquals("Start at "+out.get(out.size()-3).split("  ")[1],back.get(1));
@@ -115,7 +115,7 @@ class CourtListingTest {
         var socket=new CourtNetwork.Socket(main,2,16,65,24);
         var out=RoomDirections.HALL.hall(socket,RoomDirectory.Level.LOWER).describe(32,details::put);
         var back=RoomDirections.ENTRY.hall(socket,RoomDirectory.Level.LOWER).describe(32,details::put);
-        var page="/skyweave prison rooms -140 73 -171 lower";
+        var page="/skyweave prison guide rooms -140 73 -171 lower";
         assertEquals(List.of("Court entry to ground hall","Start at -138 73 -171","Walk east  -136 73 -171",
                 "Descend south  -136 61 -155","Walk west  -144 61 -155","Descend north  -144 49 -171",
                 "Walk north  -144 49 -173","Walk east  -140 49 -173","Walk north  -140 49 -175",
@@ -145,7 +145,7 @@ class CourtListingTest {
         var back=RoomDirections.BACK.guide(socket,RoomDirectory.Level.LOWER,List.of(door),1).describe(32,details::put);
         assertEquals(List.of("Ground hall to Stacked gallery","Start at -140 49 -167",
                 "Walk south  -140 49 -147","Walk east  -128 49 -147","Climb south  -128 55 -139",
-                "Walk east  -112 55 -139","Show return route  Next move","/skyweave prison rooms -140 73 -171 lower"),
+                "Walk east  -112 55 -139","Show return route  Next move","/skyweave prison guide rooms -140 73 -171 lower"),
                 instructions(out));
         assertTrue(String.join("\n",instructions(back)).startsWith("Stacked gallery to ground hall\nStart at -112 55 -139\n"
                 +"Walk west  -128 55 -139\nDescend north  -128 49 -147\nWalk west  -140 49 -147\n"
@@ -154,11 +154,11 @@ class CourtListingTest {
             var links=guide.getSiblings().stream().map(c->c.getStyle().getClickEvent())
                     .filter(java.util.Objects::nonNull).toList();
             assertEquals(3,links.size());
-            assertEquals("/skyweave prison rooms -140 73 -171 lower 1"+(guide==out ? "" : " back")+" next",
+            assertEquals("/skyweave prison guide rooms -140 73 -171 lower 1"+(guide==out ? "" : " back")+" next",
                     links.get(1).getValue());
             assertTrue(links.stream().allMatch(l->l.getAction()==ClickEvent.Action.SUGGEST_COMMAND));
-            assertEquals("/skyweave prison rooms -140 73 -171 lower 1"+(guide==out ? " back" : ""),links.getFirst().getValue());
-            assertEquals("/skyweave prison rooms -140 73 -171 lower",links.getLast().getValue());
+            assertEquals("/skyweave prison guide rooms -140 73 -171 lower 1"+(guide==out ? " back" : ""),links.getFirst().getValue());
+            assertEquals("/skyweave prison guide rooms -140 73 -171 lower",links.getLast().getValue());
         }
         for (int number:new int[]{0,2,6})
             assertThrows(IllegalArgumentException.class,()->RoomDirections.OUT.guide(
@@ -185,7 +185,7 @@ class CourtListingTest {
                 assertTrue(up.get(i).contains(" "+(55+i*30)+" "));
                 assertTrue(down.get(2-i).startsWith("Descend "+compass.get((facing+2)%4)+"  "));
             }
-            assertTrue(back.getString().endsWith("/skyweave prison rooms -140 97 -171 upper"));
+            assertTrue(back.getString().endsWith("/skyweave prison guide rooms -140 97 -171 upper"));
         }
     }
 
@@ -202,7 +202,7 @@ class CourtListingTest {
                 1604,300,5708,1804,500,5908);
         var socket=new CourtNetwork.Socket(main,0,24,65,48);
         var out=RoomDirections.HALL.hall(socket,RoomDirectory.Level.LOWER);
-        var page="/skyweave prison rooms 213 97 726 lower";
+        var page="/skyweave prison guide rooms 213 97 726 lower";
         var first=out.next(209,85,710,32,details::put);
         assertEquals(List.of("Court entry to ground hall","Move 4 of 12","Walk east  217 85 710",
                 "Then descend south.","Check again  Turn back  Full route",page),first.getString().lines().toList());
@@ -233,7 +233,7 @@ class CourtListingTest {
         var path=new HousingSurvey.Wing("gallery",socket,1,66).approach();
         var door=new RoomDirectory.Door("gallery","Stacked gallery",1,path);
         var doors=List.of(door,door);
-        var page="/skyweave prison rooms -140 73 -171 upper";
+        var page="/skyweave prison guide rooms -140 73 -171 upper";
         var arrived=RoomDirections.OUT.guide(socket,RoomDirectory.Level.UPPER,doors,2)
                 .next(door.entrance().x(),115,door.entrance().z(),32,details::put);
         assertEquals(List.of(page+" 2 back",page+" 2",page),suggested(arrived));

@@ -25,21 +25,49 @@ final class RoomInterior {
         if (x<1 || x>=end || z<=-r || z>=r) throw new IllegalArgumentException("Fitting outside "+family);
         // The provider points FACING at the tank. The room specifies the
         // open side of the bowl, before reflection and court rotation.
+        if (version>=10) facing=workFace(type,z,facing);
         if (version>=8 && type==Fixture.TOILET) facing=(facing+2)&3;
+        // Refurbished points these states at the plumbing, just like the toilet tank.
+        if (version>=17 && (type==Fixture.SINK || type==Fixture.BASIN)) facing=(facing+2)&3;
         out.fit(x,z,type,facing);
+    }
+
+    // Local +X points into the room. CourtRooms reflects that axis, then the builder rotates it.
+    private int workFace(Fixture role,int across,int alongRun) {
+        return switch (role) {
+            case BASIN -> 3;
+            case SINK,STOVE,TOILET,LOOM,FURNACE,ANVIL -> across<0 ? 2 : 0;
+            case DESK -> 3;
+            case TABLE -> across==0 ? alongRun : across<0 ? 2 : 0;
+            default -> alongRun;
+        };
     }
 
     void build() {
         boolean high=version>=4;
         Material bench=high ? BENCH : WOOD;
         out.box("room/"+family.name().toLowerCase(java.util.Locale.ROOT),0,0,-r,end,roof,r,WALL,50);
+        if(version>=13) {
+            // The spare course between wings may be shared. Routes and hatches win.
+            for(int lane:new int[]{-r-1,r+1})
+                out.box("backing",0,0,lane,end+1,roof,lane,WALL,49);
+            out.box("backing",end+1,0,-r,end+1,roof,r,WALL,49);
+            out.box("subfloor",1,-1,1-r,end-1,-1,r-1,WALL,49);
+        }
         put(1,1,1-r,end-1,roof-1,r-1,AIR,51);
         put(1,0,1-r,end-1,0,r-1,FLOOR,52);
         put(0,0,-1,0,0,1,FLOOR,52);
         put(0,1,-1,0,3,1,AIR,54);
         for (int i=3;i<end;i+=8) {
             put(i,0,0,i,0,0,LIGHT,53);
-            for (int j:new int[]{-r,r}) put(i,3,j,i,3,j,LIGHT,60);
+            if(version>=13) {
+                boolean blue=switch(family) {
+                    case INFIRMARY,RESTROOM,SHOWERS,LAUNDRY -> true;
+                    default -> false;
+                };
+                put(i,3,-r,i,3,-r,blue?BLUE_SOUTH:CAGE_SOUTH,60);
+                put(i,3,r,i,3,r,blue?BLUE_NORTH:CAGE_NORTH,60);
+            } else for (int j:new int[]{-r,r}) put(i,3,j,i,3,j,LIGHT,60);
         }
         switch (family) {
             case DOUBLE, ISOLATION, SPLIT, GALLERY -> cells(version>=5);
@@ -55,6 +83,11 @@ final class RoomInterior {
                 put(2,1,-2,7,1,-2,TRIM,65);
                 put(2,2,-2,6,3,-2,GLASS,66);
                 put(4,1,2,7,2,2,BARS,65);
+                if(version>=15) {
+                    // Bolt the checkpoint screen into posts, retaining the central aisle.
+                    for(int x:new int[]{3,8}) put(x,1,2,x,3,2,IRON,66);
+                    put(4,3,2,7,3,2,TRIM,66);
+                }
                 if (out.connected()) {
                     put(3,6,-1,end-1,6,1,DECK,70);
                     for (int edge:new int[]{-2,2}) put(3,7,edge,end-1,8,edge,TRIM,71);
@@ -65,6 +98,8 @@ final class RoomInterior {
                 put(3,1,r-1,end-3,1,r-1,QUARTZ,65);
                 fit(4,r-1,Fixture.SINK,0);
                 fit(9,r-1,Fixture.STOVE,0);
+                // Use the existing authorized furnace for cooking. The Cookery stove stays cold.
+                if (version>=10) fit(7,r-1,Fixture.FURNACE,0);
                 fit(14,r-1,Fixture.TABLE,0);
                 fit(end-2,-3,Fixture.FOOD,3);
                 put(end-1,1,1,end-1,4,4,WOOD,65);
@@ -101,6 +136,10 @@ final class RoomInterior {
             case LAUNDRY -> {
                 trough(10,end-3);
                 put(4,4,2-r,end-4,4,2-r,BARS,65);
+                if(version>=15) {
+                    // Wall returns give both ends of the drying rack a sturdy face.
+                    for(int x:new int[]{3,end-3}) put(x,4,1-r,x,4,2-r,IRON,67);
+                }
                 for (int i=4;i<end-3;i+=3) put(i,2,2-r,i,3,2-r,WOOL,66);
                 fit(5,-3,Fixture.TABLE,3);
                 fit(end-2,-3,Fixture.LAUNDRY,3);
@@ -135,7 +174,11 @@ final class RoomInterior {
             }
             case INFIRMARY -> {
                 for (int i=4;i<end-2;i+=4) {
-                    put(i,1,2-r,i+1,1,5-r,WOOL,65);
+                    if(version>=13) {
+                        put(i,1,2-r,i+1,1,5-r,QUARTZ,65);
+                        put(i,2,2-r,i+1,2,2-r,LINEN,66);
+                        put(i,2,3-r,i+1,2,5-r,BLANKET,66);
+                    } else put(i,1,2-r,i+1,1,5-r,WOOL,65);
                     put(i,1,1-r,i+1,2,1-r,QUARTZ,65);
                 }
                 fit(end-1,-3,Fixture.MEDICAL,3);
@@ -184,6 +227,160 @@ final class RoomInterior {
         }
         if (high) upperLevels();
         if (version>=5) housing();
+        if (version>=10) activities();
+        if(version>=12) groups();
+        if (version>=11 && family==Family.KITCHEN) {
+            switch(out.layout()) {
+                case 0 -> put(3,3,r-1,7,3,r-1,IRON,83);
+                case 1 -> put(6,1,2,12,1,3,QUARTZ,83);
+                case 2 -> put(4,1,2-r,14,1,2-r,TRIM,83);
+                case 3 -> put(15,2,r-1,17,3,r-1,WOOD,83);
+                default -> put(2,2,1-r,7,3,1-r,AIR,84);
+            }
+        }
+    }
+
+    // Group stock on the rear wall above the working aisle.
+    private void groups() {
+        if(family==Family.KITCHEN) {
+            if(!out.abandoned()) out.prop(9,r-1,Fixture.WOK,1);
+            put(5,2,r-1,5,2,r-1,WOOD,85);
+            out.prop(5,r-1,Fixture.RACK,2);
+            if(out.maintained()) out.prop(6,r-1,Fixture.OIL,1);
+            put(11,3,r-1,14,3,r-1,WOOD,85);
+            if(!out.abandoned()) put(12,4,r-1,13,4,r-1,QUARTZ,86);
+        }
+        Material lining=switch(family) {
+            case FORGE,WORKSHOP,MAINTENANCE -> IRON;
+            case ARCHIVE,ADMIN,LIBRARY -> BOOKS;
+            case GUARD,CHECKPOINT -> BARS;
+            case INFIRMARY,LAUNDRY,CLOTH -> WOOL;
+            default -> null;
+        };
+        if(lining==null) return;
+        int length=out.abandoned()?1:out.maintained()?5:3;
+        put(2,4,r-1,7,4,r-1,TRIM,85);
+        put(2,5,r-1,1+length,5,r-1,lining,86);
+        if(out.maintained()) put(7,5,r-1,7,5,r-1,QUARTZ,86);
+    }
+
+    // C10 fixed work faces and wayfinding. Keep stochastic infill out of these reservations.
+    private void activities() {
+        switch (family) {
+            case DOUBLE, GALLERY, SPLIT, ISOLATION -> {
+                // Recessed end plate, visible from the aisle above the rear turn.
+                put(end,3,-2,end,4,2,family==Family.ISOLATION ? IRON : CELL_BRICK,82);
+                put(end,3,0,end,3,0,GLASS,83);
+            }
+            case RADIAL -> {
+                put(19,1,-2,21,1,-2,WOOD,82);
+                put(20,1,1,20,1,1,BENCH,82);
+            }
+            case DORM -> {
+                for (int x=4;x<end-3;x+=5)
+                    put(x,version>=13?3:2,-6,x,3,-6,IRON,82);
+            }
+            case CHECKPOINT -> {
+                put(2,1,1-r,6,1,1-r,WOOD,82);
+                put(3,2,1-r,5,3,1-r,BOOKS,82);
+                if(version>=15) put(5,1,3,7,1,3,BENCH,82);
+                else put(6,1,2,8,1,2,BENCH,82);
+            }
+            case GUARD -> {
+                put(6,1,1-r,9,3,1-r,IRON,82);
+                put(6,2,1-r,9,2,1-r,TRIM,83);
+                put(10,1,2,12,1,2,BENCH,82);
+            }
+            case ADMIN -> {
+                put(2,1,-2,5,1,-2,WOOD,82);
+                put(2,2,-2,2,3,-2,GLASS,82);
+                put(5,2,-2,5,3,-2,GLASS,82);
+                put(10,1,2,13,1,2,BENCH,82);
+            }
+            case KITCHEN -> {
+                put(3,1,r-1,15,1,r-1,QUARTZ,82);
+                put(8,4,r-2,10,4,r-1,IRON,82);
+                put(9,5,r-1,9,roof-1,r-1,TRIM,82);
+                put(2,1,1-r,7,3,1-r,WOOD,82);
+                put(2,2,1-r,7,2,1-r,IRON,83);
+            }
+            case MESS -> {
+                put(9,1,1-r,12,1,1-r,QUARTZ,82);
+                put(2,1,1-r,5,2,1-r,WOOD,82);
+            }
+            case RESTROOM -> {
+                put(5,1,1-r,5,3,-1,QUARTZ,82);
+                if(version>=13) {
+                    put(2,1,r,9,4,r,IRON,91);
+                    put(3,2,r,8,3,r,MIRROR_NORTH,92);
+                } else put(3,2,r,8,3,r,GLASS,82);
+            }
+            case SHOWERS -> {
+                put(2,1,1-r,2,3,-2,WOOD,82);
+                for (int i=4;i<end;i+=4) put(i-1,3,1-r,i-1,3,1-r,IRON,82);
+            }
+            case JANITOR -> {
+                put(5,1,1-r,6,3,1-r,WOOD,82);
+                put(2,1,r-1,3,1,r-1,TRIM,82);
+            }
+            case MAINTENANCE -> {
+                put(4,1,1-r,10,1,1-r,IRON,82);
+                put(4,3,1-r,10,3,1-r,TRIM,82);
+            }
+            case LAUNDRY -> {
+                put(2,1,1-r,4,1,2-r,WOOD,82);
+                put(12,1,-4,15,1,-3,QUARTZ,82);
+                put(13,2,-4,14,2,-4,version>=13?LINEN:WOOL,82);
+            }
+            case INTAKE -> {
+                put(8,2,1-r,8,3,-4,GLASS,82);
+                put(8,2,-1,8,3,-1,GLASS,82);
+                put(11,1,2,15,1,2,BENCH,82);
+            }
+            case INFIRMARY -> {
+                put(11,1,2,17,1,2,QUARTZ,82);
+                for (int i=4;i<end-2;i+=4) put(i-1,3,1-r,i-1,4,5-r,WOOL,82);
+            }
+            case VISITATION -> {
+                // Open both ends of the divide. Each booth has one seat per side.
+                for (int i=5;i<end-2;i+=5) {
+                    put(i,1,-2,i,1,-2,BENCH,82);
+                    put(i,1,2,i,1,2,BENCH,82);
+                }
+            }
+            case FORGE -> {
+                put(3,2,1-r,7,4,1-r,MASONRY,82);
+                put(9,3,1-r,16,3,1-r,IRON,82);
+            }
+            case CLOTH -> {
+                for (int i=4;i<=16;i+=4) {
+                    put(i,2,1-r,i,4,1-r,WOOD,82);
+                    put(i+1,2,1-r,i+2,3,1-r,WOOL,82);
+                }
+            }
+            case WORKSHOP -> {
+                put(3,3,1-r,14,3,1-r,WOOD,82);
+                put(14,1,-4,17,2,-4,IRON,82);
+            }
+            case ARCHIVE -> {
+                put(7,1,2,12,3,2,BOOKS,82);
+                put(9,2,2,10,2,2,WOOD,83);
+            }
+            case LIBRARY -> {
+                put(7,1,-4,7,1,-3,BENCH,82);
+                put(12,1,2,16,1,2,BENCH,82);
+            }
+            case CHAPEL -> {
+                put(end-3,2,-1,end-3,2,1,WOOD,82);
+                put(end-3,3,0,end-3,3,0,BENCH,82);
+            }
+            case EXECUTION -> {
+                put(4,1,2,4,1,4,BENCH,82);
+                put(16,2,-3,16,4,-3,IRON,82);
+                put(16,2,2,16,4,2,IRON,82);
+                put(16,5,-3,16,5,2,IRON,82);
+            }
+        }
     }
 
     // Construction 4. The level-six dispatch walk remains continuous. Each
@@ -236,7 +433,12 @@ final class RoomInterior {
                 // the furnace row. No extra station or storage entitlement.
                 put(8,14,edge+3,last,15,edge+3,GLASS,78);
                 put(3,5,1-r,7,5,3-r,TRIM,74);
-                put(5,6,1-r,5,11,1-r,IRON,74);
+                if(version>=13) {
+                    // Dogleg behind the three-lane gallery, inside the backed wall.
+                    put(5,6,1-r,5,10,1-r,IRON,91);
+                    put(5,10,-r,5,roof-1,-r,IRON,91);
+                    for(int at:new int[]{7,9}) put(5,at,1-r,5,at,1-r,DETAIL,92);
+                } else put(5,6,1-r,5,11,1-r,IRON,74);
                 for (int x:new int[]{12,17}) put(x,2,1-r,x,4,1-r,TRIM,74);
             }
             case CHAPEL -> {
@@ -353,8 +555,20 @@ final class RoomInterior {
         for (int wall:new int[]{i-3,i+3}) put(wall,rise+1,lo,wall,rise+5,hi,WALL,72);
         put(i-2,rise+1,front,i+2,rise+5,front,alone ? WALL : BARS,73);
         put(i-1,rise+1,front,i,rise+3,front,AIR,74);
-        put(i-2,rise+1,Math.min(rear,rear-2*side),i-2,rise+1,Math.max(rear,rear-2*side),WOOL,75);
+        if (version>=10) {
+            if(version<13) put(i-2,rise+2,rear,i-2,rise+2,rear,WOOD,82);
+            if (!alone) put(i+2,rise+1,rear,i+2,rise+1,rear,BENCH,82);
+            if (family==Family.SPLIT) put(i+2,rise+2,rear,i+2,rise+3,rear,BOOKS,82);
+            if (family==Family.GALLERY) put(i,rise+4,front,i,rise+4,front,TRIM,82);
+        }
+        if(version>=13) cot(i-2,rise+1,rear,0,-side,alone);
+        else put(i-2,rise+1,Math.min(rear,rear-2*side),i-2,rise+1,Math.max(rear,rear-2*side),WOOL,75);
         put(i,rise+5,rear,i,rise+5,rear,LIGHT,75);
+        if(version>=11) {
+            if(alone) put(i+1,rise+2,front,i+1,rise+2,front,IRON,84);
+            else if(out.layout()==1) put(i+1,rise+1,rear,i+1,rise+2,rear,WOOD,84);
+            else put(i,rise+1,rear,i+1,rise+1,rear,BENCH,84);
+        }
         if (alone) {
             fit(i+2,rear,Fixture.TOILET,0);
             fit(i+2,rear-3,Fixture.BASIN,3);
@@ -381,7 +595,8 @@ final class RoomInterior {
             // southwest entrance clear of the first flight and its landing.
             int entry=x==8 && z>0 ? x+2 : x+1;
             put(entry,1,z<0 ? z+11 : z,x+3,3,z<0 ? z+11 : z,AIR,67);
-            put(x+1,1,z+3,x+1,1,z+5,WOOL,68);
+            if(version>=13) cot(x+1,1,z+3,0,1,false);
+            else put(x+1,1,z+3,x+1,1,z+5,WOOL,68);
             out.bay(x+3,z+6,0);
         }
         put(17,1,-3,23,6,3,TRIM,65);
@@ -415,6 +630,9 @@ final class RoomInterior {
                 }
                 climb(35,6,-1,4);
                 climb(12,6,1,4);
+                // The low rail ends at X8 and the transverse stair casing starts at X10.
+                // Only fill the missing sill below the rail, outside the three deck lanes.
+                if (version>=9) put(9,6,-4,9,6,-4,TRIM,74);
                 bridge(23,6);
                 bridge(23,12);
                 for (int x:new int[]{8,34}) {
@@ -464,11 +682,41 @@ final class RoomInterior {
         }
     }
 
+    private boolean restPlaced;
+
+    private void cot(int x,int y,int z,int dx,int dz,boolean bare) {
+        // One usable lower berth per communal wing. No block entities on the
+        // repeated upper bunks. A bed's facing runs from foot toward head.
+        if(!bare && y==1 && !restPlaced) {
+            restPlaced=true;
+            int turn=dx>0?3:dz>0?0:2;
+            var head=(out.abandoned()?BAG_HEAD_NORTH:BED_HEAD_NORTH).rotated(turn);
+            var foot=(out.abandoned()?BAG_FOOT_NORTH:BED_FOOT_NORTH).rotated(turn);
+            put(x,y,z,x,y,z,head,93);
+            put(x+dx,y,z+dz,x+dx,y,z+dz,foot,93);
+            put(x+2*dx,y,z+2*dz,x+2*dx,y,z+2*dz,BENCH,79);
+            return;
+        }
+        put(x,y,Math.min(z,z+2*dz),x+2*dx,y,Math.max(z,z+2*dz),COT,79);
+        put(x,y+1,z,x,y+1,z,LINEN,80);
+        if(!bare && (!out.abandoned() || Math.floorMod(x+y+z,3)==0))
+            put(x+dx,y+1,Math.min(z+dz,z+2*dz),x+2*dx,y+1,Math.max(z+dz,z+2*dz),BLANKET,80);
+    }
+
     private void dormitory() {
         for (int x=4;x<end-3;x+=5) for (int side:new int[]{-1,1}) {
             int z=side*6;
-            for (int i:new int[]{1,4}) put(x,i,z,x+2,i,z,WOOL,66);
-            put(x,1,z,x,5,z,WOOD,67);
+            for (int i:new int[]{1,4}) {
+                if(version>=13) cot(x,i,z,1,0,false);
+                else put(x,i,z,x+2,i,z,WOOL,66);
+            }
+            if(version<13) put(x,1,z,x,5,z,WOOD,67);
+            if(version>=15) {
+                // The lower head cannot share a post. Carry the upper bunk from behind.
+                put(x,1,z+side,x,5,z+side,WOOD,67);
+                put(x,3,Math.min(z,z+side),x,3,Math.max(z,z+side),IRON,78);
+                put(x+1,3,z,x+2,3,z,TRIM,78);
+            }
             put(x+3,1,z,x+3,5,z,WOOD,67);
             out.bay(x+1,z-side,0);
         }

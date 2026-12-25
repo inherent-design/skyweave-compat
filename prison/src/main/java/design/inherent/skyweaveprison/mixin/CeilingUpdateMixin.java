@@ -21,7 +21,11 @@ abstract class CeilingUpdateMixin {
         if (previous == null || !PrisonContent.active()) return;
         var chunk = (LevelChunk)(Object)this;
         if (chunk.getLevel() instanceof ClientLevel level &&
-                previous.is(PrisonContent.SKY.get()) != state.is(PrisonContent.SKY.get())) {
+                (previous.is(PrisonContent.SKY.get()) != state.is(PrisonContent.SKY.get())
+                        || previous.is(PrisonContent.MIRROR.get()) || state.is(PrisonContent.MIRROR.get()))) {
+            if (previous.is(PrisonContent.MIRROR.get()) && previous != state
+                    && level.dimension().equals(PrisonContent.DIMENSION))
+                design.inherent.reflection.client.MirrorPass.forget(chunk.getPos().toLong(), pos);
             NightCeiling.invalidate(level, chunk.getPos().toLong());
         }
     }

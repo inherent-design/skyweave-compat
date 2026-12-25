@@ -108,9 +108,9 @@ final class PrisonDoorWalks implements CommandSource {
         report.add("doorWalks",review);
         review.addProperty("radius",socket.radius());
         review.addProperty("turns",socket.turns());
-        String prefix="skyweave prison rooms "+socket.main().blockX()+" "+socket.exitY()+" "+socket.main().blockZ()+" ";
+        String prefix="skyweave prison guide rooms "+socket.main().blockX()+" "+socket.exitY()+" "+socket.main().blockZ()+" ";
         reject(prefix+"upper 6");
-        for (var floor:RoomDirectory.Level.values()) {
+        for (var floor:RoomDirectory.Level.legacy()) {
             var command=prefix+floor.argument();
             var page=run(command);
             suggestion(page,"Entry to hall",command+" hall");
@@ -143,9 +143,9 @@ final class PrisonDoorWalks implements CommandSource {
             var exit=exits.get(height);
             var owner=generator.socketAt(exit);
             int other=height==49 ? 73 : 49;
-            reject("skyweave prison rooms "+exit.getX()+" "+other+" "+exit.getZ()+" lower hall");
-            reject("skyweave prison rooms "+owner.approachX()+" "+height+" "+exit.getZ()+" lower hall back");
-            String base="skyweave prison rooms "+exit.getX()+" "+height+" "+exit.getZ()+" ";
+            reject("skyweave prison guide rooms "+exit.getX()+" "+other+" "+exit.getZ()+" lower hall");
+            reject("skyweave prison guide rooms "+owner.approachX()+" "+height+" "+exit.getZ()+" lower hall back");
+            String base="skyweave prison guide rooms "+exit.getX()+" "+height+" "+exit.getZ()+" ";
             String command=base+"lower";
             var page=run(command);
             if (page.getString().lines().count()!=10) throw new IllegalStateException("Wrong lower page length");

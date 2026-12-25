@@ -21,13 +21,18 @@ public final class SkyweaveCommands {
             root.executes(ctx -> help(ctx.getSource(), ""));
         if (existing == null || existing.getChild("help") == null)
             root.then(Commands.literal("help").executes(ctx -> help(ctx.getSource(), ""))
-                    .then(Commands.argument("subject", StringArgumentType.word())
+                    .then(Commands.argument("subject", StringArgumentType.greedyString())
                             .suggests((ctx, builder) -> {
                                 var source = ctx.getSource();
-                                for (var node : dispatcher.getRoot().getChild("skyweave").getChildren())
-                                    if (visible(node, source) && node.getName().startsWith(builder.getRemaining()))
-                                        builder.suggest(node.getName());
-                                return builder.buildFuture();
+                                String typed=builder.getRemaining();
+                                int cut=typed.lastIndexOf(' ')+1;
+                                var parent=path(dispatcher.getRoot().getChild("skyweave"),source,typed.substring(0,cut).strip());
+                                var tail=builder.createOffset(builder.getStart()+cut);
+                                if(parent!=null) for(var child:parent.getChildren())
+                                    if(visible(child,source)
+                                            && child instanceof com.mojang.brigadier.tree.LiteralCommandNode<?>
+                                            && child.getName().startsWith(tail.getRemaining()))tail.suggest(child.getName());
+                                return tail.buildFuture();
                             })
                             .executes(ctx -> help(ctx.getSource(), StringArgumentType.getString(ctx,"subject")))));
         dispatcher.register(root);
@@ -37,22 +42,70 @@ public final class SkyweaveCommands {
         return node.canUse(source) && !node.getName().equals("help");
     }
 
-    public static int help(CommandSourceStack source, String subject) {
-        var root = source.getServer().getCommands().getDispatcher().getRoot().getChild("skyweave");
-        var branch = subject.isEmpty() ? root : root.getChild(subject);
-        if (branch == null || !visible(branch, source)) {
+    public static boolean free(RegisterCommandsEvent event,String branch) {
+        var root=event.getDispatcher().getRoot().getChild("skyweave");
+        if(root==null || root.getChild(branch)==null)return true;
+        com.mojang.logging.LogUtils.getLogger().warn("Skipped /skyweave {}. Another command owns this path.",branch);
+        return false;
+    }
+
+    public static boolean admin(CommandSourceStack source) {
+        return trusted(source, 3);
+    }
+
+    static boolean trusted(CommandSourceStack source, int level) {
+        if (!source.hasPermission(level)) return false;
+        if(source.getEntity()==null)return source.source==source.getServer();
+        return source.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && source.source==p
+                && p.hasPermissions(level) && p.server.getPlayerList().getPlayer(p.getUUID())==p;
+    }
+
+    public static Component row(String label,Object value) {
+        return Component.literal("\n  "+label+"  ").withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(String.valueOf(value)).withStyle(ChatFormatting.WHITE));
+    }
+
+    static CommandNode<CommandSourceStack> path(CommandNode<CommandSourceStack> root,CommandSourceStack source,String subject) {
+        if(root==null || !visible(root,source))return null;
+        if(subject.isEmpty())return root;
+        for(String name:subject.split(" +")) {
+            root=root.getChild(name);
+            if(root==null || !visible(root,source))return null;
+        }
+        return root;
+    }
+
+    public static int help(CommandSourceStack source,String subject) {
+        var dispatcher=source.getServer().getCommands().getDispatcher();
+        var branch=path(dispatcher.getRoot().getChild("skyweave"),source,subject.strip());
+        if(branch==null) {
             source.sendFailure(Component.translatable("skyweave_compat.commands.unavailable"));
             return 0;
         }
-        var label = subject.isEmpty() ? Component.translatableWithFallback("skyweave_compat.commands.title", "Skyweave") : Component.literal("/skyweave " + subject);
-        for (var node : branch.getChildren()) {
-            if (!visible(node, source)) continue;
-            String command = "/skyweave " + (subject.isEmpty() ? "" : subject + " ") + node.getName();
-            label.append(" ").append(Component.literal("[" + node.getName() + "]").withStyle(s -> s
-                    .withColor(ChatFormatting.AQUA)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))));
+        String prefix="/skyweave"+(subject.isEmpty()?"":" "+subject);
+        var label=subject.isEmpty()?Component.translatableWithFallback("skyweave_compat.commands.title","Skyweave"):Component.literal(prefix);
+        for(var node:branch.getChildren()) {
+            if(!visible(node,source))continue;
+            String usage=node.getUsageText();
+            String text=prefix+" "+node.getName();
+            if(node instanceof com.mojang.brigadier.tree.ArgumentCommandNode<?,?>) {
+                label.append("\n  "+usage);continue;
+            }
+            boolean category=node.getChildren().stream().anyMatch(child->visible(child,source));
+            String action=category?"/skyweave help "+text.substring("/skyweave ".length()):text;
+            label.append("\n  ").append(Component.literal("["+usage+"]").withStyle(s->s.withColor(ChatFormatting.AQUA)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,action))));
+            String hint=switch(text) {
+                case "/skyweave islands" -> "Find the island here.";
+                case "/skyweave prison" -> "Check your crossing and visits.";
+                case "/skyweave structures" -> "Search for structures. Verification may save chunk data.";
+                case "/skyweave wayfinder" -> "Check how to warp.";
+                case "/skyweave settings" -> "Check effective limits.";
+                case "/skyweave debug" -> "Review private survey commands. Atlas files include the world seed.";
+                default -> "";
+            };
+            if(!hint.isBlank())label.append("  "+hint);
         }
-        source.sendSuccess(() -> label, false);
-        return 1;
+        source.sendSuccess(()->label,false);return 1;
     }
 }

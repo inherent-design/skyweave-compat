@@ -68,10 +68,16 @@ public final class SkyweaveCompat {
         if (selection.enabled(Feature.PRISON_CARRYON_TRAVELLERS)) design.inherent.skyweavecompat.prison.PrisonCarryOn.register();
         if (selection.enabled(Feature.PRISON_CREATE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.create();
         if (selection.enabled(Feature.PRISON_SABLE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.sable();
-        if (selection.enabled(Feature.TERRAIN) && OptionalIntegrations.loaded("skyweave_prison")) {
-            if (design.inherent.skyweavecompat.prison.PrisonReadiness.content(selection))
-                design.inherent.skyweavecompat.prison.PrisonTerrainProfiles.register();
-            else design.inherent.skyweavecompat.prison.LegacyPrisonTerrainProfiles.register();
+        if ((selection.enabled(Feature.TERRAIN) || OptionalIntegrations.loaded("skyweave")) && OptionalIntegrations.loaded("skyweave_prison")) {
+            if (design.inherent.skyweavecompat.prison.PrisonReadiness.content(selection)) {
+                if (selection.enabled(Feature.TERRAIN))
+                    design.inherent.skyweavecompat.prison.PrisonTerrainProfiles.register();
+                if (OptionalIntegrations.loaded("skyweave"))
+                    design.inherent.skyweavecompat.prison.RegionalPrison.register();
+                if ("3.4.1".equals(selection.installed().get("distanthorizons")))
+                    design.inherent.skyweavecompat.prison.PrisonDistance.register();
+            }
+            else if (selection.enabled(Feature.TERRAIN)) design.inherent.skyweavecompat.prison.LegacyPrisonTerrainProfiles.register();
         }
         com.mojang.logging.LogUtils.getLogger().info("Skyweave: Compatibility Patches active adaptations: {}", selection.active());
         com.mojang.logging.LogUtils.getLogger().debug("Skyweave: Compatibility Patches inactive adaptations: {}", selection.inactive());

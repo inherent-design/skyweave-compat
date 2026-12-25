@@ -2,6 +2,7 @@
 package design.inherent.skyweavecompat.clientprobe;
 
 import com.google.gson.*;
+import static org.lwjgl.opengl.GL11C.*;
 import design.inherent.skyweaveprison.PrisonContent;
 import design.inherent.skyweaveprison.PrisonServer;
 import design.inherent.skyweaveprison.client.NightCeiling;
@@ -236,13 +237,82 @@ final class ClientPrisonSpatialProbe {
         require(!control.get("paused").getAsBoolean()&&control.get("session").equals(marker.get("session"))
                 &&until>now&&until<=now+95_000,"Desktop pause, expiry, or foreign owner");
     }
+    private design.inherent.reform.minecraft.client.ClientEditingWorkflow mirrorWorkflow;
+    private java.util.concurrent.CompletableFuture<design.inherent.reform.minecraft.client.ClientEditor<?>> mirrorEditor;
+    private design.inherent.reform.operation.OperationHandle<?> mirrorOperation;
+    private int mirrorStep, mirrorOpenTick;
+
+    private boolean editingMirrors() throws Exception {
+        if (mirrorEditor == null && marker.has("standaloneMirrors") && mirrorStep == 0) {
+            var mod = net.neoforged.fml.ModList.get().getModContainerById("reflection").orElseThrow();
+            var page = mod.getCustomExtension(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class)
+                    .orElseThrow().createScreen(mod, mc.screen);
+            require(page != null && page != mc.screen, "Missing re:flection screen");
+            mc.setScreen(page);
+            mirrorOpenTick = ticks;
+            mirrorStep = -1;
+            return true;
+        }
+        if (mirrorStep == -1) {
+            // A native close while the registered draft is loading intentionally leaves it open.
+            require(ticks-mirrorOpenTick < 160, "Mirror editor did not return to the title screen");
+            if ((ticks-mirrorOpenTick)%20 != 0) return true;
+            require(mc.screen.getTitle().getString().equals(
+                    net.minecraft.network.chat.Component.translatable("reflection.settings.mirrors").getString()),
+                    "Unexpected mirror settings screen");
+            mc.screen.onClose();
+            if (!(mc.screen instanceof TitleScreen)) return true;
+            check(true, "standalone-mirror-settings");
+            mirrorStep = -2;
+            return true;
+        }
+        if (mirrorEditor == null) {
+            mirrorStep = 0;
+            var screen = ClientConfigurationProbe.openScreen(mc.screen);
+            var field = screen.getClass().getDeclaredField("this$0");
+            field.setAccessible(true);
+            mirrorWorkflow = (design.inherent.reform.minecraft.client.ClientEditingWorkflow) field.get(screen);
+            mirrorEditor = mirrorWorkflow.openEditor(design.inherent.reform.definition.DocumentId.parse("reflection:client"))
+                    .toCompletableFuture();
+            return true;
+        }
+        if (!mirrorEditor.isDone()) return true;
+        var editor = mirrorEditor.join();
+        if (mirrorOperation != null) {
+            var status = mirrorOperation.snapshot();
+            if (status.state() != design.inherent.reform.operation.OperationSnapshot.State.COMPLETED) {
+                require(status.state() == design.inherent.reform.operation.OperationSnapshot.State.RUNNING ||
+                        status.state() == design.inherent.reform.operation.OperationSnapshot.State.QUEUED,
+                        "Mirror edit step "+mirrorStep+" "+status.state()+" "+status.report());
+                return true;
+            }
+        }
+        var settings = Class.forName("design.inherent.reflection.MirrorOptions").getMethod("current").invoke(null);
+        int actual = (Integer) settings.getClass().getMethod("depth").invoke(settings);
+        int expected = mirrorStep==2 || mirrorStep==3 ? 16 : 8;
+        require(actual==expected, "Mirror depth at step "+mirrorStep+" was "+actual+" expected "+expected);
+        var gui = design.inherent.reform.operation.OperationDescriptor.EntryPoint.GUI;
+        switch(mirrorStep++) {
+            case 0 -> mirrorOperation = editor.actions().edit(gui,"reflectionDepth","16");
+            case 1,3 -> mirrorOperation = editor.actions().save(gui);
+            case 2 -> mirrorOperation = editor.actions().edit(gui,"reflectionDepth","8");
+            default -> {
+                mirrorWorkflow.close();
+                check(true,"reform-mirror-draft-save-live-8-16-8");
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void tick(ClientTickEvent.Post ignored) {
         if(finished)return;
         try {
             access();require(++ticks<4800&&++phaseTicks<(restroomTrial&&phase==16 ? 3000 : 1800),"Spatial client timeout at phase "+phase);
             if(ticks%100==0||(statusTour||contactWalk)&&phase==6&&phaseTicks%20==0)progress();
             if(phase==0) {
-                if(mc.getOverlay()!=null||!(mc.screen instanceof TitleScreen))return;
+                if(mc.getOverlay()!=null || (mirrorStep!=-1 && !(mc.screen instanceof TitleScreen)))return;
+                if(marker.has("mirrorSettings") && editingMirrors())return;
                 if(net.neoforged.fml.ModList.get().isLoaded("axiom")) {
                     var bindings=ClientAxiomInputProbe.bindings(mc);
                     Files.writeString(root.resolve("axiom-bindings-"+(reader?"reader":"writer")+".json"),
@@ -276,6 +346,16 @@ final class ClientPrisonSpatialProbe {
                 if(pairedWalk)check(report.getAsJsonObject("galleryWalk").get("complete").getAsBoolean(),
                         "native-gallery-round-trip");
                 if(courts)check(NightCeiling.released(),"client-ceiling-cache-retired");
+                if(marker.has("mirrorTour")) {
+                    for(String key:List.of("tiles","nearby","panels","texture","targetRequested","origin","drawnPanels")) {
+                        var field=Class.forName("design.inherent.reflection.client.MirrorPass").getDeclaredField(key);
+                        field.setAccessible(true);
+                        Object value=field.get(null);
+                        check(value==null || Boolean.FALSE.equals(value) || Integer.valueOf(0).equals(value)
+                                || value instanceof java.util.Map<?,?> m && m.isEmpty()
+                                || value instanceof java.util.Collection<?> c && c.isEmpty(),"retired-mirror-"+key);
+                    }
+                }
                 check(true,"native-world-and-integrated-server-retired");
                 if(contactWalk)check(views.size()==2&&contact!=null&&checks.contains(new JsonPrimitive("walked-into-exit-and-back")),
                         "native-contact-views");
@@ -527,7 +607,7 @@ final class ClientPrisonSpatialProbe {
                     } else advance();
                     return;
                 }
-                if(courts&&((reloadBetween&&names[view].equals("west-sky"))
+                if(courts&&((reloadBetween&&names[view].equals(marker.has("mirrorTour")?"facing-mirrors":"west-sky"))
                         ||(reloadAfterTour&&names[view].equals("sanitation")))) {
                     priorReloads=NightCeiling.reloads();
                     report.addProperty("beforeReloadViews",views.size());
@@ -587,6 +667,29 @@ final class ClientPrisonSpatialProbe {
                 &&generator.profile.construction().orElseThrow().version()==(marker.has("constructionVersion")
                         ? marker.get("constructionVersion").getAsInt() : 2),"furnished-island-consumer");
         report.addProperty("constructionVersion",generator.profile.construction().orElseThrow().version());
+        if(marker.has("abyssTour") && marker.get("abyssTour").getAsBoolean()) {
+            socket=Objects.requireNonNull(generator.socketAt(PrisonContactWalk.EXIT));
+            require(socket.height()==449 && socket.turns()==0 && socket.shoulder()==156,"Expected the seed 42 upper hall");
+            var wrapper=com.seibel.distanthorizons.common.wrappers.world.ServerLevelWrapper_neoforge.getWrapper(
+                    mc.getSingleplayerServer().getLevel(PrisonContent.DIMENSION));
+            check(com.seibel.distanthorizons.coreapi.DependencyInjection.WorldGeneratorInjector.INSTANCE.get(wrapper)
+                    instanceof design.inherent.skyweavecompat.prison.PrisonDistance,"integrated-prison-distance-owner");
+            arrival=new BlockPos(socket.approachX(),socket.exitY(),socket.main().blockZ());
+            command="prison enter court 213 97 726";
+            sky=new BlockPos(213,495,693);
+            require(generator.stateAt(213,495,693).is(PrisonContent.SKY.get()),"Missing upper ceiling");
+            route=List.of(new View("approach",local(0,1,9),0,0,false),
+                    new View("upper-deck",new BlockPos(213,441,693),0,18,false),
+                    new View("rail-sky",new BlockPos(213,441,693),0,-86,true),
+                    new View("grating",new BlockPos(213,435,693),0,-79,false));
+            if(marker.has("mirrorTour") && marker.get("mirrorTour").getAsBoolean()) {
+                route=new ArrayList<>(route);
+                for(String name:List.of("facing-mirrors","single-mirror","screen-mirror","solid-mirror"))
+                    route.add(new View(name,new BlockPos(213,441,693),0,0,false));
+            }
+            finishCourtRoute();
+            return;
+        }
         if(contactWalk) {
             var at=PrisonContactWalk.EXIT;
             socket=Objects.requireNonNull(generator.socketAt(at));
@@ -757,6 +860,62 @@ final class ClientPrisonSpatialProbe {
         return new BlockPos(socket.main().blockX()+x,offset+16+y,socket.main().blockZ()+z);
     }
 
+    // Exercise the synchronized values in this disposable integrated world only.
+    private static void mirrorPolicy(String name) {
+        try {
+            var config=Class.forName("design.inherent.reflection.Reflection");
+            var depth=Class.forName("design.inherent.reflection.MirrorOptions").getDeclaredField("DEPTH");
+            var mode=config.getDeclaredField("MODE");
+            depth.setAccessible(true);
+            mode.setAccessible(true);
+            var setter=Class.forName("net.neoforged.neoforge.common.ModConfigSpec$ConfigValue")
+                    .getMethod("set",Object.class);
+            var flag=switch(name) {
+                case "screen-mirror" -> "SCREEN";
+                case "solid-mirror" -> "SOLID";
+                default -> "REFLECTED";
+            };
+            Object choice=config.getMethod("visibility").getReturnType().getField(flag).get(null);
+            if(name.equals("facing-mirrors")) {
+                require(config.getMethod("visibility").invoke(null)==choice
+                        && depth.get(null).getClass().getMethod("get").invoke(depth.get(null)).equals(8),"Expected default mirror policy");
+            } else {
+                setter.invoke(depth.get(null),1);
+                setter.invoke(mode.get(null),choice);
+            }
+        } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private void placePanels(BlockPos feet,Map<BlockPos,BlockState> expected) {
+        var p=actor();
+        // Same chunk, well below the room. A chunk-wide scan cap used to hide both panels.
+        if(marker.has("lowerMirrors")) {
+            var lower=PrisonContent.MIRROR.get().defaultBlockState();
+            for(int x=0;x<8;x++) for(int y=0;y<8;y++)
+                p.serverLevel().setBlockAndUpdate(feet.offset(x,y-48,0),lower);
+        }
+        // Disposable probe only. Opposed panels and a bright, asymmetric marker
+        // behind the camera distinguish the first reflection from a flat shader.
+        for(int sign:new int[]{-1,1}) for(int x=-2;x<=2;x++) for(int y=0;y<4;y++) {
+            var at=feet.offset(x,y,3*sign);
+            var state=PrisonContent.MIRROR.get().defaultBlockState().setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                    sign>0?net.minecraft.core.Direction.NORTH:net.minecraft.core.Direction.SOUTH);
+            p.serverLevel().setBlockAndUpdate(at,state);
+            expected.put(at,state);
+        }
+        var mark=feet.offset(-1,3,2);
+        var orange=net.minecraft.world.level.block.Blocks.SHROOMLIGHT.defaultBlockState();
+        p.serverLevel().setBlockAndUpdate(mark,orange);
+        expected.put(mark,orange);
+        for(int y=0;y<4;y++) {
+            var at=feet.offset(1,y,-2);
+            var lamp=net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState();
+            p.serverLevel().setBlockAndUpdate(at,lamp);
+            expected.put(at,lamp);
+        }
+    }
+
     private void pose() throws Exception {
         server(()->{
             if(courts) {
@@ -768,6 +927,10 @@ final class ClientPrisonSpatialProbe {
                 for(int dx:new int[]{-2,0,2})for(int dz:new int[]{-2,0,2})for(int dy:new int[]{-1,1,4}) {
                     var at=feet.offset(dx,dy,dz);
                     expected.put(at,generator.stateAt(at.getX(),at.getY(),at.getZ()));
+                }
+                if(scene.name().contains("mirror") && marker.has("mirrorTour")) {
+                    mirrorPolicy(scene.name());
+                    placePanels(feet,expected);
                 }
                 if(scene.sky()) {
                     var above=feet.atY(sky.getY());
@@ -802,6 +965,18 @@ final class ClientPrisonSpatialProbe {
                     }
                 }
                 expectedBody=Map.copyOf(expected);
+                if(scene.name().equals("grating")) {
+                    var deck=feet.above(5);
+                    require(expected.get(feet.above()).isAir() && generator.stateAt(deck.getX(),deck.getY(),deck.getZ())
+                            ==generator.state(PrisonSpatialPlan.Material.DECK),"Expected open space below the upper grate");
+                    expected.put(deck,generator.state(PrisonSpatialPlan.Material.DECK));
+                    expected.put(sky,PrisonContent.SKY.get().defaultBlockState());
+                    expectedBody=Map.copyOf(expected);
+                    p.setGameMode(GameType.SPECTATOR);
+                    p.teleportTo(p.serverLevel(),feet.getX()+.5,feet.getY(),feet.getZ()+.5,Set.of(),scene.yaw(),scene.pitch());
+                    p.setDeltaMovement(Vec3.ZERO);
+                    return null;
+                }
                 require(!expected.get(feet.below()).isAir()&&expected.get(feet.above()).isAir()
                         &&generator.stateAt(feet.getX(),feet.getY(),feet.getZ()).isAir(),"Obstructed "+scene.name());
                 if(contactWalk) {
@@ -852,7 +1027,40 @@ final class ClientPrisonSpatialProbe {
                 "actual-iris-state-"+scene);
     }
 
+    // Diagnostic only. Read the actual reflected color and depth before entities
+    // and after composition. Never include these frames in performance claims.
+    private final Map<String,Integer> mirrorSamples=new HashMap<>();
+    private void sampleMirror(RenderLevelStageEvent event) throws Exception {
+        if(!capturePending || mc.level==null || view>=names.length || !names[view].contains("mirror"))return;
+        boolean main=event.getCamera()==mc.gameRenderer.getMainCamera();
+        String stage=event.getStage().toString();
+        if(main || !(stage.endsWith("after_sky") || stage.endsWith("after_entities")
+                ||stage.endsWith("after_particles")))return;
+        int w=mc.getWindow().getWidth(),h=mc.getWindow().getHeight();
+        if(w>384 || w<24 || h!=w/3)return;
+        String tag=names[view]+"-"+window+"-"+stage.replace(':','_')+"-"+w;
+        int i=mirrorSamples.merge(tag,1,Integer::sum);
+        if(i>36 || (i>6 && i%3!=0))return;
+        Path path=captureRoot().resolve("mirror-samples");
+        Files.createDirectories(path);
+        int prev=glGetInteger(GL_TEXTURE_BINDING_2D);
+        try {
+            var target=mc.getMainRenderTarget();
+            boolean depth=stage.endsWith("after_sky");
+            glBindTexture(GL_TEXTURE_2D,depth?target.getDepthTextureId():target.getColorTextureId());
+            if(glGetTexLevelParameteri(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH)!=w ||
+                    glGetTexLevelParameteri(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT)!=h)return;
+            var buffer=org.lwjgl.BufferUtils.createByteBuffer(w*h*4);
+            glGetTexImage(GL_TEXTURE_2D,0,depth?GL_DEPTH_COMPONENT:GL_RGBA,depth?GL_FLOAT:GL_UNSIGNED_BYTE,buffer);
+            byte[] raw=new byte[buffer.remaining()];buffer.get(raw);
+            Files.write(path.resolve(tag+"-"+i+".raw"),raw);
+        } finally {glBindTexture(GL_TEXTURE_2D,prev);}
+    }
+
     private void projection(RenderLevelStageEvent event) {
+        if(!finished && marker.has("mirrorSamples")) {
+            try {sampleMirror(event);} catch(Exception failure){fail(failure);return;}
+        }
         if(finished||!capturePending||!courts||frames<11||!route.get(view).sky()
                 ||event.getCamera()!=mc.gameRenderer.getMainCamera()
                 ||Math.abs(event.getProjectionMatrix().m33())>.0001f)return;
@@ -866,6 +1074,180 @@ final class ClientPrisonSpatialProbe {
                 sample=new PrisonSkySample(event,earlier,sky);
             }
         } catch(Exception failure) { fail(failure); }
+    }
+
+    // Disposable opposed-panel scene only. Sweep the same sub-block path in each
+    // window and retain raw frame intervals, including frames with no refresh.
+    private int window=-1;
+    private java.lang.reflect.Field panelCount,oldestCapture,gpuCost;
+    private Object mirrorBudget;
+    private int retainedTexture;
+    private boolean observedRefusal, observedRecovery;
+    private long started,previousFrame,lastCapture;
+    private java.lang.reflect.Field captureAt,captureCost,renderCount;
+    private JsonArray samples;
+    // Diagnostic only. Synchronous readback changes timing, so never use these frames for benchmarks.
+    private void captureStrip(int index) throws Exception {
+        var target=mc.getMainRenderTarget();
+        int width=target.viewWidth;
+        int previous=glGetInteger(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER_BINDING);
+        var bytes=org.lwjgl.system.MemoryUtil.memAlloc(width*16*4);
+        try {
+            org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER,target.frameBufferId);
+            glReadPixels(0,target.viewHeight/2-8,width,16,GL_RGBA,GL_UNSIGNED_BYTE,bytes);
+            Path folder=captureRoot().resolve("motion-strips");
+            if(index==0) Files.createDirectories(folder);
+            byte[] data=new byte[bytes.remaining()];
+            bytes.get(data);
+            Files.write(folder.resolve(window+"-"+index+".rgba"),data);
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(bytes);
+            org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER,previous);
+        }
+    }
+
+    private boolean movingMirrors() throws Exception {
+        var limits=marker.getAsJsonArray("motion");
+        if(window>=limits.size())return false;
+        long now=System.nanoTime();
+        long handle=mc.getWindow().getWindow();
+        require(!mc.isPaused() && mc.isWindowActive()
+                && org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(handle,org.lwjgl.glfw.GLFW.GLFW_VISIBLE)==1
+                && org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(handle,org.lwjgl.glfw.GLFW.GLFW_ICONIFIED)==0,
+                "Motion sweep lost active visible window");
+        if(window<0) {
+            var type=Class.forName("dynamic_fps.impl.config.DynamicFPSConfig");
+            boolean enabled=(Boolean)type.getMethod("enabled").invoke(type.getField("INSTANCE").get(null));
+            boolean disabled=(Boolean)Class.forName("dynamic_fps.impl.DynamicFPSMod").getMethod("isDisabled").invoke(null);
+            check(!enabled && disabled,"active-visible-motion-dynamic-fps-disabled");
+            report.addProperty("frameLimit",mc.options.framerateLimit().get());
+            report.addProperty("vsync",mc.options.enableVsync().get());
+            report.addProperty("renderer",org.lwjgl.opengl.GL11C.glGetString(org.lwjgl.opengl.GL11C.GL_RENDERER));
+        }
+        if(window<0 || now-started>=6_000_000_000L) {
+            var config=Class.forName("design.inherent.reflection.Reflection");
+            var depth=Class.forName("design.inherent.reflection.MirrorOptions").getDeclaredField("DEPTH");
+            var mode=config.getDeclaredField("MODE");
+            depth.setAccessible(true);mode.setAccessible(true);
+            var setter=Class.forName("net.neoforged.neoforge.common.ModConfigSpec$ConfigValue")
+                    .getMethod("set",Object.class);
+            var pass=Class.forName("design.inherent.reflection.client.MirrorPass");
+            captureAt=pass.getDeclaredField("next");captureAt.setAccessible(true);
+            var budget=Class.forName("design.inherent.reflection.client.RenderBudget").getMethod("shared").invoke(null);
+            captureCost=budget.getClass().getDeclaredField("spent");captureCost.setAccessible(true);
+            try { renderCount=pass.getDeclaredField("completedViews");renderCount.setAccessible(true); }
+            catch(NoSuchFieldException old) { renderCount=null; }
+            if(window<0)report.add("motion",new JsonArray());
+            if(window>=0 && panelCount!=null) {
+                var row=report.getAsJsonArray("motion").get(window).getAsJsonObject();
+                int roots=row.get("panels").getAsInt();
+                int extra=row.get("extra").getAsInt();
+                int drawn=extra<0?0:roots;
+                require(!samples.isEmpty(),"Missing panel samples");
+                int complete=0;
+                for(var sample:samples)
+                    if(sample.getAsJsonArray().get(4).getAsInt()==drawn) complete++;
+                if(extra==0 && marker.has("refuseCapture"))
+                    check(observedRefusal && observedRecovery,"refused-capture-held-and-replaced");
+                row.addProperty("completeFrames",complete);
+                require(complete==samples.size(),"Panel dropout at "+roots+" panels and "+extra+" extras");
+                // Capture after the measured interval, before changing the fixture.
+                if(extra==7 && !PrisonFrameCapture.capture(mc,captureRoot().resolve("panels-"+roots+"/frame.jpg"),
+                        image->{})) return true;
+            }
+            MirrorPixels.samples=null;
+            if(++window==limits.size()) {
+                if(panelCount!=null) {
+                    mirrorPolicy("solid-mirror");
+                    server(()->{
+                        placePanels(new BlockPos(213,441,693),new HashMap<>());
+                        return null;
+                    });
+                    check(true,"all-panel-motion-windows");
+                }
+                mc.player.setPos(213.5,441,693.5);mc.player.setYRot(0);
+                frames=0;
+                return true;
+            }
+            int extra=limits.get(window).getAsInt();
+            if(marker.has("panelSweep")) {
+                panelCount=pass.getDeclaredField("drawnPanels");
+                panelCount.setAccessible(true);
+                oldestCapture=pass.getDeclaredField("oldestCapture");
+                oldestCapture.setAccessible(true);
+                mirrorBudget=budget;
+                gpuCost=budget.getClass().getDeclaredField("gpu");
+                gpuCost.setAccessible(true);
+                int count=marker.getAsJsonArray("panelSweep").get(window).getAsInt();
+                require(count==1 || count==2 || count==4,"Invalid panel count");
+                server(()->{
+                    var level=actor().serverLevel();
+                    var glass=PrisonContent.MIRROR.get().defaultBlockState().setValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                            net.minecraft.core.Direction.NORTH);
+                    for(int x=-2;x<=2;x++) for(int y=0;y<4;y++) {
+                        boolean gap=(count>=2 && x==0) || (count==4 && y==2);
+                        level.setBlockAndUpdate(new BlockPos(213+x,441+y,696),
+                                gap?net.minecraft.world.level.block.Blocks.STONE.defaultBlockState():glass);
+                    }
+                    return null;
+                });
+            }
+            setter.invoke(depth.get(null),Math.max(1,extra+1));
+            setter.invoke(mode.get(null),config.getMethod("visibility").getReturnType()
+                    .getField(extra<0?"SOLID":"REFLECTED").get(null));
+            var row=new JsonObject();
+            if(panelCount!=null) row.addProperty("panels",marker.getAsJsonArray("panelSweep").get(window).getAsInt());
+            row.addProperty("extra",extra);samples=new JsonArray();row.add("frames",samples);
+            if(marker.has("holdAt") && window>=marker.get("holdAt").getAsInt()-1) {
+                var rate=Class.forName("design.inherent.reflection.MirrorOptions").getDeclaredField("RATE");
+                rate.setAccessible(true);
+                setter.invoke(rate.get(null),15);
+                row.addProperty("requestedRate",15);
+                MirrorPixels.samples=new JsonArray();
+                row.add("childPixels",MirrorPixels.samples);
+                row.addProperty("hold",window>=marker.get("holdAt").getAsInt());
+            }
+            report.getAsJsonArray("motion").add(row);
+            started=previousFrame=System.nanoTime();
+            lastCapture=captureAt.getLong(null);
+            return true;
+        }
+        double angle=marker.has("holdAt") && window>=marker.get("holdAt").getAsInt()
+                ? 0 : (now-started)*Math.PI/1_250_000_000.0;
+        mc.player.setPos(213.5+.34*Math.sin(angle),441,693.5+.20*Math.cos(angle));
+        mc.player.setYRot((float)(12*Math.sin(angle)));
+        long stamp=captureAt.getLong(null);
+        if(now-started>=1_000_000_000L) {
+            var sample=new JsonArray();
+            if(marker.has("refuseCapture") && limits.get(window).getAsInt()==0 && !observedRecovery) {
+                var texture=Class.forName("design.inherent.reflection.client.MirrorPass").getDeclaredField("texture");
+                texture.setAccessible(true);
+                int id=texture.getInt(null);
+                if(!MirrorCaptureFault.refused) {
+                    require(id>0,"Expected a displayed texture before capture refusal");
+                    retainedTexture=id;
+                    MirrorCaptureFault.armed=true;
+                } else if(!observedRefusal) {
+                    require(id==retainedTexture,"Lost the displayed texture after a refused capture");
+                    observedRefusal=true;
+                } else if(id>0 && id!=retainedTexture) observedRecovery=true;
+            }
+            sample.add((now-previousFrame)/1e6);
+            sample.add(stamp!=lastCapture && stamp!=0?captureCost.getDouble(
+                    Class.forName("design.inherent.reflection.client.RenderBudget").getMethod("shared").invoke(null))/1e6:0);
+            sample.add(renderCount==null?-1:renderCount.getInt(null));
+            sample.add(mc.gameRenderer.getMainCamera().getPosition().x);
+            if(panelCount!=null) {
+                sample.add(panelCount.getInt(null));
+                sample.add(oldestCapture.getLong(null)/1e6);
+                sample.add(gpuCost.getDouble(mirrorBudget)/1e6);
+            }
+            if(marker.has("motionStrips") && samples.size()<180) captureStrip(samples.size());
+            samples.add(sample);
+        }
+        previousFrame=now;lastCapture=stamp;
+        return true;
     }
 
     private void capture() {
@@ -933,6 +1315,8 @@ final class ClientPrisonSpatialProbe {
                 if(!mc.player.blockPosition().equals(scene.feet())) {frames=0;return;}
                 // A survey can return from a remote wing before Sodium has
                 // rebuilt the dining hall. Queue idle alone can show open sky.
+                if(scene.name().contains("mirror") && phaseTicks<60) { frames=0; return; }
+                if(scene.name().equals("solid-mirror") && marker.has("motion") && movingMirrors())return;
                 if(scene.name().equals("mess")) {
                     int r=socket.radius();
                     for(int depth:new int[]{14,22,30,38,44}) {
@@ -1011,6 +1395,17 @@ final class ClientPrisonSpatialProbe {
             var value=new JsonObject();
             value.addProperty("name",names[view]);
             value.addProperty("poseTicks",phaseTicks);
+            if(names[view].equals("facing-mirrors")) {
+                var pass=Class.forName("design.inherent.reflection.client.MirrorPass");
+                var texture=pass.getDeclaredField("texture");
+                texture.setAccessible(true);
+                var targets=Class.forName("design.inherent.reflection.client.VeilMirror").getDeclaredField("targets");
+                targets.setAccessible(true);
+                int allocated=(int)java.util.Arrays.stream((Object[])targets.get(null)).filter(Objects::nonNull).count();
+                report.addProperty("mirrorTargets",allocated);
+                report.addProperty("mirrorTexture",texture.getInt(null));
+                check(texture.getInt(null)>0 && allocated>=2,"opposed-mirror-targets");
+            }
             if(overhead&&sample==null)return;
             if(!PrisonFrameCapture.capture(mc,captureRoot().resolve(names[view]+"/frame.jpg"),image->{
                 if(overhead) {
@@ -1022,7 +1417,8 @@ final class ClientPrisonSpatialProbe {
                     sample.trace(mc,covered ? feet.above(5) : target,target,value);
                     value.addProperty("occlusionControl",covered);
                     value.addProperty("zenithSubmitted",NightCeiling.submitted(target));
-                    PrisonSkySample.backing(mc,target,value);
+                    PrisonSkySample.backing(mc,target,value,marker.has("ceilingSprite")
+                            ? marker.get("ceilingSprite").getAsString() : "minecraft:environment/end_sky");
                     if(names[view].equals("west-sky"))west=sample;
                     if(names[view].startsWith("east-sky"))sample.compare(Objects.requireNonNull(west),value);
                     report.remove("pendingSky");
@@ -1068,6 +1464,21 @@ final class ClientPrisonSpatialProbe {
             }
             value.addProperty("sectionStatistics",mc.levelRenderer.getSectionStatistics());views.add(value);
             if(courts)shaderState(value,names[view]);
+            if(marker.has("vanillaMoon") && sky!=null && NightCeiling.submitted(sky) && !report.has("moonRGB")) {
+                var field=NightCeiling.class.getDeclaredField("shader");
+                field.setAccessible(true);
+                int program=((net.minecraft.client.renderer.ShaderInstance)field.get(null)).getId();
+                JsonArray colors=new JsonArray();
+                for(int k=0;k<64;k++) {
+                    float[] color=new float[3];
+                    int loc=org.lwjgl.opengl.GL20C.glGetUniformLocation(program,"SkyMoon["+k+"]");
+                    require(loc>=0,"Missing moon texel");
+                    org.lwjgl.opengl.GL20C.glGetUniformfv(program,loc,color);
+                    for(float c:color) colors.add(Math.round(255*c));
+                }
+                report.add("moonRGB",colors);
+                check(colors.get(0).getAsInt()==217 && colors.get(18).getAsInt()==80,"moon-crater-uniforms");
+            }
             if(courts&&route.get(view).sky()) {
                 if(marker.has("expectedSkySources"))
                     check(PrisonSkyPass.sources(mc,value).equals(marker.get("expectedSkySources")),

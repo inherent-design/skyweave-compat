@@ -14,7 +14,8 @@ public final class VisitObservations {
         Batch read() {
             int before=cursor.consumed();
             long start=System.nanoTime();
-            var selected=cursor.read(16);
+            var selected=cursor.read(16).stream()
+                    .filter(main -> !sweep.touches(main) || cursor.visited(main,sweep)).toList();
             return new Batch(selected,cursor.consumed()-before,System.nanoTime()-start);
         }
     }

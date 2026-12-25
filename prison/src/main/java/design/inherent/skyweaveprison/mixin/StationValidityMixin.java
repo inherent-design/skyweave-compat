@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Keep the native validity check, including its inventory and distance rules.
  * Reject a revoked claim even when identical workstation blocks were swapped. */
-@Mixin({CraftingMenu.class,LoomMenu.class,ItemCombinerMenu.class,AbstractFurnaceMenu.class,ChestMenu.class})
+@Mixin({CraftingMenu.class,LoomMenu.class,ItemCombinerMenu.class,AbstractFurnaceMenu.class,ChestMenu.class,ShulkerBoxMenu.class})
 abstract class StationValidityMixin {
     @Inject(method="stillValid(Lnet/minecraft/world/entity/player/Player;)Z",at=@At("HEAD"),cancellable=true,require=1)
     private void prison$valid(Player actor,CallbackInfoReturnable<Boolean> result) {

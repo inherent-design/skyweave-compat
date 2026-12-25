@@ -1,5 +1,9 @@
 package design.inherent.skyweavecompat.terrain;
 
+import design.inherent.skyweavecompat.prison.RegionalPrison;
+import design.inherent.skyweaveprison.world.MainIslands;
+import design.inherent.skyweaveprison.world.VisitPolicy;
+import design.inherent.skyweaveprison.world.VisitSweep;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,5 +97,38 @@ class IslandAccessTest {
         assertEquals(2, ((Map<?,?>) data.get("members")).size());
         assertEquals(List.of(List.of(id.key(), 2, 90, "SOLID", 64),
                 List.of("ffffffffffffffff.1.0", 120, 150, "SOLID", 64)), point.get("runs"));
+    }
+
+    @Test void prisonPartitionsAndDeduplicatesWithoutSharingStackedOwnership() {
+        var rows = new ListTag();
+        var anchor = row(0, 2, 90);
+        anchor.putString("source", "junction/a");
+        anchor.putBoolean("marine", false);
+        anchor.putIntArray("bounds", new int[]{-20, 0, -20, 20, 180, 20});
+        rows.add(anchor);
+        reply.put("rows", rows);
+        var bridge = new RegionalPrison(open());
+        var provider = new MainIslands(2048, 0, bridge, bridge);
+        var query = provider.query(-8192, -8, 1, 7);
+        var mains = query.read(1);
+        assertEquals(1, mains.size());
+        assertFalse(query.done());
+        assertTrue(query.read(1).isEmpty());
+        assertTrue(query.done());
+        var main = mains.getFirst();
+        assertEquals(-1, main.blockX());
+        assertTrue(provider.accepts(main));
+        anchor.putString("source", "junction/b");
+        assertNotEquals(main.key(), bridge.mains(-2, 1, -2, 1).getFirst().key());
+        rows.add(row(1, 120, 150));
+        assertEquals(90, bridge.feet(main, -2, 1).orElseThrow());
+        var policy = new VisitPolicy(true, 64, 64);
+        assertTrue(bridge.visited(main, VisitSweep.sample(policy, null, new VisitSweep.Position(-2, 91, 1))));
+        assertFalse(bridge.visited(main, VisitSweep.sample(policy, null, new VisitSweep.Position(-2, 151, 1))));
+        anchor.putBoolean("fringe", true);
+        assertTrue(bridge.feet(main, -2, 1).isEmpty());
+        active.set(false);
+        assertFalse(provider.accepts(main));
+        assertThrows(IslandAccess.Unavailable.class, () -> provider.query(0,0,1,1).read(1));
     }
 }

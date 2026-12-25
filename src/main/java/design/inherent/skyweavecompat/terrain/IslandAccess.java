@@ -107,6 +107,7 @@ public final class IslandAccess {
     public Map<String,String> families() { requireActive(); return families; }
 
     public boolean active() { return active.getAsBoolean(); }
+    public boolean owns(Main main) { return active() && binding == main.binding(); }
     public boolean sameProvider(IslandAccess other) { return other != null && binding == other.binding && active(); }
     private void requireActive() { if (!active()) throw new Unavailable(Reason.EXPIRED); }
 

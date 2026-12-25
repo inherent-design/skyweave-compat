@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package design.inherent.skyweavecompat.prison;
+
+import design.inherent.skyweavecompat.terrain.IslandAccess;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
+import design.inherent.skyweaveprison.PrisonHooks;
+import design.inherent.skyweaveprison.world.MainIslands;
+import design.inherent.skyweaveprison.world.MainIslands.Main;
+import design.inherent.skyweaveprison.world.VisitSweep;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
+import java.util.OptionalInt;
+import net.minecraft.core.BlockPos;
+
+/** The level thread selects the saved generator. Workers retain only the immutable survey. */
+public final class RegionalPrison implements MainIslands.Regional, MainIslands.Surface {
+    private final IslandAccess access;
+
+    public RegionalPrison(IslandAccess access) {
+        this.access = access;
+    }
+
+    public static void register() {
+        var previous = PrisonHooks.mainIslands;
+        var settings = PrisonHooks.islandSettings;
+        PrisonHooks.mainIslands = level -> {
+            if (!RegionalWorld.owns(level)) return previous.apply(level);
+            var survey = new RegionalPrison(IslandAccess.open(level));
+            return new MainIslands(2048, 0, survey, survey);
+        };
+        PrisonHooks.islandSettings = level -> RegionalWorld.owns(level)
+                ? "skyweave:island_survey_v1/court-1" : settings.apply(level);
+    }
+
+    private static String encode(String value) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static Main anchor(IslandAccess.Main main) {
+        var p = main.center();
+        var b = main.bounds();
+        String destination = encode(main.source()) + "/" + encode(main.profile()) + "/" + main.id().key();
+        var key = new MainIslands.Key(p.getX(), p.getZ(), main.id().cluster(), destination);
+        return new Main(key, p.getX(), p.getY(), p.getZ(), b.minX(), b.minY(), b.minZ(),
+                b.maxX(), b.maxY(), b.maxZ(), main);
+    }
+
+    @Override public List<Main> mains(int minX, int minZ, int maxX, int maxZ) {
+        return access.mains(minX, minZ, maxX, maxZ, 256).stream().map(RegionalPrison::anchor).toList();
+    }
+
+    @Override public boolean current(Main main) {
+        return main.witness() instanceof IslandAccess.Main bound && access.owns(bound) && anchor(bound).equals(main);
+    }
+
+    @Override public boolean visited(Main main, VisitSweep sweep) {
+        if (!current(main)) return false;
+        var bound = (IslandAccess.Main) main.witness();
+        var at = sweep.to();
+        var pos = BlockPos.containing(at.x(), at.y(), at.z());
+        // A crossing of projected bounds alone cannot award a stacked peer's visit.
+        var nearest = access.column(pos).stream().filter(layer -> layer.run().min() <= pos.getY())
+                .max(java.util.Comparator.comparingInt(layer -> layer.run().end())).orElse(null);
+        if (nearest == null) return false;
+        var run = nearest.run();
+        return !run.fringe() && run.id().cluster() == bound.id().cluster()
+                && run.id().member() == bound.id().member() && pos.getY() <= run.end() + sweep.policy().above();
+    }
+
+    @Override public OptionalInt feet(Main main, int x, int z) {
+        if (!current(main)) return OptionalInt.empty();
+        var bound = (IslandAccess.Main) main.witness();
+        return access.floors(x, z).stream().filter(floor -> floor.on(bound))
+                .mapToInt(IslandAccess.Floor::feetY).max();
+    }
+
+    @Override public boolean belongs(Main main, int x, int z) {
+        return feet(main, x, z).isPresent();
+    }
+
+    @Override public boolean previewsDry(Main main, int x, int z) {
+        return belongs(main, x, z);
+    }
+}

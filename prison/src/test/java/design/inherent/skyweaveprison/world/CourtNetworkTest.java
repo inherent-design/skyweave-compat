@@ -213,7 +213,7 @@ class CourtNetworkTest {
             });
         }
         assertEquals(EnumSet.allOf(CourtRooms.Family.class),seen);
-        assertEquals(EnumSet.allOf(PrisonSpatialPlan.Fixture.class),roles);
+        assertEquals(EnumSet.range(PrisonSpatialPlan.Fixture.TABLE,PrisonSpatialPlan.Fixture.SERVICE),roles);
     }
 
     private static At relative(CourtNetwork.Socket socket, int x, int floor, int z) {
@@ -569,7 +569,7 @@ class CourtNetworkTest {
     }
 
     private static At inside(CourtNetwork.Socket socket,CourtRooms.Room room,int x,int y,int z) {
-        return relative(socket,room.side()*(socket.radius()+12+x),room.floor()+y,20+socket.radius()+room.center()+z);
+        return relative(socket,room.side()*(socket.radius()+socket.doorDepth()+x),room.floor()+y,20+socket.radius()+room.center()+z);
     }
 
     private static void transverseFlight(Walk walk,CourtNetwork.Socket s,CourtRooms.Room room,int x,int base,int sign) {
@@ -737,7 +737,7 @@ class CourtNetworkTest {
     private static void verifyDirectory(Walk walk,CourtNetwork.Socket socket,long seed) {
         var doors=new HashSet<At>();
         var names=new HashSet<String>();
-        for (var level:RoomDirectory.Level.values()) {
+        for (var level:RoomDirectory.Level.legacy()) {
             var page=RoomDirectory.doors(socket,seed,ROOMS,level);
             assertEquals(level==RoomDirectory.Level.UPPER ? 5 : 6,page.size());
             assertEquals(1,page.getFirst().side());
@@ -1182,6 +1182,11 @@ class CourtNetworkTest {
     @Test void currentFurnishedConstructionConnectsEveryFamilyAndBothTravelDirections() {
         var policy=currentConstruction();
         threeAnchors(policy);
+        learnedRoutes(policy);
+        learnedRoutes(shaped(new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0)));
+    }
+
+    private void learnedRoutes(CourtPolicy policy) {
         var anchors=List.of(main(-1,0,-1,32,0),main(0,0,1493,571,1),main(1,0,2860,83,176));
         var source=new MainIslands(1494,1,(x,z)->z==0 && Math.abs(x)<=1 ? anchors.get(x+1) : null);
         var floors=new HashSet<Integer>();
@@ -1210,8 +1215,8 @@ class CourtNetworkTest {
                     if(from==to || Math.abs(from-to)>1)continue;
                     var a=anchors.get(from);var b=anchors.get(to);
                     double limit=2*Math.hypot(a.projectedX()-b.projectedX(),a.projectedZ()-b.projectedZ())+64;
-                    assertTrue(paths.containsKey(nodes.get(to)),"C8 missing route "+seed+" "+from+" -> "+to);
-                    assertTrue(paths.get(nodes.get(to))<=limit,"C8 walking budget "+seed+" "+from+" -> "+to);
+                    assertTrue(paths.containsKey(nodes.get(to)),"C"+policy.version()+" missing route "+seed+" "+from+" -> "+to);
+                    assertTrue(paths.get(nodes.get(to))<=limit,"C"+policy.version()+" walking budget "+seed+" "+from+" -> "+to);
                 }
             }
         }
@@ -1657,5 +1662,738 @@ class CourtNetworkTest {
         assertTrue(empty.structure().standable(new PrisonSpatialPlan.Point(128,16,255)));
         var duplicate = new MainIslands(1500,1,(x,z)->z==0 && (x==0 || x==1) ? main(x,z,1500,0,x) : null);
         assertThrows(IllegalStateException.class,()->new CourtNetwork(0,POLICY,duplicate).plan(0,0));
+    }
+
+    private static CourtPolicy shaped(CourtShape shape) {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,currentConstruction()).getOrThrow().getAsJsonObject();
+        json.addProperty("version",shape.program()!=null?(shape.program().regionPitch().isPresent()?12:11):shape.dressing().isPresent()?10:9);
+        assertTrue(CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).error().isPresent());
+        json.add("shape",CourtShape.CODEC.encodeStart(JsonOps.INSTANCE,shape).getOrThrow());
+        var result=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+        json.addProperty("version",8);
+        assertTrue(CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).error().isPresent());
+        return result;
+    }
+
+    @Test void shapedRoutes() {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        for (var shape:List.of(new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0),
+                new CourtShape(32,5,6,24,9,13,4,3,2,4,448,153),
+                new CourtShape(10,1,2,12,4,7,0,0,0,0,336,27),
+                new CourtShape(24,4,4,36,7,6,3,2,1,3,384,97),layered(FULL),
+                new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0,Optional.of(FULL)))) {
+            var policy=shaped(shape);
+            for (int seed:new int[]{0,1,2,42}) {
+                var walk=new Walk(new CourtNetwork(seed,policy,source)) {
+                    @Override boolean clear(At point) {
+                        return super.clear(point) && at(point.step(0,1,0))!=EXIT && switch(at(point)) {
+                            case FITTING,BARS,CROSS_BARS,BENCH,TRIM,TROUGH,SKY -> false;
+                            default -> true;
+                        };
+                    }
+                };
+                var district=walk.district(-1,4);
+                var socket=district.sockets().getFirst();
+                var summary=district.summaries().getFirst();
+                var start=relative(socket,0,0,2);
+                var reached=walk.distances(start,-150,150,-150,150);
+                var rooms=new ShapedRooms(shape,socket.radius()).program(ROOMS,CourtRooms.roomRandom(seed));
+                assertEquals(rooms.size(),summary.rooms());
+                for (var room:rooms) {
+                    var door=relative(socket,room.side()*(socket.radius()+shape.door()),room.floor(),
+                            20+socket.radius()+room.center());
+                    assertTrue(reached.containsKey(door),seed+" "+shape+" "+door+" "+room);
+                }
+                for (var band:RoomDirectory.Level.available(socket)) {
+                    for (var door:RoomDirectory.doors(socket,seed,ROOMS,band)) {
+                        checkProgress(walk,door.route());
+                        checkProgress(walk,door.route().reversed());
+                        var pos=door.entrance();
+                        var d=walk.district(pos.x(),pos.z());
+                        assertTrue(CourtInspection.describe(d,seed,ROOMS,pos.x(),pos.y()+32,pos.z()).contains(door.name()));
+                        assertTrue(CourtInspection.nearby(d.structure(),pos.x(),pos.y()+32,pos.z()).startsWith("Y"+(pos.y()+32)+" "));
+                    }
+                }
+                System.out.println(seed+" "+summary+" reached "+reached.size());
+            }
+        }
+    }
+
+    @Test void shapedOrdersAndLimits() {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        for (int seed=0;seed<64;seed++) {
+            var shape=new CourtShape(32,5,6,12+seed%17,3+seed%7,3+seed%8,4,3,2,4,448,153);
+            var network=new CourtNetwork(seed,shaped(shape),source);
+            var west=network.plan(-1,0);
+            var east=network.plan(0,0);
+            assertEquals(east.structure().volumes(),network.plan(0,0).structure().volumes());
+            assertEquals(west.structure().volumes(),network.plan(-1,0).structure().volumes());
+            assertEquals(west.sockets().getFirst(),east.complexes().getFirst());
+            assertTrue(east.sockets().isEmpty());
+            assertTrue(west.summaries().getFirst().rooms()<=32);
+        }
+    }
+
+    @Test void galleryDividerMeetsTheTransverseFlightWithoutChangingSavedEight() {
+        var main=new MainIslands.Main(new MainIslands.Key(0,2,1795058285171725702L),
+                1709,478,5813,821,58,4989,2597,898,6637);
+        var source=new MainIslands(2400,1,(x,z)->x==0 && z==2 ? main : null);
+        var before=new Walk(new CourtNetwork(42,currentConstruction(),source));
+        // World Y120 includes the 32-block profile offset.
+        var gap=new At(168,88,766);
+        assertEquals(TRIM,before.at(gap.step(-1,0,0)));
+        assertEquals(TRIM,before.at(gap.step(1,0,0)));
+        assertEquals(AIR,before.at(gap));
+        assertEquals(TRIM,before.at(gap.step(0,1,0)));
+
+        var policy=shaped(new CourtShape(17,3,3,30,3,3,2,1,1,2,336,0));
+        var after=new Walk(new CourtNetwork(42,policy,source));
+        var owner=after.district(213,726).sockets().getFirst();
+        var gallery=owner.program(42,ROOMS).stream().filter(r->r.family()==CourtRooms.Family.GALLERY)
+                .findFirst().orElseThrow();
+        int side=gallery.side(),floor=gallery.floor()+6,center=20+owner.radius()+gallery.center();
+        int u=owner.radius()+owner.doorDepth();
+        for (int x=8;x<=10;x++)
+            assertEquals(TRIM,after.at(relative(owner,side*(u+x),floor,center-4)),"gallery divider "+x);
+        for (int z=-7;z<=-5;z++)
+            assertTrue(after.clear(relative(owner,side*(u+9),floor,center+z)));
+    }
+
+    @Test void previewEnvelopesMatchActualClippedShells() {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        var rotations=new HashSet<Integer>();
+        int repeats=0,doors=0;
+        for (var policy:List.of(currentConstruction(),shaped(new CourtShape(32,5,6,24,9,13,4,3,2,4,448,153)),shaped(layered(FULL)))) {
+            var settings=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,policy).getOrThrow().getAsJsonObject();
+            for (int seed=0;seed<12;seed++) {
+                var network=new CourtNetwork(seed,policy,source);
+                var seen=new HashMap<String,PrisonPieces.Piece>();
+                for (int x=-1;x<=0;x++) for (int z=0;z>=-1;z--) {
+                    var d=network.plan(x,z);
+                    var pieces=PrisonPieces.describe(d,seed,policy,32,x,z);
+                    var shells=new HashSet<String>();
+                    for (var v:d.structure().volumes()) {
+                        String name=v.id().substring(0,v.id().lastIndexOf('_'));
+                        if (name.startsWith("room/") || name.equals("cap_and_walls") || name.equals("annex"))
+                            assertTrue(shells.add(name+v.box()));
+                    }
+                    for (var piece:pieces) {
+                        rotations.add(piece.turns());
+                        var prior=seen.putIfAbsent(piece.id(),piece);
+                        if (prior!=null) {assertEquals(prior,piece);repeats++;}
+                        for (var field:piece.controls()) {
+                            var value=settings;
+                            var keys=field.split("[.]");
+                            for (int i=0;i<keys.length-1;i++) value=value.getAsJsonObject(keys[i]);
+                            assertTrue(value.has(keys[keys.length-1]),field);
+                        }
+                        var b=piece.bounds();
+                        var clip=new PrisonSpatialPlan.Box(Math.max(0,b.minX()-x*256),b.minY()-32,Math.max(0,b.minZ()-z*256),
+                                Math.min(256,b.maxX()-x*256),b.maxY()-32,Math.min(256,b.maxZ()-z*256));
+                        String name=piece.kind().equals("room") ? "room/"+piece.family()
+                                : piece.family().equals("primary") ? "cap_and_walls" : "annex";
+                        assertTrue(shells.remove(name+clip),piece::toString);
+                        var door=piece.door();
+                        if (door!=null && door.x()>>8==x && door.z()>>8==z) {
+                            assertEquals(b.minY()+1,door.y());
+                            assertEquals(AIR,d.structure().materialAt(door.x()&255,door.y()-32,door.z()&255));
+                            doors++;
+                        }
+                    }
+                    assertTrue(shells.isEmpty(),shells::toString);
+                }
+            }
+        }
+        assertEquals(4,rotations.size());
+        assertTrue(repeats>0 && doors>0);
+    }
+
+    private static final Dressing FULL=new Dressing(100,100,42,2048,8,16);
+
+    private static CourtShape layered(Dressing d) {
+        return new CourtShape(32,5,6,24,9,13,4,3,2,4,448,153,Optional.of(d));
+    }
+
+    @Test void reservationsAndIndependentDressingStreams() {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        int maxFits=0,maxProcessing=0,maxBoxes=0,maxChunk=0,extras=0;
+        var families=EnumSet.noneOf(CourtRooms.Family.class);
+        for (int seed=0;seed<48;seed++) {
+            var rich=new CourtNetwork(seed,shaped(layered(FULL)),source);
+            var bare=new CourtNetwork(seed,shaped(layered(new Dressing(0,0,0,0,0,0))),source);
+            var first=rich.plan(-1,0);
+            var socket=first.sockets().getFirst();
+            for (var room:socket.program(seed,ROOMS)) families.add(room.family());
+            int fits=0,processing=0,caches=0,blocks=0,lamps=0,extra=0;
+            for (int x=-1;x<=0;x++) for (int z=0;z>=-1;z--) {
+                var full=rich.plan(x,z);
+                var baseline=bare.plan(x,z);
+                assertEquals(baseline.summaries(),full.summaries());
+                var structure=full.structure();
+                for (var e:baseline.structure().fittings().entrySet())
+                    assertEquals(e.getValue(),structure.fittings().get(e.getKey()));
+                var chunk=new HashMap<Integer,Integer>();
+                for (var e:structure.fittings().entrySet()) {
+                    fits++;
+                    var p=e.getKey();
+                    maxChunk=Math.max(maxChunk,chunk.merge((p.x()>>4)*16+(p.z()>>4),1,Integer::sum));
+                    var role=e.getValue().fixture();
+                    if (role.cache()) caches++;
+                    if (role==PrisonSpatialPlan.Fixture.STOVE || role==PrisonSpatialPlan.Fixture.FURNACE) processing++;
+                    if (!baseline.structure().fittings().containsKey(p)) {
+                        assertEquals(PrisonSpatialPlan.Fixture.TABLE,role);
+                        extra++;
+                    }
+                }
+                maxBoxes=Math.max(maxBoxes,structure.volumes().size());
+                for (var v:structure.volumes()) if (v.id().startsWith("detail/")) {
+                    var b=v.box();
+                    blocks+=(b.maxX()-b.minX())*(b.maxY()-b.minY())*(b.maxZ()-b.minZ());
+                    if (v.material()==LIGHT) lamps++;
+                }
+                if (x==-1 && z==0) assertEquals(first.structure().volumes(),structure.volumes());
+            }
+            assertTrue(fits<=64 && processing<=16 && caches<=16 && blocks>0 && blocks<=2048 && lamps<=16 && extra<=8);
+            maxFits=Math.max(fits,maxFits); maxProcessing=Math.max(processing,maxProcessing);
+            extras+=extra;
+        }
+        System.out.println("C10 max fittings "+maxFits+" processing "+maxProcessing+" chunk fittings "+maxChunk+
+                " clipped volumes "+maxBoxes+" extras "+extras+" families "+families);
+        assertTrue(extras>0);
+        assertEquals(EnumSet.allOf(CourtRooms.Family.class),families);
+    }
+
+    private static Dressing occupied() {
+        var rules=new HashMap<String,RoomProgram.Rule>();
+        for(var f:CourtRooms.Family.values()) rules.put(RoomProgram.id(f),new RoomProgram.Rule(7,35,3,"tools"));
+        for(var name:List.of("pantry","changing","holding","interview","loading","plant","exercise",
+                "recreation","morgue","evidence","lift")) rules.put(name,new RoomProgram.Rule(0,35,2,"food"));
+        return new Dressing(100,100,42,2048,8,16,Optional.of(new RoomProgram(100,14,60,100,100,100,3,100,5,rules)));
+    }
+
+    @Test void regionalProfilesPreserveRoutesAndCoverEveryKitchenRole() {
+        var rules=occupied().program().orElseThrow().rooms();
+        var settings=new Dressing(100,100,42,2048,8,16,Optional.of(
+                new RoomProgram(100,50,60,100,100,100,3,100,5,rules,Optional.of(768))));
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        var policy=shaped(new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0,Optional.of(settings)));
+        var roles=EnumSet.noneOf(PrisonSpatialPlan.Fixture.class);
+        var names=new HashSet<String>();
+        for(int seed=0;seed<32;seed++) {
+            var network=new CourtNetwork(seed,policy,source);
+            var field=CourtRegion.sample(seed,a.blockX(),a.blockZ(),768);
+            names.add(field.character());
+            for(int x=-1;x<=0;x++) for(int z=-1;z<=0;z++) {
+                var d=network.plan(x,z);
+                assertEquals(field.height(),d.complexes().getFirst().height());
+                assertEquals(field.character(),PrisonRegions.describe(d,seed,policy).getFirst().character());
+                d.structure().fittings().values().forEach(f->roles.add(f.fixture()));
+                PrisonProgram.describe(d,seed,policy,32,x,z);
+            }
+        }
+        assertEquals(Set.of("housing","institution","abyss","machinery"),names);
+        assertTrue(roles.containsAll(List.of(PrisonSpatialPlan.Fixture.WOK,PrisonSpatialPlan.Fixture.RACK,PrisonSpatialPlan.Fixture.OIL)));
+        checkFaces(settings);
+    }
+
+    @Test void occupiedCompositionAndPersonalStores() {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        var policy=shaped(layered(occupied()));
+        var config=policy.shape().orElseThrow().program();
+        var wings=new TreeSet<String>();
+        var families=new TreeSet<String>();
+        int[] amounts=new int[4];
+        int maintained=0,count=0,chests=0;
+        for(int seed=0;seed<64;seed++) {
+            var network=new CourtNetwork(seed,policy,source);
+            var socket=network.plan(-1,0).sockets().getFirst();
+            var program=socket.program(seed,ROOMS);
+            for(var room:program) {
+                var state=config.resolve(seed^socket.main().key().seed(),room);
+                if(!state.attachment().isEmpty()) wings.add(state.attachment());
+                families.add(RoomProgram.id(room.family()));
+                if(state.condition().equals("staffed")) maintained++;
+                count++;
+            }
+            int stores=0,positions=0;
+            var seen=new HashMap<String,PrisonProgram.Room>();
+            for(int x=-1;x<=0;x++) for(int z=-1;z<=0;z++) {
+                var district=network.plan(x,z);
+                var overlay=PrisonProgram.describe(district,seed,policy,32,x,z);
+                overlay.rooms().forEach((key,value)->{
+                    var prior=seen.putIfAbsent(key,value);
+                    if(prior!=null) assertEquals(prior,value);
+                });
+                var fits=district.structure().fittings();
+                assertEquals(fits.size(),overlay.equipment().size());
+                positions+=fits.size();
+                for(var fit:fits.values()) if(fit.fixture().cache()) {
+                    stores++;
+                    if(fit.chest()) chests++;
+                    assertTrue(fit.table().startsWith("stores/"));
+                    amounts[Integer.parseInt(fit.table().substring(fit.table().length()-1))]++;
+                }
+            }
+            assertTrue(positions<=64 && stores<=16);
+        }
+        System.out.println("C11 rooms="+count+" maintained="+maintained+" families="+families+
+                " attachments="+wings+" stores="+Arrays.toString(amounts)+" chests="+chests);
+        assertEquals(11,wings.size());
+        assertEquals(26,families.size());
+        assertTrue(chests>0 && amounts[0]>amounts[1] && amounts[1]>amounts[2] && amounts[2]>amounts[3]);
+    }
+
+    @Test void occupiedWorkFacesAndRoutes() { checkFaces(occupied()); }
+    @Test void dressedWorkFacesAndRoutes() { checkFaces(FULL); }
+    private void checkFaces(Dressing options) { checkFaces(options,false); }
+
+    private static CourtPolicy interiors(CourtPolicy old) {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,old).getOrThrow().getAsJsonObject();
+        json.addProperty("version",13);
+        return CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+    }
+
+    private static CourtPolicy originalAbyssPolicy() {
+        var settings=new Dressing(100,100,42,2048,8,16,Optional.of(
+                new RoomProgram(100,50,60,100,100,100,3,100,5,occupied().program().orElseThrow().rooms(),Optional.of(768))));
+        return interiors(shaped(new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0,Optional.of(settings))));
+    }
+
+    private static CourtPolicy abyssPolicy(CourtPolicy old) {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,old).getOrThrow().getAsJsonObject();
+        json.addProperty("version",14);
+        return CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+    }
+
+    @Test void distantTilesExactlyCoverAbyssAndNeighbor() {
+        var a=main(0,2,1709,5813,1709L);
+        var network=new CourtNetwork(42,abyssPolicy(originalAbyssPolicy()),new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null));
+        for (int dz:new int[]{2,3}) {
+            var plan=network.plan(0,dz).structure();
+            var covered=new BitSet(65536);
+            int[] tiles={0};
+            for (int cx=0;cx<16;cx++) for (int cz=0;cz<16;cz++) {
+                plan.columnTiles(cx,cz,(left,near,right,far,runs)->{
+                    assertTrue(left<right && near<far && left>=0 && near>=0 && right<=256 && far<=256);
+                    tiles[0]++;
+                    for (int x=left;x<right;x++) for (int z=near;z<far;z++) {
+                        int index=x*256+z;
+                        assertFalse(covered.get(index));
+                        covered.set(index);
+                        assertEquals(plan.column(x,z),runs);
+                    }
+                });
+            }
+            assertEquals(65536,covered.cardinality());
+            assertTrue(tiles[0]<32768,"Expected repeated columns in the upper court");
+            System.out.println("C14 district 0,"+dz+" tiles="+tiles[0]+" columns="+covered.cardinality());
+        }
+    }
+
+    @Test void shapedCachesUseRevisionSpecificTables() {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,abyssPolicy(originalAbyssPolicy())).getOrThrow().getAsJsonObject();
+        var a=main(0,2,1709,5813,1709L);
+        for(int version:List.of(15,16,17)) {
+            json.addProperty("version",version);
+            var policy=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+            var network=new CourtNetwork(42,policy,new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null));
+            int seen=0;
+            for(int dx=0;dx<=1;dx++) for(int dz=2;dz<=3;dz++)
+                for(var fit:network.plan(dx,dz).structure().fittings().values()) if(fit.fixture().cache()) {
+                    assertTrue(fit.table().startsWith(version==17?"provisions/":version==16?"reserves/":"stores/"));
+                    if(version==17) {
+                        assertEquals(fit.table().endsWith("_3"),fit.shulker());
+                        if(fit.table().endsWith("_0")) assertTrue(fit.chest() || fit.pot());
+                        if(fit.table().endsWith("_2")) assertFalse(fit.pot());
+                    } else assertEquals(version==16 && fit.table().endsWith("_2"),fit.pot());
+                    assertFalse(fit.chest() && fit.pot());
+                    seen++;
+                }
+            assertTrue(seen>0);
+        }
+    }
+
+    @Test void fractionalScoresKeepRoomCaps() {
+        var rules=abyssPolicy(originalAbyssPolicy()).shape().orElseThrow().dressing().orElseThrow().program().orElseThrow();
+        var map=new HashMap<>(rules.rooms());
+        map.put("kitchen",new RoomProgram.Rule(7,50,2,"food",1825));
+        var program=new RoomProgram(65,14,60,54,35,55,3,120,4,map);
+        int paid=0;
+        for(int i=0;i<10000;i++) {
+            int tier=program.stock("kitchen","abandoned",i,false);
+            assertTrue(tier<=2);
+            if(tier>0) paid++;
+            assertTrue(program.stock("kitchen","worn",i,false)>0);
+        }
+        assertTrue(paid>4700 && paid<5150);
+    }
+
+    @Test void hiddenStock() {
+        var rules=abyssPolicy(originalAbyssPolicy()).shape().orElseThrow().dressing().orElseThrow().program().orElseThrow();
+        var map=new HashMap<>(rules.rooms());
+        map.put("maintenance",new RoomProgram.Rule(6,45,3,"tools"));
+        var program=new RoomProgram(65,14,60,54,35,55,3,120,4,map);
+        var counts=new int[4];
+        for(int i=0;i<10000;i++) {
+            var key=i*0x9e3779b97f4a7c15L;
+            var tier=program.stock("maintenance","abandoned",key,true);
+            counts[tier]++;
+            assertEquals(program.tier("maintenance","abandoned",key),program.stock("maintenance","abandoned",key,false));
+        }
+        assertEquals(0,counts[0]+counts[1]);
+        assertTrue(counts[3]>2300 && counts[3]<2700);
+        assertEquals(0,new RoomProgram(65,14,60,54,35,55,3,0,4,map).stock("maintenance","staffed",42,true));
+    }
+
+    @Test void furnitureSupports() {
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,abyssPolicy(originalAbyssPolicy())).getOrThrow().getAsJsonObject();
+        json.addProperty("version",15);
+        var policy=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+        var found=new HashSet<CourtRooms.Family>();
+        for(int i=0;i<72 && found.size()<3;i++) {
+            var a=main(0,2,1709,5813,1709L+i);
+            var src=new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null);
+            var walk=new Walk(new CourtNetwork(42,policy,src));
+            var socket=walk.district(213,726).sockets().getFirst();
+            for(var room:socket.program(42,policy.rooms().orElseThrow())) {
+                switch(room.family()) {
+                    case CHECKPOINT -> {
+                        for(int x:new int[]{3,8}) assertEquals(IRON,walk.at(inside(socket,room,x,2,2)));
+                        assertEquals(BARS.rotated(socket.turns()),walk.at(inside(socket,room,5,2,2)));
+                    }
+                    case LAUNDRY -> {
+                        for(int x:new int[]{3,17}) assertEquals(IRON,walk.at(inside(socket,room,x,4,-6)));
+                        assertEquals(BARS.rotated(socket.turns()),walk.at(inside(socket,room,5,4,-6)));
+                    }
+                    case DORM -> {
+                        for(int side:new int[]{-1,1}) {
+                            assertEquals(WOOD,walk.at(inside(socket,room,4,2,7*side)));
+                            assertEquals(IRON,walk.at(inside(socket,room,4,3,6*side)));
+                            assertEquals(COT,walk.at(inside(socket,room,4,4,6*side)));
+                        }
+                    }
+                    default -> { continue; }
+                }
+                found.add(room.family());
+            }
+        }
+        assertEquals(3,found.size(),found.toString());
+    }
+
+    @Test void gantryClearance() {
+        var legacy=abyssPolicy(originalAbyssPolicy());
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,legacy).getOrThrow().getAsJsonObject();
+        json.addProperty("version",15);
+        var policy=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+        var turns=new HashSet<Integer>();
+        for(int i=0;i<32 && turns.size()<4;i++) {
+            var a=main(0,2,1709,5813,1709L+i);
+            var src=new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null);
+            var walk=new Walk(new CourtNetwork(42,policy,src));
+            var socket=walk.district(213,726).sockets().getFirst();
+            if(!turns.add(socket.turns())) continue;
+            var old=new Walk(new CourtNetwork(42,legacy,src));
+            assertEquals(TRIM,old.at(relative(socket,71,socket.shoulder()+13,-33)));
+            int layer=0;
+            for(int y=socket.shoulder()+12;y<socket.height()-9;y+=56) {
+                int z=layer++%2==0?-33:36;
+                for(int x=-94;x<=94;x++) {
+                    assertEquals(DECK,walk.at(relative(socket,x,y,z)));
+                    for(int dy=1;dy<=2;dy++) assertEquals(AIR,walk.at(relative(socket,x,y+dy,z)));
+                }
+            }
+        }
+        assertEquals(4,turns.size());
+    }
+
+    @Test void expandedAbyssAcrossSeams() {
+        var old=originalAbyssPolicy();
+        var policy=abyssPolicy(old);
+        var turns=new HashSet<Integer>();
+        for(int i=0;i<32 && turns.size()<4;i++) {
+            var a=main(0,2,1709,5813,1709L+i);
+            var src=new MainIslands(2400,1,(x,z)->x==0 && z==2 ? a:null);
+            var walk=new Walk(new CourtNetwork(42,policy,src));
+            var socket=walk.district(213,726).sockets().getFirst();
+            assertEquals(449,socket.height());
+            if(!turns.add(socket.turns())) continue;
+            for(int edge:new int[]{-96,96}) {
+                assertEquals(WALL,walk.at(relative(socket,edge,250,0)));
+                assertEquals(WALL,walk.at(relative(socket,0,250,edge)));
+            }
+            for(int x=-95;x<=95;x++) {
+                assertEquals(SKY,walk.at(relative(socket,x,447,0)));
+                assertEquals(WALL,walk.at(relative(socket,x,448,0)));
+            }
+            int throat=socket.radius()+20;
+            for(int y=socket.shoulder()-3;y<=socket.shoulder()+2;y++)
+                assertEquals(AIR,walk.at(relative(socket,0,y,throat)));
+            int deck=socket.shoulder()+12;
+            for(int x=-90;x<=90;x++) {
+                assertEquals(DECK,walk.at(relative(socket,x,deck,-34)));
+                assertEquals(RAIL_NORTH.rotated(socket.turns()),walk.at(relative(socket,x,deck+1,-34)));
+                assertEquals(RAIL_SOUTH.rotated(socket.turns()),walk.at(relative(socket,x,deck+1,-32)));
+            }
+            assertEquals(153,new CourtNetwork(42,old,src).plan(0,2).sockets().getFirst().height());
+            var other=main(1,2,1709+8*180,5813,56);
+            var busy=new MainIslands(2400,1,(x,z)->z!=2?null:x==0?a:x==1?other:null);
+            assertEquals(153,new CourtNetwork(42,policy,busy).plan(0,2).sockets().getFirst().height());
+        }
+        assertEquals(4,turns.size());
+    }
+
+    @Test void backedRoomsAndInspectionWalks() {
+        var settings=new Dressing(100,100,42,2048,8,16,Optional.of(
+                new RoomProgram(100,50,60,100,100,100,3,100,5,occupied().program().orElseThrow().rooms(),Optional.of(768))));
+        var policy=interiors(shaped(new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0,Optional.of(settings))));
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        int mirrors=0,forges=0,covers=0,lamps=0,beds=0,bags=0;
+        var seen=new HashSet<Integer>();
+        for(int seed=0;seed<32;seed++) {
+            var walk=new Walk(new CourtNetwork(seed,policy,source));
+            var socket=walk.district(-1,4).sockets().getFirst();
+            seen.add(socket.turns());
+            for(int dx=-1;dx<=0;dx++) for(int dz=-1;dz<=0;dz++) {
+                var plan=walk.district(dx,dz).structure();
+                for(var volume:plan.volumes()) {
+                    var m=volume.material();
+                    if(volume.id().startsWith("screen_")) assertEquals(GLASS,m);
+                    boolean lamp=m.name().startsWith("CAGE_") || m.name().startsWith("BLUE_");
+                    if(!lamp && !m.bedding() && m!=LINEN && m!=BLANKET) continue;
+                    var b=volume.box();
+                    for(int x=b.minX();x<b.maxX();x++) for(int y=b.minY();y<b.maxY();y++)
+                    for(int z=b.minZ();z<b.maxZ();z++) {
+                        if(plan.materialAt(x,y,z)!=m) continue;
+                        var at=new At(256*dx+x,y,256*dz+z);
+                        if(m.bedding()) {
+                            boolean head=m.name().contains("_HEAD_");
+                            var other=PrisonSpatialPlan.Material.valueOf(head?m.name().replace("_HEAD_","_FOOT_"):
+                                    m.name().replace("_FOOT_","_HEAD_"));
+                            int step=head?-1:1;
+                            int sx=new int[]{0,1,0,-1}[m.facing()],sz=new int[]{-1,0,1,0}[m.facing()];
+                            assertEquals(other,walk.at(at.step(step*sx,0,step*sz)),m+" at "+at);
+                            assertEquals(AIR,walk.at(at.step(0,1,0)),m+" clearance "+at);
+                            assertTrue(walk.at(at.step(0,-1,0)).solid(),m+" support "+at);
+                            if(head) {
+                                if(m.name().startsWith("BAG_")) bags++;
+                                else beds++;
+                            }
+                        } else if(lamp) {
+                            int facing=m.facing();
+                            int sx=new int[]{0,1,0,-1}[facing],sz=new int[]{-1,0,1,0}[facing];
+                            var support=walk.at(at.step(-sx,0,-sz));
+                            assertTrue(support==WALL || support==CELL_BRICK,"Lamp backing "+at+" "+support+" "+m);
+                            lamps++;
+                        } else {
+                            var support=walk.at(at.step(0,-1,0));
+                            assertTrue(support==COT || support==QUARTZ,"Bedding support "+at+" "+support);
+                            covers++;
+                        }
+                    }
+                }
+            }
+            for(var room:socket.program(seed,ROOMS)) {
+                if(room.family()==CourtRooms.Family.RESTROOM) {
+                    for(int i=3;i<=8;i++) for(int h=2;h<=3;h++) {
+                        assertEquals(MIRROR_NORTH.rotated(socket.turns()),walk.at(inside(socket,room,i,h,4)));
+                        assertEquals(WALL,walk.at(inside(socket,room,i,h,5)));
+                        assertEquals(AIR,walk.at(inside(socket,room,i,h,3)));
+                    }
+                    mirrors++;
+                }
+                if(room.family()==CourtRooms.Family.FORGE) {
+                    for(int h=10;h<=17;h++) {
+                        assertEquals(IRON,walk.at(inside(socket,room,5,h,-10)));
+                        assertEquals(WALL,walk.at(inside(socket,room,5,h,-11)));
+                    }
+                    assertEquals(DECK,walk.at(inside(socket,room,5,12,-9)));
+                    assertEquals(AIR,walk.at(inside(socket,room,5,13,-9)));
+                    forges++;
+                }
+            }
+        }
+        assertEquals(4,seen.size());
+        assertTrue(mirrors>0 && forges>0 && covers>0 && lamps>0);
+        System.out.println("C13 mirrors "+mirrors+", forges "+forges+", covers "+covers+", lamps "+lamps+", beds "+beds+", bags "+bags);
+        assertTrue(beds>0 && bags>0);
+        checkFaces(settings,true);
+    }
+
+    @Test void provisionWorkFacesAndLids() {
+        checkFaces(originalAbyssPolicy().shape().orElseThrow().dressing().orElseThrow(),true,true);
+    }
+
+    private void checkFaces(Dressing options,boolean backed) {
+        checkFaces(options,backed,false);
+    }
+
+    private void checkFaces(Dressing options,boolean backed,boolean provisions) {
+        var a=main(-1,0,-1,32,0);
+        var source=new MainIslands(2400,1,(x,z)->x==-1 && z==0 ? a : null);
+        var failures=new TreeMap<String,String>();
+        var turns=new HashSet<Integer>();
+        int tested=0,secrets=0,hatches=0;
+        for (var shape:List.of(layered(options),new CourtShape(17,2,3,30,3,3,2,1,1,2,336,0,Optional.of(options)),
+                new CourtShape(24,4,4,12,4,7,4,2,0,0,372,27,Optional.of(options))))
+        for (int seed=0;seed<12;seed++) {
+            var policy=backed?interiors(shaped(shape)):shaped(shape);
+            if(provisions) {
+                var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,policy).getOrThrow().getAsJsonObject();
+                json.addProperty("version",17);
+                policy=CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+            }
+            var walk=new Walk(new CourtNetwork(seed,policy,source)) {
+                @Override boolean clear(At p) {
+                    return super.clear(p) && at(p.step(0,1,0))!=EXIT && switch(at(p)) {
+                        case FITTING,BARS,CROSS_BARS,BENCH,TRIM,TROUGH,SKY -> false;
+                        default -> true;
+                    };
+                }
+            };
+            var socket=walk.district(-1,4).sockets().getFirst();
+            turns.add(socket.turns());
+            var reached=walk.distances(relative(socket,0,0,2),-150,150,-150,150);
+            var program=socket.program(seed,ROOMS);
+            var closed=new HashSet<At>();
+            for (var room:program) {
+                if(shape.program()!=null) {
+                    var state=shape.program().resolve(seed^socket.main().key().seed(),room);
+                    int end=room.family().depth-1;
+                    if(!state.attachment().isEmpty() && room.family()!=CourtRooms.Family.MAINTENANCE &&
+                            !reached.containsKey(inside(socket,room,end+1,0,0))) {
+                        failures.putIfAbsent("annex "+room.family(),seed+" "+state+" "+
+                                java.util.stream.IntStream.range(end-6,end+2).mapToObj(u->walk.at(inside(socket,room,u,1,0))).toList());
+                    }
+                }
+                if (room.family()==CourtRooms.Family.MAINTENANCE) {
+                    int panel=room.family().depth-6;
+                    var approach=inside(socket,room,panel-1,0,0);
+                    assertTrue(reached.containsKey(approach));
+                    assertEquals(PANEL,walk.at(inside(socket,room,panel,1,0)));
+                    assertEquals(PANEL,walk.at(inside(socket,room,panel,2,0)));
+                    var cache=inside(socket,room,panel+3,0,0);
+                    assertEquals(FITTING,walk.at(cache.step(0,1,0)));
+                    closed.add(cache);
+                    if(shape.program()!=null) closed.add(inside(socket,room,room.family().depth+5,0,-3));
+                    // Walking through the opened two-high panel and back needs only two clear body cells.
+                    for (int at=panel-1;at<=panel+2;at++) {
+                        var floor=inside(socket,room,at,0,0);
+                        assertTrue(walk.at(floor).solid());
+                        for (int y=1;y<=2;y++) assertEquals(at==panel ? PANEL : AIR,walk.at(floor.step(0,y,0)));
+                    }
+                    secrets++;
+                }
+                if (room.family()==CourtRooms.Family.KITCHEN) {
+                    assertEquals(FITTING,walk.at(inside(socket,room,7,1,room.family().width/2-1)));
+                    if (!program.contains(new CourtRooms.Room(CourtRooms.Family.MESS,room.side(),room.floor(),room.center()+21))) {
+                        assertEquals(WALL,walk.at(inside(socket,room,10,2,7)));
+                        continue;
+                    }
+                    assertTrue(reached.containsKey(inside(socket,room,10,0,5)));
+                    assertTrue(reached.containsKey(inside(socket,room,10,0,11)));
+                    for (int z=7;z<=9;z++) {
+                        assertEquals(QUARTZ,walk.at(inside(socket,room,10,1,z)));
+                        for (int y=2;y<=3;y++) assertEquals(AIR,walk.at(inside(socket,room,10,y,z)));
+                    }
+                    hatches++;
+                }
+            }
+            for (int x=-1;x<=0;x++) for (int z=-1;z<=0;z++) {
+                var d=walk.district(x*256,z*256);
+                for (var e:d.structure().fittings().entrySet()) {
+                    var p=e.getKey();
+                    var at=new At(x*256+p.x(),p.y()-1,z*256+p.z());
+                    var fit=e.getValue();
+                    var role=fit.fixture();
+                    if(fit.chest() || fit.shulker()) assertEquals(AIR,walk.at(at.step(0,2,0)));
+                    assertTrue(walk.at(at).solid(),at::toString);
+                    boolean plumbing=role==PrisonSpatialPlan.Fixture.TOILET || provisions &&
+                            (role==PrisonSpatialPlan.Fixture.SINK || role==PrisonSpatialPlan.Fixture.BASIN);
+                    int face=fit.facing()^(plumbing?2:0);
+                    // Countertop equipment is reached from the adjacent working floor.
+                    int rise=switch(role) {case WOK,OIL -> 1; case RACK -> 2; default -> 0;};
+                    boolean front=false,any=false;
+                    for (int i=0;i<4;i++) {
+                        var near=at.step(new int[]{0,1,0,-1}[i],-rise,new int[]{-1,0,1,0}[i]);
+                        if (reached.containsKey(near)) {any=true;if(i==face) front=true;}
+                    }
+                    boolean sided=switch(role) {
+                        case SINK,STOVE,TOILET,DESK,BASIN,FURNACE,LOOM,WOK,RACK,OIL -> true;
+                        default -> false;
+                    };
+                    if (closed.contains(at)) {
+                        assertEquals(PrisonSpatialPlan.Fixture.SERVICE,role);
+                        assertFalse(any);
+                    } else if (!any || sided && !front) {
+                        String where=CourtInspection.describe(d,seed,ROOMS,at.x,at.y+33,at.z);
+                        failures.putIfAbsent(role+" "+where.split("\n")[0],seed+" "+at+" "+fit);
+                    }
+                    tested++;
+                }
+            }
+        }
+        assertTrue(hatches>0 && secrets>0);
+        System.out.println("Work faces checked "+tested+" failures "+failures);
+        assertEquals(4,turns.size());
+        assertTrue(failures.isEmpty(),failures::toString);
+    }
+
+    @Test void dressingControlsAreStrictAndDoNotRerollOtherLayers() {
+        var a=main(0,0,1024,1024,7);
+        var source=new MainIslands(2400,1,(x,z)->x==0 && z==0 ? a : null);
+        var policy=shaped(layered(FULL));
+        var json=CourtPolicy.CODEC.encodeStart(JsonOps.INSTANCE,policy).getOrThrow().getAsJsonObject();
+        var before=GenerationFingerprint.of(42,json,"native");
+        var data=json.getAsJsonObject("shape").getAsJsonObject("dressing");
+        for (String k:List.copyOf(data.keySet())) {
+            var old=data.remove(k);
+            assertTrue(CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).isError());
+            data.addProperty(k,-1);
+            assertTrue(CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).isError());
+            data.add(k,old);
+        }
+        data.addProperty("variant",43);
+        assertNotEquals(before,GenerationFingerprint.of(42,json,"native"));
+        json.addProperty("version",9);
+        assertTrue(CourtPolicy.CODEC.parse(JsonOps.INSTANCE,json).isError());
+
+        var all=new CourtNetwork(42,policy,source).plan(0,0);
+        var quiet=new CourtNetwork(42,shaped(layered(new Dressing(100,100,42,0,8,0))),source).plan(0,0);
+        var plain=new CourtNetwork(42,shaped(layered(new Dressing(100,100,42,2048,0,16))),source).plan(0,0);
+        assertEquals(all.structure().fittings(),quiet.structure().fittings());
+        assertEquals(0,quiet.layers().getFirst().detailBlocks());
+        assertTrue(quiet.layers().getFirst().shedDetails()>0);
+        assertEquals(0,plain.layers().getFirst().extraTables());
+        assertTrue(plain.layers().getFirst().shedTables()>0);
+        assertEquals(all.structure().volumes().stream().filter(v->v.id().startsWith("detail/")).map(v->List.of(v.box(),v.material())).toList(),
+                plain.structure().volumes().stream().filter(v->v.id().startsWith("detail/")).map(v->List.of(v.box(),v.material())).toList());
+        var l=all.layers().getFirst();
+        assertEquals(all.structure().fittings().size(),l.fittings());
+        assertEquals(l.processors(),all.structure().fittings().values().stream()
+                .filter(f->f.fixture()==PrisonSpatialPlan.Fixture.STOVE || f.fixture()==PrisonSpatialPlan.Fixture.FURNACE).count());
+        assertTrue(l.processors()>=2);
+        var pieces=PrisonPieces.describe(all,42,policy,32,0,0);
+        var overlay=PrisonDetails.describe(all,pieces,32,0,0);
+        assertEquals(all.layers(),overlay.budgets());
+        assertEquals(l.fittings(),overlay.items().stream().filter(i->i.kind().equals("fitting")).count());
+        assertEquals(l.detailBoxes(),overlay.items().stream().filter(i->i.kind().equals("detail")).count());
+        var ids=new HashSet<String>();
+        for (var item:overlay.items()) {
+            assertTrue(ids.add(item.id()));
+            assertTrue(pieces.stream().anyMatch(p->p.id().equals(item.parentId())),item::toString);
+            if (item.kind().equals("fitting")) {
+                var b=item.bounds();
+                var f=all.structure().fittings().get(new PrisonSpatialPlan.Point(b.minX(),b.minY()-32,b.minZ()));
+                assertEquals(f.facing(),item.facing());
+                assertEquals(f.fixture().name().toLowerCase(Locale.ROOT),item.role());
+            }
+        }
     }
 }

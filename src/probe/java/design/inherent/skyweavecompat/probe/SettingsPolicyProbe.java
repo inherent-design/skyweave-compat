@@ -159,7 +159,7 @@ final class SettingsPolicyProbe {
     }
 
     private static int execute(CommandSourceStack source, String destination) throws Exception {
-        return source.getServer().getCommands().getDispatcher().execute("skyweavecompat settings reload " + destination, source);
+        return source.getServer().getCommands().getDispatcher().execute("skyweave settings " + destination + " reload-live", source);
     }
 
     private static java.util.stream.Stream<String> keys(Component value) {

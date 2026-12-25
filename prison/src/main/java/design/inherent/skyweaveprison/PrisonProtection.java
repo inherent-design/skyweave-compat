@@ -43,10 +43,11 @@ public final class PrisonProtection {
             var chunk=level.getChunkSource().getChunkNow(event.getPos().getX()>>4,event.getPos().getZ()>>4);
             if(chunk==null)return false;
             var state=chunk.getBlockState(event.getPos());
-            if(!GeneratedActions.menu(state))return false;
+            // Only Lootr's converted pot pays out on use. Never admit vanilla insertion.
+            if(state.is(Blocks.DECORATED_POT) || !GeneratedActions.menu(state))return false;
             if(!(level.getChunkSource().getGenerator() instanceof SpatialPrisonGenerator g) || !g.furnished())
                 return state.is(Blocks.BARREL);
-            return player.canInteractWithBlock(event.getPos(),1) && GeneratedActions.owns(level,event.getPos(),state);
+            return !GeneratedActions.awaitingConversion(g,state) && player.canInteractWithBlock(event.getPos(),1) && GeneratedActions.owns(level,event.getPos(),state);
         }
         return GeneratedActions.menu(event.getLevel().getBlockState(event.getPos()));
     }
@@ -68,6 +69,8 @@ public final class PrisonProtection {
     }
 
     public static void register() {
+        NeoForge.EVENT_BUS.addListener(PrisonRest::spawn);
+        NeoForge.EVENT_BUS.addListener(PrisonRest::sleep);
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e)->{
             if(!prison(e.getLevel()) || author(e.getPlayer()) || grave(e.getState())) return;
             if (!removable(e)) e.setCanceled(true);
@@ -115,8 +118,8 @@ public final class PrisonProtection {
                 return;
             }
             boolean sneaking=e.getEntity().isShiftKeyDown();
-            switch (ProtectedUse.route(state.is(PrisonContent.NODE.get()) || grave(state),
-                    !sneaking && workstation(e),sneaking,consumable(e.getItemStack()),
+            switch (ProtectedUse.route(grave(state),
+                    !sneaking && (PrisonRest.active(e.getLevel()) && PrisonRest.allowed(state) || workstation(e)),sneaking,consumable(e.getItemStack()),
                     ()->marks!=null && marks.draw(e))) {
                 case NATIVE -> { }
                 case STATION -> e.setUseItem(TriState.FALSE);

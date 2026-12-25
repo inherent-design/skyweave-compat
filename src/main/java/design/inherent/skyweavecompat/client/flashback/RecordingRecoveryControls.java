@@ -21,12 +21,27 @@ public final class RecordingRecoveryControls {
     private static Refusal refusal;
     private RecordingRecoveryControls(){ }
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher){
-        dispatcher.register(recovery("skyweave_recording_recovery"));
+        var root = dispatcher.getRoot().getChild("skyweave");
+        if (root != null && root.getChild("recording") != null) return;
         dispatcher.register(Commands.literal("skyweave").then(Commands.literal("recording")
                 .executes(ctx -> RecordingFailures.summary())
                 .then(Commands.literal("status").executes(ctx -> RecordingFailures.summary()).then(invalid()))
                 .then(Commands.literal("details").executes(ctx -> { RecordingFailures.show();return 1; }).then(invalid()))
                 .then(recovery("recovery")).then(invalid())));
+    }
+
+    public static boolean retired(String input) {
+        int end = 0;
+        while (end < input.length() && !Character.isWhitespace(input.charAt(end))) end++;
+        return switch (input.substring(0, end)) {
+            case "skyweave_recording_status", "skyweave_recording_recovery" -> true;
+            default -> false;
+        };
+    }
+    public static boolean rejectRetired(String input) {
+        if (!retired(input)) return false;
+        invalidInput();
+        return true;
     }
 
     // NeoForge forwards unrecognized commands. Consume malformed local tails, including IDs, here.

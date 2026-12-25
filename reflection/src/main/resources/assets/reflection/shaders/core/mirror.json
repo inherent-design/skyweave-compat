@@ -1,0 +1,14 @@
+{
+  "vertex": "reflection:mirror",
+  "fragment": "reflection:mirror",
+  "attributes": ["Position", "UV0"],
+  "samplers": [{ "name": "Reflection" }, { "name": "SceneDepth" }],
+  "uniforms": [
+    {
+      "name": "MirrorClip",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    }
+  ]
+}

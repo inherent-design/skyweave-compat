@@ -12,15 +12,36 @@ public final class PrisonSpatialPlan {
         STAIR_NORTH(true), STAIR_EAST(true), STAIR_SOUTH(true), STAIR_WEST(true),
         TRIM(true), DECK(true), SKY(true), EXIT(false),
         QUARTZ(true), GLASS(true), BARS(true), CROSS_BARS(true), WOOL(true), BOOKS(true), WOOD(true), TROUGH(true),
-        PANEL(true), FITTING(true), MASONRY(true), IRON(true), BENCH(true), CELL_BRICK(true);
+        PANEL(true), FITTING(true), MASONRY(true), IRON(true), BENCH(true), CELL_BRICK(true),
+        COT(true), LINEN(true), BLANKET(true), ENAMEL(true),
+        MIRROR_NORTH(true), MIRROR_EAST(true), MIRROR_SOUTH(true), MIRROR_WEST(true),
+        CAGE_NORTH(true), CAGE_EAST(true), CAGE_SOUTH(true), CAGE_WEST(true),
+        BLUE_NORTH(true), BLUE_EAST(true), BLUE_SOUTH(true), BLUE_WEST(true),
+        BED_HEAD_NORTH(true), BED_HEAD_EAST(true), BED_HEAD_SOUTH(true), BED_HEAD_WEST(true),
+        BED_FOOT_NORTH(true), BED_FOOT_EAST(true), BED_FOOT_SOUTH(true), BED_FOOT_WEST(true),
+        BAG_HEAD_NORTH(true), BAG_HEAD_EAST(true), BAG_HEAD_SOUTH(true), BAG_HEAD_WEST(true),
+        BAG_FOOT_NORTH(true), BAG_FOOT_EAST(true), BAG_FOOT_SOUTH(true), BAG_FOOT_WEST(true),
+        RAIL_NORTH(true), RAIL_EAST(true), RAIL_SOUTH(true), RAIL_WEST(true);
 
+        private static final Material[] ALL=values();
         private final boolean solid;
         Material(boolean solid) { this.solid = solid; }
         public boolean solid() { return solid; }
+        // Directional families are contiguous N/E/S/W groups. Reflect room
+        // depth before rotating the complete district around the anchor.
+        public boolean bedding() { return ordinal()>=BED_HEAD_NORTH.ordinal() && ordinal()<=BAG_FOOT_WEST.ordinal(); }
+        public int facing() {
+            if(ordinal()<MIRROR_NORTH.ordinal() || ordinal()>RAIL_WEST.ordinal()) return -1;
+            return (ordinal()-MIRROR_NORTH.ordinal())&3;
+        }
         public Material rotated(int turns) {
             if ((turns&1)!=0) {
                 if (this==BARS) return CROSS_BARS;
                 if (this==CROSS_BARS) return BARS;
+            }
+            if (facing()>=0) {
+                int index=facing();
+                return ALL[ordinal()-index+((index+turns)&3)];
             }
             var stairs=List.of(STAIR_NORTH,STAIR_EAST,STAIR_SOUTH,STAIR_WEST);
             int index=stairs.indexOf(this);
@@ -75,7 +96,7 @@ public final class PrisonSpatialPlan {
 
     public enum Fixture {
         TABLE, BASIN, SINK, TOILET, DESK, STOVE, LOOM, CRAFT, SMITH, FURNACE, ANVIL,
-        FOOD, MEDICAL, STAFF, LAUNDRY, SERVICE;
+        FOOD, MEDICAL, STAFF, LAUNDRY, SERVICE, WOK, RACK, OIL;
         public boolean cache() {
             return switch (this) {
                 case FOOD, MEDICAL, STAFF, LAUNDRY, SERVICE -> true;
@@ -85,7 +106,17 @@ public final class PrisonSpatialPlan {
         public boolean workstation() { return this==LOOM || this==CRAFT || this==SMITH || this==FURNACE || this==ANVIL; }
     }
     /** Horizontal facing in clockwise quarter turns from north. */
-    public record Fitting(Fixture fixture,int facing,long seed) {}
+    public record Fitting(Fixture fixture,int facing,long seed,String table,boolean chest) {
+        public boolean pot() {
+            if(table.startsWith("reserves/")) return table.endsWith("_2");
+            return !chest && table.startsWith("provisions/") && (table.endsWith("_0")
+                    || table.equals("provisions/food_1") || table.equals("provisions/medical_1"));
+        }
+        public boolean shulker() { return table.startsWith("provisions/") && table.endsWith("_3"); }
+        public Fitting(Fixture fixture,int facing,long seed) {
+            this(fixture,facing,seed,"rooms/"+fixture.name().toLowerCase(Locale.ROOT),false);
+        }
+    }
 
     private final Map<Point,Fitting> fittings;
     public Map<Point,Fitting> fittings() { return fittings; }
@@ -105,7 +136,7 @@ public final class PrisonSpatialPlan {
     private PrisonSpatialPlan(Box bounds,Collection<Volume> input,Map<Point,Fitting> fittings,int limit) {
         Objects.requireNonNull(bounds);
         if (bounds.maxX - bounds.minX > 512 || bounds.maxZ - bounds.minZ > 512
-                || bounds.maxY - bounds.minY > 384 || input.isEmpty() || input.size() > limit)
+                || bounds.maxY - bounds.minY > (limit==2048 ? 384 : 480) || input.isEmpty() || input.size() > limit)
             throw new IllegalArgumentException("Spatial plan exceeds finite prototype bounds");
         this.bounds = bounds;
         volumes = input.stream().sorted(Comparator.comparing(Volume::id)).toList();
@@ -138,7 +169,7 @@ public final class PrisonSpatialPlan {
             for (int j=i+1; j<group.size(); j++) {
                 var a=group.get(i); var b=group.get(j);
                 if (a.priority == b.priority && a.material != b.material && overlap(a.box,b.box))
-                    throw new IllegalArgumentException("Ambiguous structural write: "+a.id+" / "+b.id);
+                    throw new IllegalArgumentException("Ambiguous structural write: "+a+" / "+b);
             }
     }
 
@@ -183,6 +214,43 @@ public final class PrisonSpatialPlan {
             runs.add(new Run(from,to,material));
         }
         return List.copyOf(runs);
+    }
+
+    @FunctionalInterface
+    public interface TileSink {
+        void tile(int minX, int minZ, int maxX, int maxZ, List<Run> runs);
+    }
+
+    /** Partition one 16×16 chunk in plan coordinates. Half-open tiles cover even unowned
+     * columns. Only a box edge can change the ordered set of competing volumes. */
+    public void columnTiles(int chunkX, int chunkZ, TileSink sink) {
+        int x0=Math.multiplyExact(chunkX,16), z0=Math.multiplyExact(chunkZ,16);
+        var group=candidates(x0,z0);
+        if (group.isEmpty()) {
+            sink.tile(x0,z0,x0+16,z0+16,List.of());
+            return;
+        }
+        // Bits 1 through 15 mark internal boundaries. Bit 16 closes the chunk.
+        int xs=1<<16;
+        for (var v:group) xs |= cuts(v.box.minX,v.box.maxX,x0);
+        for (int x=0; xs!=0; xs&=xs-1) {
+            int endX=Integer.numberOfTrailingZeros(xs);
+            int zs=1<<16;
+            for (var v:group) {
+                var box=v.box;
+                if (box.minX<=x0+x && x0+x<box.maxX) zs |= cuts(box.minZ,box.maxZ,z0);
+            }
+            for (int z=0; zs!=0; zs&=zs-1) {
+                int endZ=Integer.numberOfTrailingZeros(zs);
+                sink.tile(x0+x,z0+z,x0+endX,z0+endZ,column(x0+x,z0+z));
+                z=endZ;
+            }
+            x=endX;
+        }
+    }
+
+    private static int cuts(int min,int max,int origin) {
+        return (min>origin ? 1<<(min-origin) : 0) | (max<origin+16 ? 1<<(max-origin) : 0);
     }
 
     public int topSolid(int x,int z) {
