@@ -51,6 +51,11 @@ public final class SkyweaveCompat {
             NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event)->design.inherent.skyweavecompat.encounters.VariantsPolicy.verify());
         // Pack data can retain this processor when its optional runtime adaptation is disabled.
         design.inherent.skyweavecompat.terrain.structure.NaturalSoilProcessor.register(modBus);
+        // Resolve the provider flags once the world has loaded its validated configs.
+        modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
+                net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v1",
+                        () -> (java.util.function.Supplier<java.util.Map<String,Boolean>>)
+                                design.inherent.skyweavecompat.terrain.structure.YungReplacements::capture));
         if (selection.enabled(Feature.WAYFINDER)) design.inherent.skyweavecompat.wayfinder.Wayfinder.register(modBus);
         if (selection.enabled(Feature.PRISON_CARRYON_TRAVELLERS)) design.inherent.skyweavecompat.prison.PrisonCarryOn.register();
         if (selection.enabled(Feature.PRISON_CREATE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.create();

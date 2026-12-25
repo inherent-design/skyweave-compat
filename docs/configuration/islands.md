@@ -6,6 +6,8 @@ With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset
 
 With `terrain.ore_placement` on, Compat verifies and loads the island ore data from Resource Patches. Skyweave handles rock, vein shapes, and placement. The pack’s `island_ores_v1` program requires those rules. If they are missing or differ from the saved inputs, restore the matching configuration and resources before opening the world. Keep `skyweave-islands.json` with its save.
 
+The regional `island_sites_v1` program reads the installed YUNG replacement switches through Compat. It keeps one placement allowance per family. If a switch changes after creation, restore the original configuration before reopening that world. Replacing a mod or copying a new preset into an existing save does not migrate its starts.
+
 ## Earlier Sky Archipelago worlds
 
 The following settings, mining reports, and commands apply to `skyweave_compat:islands_v1` with Sky Archipelago 1.4. Preserve the original installation for those worlds. Adding Skyweave to it does not convert them.
