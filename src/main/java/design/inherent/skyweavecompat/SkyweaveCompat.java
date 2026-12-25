@@ -93,7 +93,8 @@ public final class SkyweaveCompat {
                             + "Restore its recorded configuration; automatic world conversion is unsupported.");
             });
         }
-        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE)
+        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.ORE_PLACEMENT)
+                || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE)
                 || selection.enabled(Feature.FISHING_POPULATIONS))
             modBus.addListener(IntegrationPacks::register);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer() && OptionalIntegrations.blueMap()) {

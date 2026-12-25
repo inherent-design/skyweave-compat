@@ -183,7 +183,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
     private static boolean regional(Feature feature, Map<String, String> mods) {
-        return feature == Feature.NETHER_ACCESS && mods.containsKey("skyweave");
+        return (feature == Feature.NETHER_ACCESS || feature == Feature.ORE_PLACEMENT) && mods.containsKey("skyweave");
     }
 
     private static Map<String, String> dependencies(Feature feature, Map<String, String> mods) {
@@ -561,7 +561,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         "ColumnDataMixin", "InteriorSurfaceMixin", "SurfaceRulesMixin", "SurfacePaletteAccessor", "ClusterPlacementMixin", "ClusterSamplerMixin",
                         "DescriptorFactoryMixin", "OceanShapeMixin", "FringePlanMixin", "FringeColumnMixin", "ShapeDensityMixin", "PreparedDensityMixin", "ShapeDecorationMixin", "TerrainMaterialMixin", "InteriorInterpolationMixin",
                         "GeologicalMaterialMixin", "OreVeinifierAccessor");
-                case ORE_PLACEMENT -> List.of("OreHeightMixin", "OreSlotsMixin", "OreCountMixin");
+                case ORE_PLACEMENT -> regional(feature, installed) ? List.of() : List.of("OreHeightMixin", "OreSlotsMixin", "OreCountMixin");
                 case CARVERS -> List.of("TerrainCarverPolicyMixin", "CarvingContextMixin", "CarverHeightMixin", "CarverLavaMixin", "WaterCarverMixin");
                 case CAVE_BIOMES -> List.of("DeepDarkFeatureMixin", "DeepDarkPlantMixin", "DeepDarkPieceMixin", "DeepDarkSpawnMixin", "DeepDarkSpreadMixin", "CaveBiomeMixin", "ProjectedCaveBiomeMixin", "DeepDarkContextAccessor", "DeepDarkProjectorAccess", "NativeClimateSourceMixin", "StableClimateTreeMixin", "RawHostClimateMixin", "RawHostCacheMixin");
                 case ANCIENT_CITIES -> List.of("AncientCityRoutingMixin", "AncientCityPlacementMixin", "AncientCityHeightMixin", "AncientCityTerrainMixin");

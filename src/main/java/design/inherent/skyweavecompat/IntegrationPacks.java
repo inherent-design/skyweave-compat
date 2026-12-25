@@ -13,7 +13,8 @@ final class IntegrationPacks {
 
     static void register(AddPackFindersEvent event) {
         add(event, Feature.TERRAIN, "terrain", "Skyweave island preset");
-        add(event, Feature.ORE_PLACEMENT, "ores", "Skyweave relative feature placement");
+        if (OptionalIntegrations.enabled(Feature.TERRAIN))
+            add(event, Feature.ORE_PLACEMENT, "ores", "Skyweave relative feature placement");
         if (event.getPackType() == PackType.SERVER_DATA && OptionalIntegrations.enabled(Feature.ORE_PLACEMENT))
             islandOres(event);
         add(event, Feature.PRESSURE, "pressure", "Skyweave island pressure");

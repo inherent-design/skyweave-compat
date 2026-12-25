@@ -19,8 +19,8 @@ class GeneratorIsolationSelectionTest {
         }
         assertTrue(features.containsAll(List.of(Feature.TERRAIN, Feature.ORE_PLACEMENT, Feature.CARVERS,
                 Feature.CAVE_BIOMES, Feature.CLIMATE, Feature.STRUCTURE_DISTRIBUTION, Feature.GROUND_SUPPORT)));
-        // Dimension access follows the actual Overworld independently of the Arch geometry switches.
-        features.remove(Feature.NETHER_ACCESS);
+        // The regional generator owns placement. Compat can still supply the pack's rules and dimension access.
+        features.removeAll(List.of(Feature.NETHER_ACCESS, Feature.ORE_PLACEMENT));
         return features;
     }
 
@@ -47,6 +47,30 @@ class GeneratorIsolationSelectionTest {
             assertTrue(vanilla.mixins(client).isEmpty());
             assertTrue(skyweave.mixins(client).isEmpty());
             assertEquals(FeatureSelection.InactiveKind.MISSING, skyweave.reasons().get(Feature.TERRAIN).kind());
+        }
+    }
+
+    @Test void regionalOreRulesNeverActivateTheSkyArchMixins() {
+        for (boolean client : List.of(false, true)) {
+            var options = new EnumMap<Feature, Boolean>(Feature.class);
+            for (var feature : Feature.values()) options.put(feature, false);
+            for (var mods : List.of(Map.of("skyweave", "0.1.0-SNAPSHOT"),
+                    Map.of("skyweave", "0.1.0-SNAPSHOT", "sky_archipelago", "1.4"))) {
+                options.put(Feature.ORE_PLACEMENT, true);
+                var selected = FeatureSelection.select(new FeatureSettings(options), mods, client);
+                assertEquals(EnumSet.of(Feature.ORE_PLACEMENT), selected.active());
+                assertTrue(selected.mixins(client).isEmpty());
+                assertNull(selected.activePrerequisite(Feature.ORE_PLACEMENT));
+                assertEquals(java.util.Set.of("skyweave"), selected.dependencyDescriptions(Feature.ORE_PLACEMENT).keySet());
+                options.put(Feature.ORE_PLACEMENT, false);
+                assertTrue(FeatureSelection.select(new FeatureSettings(options), mods, client).active().isEmpty());
+                assertTrue(FeatureSelection.select(new FeatureSettings(options), Map.of("skyweave","future"), client).active().isEmpty());
+            }
+            options.put(Feature.ORE_PLACEMENT, true);
+            assertFalse(FeatureSelection.select(new FeatureSettings(options), Map.of("sky_archipelago", "1.4"), client)
+                    .enabled(Feature.ORE_PLACEMENT));
+            assertThrows(IllegalStateException.class, () -> FeatureSelection.select(new FeatureSettings(options),
+                    Map.of("skyweave","future"), client));
         }
     }
 
