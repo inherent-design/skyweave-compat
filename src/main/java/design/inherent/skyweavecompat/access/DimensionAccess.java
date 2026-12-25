@@ -1,6 +1,9 @@
 package design.inherent.skyweavecompat.access;
 
+import design.inherent.skyweavecompat.Feature;
+import design.inherent.skyweavecompat.OptionalIntegrations;
 import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -16,13 +19,16 @@ public final class DimensionAccess {
     private DimensionAccess() {}
 
     public static boolean active(MinecraftServer server) {
-        return design.inherent.skyweavecompat.OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.NETHER_ACCESS)
-                && server.overworld().getChunkSource().getGenerator() instanceof GeologicalGenerator generator
-                && generator.skyweave$isEnabled();
+        if (!OptionalIntegrations.enabled(Feature.NETHER_ACCESS)) return false;
+        var overworld = server.overworld();
+        return RegionalWorld.owns(overworld) || (OptionalIntegrations.enabled(Feature.TERRAIN)
+                && overworld.getChunkSource().getGenerator() instanceof GeologicalGenerator generator
+                && generator.skyweave$isEnabled());
     }
 
     public static boolean denied(MinecraftServer server, ResourceKey<Level> destination) {
-        return destination.equals(Level.NETHER) && active(server);
+        if (!destination.equals(Level.NETHER) && !destination.equals(Level.END)) return false;
+        return active(server) && (destination.equals(Level.NETHER) || RegionalWorld.owns(server.overworld()));
     }
 
     public static boolean denyIgnition(UseOnContext context) {

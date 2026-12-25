@@ -1,5 +1,13 @@
 # Island terrain settings
 
+## Choose the generator
+
+With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 81 settings control generation. The pack supplies the Dynamic Waters 14.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands. Keep the matching mods and resources with the save.
+
+## Earlier Sky Archipelago worlds
+
+The following settings, mining reports, and commands apply to `skyweave_compat:islands_v1` with Sky Archipelago 1.4. Preserve the original installation for those worlds. Adding Skyweave to it does not convert them.
+
 [Configuration overview](../configuration.md)
 
 ## Check your depth

@@ -39,7 +39,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** Metadata only; this must remain usable while reporting a foreign class-loading failure. */
     public Map<String, String> dependencyDescriptions(Feature feature) {
-        var contracts = new java.util.TreeMap<>(dependencies(feature));
+        var contracts = new java.util.TreeMap<>(dependencies(feature, installed));
         if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && installed.containsKey("flashback_neoforge_fixed"))
             contracts.put("flashback_neoforge_fixed", "1.0.19");
         if (feature == Feature.FLASHBACK_KEYFRAME_HISTORY && nativeKeyframeHistory(installed))
@@ -82,7 +82,11 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (clientOnly(feature) && !client || feature == Feature.BLUEMAP && client) {
                 reasons.put(feature, new Reason(InactiveKind.WRONG_SIDE, List.of())); continue;
             }
-            Feature prerequisite = prerequisite(feature);
+            if (feature == Feature.TERRAIN && mods.containsKey("skyweave") && mods.containsKey("sky_archipelago")) {
+                reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Skyweave’s regional generator")));
+                continue;
+            }
+            Feature prerequisite = prerequisite(feature, mods);
             if (feature == Feature.GRASSRISE_SHADERS && GrassriseBackend.portedPath(mods.get("sodium")))
                 prerequisite = Feature.GRASSRISE_SODIUM_BACKEND;
             if (prerequisite != null && !active.contains(prerequisite)) {
@@ -108,7 +112,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Flashback bridge " + mods.get("flashback_neoforge_fixed") + " native history codecs")));
                 continue;
             }
-            var required = new LinkedHashMap<>(dependencies(feature));
+            var required = new LinkedHashMap<>(dependencies(feature, mods));
                 if ((feature == Feature.FLASHBACK_SOUND_RECORDING || feature == Feature.FLASHBACK_RECORDING_ACTIONS) && mods.containsKey("flashback_neoforge_fixed"))
                 required.put("flashback_neoforge_fixed", "1.0.19");
             if (feature == Feature.PARACHUTIST_EQUIPMENT
@@ -175,6 +179,23 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
         var inactive = new LinkedHashMap<Feature, String>();
         reasons.forEach((feature, reason) -> inactive.put(feature, reason.debugMessage()));
         return new FeatureSelection(active, inactive, reasons, mods);
+    }
+
+    /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
+    private static boolean regional(Feature feature, Map<String, String> mods) {
+        return feature == Feature.NETHER_ACCESS && mods.containsKey("skyweave");
+    }
+
+    private static Map<String, String> dependencies(Feature feature, Map<String, String> mods) {
+        return regional(feature, mods) ? Map.of("skyweave", "0.1.0-SNAPSHOT") : dependencies(feature);
+    }
+
+    public Feature activePrerequisite(Feature feature) {
+        return prerequisite(feature, installed);
+    }
+
+    private static Feature prerequisite(Feature feature, Map<String, String> mods) {
+        return regional(feature, mods) ? null : prerequisite(feature);
     }
 
     public static Feature prerequisite(Feature feature) {

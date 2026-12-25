@@ -1,0 +1,17 @@
+package design.inherent.skyweavecompat.terrain;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+/** Use the actual saved generator codec. Mod presence alone does not turn an ordinary level into an island world. */
+public final class RegionalWorld {
+    private static final ResourceLocation ISLANDS = ResourceLocation.parse("skyweave:islands");
+
+    private RegionalWorld() {}
+
+    public static boolean owns(ServerLevel level) {
+        return level.dimension().equals(Level.OVERWORLD) && level.getChunkSource().getGenerator()
+                .getTypeNameForDataFixer().filter(key -> ISLANDS.equals(key.location())).isPresent();
+    }
+}

@@ -15,6 +15,13 @@ abstract class RopeConnectorRangeMixin {
         result.setReturnValue(false);
     }
 
+    // 0.5.1 calls this helper inside all three readers; a RETURN hook cannot recover
+    // a configured value already truncated by the unavailable native fallback ceiling.
+    @Inject(method = "clampToSimulatedMax", at = @At("HEAD"), cancellable = true)
+    private static void skyweave$deferUnavailableCeiling(double configured, CallbackInfoReturnable<Double> result) {
+        if (!SimConfigService.INSTANCE.serverLoaded()) result.setReturnValue(configured);
+    }
+
     @ModifyReturnValue(method = {"getClampedThrowDistance", "getClampedLauncherMaxDistance", "getClampedMountedLauncherRange"},
             at = @At("RETURN"), require = 3)
     private static double skyweave$effectiveRange(double configured) {

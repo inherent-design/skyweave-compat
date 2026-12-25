@@ -53,7 +53,7 @@ final class AdaptationInformation {
             selection.dependencyDescriptions(feature).keySet().forEach(id ->
                     facts.add(dependencyFact(feature, id, selection, modNames)));
             var related = new ArrayList<FormInformation.Related>();
-            var prerequisite = FeatureSelection.prerequisite(feature);
+            var prerequisite = selection.activePrerequisite(feature);
             if (prerequisite != null) {
                 facts.add(fact("prerequisite", featureName(prerequisite)));
                 related.add(new FormInformation.Related(definition.id(), FieldPath.ROOT.field(prerequisite.key),
@@ -148,7 +148,7 @@ final class AdaptationInformation {
         return switch (reason.kind()) {
             case DISABLED -> settings("disabled");
             case WRONG_SIDE -> settings("wrong_side");
-            case PREREQUISITE -> settings("prerequisite", featureName(FeatureSelection.prerequisite(feature)));
+            case PREREQUISITE -> settings("prerequisite", featureName(selection.activePrerequisite(feature)));
             case MISSING -> settings("missing", String.join(", ", reason.details().stream()
                     .map(id -> names.getOrDefault(id, id)).toList()));
             case EXTERNAL -> settings("external", String.join(", ", reason.details()));
