@@ -2,6 +2,7 @@ package design.inherent.skyweavecompat.wayfinder;
 
 import design.inherent.skyweavecompat.configuration.ConfigLocations;
 import design.inherent.skyweavecompat.configuration.SettingsPolicy;
+import design.inherent.skyweavecompat.ServerReplies;
 import design.inherent.skyweavecompat.configuration.SettingsReload;
 import design.inherent.skyweavecompat.mixin.StructureSearchCacheAccess;
 import design.inherent.skyweavecompat.terrain.LocatorText;
@@ -29,6 +30,7 @@ public final class Wayfinder {
     private static final int TICKET_LEVEL = ChunkLevel.byStatus(ChunkStatus.FULL);
     private enum Phase { FRAMES, CLIENT, NATIVE, VERIFY_NEAR, DESTINATION, REFINEMENT, FINAL_FRAMES, LANDING }
     private static final class State {
+        final Executor replies;
         final SettingsPolicy<WayfinderSettings> policy;
         final Map<UUID, Job> jobs = new HashMap<>();
         final Map<UUID, Long> warps = new HashMap<>();
@@ -36,7 +38,10 @@ public final class Wayfinder {
                 new ArrayBlockingQueue<>(32), task -> { var thread = new Thread(task,"Skyweave Wayfinder chunks"); thread.setDaemon(true); return thread; });
         long clock;
         int requests;
-        State(MinecraftServer server, WayfinderSettings settings) { policy = new SettingsPolicy<>(settings, () -> SettingsReload.requireThread(server)); }
+        State(MinecraftServer server, WayfinderSettings settings) {
+            replies = ServerReplies.forServer(server);
+            policy = new SettingsPolicy<>(settings, () -> SettingsReload.requireThread(server));
+        }
     }
     private static final class Job {
         final UUID id;
@@ -345,10 +350,10 @@ public final class Wayfinder {
                                 if (chunk != null && !chunk.isSuccess()) throw new IllegalStateException(chunk.getError());
                             });
                     state.requests++;
-                    future.whenComplete((ignored,error) -> job.player.server.execute(() -> state.requests--));
+                    future.whenComplete((ignored,error) -> state.replies.execute(() -> state.requests--));
                     futures.add(future);
                 }
-            CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((ignored,error) -> job.player.server.execute(() -> {
+            CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((ignored,error) -> state.replies.execute(() -> {
                 if (!job.running) return;
                 if (error != null) { finish(state,job,"failed"); return; }
                 if (!valid(state,job)) { finish(state,job,"cancelled"); return; }

@@ -7,6 +7,7 @@ import design.inherent.reform.minecraft.command.SearchRecipient;
 import design.inherent.reform.operation.SearchReport;
 import design.inherent.reform.operation.WorkBudget;
 import design.inherent.reform.owner.PolicyRefusal;
+import design.inherent.skyweavecompat.ServerReplies;
 import design.inherent.skyweavecompat.configuration.SettingsReload;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -36,6 +37,7 @@ public final class RegionalLocator {
         return Optional.ofNullable(state == null ? null : state.job).map(job -> job.publication);
     });
     private static final class State {
+        final Executor replies;
         final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(4), task -> {
                     var thread = new Thread(task, "Skyweave island metadata"); thread.setDaemon(true); return thread;
@@ -43,7 +45,10 @@ public final class RegionalLocator {
         final WorkBudget work;
         Job job;
 
-        State(MinecraftServer server) { work = new WorkBudget(1, () -> SettingsReload.requireThread(server)); }
+        State(MinecraftServer server) {
+            replies = ServerReplies.forServer(server);
+            work = new WorkBudget(1, () -> SettingsReload.requireThread(server));
+        }
     }
     private record Match(IslandAccess.Main main, long distanceSquared) {
         String id() { return main.id().key(); }
@@ -188,10 +193,13 @@ public final class RegionalLocator {
                     var runs = view.equals("ores") ? islands.mining(pos) : islands.column(pos);
                     answer = inspect(view, pos, runs);
                 } catch (RuntimeException error) {
-                    server.execute(() -> recipient.current().ifPresent(s -> fail(s, "region.unavailable")));
+                    state.replies.execute(() -> {
+                        if (servers.get(server) != state || !islands.active()) return;
+                        recipient.current().ifPresent(s -> fail(s, "region.unavailable"));
+                    });
                     return;
                 }
-                server.execute(() -> {
+                state.replies.execute(() -> {
                     if (servers.get(server) != state || !islands.active()) return;
                     recipient.current().ifPresent(s -> s.sendSuccess(() -> answer, false));
                 });
@@ -322,7 +330,7 @@ public final class RegionalLocator {
             } catch (RuntimeException error) { failure = error; }
             Throwable result = failure;
             var snapshot = new Snapshot(job.search.visited(), job.search.total(), job.search.matches(), job.search.results());
-            server.execute(() -> {
+            state.replies.execute(() -> {
                 reservation.close();
                 if (job.cancelled || state.job != job || servers.get(server) != state
                         || !job.islands.active() || job.recipient.current().isEmpty()) { cancel(job); return; }

@@ -16,7 +16,9 @@ def require(condition, message):
 def command_root(report):
     """Current generated links are canonical; dated 0.56 fixtures retain their alias."""
     cohort = report.get('skyweave_compat'), report.get('skyweave_prison')
-    roots = {('0.59.1-worldgen-intake.9-prison-dev.31', '0.2.2-prison-dev.24'): 'skyweave prison', ('0.59.0-prison-dev.30', '0.2.2-prison-dev.23'): 'skyweave prison',
+    roots = {('0.59.1-worldgen-intake.10', '0.2.2-prison-dev.24'): 'skyweave prison',
+             ('0.59.1-worldgen-intake.9-prison-dev.31', '0.2.2-prison-dev.24'): 'skyweave prison',
+             ('0.59.0-prison-dev.30', '0.2.2-prison-dev.23'): 'skyweave prison',
              ('0.56.0', '0.2.0'): 'prison',
              ('0.59.0-prison-dev.1', '0.2.2-prison-dev.1'): 'skyweave prison',
              ('0.59.0-prison-dev.2', '0.2.2-prison-dev.2'): 'skyweave prison',

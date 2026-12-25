@@ -7,6 +7,7 @@ import design.inherent.reform.minecraft.command.SearchRecipient;
 import design.inherent.reform.operation.SearchReport;
 import design.inherent.reform.operation.WorkBudget;
 import design.inherent.reform.owner.PolicyRefusal;
+import design.inherent.skyweavecompat.ServerReplies;
 import design.inherent.skyweavecompat.configuration.SettingsReload;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -40,6 +41,7 @@ public final class IslandLocator {
         return Optional.ofNullable(state == null ? null : state.job).map(job -> job.publication);
     });
     private static final class State {
+        final Executor replies;
         final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(1), task -> {
                     var thread = new Thread(task, "Skyweave island metadata"); thread.setDaemon(true); return thread;
@@ -47,7 +49,10 @@ public final class IslandLocator {
         final WorkBudget work;
         Job job;
 
-        State(MinecraftServer server) { work = new WorkBudget(1, () -> SettingsReload.requireThread(server)); }
+        State(MinecraftServer server) {
+            replies = ServerReplies.forServer(server);
+            work = new WorkBudget(1, () -> SettingsReload.requireThread(server));
+        }
     }
     private record Match(String id, int x, int y, int z, long distanceSquared, String archetype,
             String exterior, String interior, String biome, String shoreline, String fringe, String family) {}
@@ -329,7 +334,7 @@ public final class IslandLocator {
             } catch (RuntimeException error) { failure = error; }
             Throwable result = failure;
             var snapshot = new Snapshot(job.search.visited(), job.search.total(), job.search.matches(), job.search.results());
-            server.execute(() -> {
+            state.replies.execute(() -> {
                 reservation.close();
                 if (job.cancelled || state.job != job || servers.get(server) != state
                         || job.recipient.current().isEmpty()) { cancel(job); return; }

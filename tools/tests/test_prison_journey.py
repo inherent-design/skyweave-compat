@@ -96,6 +96,13 @@ class JourneyReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected journey versions'):
             guide_root(dict(current, skyweave_prison='0.2.2-prison-dev.22'))
 
+    def test_joined_intake_keeps_the_exact_prison_pair(self):
+        for version in ('0.59.1-worldgen-intake.9-prison-dev.31', '0.59.1-worldgen-intake.10'):
+            report = dict(skyweave_compat=version, skyweave_prison='0.2.2-prison-dev.24')
+            self.assertEqual('skyweave prison guide', guide_root(report))
+            with self.assertRaisesRegex(ValueError, 'unexpected journey versions'):
+                command_root(dict(report, skyweave_prison='0.2.2-prison-dev.23'))
+
     def test_command_roots_match_exact_native_cohort(self):
         current = dict(skyweave_compat='0.59.0-prison-dev.1', skyweave_prison='0.2.2-prison-dev.1')
         for number in (1, 2, 3, 4, 5, 6, 7, 8):

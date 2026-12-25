@@ -13,6 +13,7 @@ import design.inherent.skyweavecompat.terrain.LocatorText;
 import design.inherent.skyweavecompat.terrain.IslandAccess;
 import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import design.inherent.skyweavecompat.configuration.SettingsPolicy;
+import design.inherent.skyweavecompat.ServerReplies;
 import design.inherent.skyweavecompat.configuration.SettingsReload;
 import design.inherent.skyweavecompat.configuration.ConfigLocations;
 import net.neoforged.fml.loading.FMLPaths;
@@ -58,9 +59,11 @@ public final class StructureLocator {
         return Optional.ofNullable(state == null ? null : state.job).map(job -> job.publication);
     });
     private static final class State {
+        final Executor replies;
         final SettingsPolicy<SearchSettings> policy;
         final WorkBudget work;
         State(MinecraftServer server, SearchSettings settings) {
+            replies = ServerReplies.forServer(server);
             Runnable thread = () -> SettingsReload.requireThread(server);
             policy = new SettingsPolicy<>(settings, thread);
             work = new WorkBudget(SearchSettings.MAX_CONCURRENT_CHUNKS, thread);
@@ -312,11 +315,11 @@ public final class StructureLocator {
                     long began = System.nanoTime();
                     var result = enumerate(job);
                     job.enumerationNanos = System.nanoTime() - began;
-                    source.getServer().execute(() -> {
+                    state.replies.execute(() -> {
                         if (!job.running || state.job != job) return;
                         job.enumerationDone=true;if(result.limited())job.limited=true;
                     });
-                } catch (Throwable failure) { source.getServer().execute(() -> failed(job, failure)); }
+                } catch (Throwable failure) { state.replies.execute(() -> failed(job, failure)); }
             });
             return 1;
         } catch (RejectedExecutionException busy) {
@@ -556,20 +559,20 @@ public final class StructureLocator {
                                 if (pos != null && reserve(job, pos) == Reservation.NEW) admitted.add(pos);
                             }
                             return admitted;
-                        }, state.membership).thenAccept(admitted -> job.level.getServer().execute(() -> {
+                        }, state.membership).thenAccept(admitted -> state.replies.execute(() -> {
                             if (!job.running) return;
                             job.savedChunks += batch.size();
                             for (var pos : admitted) job.ready.addLast(candidate(job, pos, List.of()));
                         }));
             } else if (!job.regions.isEmpty()) {
                 var region = job.regions.removeFirst();
-                task = storage.skyweave$storedChunks(region).thenAccept(positions -> job.level.getServer().execute(() -> {
+                task = storage.skyweave$storedChunks(region).thenAccept(positions -> state.replies.execute(() -> {
                     if (!job.running) return;
                     job.savedRegions++;
                     for (var pos : positions) if (StructureSearchBounds.withinWorld(pos.x, pos.z) && inRange(job, pos)) job.stored.addLast(pos);
                 }));
             } else if (!job.regionsComplete) {
-                task = job.regionScan.next().thenAccept(page -> job.level.getServer().execute(() -> {
+                task = job.regionScan.next().thenAccept(page -> state.replies.execute(() -> {
                     if (!job.running) return;
                     job.regions.addAll(page.positions()); job.regionsComplete = page.complete();
                     if (page.limited()) job.limited = true;
@@ -577,7 +580,7 @@ public final class StructureLocator {
             } else {
                 job.savedDone = true; job.savedBusy = false; state.metadataPending--; return;
             }
-            task.whenComplete((unused, failure) -> job.level.getServer().execute(() -> {
+            task.whenComplete((unused, failure) -> state.replies.execute(() -> {
                 state.metadataPending--;
                 if (!job.running || state.job != job) return;
                 job.metadataNanos += System.nanoTime() - began;
@@ -603,7 +606,7 @@ public final class StructureLocator {
                     : CompletableFuture.<ChunkResult<ChunkAccess>>completedFuture(null));
             admission.result.whenComplete((chunk, failure) -> {
                 state.nativePending.decrementAndGet();
-                job.level.getServer().execute(() -> {
+                state.replies.execute(() -> {
                 if (!job.running || state.job != job) { reservation.close(); return; }
                 job.nativeNanos += System.nanoTime() - began;
                 if (failure != null) { reservation.close(); failed(job, failure); return; }
@@ -649,7 +652,7 @@ public final class StructureLocator {
                 for (var value : found) if (job.running && job.seen.add(value.identity())) admitted.add(value.match());
                 return admitted;
             } catch (IOException error) { throw new UncheckedIOException(error); }
-        }, state.membership).whenComplete((admitted, failure) -> job.level.getServer().execute(() -> {
+        }, state.membership).whenComplete((admitted, failure) -> state.replies.execute(() -> {
             try {
                 if (!job.running || state.job != job) return;
                 if (failure != null) { failed(job, failure); return; }
