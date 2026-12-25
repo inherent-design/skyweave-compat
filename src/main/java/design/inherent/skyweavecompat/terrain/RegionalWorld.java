@@ -6,9 +6,14 @@ import net.minecraft.world.level.Level;
 
 /** Use the actual saved generator codec. Mod presence alone does not turn an ordinary level into an island world. */
 public final class RegionalWorld {
-    private static final ResourceLocation ISLANDS = ResourceLocation.parse("skyweave:islands");
+    public static final ResourceLocation ISLANDS = ResourceLocation.parse("skyweave:islands");
 
     private RegionalWorld() {}
+
+    /** The dimension type travels with the level even on clients without a generator. */
+    public static boolean matches(Level level) {
+        return level != null && level.dimension().equals(Level.OVERWORLD) && level.dimensionTypeRegistration().is(ISLANDS);
+    }
 
     public static boolean owns(ServerLevel level) {
         return level.dimension().equals(Level.OVERWORLD) && level.getChunkSource().getGenerator()

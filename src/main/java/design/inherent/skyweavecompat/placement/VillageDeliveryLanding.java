@@ -1,6 +1,5 @@
 package design.inherent.skyweavecompat.placement;
 
-import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
 import design.inherent.skyweavecompat.OptionalIntegrations;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -17,8 +16,7 @@ public final class VillageDeliveryLanding {
 
     public static BlockPos find(ServerLevel level, int x, int z, SurfaceResolver nativeSurface) {
         if (!OptionalIntegrations.enabled(design.inherent.skyweavecompat.Feature.DELIVERY_LANDING)) return null;
-        if (!(level.getChunkSource().getGenerator() instanceof GeologicalGenerator generator)
-                || !generator.skyweave$isEnabled()) return null;
+        if (!DeliveryChunks.applies(level)) return null;
         var chunk = level.getChunkSource().getChunk(x >> 4, z >> 4, ChunkStatus.FULL, false);
         if (chunk == null) {
             LogUtils.getLogger().debug("Delivery retry skipped at {}, {}: start chunk is not loaded", x, z);

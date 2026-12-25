@@ -26,7 +26,7 @@ public abstract class DimensionPhysicsMixin {
 
     @Inject(method = "of", at = @At("RETURN"), cancellable = true)
     private static void islandPhysics(Level level, CallbackInfoReturnable<DimensionPhysics> result) {
-        if (!IslandClimate.applies(level)) return;
+        if (!IslandClimate.islandEnvironment(level)) return;
         var profile = DIMENSION_PHYSICS_DATA.get(SKYWEAVE_PHYSICS);
         // A higher-priority explicit world override remains authoritative. Missing data retains Sable's fallback.
         if (profile != null && profile.priority() >= result.getReturnValue().priority()) result.setReturnValue(profile);

@@ -51,6 +51,8 @@ public final class SkyweaveCompat {
             NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event)->design.inherent.skyweavecompat.encounters.VariantsPolicy.verify());
         // Pack data can retain this processor when its optional runtime adaptation is disabled.
         design.inherent.skyweavecompat.terrain.structure.NaturalSoilProcessor.register(modBus);
+        if (OptionalIntegrations.loaded("skyweave"))
+            design.inherent.skyweavecompat.climate.RegionalWeather.register(modBus, selection);
         // Resolve the provider flags once the world has loaded its validated configs.
         modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
                 net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v1",
@@ -98,7 +100,7 @@ public final class SkyweaveCompat {
                             + "Restore its recorded configuration; automatic world conversion is unsupported.");
             });
         }
-        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.ORE_PLACEMENT)
+        if (selection.enabled(Feature.TERRAIN) || selection.enabled(Feature.ORE_PLACEMENT) || selection.enabled(Feature.PRESSURE)
                 || selection.enabled(Feature.LINEAR_BOOTSTRAP) || selection.enabled(Feature.SKYBOUND_SHARED_USE)
                 || selection.enabled(Feature.FISHING_POPULATIONS))
             modBus.addListener(IntegrationPacks::register);

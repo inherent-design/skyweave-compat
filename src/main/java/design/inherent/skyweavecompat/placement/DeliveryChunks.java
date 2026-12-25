@@ -2,6 +2,8 @@ package design.inherent.skyweavecompat.placement;
 
 import com.mojang.logging.LogUtils;
 import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
+import design.inherent.skyweavecompat.OptionalIntegrations;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.ChunkPos;
@@ -23,6 +25,7 @@ public final class DeliveryChunks {
     }
 
     public static boolean applies(ServerLevel level) {
+        if (OptionalIntegrations.loaded("skyweave")) return RegionalWorld.owns(level);
         return level.getChunkSource().getGenerator() instanceof GeologicalGenerator generator && generator.skyweave$isEnabled();
     }
 

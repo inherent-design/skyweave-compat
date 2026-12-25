@@ -17,7 +17,7 @@ public final class IslandSkyExposure {
     public static int openSky() {
         var client = Minecraft.getInstance();
         var level = client.level;
-        if (level == null || !IslandClimate.applies(level)) {
+        if (level == null || !IslandClimate.islandEnvironment(level)) {
             previousLevel.clear(); previousPosition = null; return 0;
         }
         var position = client.gameRenderer.getMainCamera().getBlockPosition();

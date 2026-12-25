@@ -4,6 +4,8 @@
 
 With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 81 settings control generation. The pack supplies the Dynamic Waters 14.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
 
+The pack uses the island cloud and void settings in the Overworld. With Iris, the shader reads the same weather as the island. With Sable, air pressure reaches 1 at Y 508 and decreases toward the ceiling. Ship temperatures follow the craft’s world position when that climate data is available. The older terrain climate settings do not control a Skyweave world.
+
 With `terrain.ore_placement` on, Compat verifies and loads the island ore data from Resource Patches. Skyweave handles rock, vein shapes, and placement. The pack’s `island_ores_v1` program requires those rules. If they are missing or differ from the saved inputs, restore the matching configuration and resources before opening the world. Keep `skyweave-islands.json` with its save.
 
 The regional `island_sites_v1` program reads the installed YUNG replacement switches through Compat. It keeps one placement allowance per family. If a switch changes after creation, restore the original configuration before reopening that world. Replacing a mod or copying a new preset into an existing save does not migrate its starts.

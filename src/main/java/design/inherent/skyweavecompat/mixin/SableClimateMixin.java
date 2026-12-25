@@ -3,7 +3,7 @@ package design.inherent.skyweavecompat.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import design.inherent.skyweavecompat.climate.IslandClimate;
-import dev.ryanhcode.sable.Sable;
+import design.inherent.skyweavecompat.climate.SableTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.*;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,10 +18,6 @@ public abstract class SableClimateMixin {
     private static BlockPos skyweave$parentTemperature(LevelReader reader,BlockPos position,Operation<BlockPos> original) {
         if(referencePosition(position) || !IslandClimate.applies(reader))return original.call(reader,position);
         var level=reader instanceof Level value?value:reader instanceof WorldGenLevel world?world.getLevel():null;
-        if(level==null || Sable.HELPER.getContaining(level,position)==null)return original.call(reader,position);
-        var parent=Sable.HELPER.projectOutOfSubLevel(level,position.getCenter());
-        if(!Double.isFinite(parent.x) || !Double.isFinite(parent.y) || !Double.isFinite(parent.z))
-            return original.call(reader,position);
-        return original.call(reader,BlockPos.containing(parent));
+        return original.call(reader,level==null?position:SableTemperature.parent(level,position));
     }
 }

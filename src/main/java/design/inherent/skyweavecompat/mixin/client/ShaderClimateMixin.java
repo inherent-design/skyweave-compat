@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import design.inherent.skyweavecompat.Feature;
 import design.inherent.skyweavecompat.OptionalIntegrations;
 import design.inherent.skyweavecompat.climate.IslandClimate;
+import design.inherent.skyweavecompat.climate.RegionalWeather;
 import net.irisshaders.iris.uniforms.BiomeUniforms;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,8 @@ public abstract class ShaderClimateMixin {
             target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
     private static Biome.Precipitation precipitation(Biome biome, BlockPos pos, Operation<Biome.Precipitation> original,
             LocalPlayer player) {
-        return original.call(biome, OptionalIntegrations.enabled(Feature.CLIMATE)
-                ? IslandClimate.temperaturePosition(player.level(), pos) : pos);
+        if (OptionalIntegrations.enabled(Feature.CLIMATE))
+            return original.call(biome, IslandClimate.temperaturePosition(player.level(), pos));
+        return RegionalWeather.query(player.level(), () -> original.call(biome, pos));
     }
 }

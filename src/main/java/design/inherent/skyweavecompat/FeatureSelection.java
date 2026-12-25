@@ -183,11 +183,20 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
     private static boolean regional(Feature feature, Map<String, String> mods) {
-        return (feature == Feature.NETHER_ACCESS || feature == Feature.ORE_PLACEMENT) && mods.containsKey("skyweave");
+        return mods.containsKey("skyweave") && switch (feature) {
+            case NETHER_ACCESS, ORE_PLACEMENT, PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
+                    SNOW_REAL_MAGIC_CLIMATE, SNOW_UNDER_TREES_CLIMATE, SABLE_CLIMATE, BLUEMAP,
+                    DELIVERY_CHUNKS, DELIVERY_LANDING, DELIVERY_DISTANCE -> true;
+            default -> false;
+        };
     }
 
     private static Map<String, String> dependencies(Feature feature, Map<String, String> mods) {
-        return regional(feature, mods) ? Map.of("skyweave", "0.1.0-SNAPSHOT") : dependencies(feature);
+        if (!regional(feature, mods)) return dependencies(feature);
+        var required = new java.util.HashMap<>(dependencies(feature));
+        required.remove("sky_archipelago");
+        required.put("skyweave", "0.1.0-SNAPSHOT");
+        return Map.copyOf(required);
     }
 
     public Feature activePrerequisite(Feature feature) {
@@ -601,7 +610,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         "water.WaterGeneratorMixin", "water.WaterFieldMixin", "water.WaterEnvelopeMixin",
                         "water.WaterBiomeMixin", "water.WaterFlowMixin", "water.WaterOceanFlowMixin", "water.WaterProjectionMixin", "water.WaterStoreMixin", "water.WaterColumnQueryMixin", "water.WaterCutOwnershipMixin", "water.WaterRepairMixin");
                 case DYNAMIC_WATERS_SABLE -> List.of("water.WaterSableMixin");
-                case SABLE_CLIMATE -> List.of("SableClimateMixin");
+                case SABLE_CLIMATE -> regional(feature, installed) ? List.of() : List.of("SableClimateMixin");
                 case SNOW_REAL_MAGIC_CLIMATE -> List.of("snow.SnowExtraClimateMixin", "snow.SnowRuntimeClimateMixin");
                 case SNOW_UNDER_TREES_CLIMATE -> List.of("snow.TreeSnowClimateMixin");
                 case ISLAND_SHADER_ENVIRONMENT -> List.of("client.IslandShaderEnvironmentMixin", "client.ShaderClimateMixin");
@@ -745,7 +754,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                         Feature.CONFECTIONERY_BACKFACES, Feature.BUBBLE_GUM_BACKFACES,
                         Feature.ORNATE_GRATE_BACKFACES, Feature.INDUSTRIAL_GRATING_BACKFACES).anyMatch(this::enabled))
             result.addAll(List.of("client.CopycatsBackfaceMixin", "client.CopycatsRenderSessionMixin"));
-        if (enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER)) result.add("StructureSearchCacheAccess");
+        if (enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER) || enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
+            result.add("StructureSearchCacheAccess");
+        if (!enabled(Feature.TERRAIN) && enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
+            result.add("StructureSearchChunksAccess");
         if (enabled(Feature.WAYFINDER)) result.add("WayfinderTeleportAccess");
         if (enabled(Feature.TERRAIN) || enabled(Feature.VILLAGE_PLACEMENT)) result.add("PlacementSaltAccessor");
         if (enabled(Feature.STRUCTURE_LOCATION) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");

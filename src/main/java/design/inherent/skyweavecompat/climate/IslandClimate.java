@@ -20,6 +20,11 @@ public final class IslandClimate {
         return referencePosition(position) ? position : new ReferencePosition(position,y);
     }
 
+    /** Display and pressure follow the synchronized type. Legacy climate writers use applies alone. */
+    public static boolean islandEnvironment(Level level) {
+        return applies(level) || design.inherent.skyweavecompat.terrain.RegionalWorld.matches(level);
+    }
+
     public static boolean applies(LevelReader reader) {
         Level level = reader instanceof Level value ? value : reader instanceof WorldGenLevel world ? world.getLevel() : null;
         return level != null && level.dimensionTypeRegistration().is(DIMENSION_TYPE);

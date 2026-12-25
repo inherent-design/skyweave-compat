@@ -2,6 +2,16 @@
 
 The regional intake uses `skyweave:islands`. Skyweave owns its terrain, structure plans, and geological frame. Compat supplies the [regional village soil processor](terrain/structures.md#regional-village-soil) without enabling the Archipelago planner. The Archipelago settings below apply only to the older preset.
 
+### Regional consumers
+
+The generator codec selects delivery service in the Overworld. Route distance stays horizontal. Structure search still requires endpoint chunk management, including its ticket accessors even when Wayfinder is off. A Sky Village retry checks a loaded start, then uses the native dry-surface rule within eight blocks. Other dimensions keep the original route code.
+
+The synchronized `skyweave:islands` dimension type selects sky and pressure. Resource Patches selects a dedicated cloud effects provider. Sable keeps the existing pressure curve and honors a higher-priority world override. For weather, `skyweave:weather_v1` scopes the original Iris or snow calculation to the generator’s snapshot. `skyweave_compat:parent_temperature_v1` projects a moving plot on its owning thread. Neither service carries a level into another call.
+
+On a dedicated server BlueMap checks both the regional generator and dimension type. It retains its configured map allowlist, save-folder check, and viewer bundle check. Only the older terrain path consults `skyweave-generation.json`.
+
+### Sky Archipelago
+
 The `skyweave_compat:islands_v1` preset combines Sky Archipelago's island bodies with Compat's geometry, geological frames, material stages, and placement rules. The default-on terrain switch makes the built-in preset available; it does not select a world type for the player or convert an existing world. [Operator configuration](../configuration/islands.md) owns tuning and usage.
 
 ## Find the contract

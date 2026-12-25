@@ -3,7 +3,9 @@ package design.inherent.skyweavecompat.bluemap;
 import com.google.gson.*;
 import com.mojang.logging.LogUtils;
 import de.bluecolored.bluemap.api.BlueMapAPI;
+import design.inherent.skyweavecompat.OptionalIntegrations;
 import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,17 +47,24 @@ public final class BlueMapIntegration {
         var level = server.overworld();
         var generator = level.getChunkSource().getGenerator();
         try {
-            if (generator instanceof SkyIslandChunkGenerator) {
-                var root = server.getWorldPath(LevelResource.ROOT).toRealPath();
-                boolean expanded = generator instanceof GeologicalGenerator geology && geology.skyweave$isEnabled();
-                if (!expanded || Files.isRegularFile(root.resolve("skyweave-generation.json"))) {
-                    verifiedWorld = root;
-                    minY = level.getMinBuildHeight();
-                    maxY = level.getMaxBuildHeight();
-                }
+            var root = server.getWorldPath(LevelResource.ROOT).toRealPath();
+            if (RegionalWorld.matches(level) && RegionalWorld.owns(level)
+                    || OptionalIntegrations.loaded("sky_archipelago") && Arch.matches(generator, root)) {
+                verifiedWorld = root;
+                minY = level.getMinBuildHeight();
+                maxY = level.getMaxBuildHeight();
             }
             publish();
         } catch (IOException | RuntimeException failure) { failClosed(failure); }
+    }
+
+    /** Resolve the optional Arch generator only inside its own provider branch. */
+    private static final class Arch {
+        static boolean matches(net.minecraft.world.level.chunk.ChunkGenerator generator, Path root) {
+            if (!(generator instanceof SkyIslandChunkGenerator)) return false;
+            boolean expanded = generator instanceof GeologicalGenerator geology && geology.skyweave$isEnabled();
+            return !expanded || Files.isRegularFile(root.resolve("skyweave-generation.json"));
+        }
     }
 
     private synchronized void enable(BlueMapAPI instance) {

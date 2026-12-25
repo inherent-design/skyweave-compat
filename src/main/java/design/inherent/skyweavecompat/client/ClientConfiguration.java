@@ -38,6 +38,11 @@ public final class ClientConfiguration {
         if (OptionalIntegrations.enabled(Feature.FLASHBACK_RECORDING_ACTIONS))
             design.inherent.skyweavecompat.client.flashback.RecordingFailures.register();
         if (OptionalIntegrations.enabled(Feature.CLIMATE)) ClimateClient.register();
+        if (OptionalIntegrations.enabled(Feature.SABLE_CLIMATE) && OptionalIntegrations.loaded("skyweave"))
+            design.inherent.skyweavecompat.climate.RegionalWeather.clientThread(level -> {
+                var client = net.minecraft.client.Minecraft.getInstance();
+                return client != null && client.isSameThread() && client.level == level;
+            });
         if (OptionalIntegrations.enabled(Feature.FISHING_MEASUREMENTS)) FishCollectionScreen.register();
         modBus.addListener(ClientResourceRevision::register);
         if (OptionalIntegrations.enabled(Feature.FWA_CAULDRONS))

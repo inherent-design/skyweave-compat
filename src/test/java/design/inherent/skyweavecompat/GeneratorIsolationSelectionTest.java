@@ -10,6 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Missing Sky Arch must not select its hooks merely because another island generator is installed. */
 class GeneratorIsolationSelectionTest {
+    private static final EnumSet<Feature> ENVIRONMENT = EnumSet.of(Feature.ISLAND_CLOUDS, Feature.ISLAND_VOID,
+            Feature.ISLAND_SHADER_ENVIRONMENT, Feature.SABLE_CLIMATE, Feature.PRESSURE,
+            Feature.SNOW_REAL_MAGIC_CLIMATE, Feature.SNOW_UNDER_TREES_CLIMATE);
+
     private static EnumSet<Feature> archFeatures() {
         var features = EnumSet.noneOf(Feature.class);
         for (var feature : Feature.values()) {
@@ -21,6 +25,9 @@ class GeneratorIsolationSelectionTest {
                 Feature.CAVE_BIOMES, Feature.CLIMATE, Feature.STRUCTURE_DISTRIBUTION, Feature.GROUND_SUPPORT)));
         // The regional generator owns placement. Compat can still supply the pack's rules and dimension access.
         features.removeAll(List.of(Feature.NETHER_ACCESS, Feature.ORE_PLACEMENT));
+        features.removeAll(ENVIRONMENT);
+        features.removeAll(List.of(Feature.BLUEMAP, Feature.DELIVERY_DISTANCE, Feature.DELIVERY_CHUNKS,
+                Feature.DELIVERY_LANDING, Feature.DELIVERY_STRUCTURE_SEARCH));
         return features;
     }
 
@@ -48,6 +55,71 @@ class GeneratorIsolationSelectionTest {
             assertTrue(skyweave.mixins(client).isEmpty());
             assertEquals(FeatureSelection.InactiveKind.MISSING, skyweave.reasons().get(Feature.TERRAIN).kind());
         }
+    }
+
+    @Test void islandEnvironmentKeepsSideAndExternalProviderChecksWithoutLegacyClimate() {
+        var options = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var f : Feature.values()) options.put(f, ENVIRONMENT.contains(f));
+        var mods = new HashMap<String,String>();
+        for (var f : ENVIRONMENT) mods.putAll(FeatureSelection.dependencies(f));
+        mods.remove("sky_archipelago");
+        mods.put("skyweave", "0.1.0-SNAPSHOT");
+        for (boolean client : List.of(false, true)) {
+            var selected = FeatureSelection.select(new FeatureSettings(options), mods, client);
+            var expected = EnumSet.copyOf(ENVIRONMENT);
+            if (!client) expected.removeAll(List.of(Feature.ISLAND_CLOUDS, Feature.ISLAND_VOID, Feature.ISLAND_SHADER_ENVIRONMENT));
+            assertEquals(expected, selected.active());
+            assertEquals(client, selected.mixins(client).contains("client.ShaderClimateMixin"));
+            assertTrue(selected.mixins(client).contains("DimensionPhysicsMixin"));
+            assertFalse(selected.mixins(client).contains("SableClimateMixin"));
+            assertFalse(selected.mixins(client).contains("GenerationClimateMixin"));
+            for (var feature : expected) {
+                var required = new HashMap<>(FeatureSelection.dependencies(feature));
+                required.remove("sky_archipelago");
+                required.put("skyweave", "0.1.0-SNAPSHOT");
+                assertEquals(required.keySet(), selected.dependencyDescriptions(feature).keySet());
+                for (String dependency : required.keySet()) {
+                    var without = new HashMap<>(mods);
+                    without.remove(dependency);
+                    assertFalse(FeatureSelection.select(new FeatureSettings(options), without, client).enabled(feature));
+                }
+            }
+        }
+        options.replaceAll((feature, enabled) -> false);
+        mods.put("sable", "future");
+        assertTrue(FeatureSelection.select(new FeatureSettings(options), mods, true).active().isEmpty());
+    }
+
+    @Test void deliveryKeepsEndpointAndSearchOwnershipWithoutWayfinder() {
+        var options = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var f : Feature.values()) options.put(f, false);
+        var services = EnumSet.of(Feature.DELIVERY_CHUNKS, Feature.DELIVERY_STRUCTURE_SEARCH,
+                Feature.DELIVERY_DISTANCE, Feature.DELIVERY_LANDING, Feature.BLUEMAP);
+        var mods = new HashMap<String,String>();
+        for (var feature : services) {
+            mods.putAll(FeatureSelection.dependencies(feature));
+            options.put(feature, true);
+        }
+        mods.remove("sky_archipelago");
+        mods.put("skyweave", "0.1.0-SNAPSHOT");
+        for (boolean client : List.of(false, true)) {
+            var selection = FeatureSelection.select(new FeatureSettings(options), mods, client);
+            var expected = EnumSet.copyOf(services);
+            if (client) expected.remove(Feature.BLUEMAP);
+            assertEquals(expected, selection.active());
+            assertEquals(Feature.DELIVERY_CHUNKS, selection.activePrerequisite(Feature.DELIVERY_STRUCTURE_SEARCH));
+            var mixins = selection.mixins(client);
+            assertTrue(mixins.containsAll(List.of("DeliveryDistanceMixin", "DeliveryLandingMixin",
+                    "DeliverySearchMixin", "StructureSearchCacheAccess", "StructureSearchChunksAccess")));
+            assertFalse(mixins.contains("StructureSearchStorageMixin"));
+        }
+        options.put(Feature.DELIVERY_CHUNKS, false);
+        var disabled = FeatureSelection.select(new FeatureSettings(options), mods, false);
+        assertFalse(disabled.enabled(Feature.DELIVERY_STRUCTURE_SEARCH));
+        assertFalse(disabled.mixins(false).contains("StructureSearchChunksAccess"));
+        mods.remove("skyvillages");
+        mods.remove("bluemap");
+        assertEquals(EnumSet.of(Feature.DELIVERY_DISTANCE), FeatureSelection.select(new FeatureSettings(options), mods, false).active());
     }
 
     @Test void regionalOreRulesNeverActivateTheSkyArchMixins() {

@@ -17,7 +17,7 @@ public final class SurfaceClimateScope {
         query(level, () -> { operation.run(); return null; });
     }
     public static <T> T query(net.minecraft.world.level.LevelReader level, java.util.function.Supplier<T> operation) {
-        return query(new Context(IslandClimate.applies(level),level),operation);
+        return query(new Context(IslandClimate.applies(level),level),() -> RegionalWeather.query(level,operation));
     }
     private static <T> T query(Context context, java.util.function.Supplier<T> operation) {
         var previous = ACTIVE.get();
