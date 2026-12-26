@@ -28,7 +28,7 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
                 }
             } else if (mod.isPresent()) {
                 com.mojang.logging.LogUtils.getLogger().warn("Euphoria assembly hooks unavailable. {}. Install an accepted version before assembling Euphoria recipes.",
-                        DependencyVersions.exact(ShaderEngine.EUPHORIA_VERSION, "1.11.6-r5.10.1-neoforge").describe("euphoria_patcher", mod.get().getVersion().toString()));
+                        DependencyVersions.exact(ShaderEngine.EUPHORIA_VERSION, "1.11.7-r5.10.1-neoforge", "1.11.6-r5.10.1-neoforge").describe("euphoria_patcher", mod.get().getVersion().toString()));
             }
         }
         return List.copyOf(selected);
@@ -36,6 +36,7 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
 
     @Override public void onLoad(String mixinPackage) {
         org.spongepowered.asm.mixin.Mixins.registerErrorHandlerClass(OptionalMixinErrorHandler.class.getName());
+        design.inherent.skyweavecompat.sable.TrackCollisionAdjuster.register(OptionalIntegrations.selection().installed());
         if (OptionalIntegrations.enabled(Feature.ACCESSORIES_CURIO_BREAK))
             design.inherent.skyweavecompat.accessories.CurioBreakAdjuster.register();
         if (OptionalIntegrations.enabled(Feature.ACCESSORIES_CURIOS_BINDINGS))

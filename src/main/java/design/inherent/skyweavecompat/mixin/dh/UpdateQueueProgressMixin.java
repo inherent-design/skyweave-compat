@@ -6,7 +6,6 @@ import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkPosQueue;
 import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkUpdateData;
 import com.seibel.distanthorizons.core.api.internal.chunkUpdating.ChunkUpdateQueueManager;
 import design.inherent.skyweavecompat.dh.UpdateQueueWait;
-import java.util.concurrent.AbstractExecutorService;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -51,10 +50,15 @@ abstract class UpdateQueueProgressMixin {
         return data;
     }
 
-    @WrapOperation(method = "tryDispatchReadyChunkUpdate", at = @At(value = "INVOKE",
-            target = "Ljava/util/concurrent/AbstractExecutorService;execute(Ljava/lang/Runnable;)V"), require = 1)
-    private void skyweave$dispatch(AbstractExecutorService executor, Runnable task, Operation<Void> original) {
-        original.call(executor, task);
+    // Only successful submission counts as progress. DH 3.5 invokes the concrete
+    // executor. Require one matching call in total, including on retained 3.4.
+    @Inject(method = "tryDispatchReadyChunkUpdate", require = 1, allow = 1, at = {
+            @At(value = "INVOKE", shift = At.Shift.AFTER,
+                    target = "Ljava/util/concurrent/AbstractExecutorService;execute(Ljava/lang/Runnable;)V"),
+            @At(value = "INVOKE", shift = At.Shift.AFTER,
+                    target = "Lcom/seibel/distanthorizons/core/util/threading/PriorityTaskPicker$Executor;execute(Ljava/lang/Runnable;)V")
+    })
+    private void skyweave$dispatch(CallbackInfo ci) {
         skyweave$wait().dispatched();
     }
 

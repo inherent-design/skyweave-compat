@@ -18,11 +18,11 @@ public final class ReflectionMixinPlugin implements IMixinConfigPlugin {
     }
 
     static List<String> select(java.util.Map<String,String> versions) {
-        if (!"4.6.0".equals(versions.get("veil")) || !"1.8.14-beta.1+mc1.21.1".equals(versions.get("iris"))) return List.of();
+        if (!("4.6.0".equals(versions.get("veil")) || "4.6.1".equals(versions.get("veil"))) || !"1.8.14-beta.1+mc1.21.1".equals(versions.get("iris"))) return List.of();
         var hooks=new java.util.ArrayList<>(List.of("IrisMirrorProgramsMixin",
                 "IrisMirrorKeyMixin","IrisMirrorSettingsMixin"));
         if ("2.3.1".equals(versions.get("mc2_interactivefoliage"))) hooks.add("MirrorFoliageMixin");
-        if ("3.4.1".equals(versions.get("distanthorizons"))) hooks.add("MirrorLodMixin");
+        if ("3.4.1".equals(versions.get("distanthorizons")) || "3.5.0".equals(versions.get("distanthorizons"))) hooks.add("MirrorLodMixin");
         if ("0.8.15+mc1.21.1".equals(versions.get("sodium"))) hooks.add("MirrorTerrainMixin");
         return hooks;
     }

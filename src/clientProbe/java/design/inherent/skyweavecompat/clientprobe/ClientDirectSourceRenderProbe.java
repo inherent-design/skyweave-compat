@@ -25,7 +25,7 @@ final class ClientDirectSourceRenderProbe {
             originalNativeRange = mc.options.renderDistance().get(); originalFov = mc.options.fov().get();
             originalRange = Class.forName("net.ranold.ssrd.Config").getField("physicsRenderDistance").getInt(null);
             mc.options.pauseOnLostFocus = false; mc.setScreen(null);
-            net.irisshaders.iris.Iris.getIrisConfig().setShaderPackName("Complementary Unbound r5.10.1 + Euphoria 1.11.7 + Skyweave 0.4.4.zip");
+            net.irisshaders.iris.Iris.getIrisConfig().setShaderPackName("Complementary Unbound r5.10.1 + Euphoria 1.11.8 + Skyweave 0.4.5.zip");
             net.irisshaders.iris.Iris.getIrisConfig().setShadersEnabled(true); net.irisshaders.iris.Iris.getIrisConfig().save(); net.irisshaders.iris.Iris.reload();
             mc.options.renderDistance().set(2);
             var request = new JsonObject(); request.addProperty("chunks", 32); request.addProperty("dh", true);

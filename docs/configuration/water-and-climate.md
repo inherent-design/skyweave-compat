@@ -2,7 +2,7 @@
 
 [Configuration overview](../configuration.md)
 
-## Skyweave Islands revision 82
+## Skyweave Islands revision 83
 
 The Skyweave generator owns rivers and ship currents. Use Dynamic Waters 14.1.0 with `Generation.normalRiverMode` set to `DYNAMIC` for the pack’s catchment program. The Sky Archipelago settings below apply only to that older generator.
 

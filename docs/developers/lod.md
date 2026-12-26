@@ -1,6 +1,6 @@
 # Distant Horizons integration
 
-Compat uses DH's terrain generation, storage, and rendering; it does not provide a terrain predictor. `FeatureSelection` owns the DH stable `[3.4.0,3.5.0)` admission contracts, and `build.gradle` owns the digested compile input. [Dependency admission](dependencies.md) explains why an arbitrary DH update is not automatically accepted.
+Compat uses DH's terrain generation, storage, and rendering; it does not provide a terrain predictor. `FeatureSelection` owns the DH stable `[3.4.0,3.5.0]` admission contracts, and `build.gradle` owns the digested compile input. [Dependency admission](dependencies.md) explains why an arbitrary DH update is not automatically accepted.
 
 ## Cropped neighboring render sources
 
@@ -10,7 +10,7 @@ The return observer captures the shared conversion arguments independently of th
 
 ## Updating Distant Horizons
 
-The exact build input is 3.4.1; runtime admission attempts stable releases from 3.4.0 below 3.5.0. Older releases and private or prerelease spellings are refused only when an affected adapter is enabled. Disable the named adapter to remove its optional constraint. Admission does not certify every future release or shader combination.
+Build against 3.5.0. The pack pins this release. Standalone Compat also admits stable 3.4 releases. Require exactly one successful dispatch site in the queue worker. DH 3.5.0 invokes PriorityTaskPicker.Executor directly and the 3.4 branch invokes AbstractExecutorService. A rejected submission must leave the worker eligible for backoff. Older releases and private or prerelease spellings are refused only when an affected adapter is enabled. Disable the named adapter to remove its optional constraint. Admission does not certify every future release or shader combination.
 
 DH may regenerate older LOD rows on first use. This update does not preserve a downgrade-compatible LOD cache or run external generation. Native settings schema changes can reset DH's configuration; the pack owns regenerating current settings and applying its intended defaults. Update client and server together. No mixed-protocol guarantee is provided.
 

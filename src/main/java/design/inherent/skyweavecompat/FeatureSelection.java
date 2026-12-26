@@ -134,8 +134,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of("Linear Bearings Fix 1.0.3")));
                 continue;
             }
-            if (feature == Feature.WAYFINDER && mods.containsKey("sable") && !mods.get("sable").equals("2.0.6"))
-                throw DependencyVersions.unsupported(feature, "sable", DependencyVersions.exact("2.0.6"), mods.get("sable"));
+            if (feature == Feature.WAYFINDER && mods.containsKey("sable") && !DependencyVersions.contract("sable", "2.0.6").accepts(mods.get("sable")))
+                throw DependencyVersions.unsupported(feature, "sable", DependencyVersions.contract("sable", "2.0.6"), mods.get("sable"));
             if (feature == Feature.EFFORTLESS_HISTORY_CUSTODY && mods.containsKey("offgrid") && !mods.get("offgrid").equals("1.0.7+1.21.1"))
                 throw DependencyVersions.unsupported(feature, "offgrid", DependencyVersions.exact("1.0.7+1.21.1"), mods.get("offgrid"));
             if ((feature == Feature.IPN_TEXT_INPUT || feature == Feature.CNM_KEY_MODIFIERS) && mods.containsKey("emi") && !mods.get("emi").equals("1.1.24+1.21.1+neoforge"))
@@ -155,9 +155,9 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 continue;
             }
             if (feature == Feature.VEIL_SODIUM_NORMALS
-                    && "4.6.0".equals(mods.get("veil"))) {
+                    && ("4.6.0".equals(mods.get("veil")) || "4.6.1".equals(mods.get("veil")))) {
                 reasons.put(feature, new Reason(InactiveKind.EXTERNAL, List.of(
-                        "Veil 4.6.0 native Sodium fluid normals")));
+                        "Veil " + mods.get("veil") + " native Sodium fluid normals")));
                 continue;
             }
             if (feature == Feature.SSRD_DH_PROJECTION && "2.1.1-beta".equals(mods.get("ssrd"))) {
@@ -235,6 +235,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
 
     /** A qualified feature must not broaden another adapter's provider contract. */
     static DependencyVersions.Contract dependencyContract(Feature feature, String id, String baseline) {
+        if (feature == Feature.DH_IRIS_FOG && id.equals("distanthorizons"))
+            return DependencyVersions.exact(baseline, "3.5.0");
         // Private foreign hooks: keep each adapter on its inspected provider baseline.
         if (feature == Feature.PROPULSION_MIXER_HEAT || feature == Feature.SUBELEVATOR_LOADED_CONTROLS
                 || feature == Feature.DH_IRIS_FOG) return DependencyVersions.exact(baseline);

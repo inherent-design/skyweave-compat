@@ -74,7 +74,7 @@ public final class SkyweaveCompat {
                     design.inherent.skyweavecompat.prison.PrisonTerrainProfiles.register();
                 if (OptionalIntegrations.loaded("skyweave"))
                     design.inherent.skyweavecompat.prison.RegionalPrison.register();
-                if ("3.4.1".equals(selection.installed().get("distanthorizons")))
+                if ("3.4.1".equals(selection.installed().get("distanthorizons")) || "3.5.0".equals(selection.installed().get("distanthorizons")))
                     design.inherent.skyweavecompat.prison.PrisonDistance.register();
             }
             else if (selection.enabled(Feature.TERRAIN)) design.inherent.skyweavecompat.prison.LegacyPrisonTerrainProfiles.register();

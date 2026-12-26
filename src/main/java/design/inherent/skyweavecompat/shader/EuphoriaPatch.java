@@ -20,7 +20,9 @@ final class EuphoriaPatch {
             "c50f67a9369973c8cb3986d06593fc4a5d1edfd466e0cd37733a7df72a50d79d",
             new Engine("euphoria-1.11.6", "/EuphoriaPatches_1.11.6.patch"),
             "0d0fba81e2f00b1c00ba32ee9043f79310e2a8af4e6e761dfca7cee882c2024a",
-            new Engine("euphoria-1.11.7", "/EuphoriaPatches_1.11.7.patch"));
+            new Engine("euphoria-1.11.7", "/EuphoriaPatches_1.11.7.patch"),
+            "5edf83eba1c33ce1615e926e57c0b989b75e559b1298f7a4a9b790c80f2f653f",
+            new Engine("euphoria-1.11.8", "/EuphoriaPatches_1.11.8.patch"));
     private static final String API = "com.euphoriapatches.shadow.com.euphoriapatches.shaderpatcher.";
     private static final String COMMON = "shaders/lib/common.glsl";
     private static final Pattern STYLE = Pattern.compile("SHADER_STYLE [14]");

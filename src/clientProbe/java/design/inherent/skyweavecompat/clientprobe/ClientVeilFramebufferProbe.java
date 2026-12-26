@@ -49,7 +49,7 @@ public final class ClientVeilFramebufferProbe {
         String mode = System.getProperty("skyweave_compat.probe.framebufferMode", "");
         check(mode.equals("on") || mode.equals("off") || mode.equals("native"), "Explicit framebuffer control required");
         adapted = mode.equals("on");
-        check(!mode.equals("native") || net.neoforged.fml.ModList.get().getModContainerById("veil").orElseThrow().getModInfo().getVersion().toString().equals("4.6.0"), "Exact native framebuffer owner required");
+        check(!mode.equals("native") || net.neoforged.fml.ModList.get().getModContainerById("veil").orElseThrow().getModInfo().getVersion().toString().matches("4[.]6[.][01]"), "Exact native framebuffer owner required");
         active = this;
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) observe(ShadowRenderer.ACTIVE ? "shadow" : "world");

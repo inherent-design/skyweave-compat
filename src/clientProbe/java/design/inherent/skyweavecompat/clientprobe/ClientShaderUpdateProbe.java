@@ -11,7 +11,7 @@ import net.neoforged.fml.ModList;
 
 /** Finite original Iris pipeline/reload observations; no performance or all-GPU claim. */
 final class ClientShaderUpdateProbe {
-    private static final String OUTPUT = "Complementary Unbound r5.10.1 + Euphoria 1.11.7 + Skyweave 0.4.4.zip";
+    private static final String OUTPUT = "Complementary Unbound r5.10.1 + Euphoria 1.11.8 + Skyweave 0.4.5.zip";
     private final JsonObject result = new JsonObject();
     private final JsonArray phases = new JsonArray();
     private int ticks, phase;

@@ -15,8 +15,8 @@ class DhAdmissionTest {
 
     @Test void stableWindowIsSeparateFromBuildPinAndRejectsPrereleaseAliases() {
         var contract = DependencyVersions.contract("distanthorizons", "3.4.0");
-        for (var value : new String[]{"3.4.0", "3.4.1", "3.4.99"}) assertTrue(contract.accepts(value), value);
-        for (var value : new String[]{"3.3.3", "3.5.0", "3.5.0-beta.1", "3.4.0-dev.1", "3.4.0+mc1.21.1"})
+        for (var value : new String[]{"3.4.0", "3.4.1", "3.4.99", "3.5.0"}) assertTrue(contract.accepts(value), value);
+        for (var value : new String[]{"3.3.3", "3.5.1", "3.5.0-beta.1", "3.4.0-dev.1", "3.4.0+mc1.21.1"})
             assertFalse(contract.accepts(value), value);
         assertEquals("3.4.0", contract.developedAgainst());
     }

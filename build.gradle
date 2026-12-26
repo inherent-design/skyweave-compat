@@ -109,8 +109,8 @@ dependencies {
     compileOnly project(':reflection')
     testRuntimeOnly project(':reflection')
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
-    compileOnly('maven.modrinth:veil:MI5M3dWo') { transitive = false }
-    testImplementation('maven.modrinth:veil:MI5M3dWo') { transitive = false }
+    compileOnly('maven.modrinth:veil:3EpovVRv') { transitive = false }
+    testImplementation('maven.modrinth:veil:3EpovVRv') { transitive = false }
     compileOnly('maven.modrinth:fwa:zqqhGJgc') { transitive = false }
     testRuntimeOnly('maven.modrinth:fwa:zqqhGJgc') { transitive = false }
     compileOnly('maven.modrinth:amendments:f5AlVVcs') { transitive = false }
@@ -200,14 +200,15 @@ dependencies {
     compileOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     testRuntimeOnly('maven.modrinth:sable-dynamic-lights:vjb0hAWB') { transitive = false }
     compileOnly('maven.modrinth:questlog:hL0zIzdh') { transitive = false }
-    compileOnly('maven.modrinth:distanthorizons:BoqqUsRP') { transitive = false }
-    testRuntimeOnly("maven.modrinth:distanthorizons:${providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP')}") { transitive = false }
+    compileOnly('maven.modrinth:distanthorizons:tEprc6zx') { transitive = false }
+    testRuntimeOnly("maven.modrinth:distanthorizons:${providers.gradleProperty('dh_test_version').getOrElse('tEprc6zx')}") { transitive = false }
     compileOnly('maven.modrinth:bluemap:8iJcPOHJ') { transitive = false }
     compileOnly('maven.modrinth:surveyor:egJBsDTn') { transitive = false }
     sodiumBetaSource('maven.modrinth:sodium:sDssEy9Z') { transitive = false }
     sodiumReleaseSource('maven.modrinth:sodium:npJ9iftz') { transitive = false }
     sodiumSource('maven.modrinth:sodium:uMOpc5uV') { transitive = false }
     aeronauticsSource('maven.modrinth:create-aeronautics:demX2roU') { transitive = false }
+    // The legacy Veil 4.3.2 control comes from Sable 2.0.6. Companion bytes match 2.0.7.
     veilSource('maven.modrinth:sable:fg9dTRz9') { transitive = false }
     irisSource('maven.modrinth:iris:KduFYu4t') { transitive = false }
     compileOnly('maven.modrinth:ssrd:1yrCelAs') { transitive = false }
@@ -221,8 +222,8 @@ dependencies {
     compileOnly('maven.modrinth:iris:KduFYu4t') { transitive = false }
     testImplementation('maven.modrinth:iris:KduFYu4t') { transitive = false }
     testRuntimeOnly 'io.github.llamalad7:mixinextras-neoforge:0.5.5'
-    compileOnly('maven.modrinth:sable:fg9dTRz9') { transitive = false }
-    localRuntime('maven.modrinth:sable:fg9dTRz9') { transitive = false }
+    compileOnly('maven.modrinth:sable:vmXpTRHT') { transitive = false }
+    localRuntime('maven.modrinth:sable:vmXpTRHT') { transitive = false }
     compileOnly('maven.modrinth:sky-archipelago:XPc17YJD') { transitive = false }
     localRuntime('maven.modrinth:sky-archipelago:XPc17YJD') { transitive = false }
     localRuntime('maven.modrinth:sky-villages:3InSHTOp') { transitive = false }
@@ -356,7 +357,7 @@ tasks.named('processResources', ProcessResources) {
 }
 tasks.named('test', Test) {
     useJUnitPlatform()
-    systemProperty 'skyweave.test.dhFullStorage', providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP') == 'NDESCE0g'
+    systemProperty 'skyweave.test.dhFullStorage', providers.gradleProperty('dh_test_version').getOrElse('tEprc6zx') == 'NDESCE0g'
     systemProperty 'skyweave.test.prisonVersion', prison_version
 }
 tasks.register('verifyUpstream') {
@@ -403,7 +404,7 @@ tasks.register('verifyUpstream') {
                 != '40f4f1de3e8006efeeaf56af68b03dc73ba41dcbcddada899126f7935c7b7239')
             throw new GradleException('Unexpected FTB Quests compile-only dependency')
         def pins = [
-            'sable': '9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2',
+            'sable': 'ab8727c58c190263d93c7b2b1f0e2fb0a541a1905ad3b3e999a5c254ee2b7716',
             'sky-archipelago': '4aa55186f8c49c4143cc0d9fd8e11acad103edaf0cc8dcee7845ac10c80ccc20',
             'sky-villages': '5ef7b63c6f1999a632085975afa14f00146369c142fd72980d760cbb617dd52f'
         ]
@@ -421,7 +422,7 @@ tasks.register('verifyUpstream') {
             throw new GradleException('Unexpected Grassrise compile-only dependency')
 
         ['cloth-config': 'a9e5a11956b9e1600a7a11565987e2903cf20ef1208554c2daf8e6bba73c130f',
-         'veil': 'c0a3ee1ac776a8fa1a2cde78722964265fd7bc51bb2d166d46b09765f9c9211d',
+         'veil': '9c36694ac7be03a99a13a24c1fc5bfcfd892c9a0052445b942fea07c1e204ca0',
          'fwa': '2ec4560143b74b5f87659fa44bb89799af0df637031e7c8c884dd7a006c39645',
          'amendments': '6bb2beade81b94437d8d171841449084dc42a1dcbc4496f84a0a42c4c0d8229f',
          'moonlight': '3cb653f1ff215ab01baedd55cf372c42b5b56a8118ea1d1c7b0d3d0ebb0e3683',
@@ -553,7 +554,7 @@ tasks.register('verifyUpstream') {
             it.moduleVersion.id.group == 'maven.modrinth' && it.name == 'distanthorizons'
         }?.file
         if (distantHorizons == null || java.security.MessageDigest.getInstance('SHA-256').digest(distantHorizons.bytes).encodeHex().toString()
-                != '8aa2776478dbd6b1a7c549efb09f2ced757dc22acdbc11a3893e7a402b2860d3') {
+                != '527a083f9b5e4a1c80409321ac05274fff4c47a0cd30e33ffb9172d9481e0a81') {
             throw new GradleException('Unexpected Distant Horizons compile-only dependency')
         }
 
@@ -913,6 +914,6 @@ tasks.named('check') { dependsOn 'dhParentMaterialOriginal', 'dhParentMaterialRe
 configurations.testRuntimeClasspath {
     resolutionStrategy.eachDependency { details ->
         if (details.requested.group == 'maven.modrinth' && details.requested.name == 'distanthorizons')
-            details.useVersion(providers.gradleProperty('dh_test_version').getOrElse('BoqqUsRP'))
+            details.useVersion(providers.gradleProperty('dh_test_version').getOrElse('tEprc6zx'))
     }
 }

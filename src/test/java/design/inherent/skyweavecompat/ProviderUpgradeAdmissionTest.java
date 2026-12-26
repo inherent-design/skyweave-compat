@@ -15,6 +15,13 @@ class ProviderUpgradeAdmissionTest {
         return new FeatureSettings(values);
     }
 
+    @Test void selectedSablePreservesPressureWithoutAcceptingUnknownPatches() {
+        var requested = on(Feature.PRESSURE);
+        for (var version : java.util.List.of("2.0.6", "2.0.7"))
+            assertTrue(FeatureSelection.select(requested, Map.of("sable", version, "skyweave", "0.1.0-SNAPSHOT"), false).enabled(Feature.PRESSURE));
+        assertThrows(IllegalStateException.class, () -> FeatureSelection.select(requested, Map.of("sable", "2.0.8", "skyweave", "0.1.0-SNAPSHOT"), false));
+    }
+
     @Test void nativeFluidOwnerKeepsTheCompleteFramebufferLifetimeRepair() {
         var requested = on(Feature.FRAMEBUFFER, Feature.VEIL_SODIUM_NORMALS, Feature.VEIL_KEY_MODIFIERS);
         var mods = Map.of("veil", "4.6.0", "sodium", "0.8.15+mc1.21.1", "iris", "1.8.14-beta.1+mc1.21.1",
@@ -29,7 +36,12 @@ class ProviderUpgradeAdmissionTest {
         assertTrue(selected.mixins(true).contains("client.input.VeilEditorInputMixin"));
         assertTrue(FeatureSelection.select(requested, mods, false).active().isEmpty());
         assertTrue(FeatureSelection.select(on(), mods, true).active().isEmpty());
-        var unknown = new HashMap<>(mods); unknown.put("veil", "4.6.1");
+        var successor = new HashMap<>(mods);
+        successor.put("veil", "4.6.1");
+        var current = FeatureSelection.select(requested, successor, true);
+        assertEquals(selected.active(), current.active());
+        assertEquals(FeatureSelection.InactiveKind.EXTERNAL, current.reasons().get(Feature.VEIL_SODIUM_NORMALS).kind());
+        var unknown = new HashMap<>(mods); unknown.put("veil", "4.6.2");
         assertThrows(IllegalStateException.class, () -> FeatureSelection.select(requested, unknown, true));
     }
 

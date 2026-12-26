@@ -65,16 +65,16 @@ public final class DependencyVersions {
             // The selected beta changes both projection and wire behavior: no beta-family guess.
             case "ssrd" -> exact(baseline, "1.8.8", "2.1.1-beta");
             // Architectury is a presence/API prerequisite, not a private injection target.
-            case "distanthorizons" -> new Contract(baseline, Set.of(), "[3.4.0,3.5.0)");
+            case "distanthorizons" -> new Contract(baseline, Set.of("3.5.0"), "[3.4.0,3.5.0)");
             case "architectury" -> new Contract(baseline, Set.of(), "[13.0.12,14)");
             case "fwa" -> baseline.equals("1.3.10") ? exact(baseline, "1.3.10-patch.1") : exact(baseline);
             case "questlog" -> exact(baseline, "3.5.5", "3.5.4");
             case "surveyor" -> exact(baseline, "1.2.4+1.21");
             case "hoofprint" -> exact(baseline, "1.3.0+1.21");
-            // Selected successor targets are byte-identical at our existing hooks.
+            case "sable" -> baseline.equals("2.0.6") ? exact(baseline, "2.0.7") : exact(baseline);
             // The fluid-normal repair remains only for its legacy targets.
-            case "veil" -> baseline.equals("4.3.2") ? exact(baseline, "4.4.0", "4.5.2", "4.6.0")
-                    : baseline.equals("4.4.0") ? exact(baseline, "4.5.2", "4.6.0") : exact(baseline);
+            case "veil" -> baseline.equals("4.3.2") ? exact(baseline, "4.4.0", "4.5.2", "4.6.0", "4.6.1")
+                    : baseline.equals("4.4.0") ? exact(baseline, "4.5.2", "4.6.0", "4.6.1") : exact(baseline);
             case "sodium" -> baseline.equals("0.8.13+mc1.21.1")
                     ? exact(baseline, "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1")
                     : baseline.equals("0.8.14-beta.3+mc1.21.1") ? exact(baseline, "0.8.14+mc1.21.1", "0.8.15+mc1.21.1")

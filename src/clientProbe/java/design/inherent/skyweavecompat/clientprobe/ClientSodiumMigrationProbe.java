@@ -31,7 +31,7 @@ final class ClientSodiumMigrationProbe {
                 .anyMatch(feature -> feature.key.equals("veil.sodium_fluid_normals"));
         out.addProperty("adapterActive", active);
         boolean nativeOwner = mode.equals("native");
-        check(!nativeOwner || versions.get("veil").getAsString().equals("4.6.0") && versions.get("sodium").getAsString().equals("0.8.15+mc1.21.1"), "Exact native replacement tuple required");
+        check(!nativeOwner || versions.get("veil").getAsString().matches("4[.]6[.][01]") && versions.get("sodium").getAsString().equals("0.8.15+mc1.21.1"), "Exact native replacement tuple required");
         check(active == mode.equals("repaired"), "Selected API adapter differs from control");
         if (marker.has("irisSha256")) {
             check(hash("iris").equals(marker.get("irisSha256").getAsString()), "Loaded Iris differs");

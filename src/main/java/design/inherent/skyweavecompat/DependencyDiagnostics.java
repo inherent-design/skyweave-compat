@@ -41,7 +41,7 @@ public final class DependencyDiagnostics {
             com.mojang.logging.LogUtils.getLogger().info("Skyweave: Compatibility Patches admitted alternative dependency versions: {}", alternatives);
         if (selection.enabled(Feature.SHADER_PATCHES)) {
             var context = selection.describe(Feature.SHADER_PATCHES) + "; "
-                    + DependencyVersions.exact(design.inherent.skyweavecompat.shader.ShaderEngine.EUPHORIA_VERSION, "1.11.6-r5.10.1-neoforge")
+                    + DependencyVersions.exact(design.inherent.skyweavecompat.shader.ShaderEngine.EUPHORIA_VERSION, "1.11.7-r5.10.1-neoforge", "1.11.6-r5.10.1-neoforge")
                             .describe("euphoria_patcher", selection.installed().get("euphoria_patcher"));
             for (var mixin : List.of("EuphoriaAssemblyMixin", "EuphoriaOwnedOutputMixin", "EuphoriaDetectorMixin"))
                 owners.put(MIXINS + "client." + mixin, List.of(context));

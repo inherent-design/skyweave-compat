@@ -30,7 +30,7 @@ All fields are required. Malformed settings disable the adaptation instead of si
 
 ## Distant Horizons
 
-Compat develops against DH 3.4.1 and admits stable `[3.4.0,3.5.0)` releases. The range permits compatible update attempts; the [verification records](../developers/verification/rendering.md) identify the tested binaries and limits. Update client and server together. DH updates may reset settings and regenerate old LODs. The pack owns its defaults; Compat does not preserve a downgrade cache.
+Compat develops against DH 3.5.0 and also admits stable releases in `[3.4.0,3.5.0)`. The range permits compatible update attempts; the [verification records](../developers/verification/rendering.md) identify the tested binaries and limits. Update client and server together. DH updates may reset settings and regenerate old LODs. The pack owns its defaults; Compat does not preserve a downgrade cache.
 
 DH remains responsible for its ordinary generation, delivery, and rendering. The [startup feature reference](features.md#adaptation-switches) owns the independent startup switches. `ssrd.distant_horizons_projection` restores SSRD camera alignment for the admitted DH family; `distant_horizons.generic_rendering` keeps the native macOS restriction on generic effects from disabling terrain rendering. Both default on and can be disabled independently.
 

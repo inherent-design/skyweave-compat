@@ -27,7 +27,7 @@ dependencies {
     implementation("design.inherent:reform-neoforge-${rootProject.minecraft_version}:${rootProject.reform_version}") { transitive = false }
     compileOnly rootProject.ext.reflectionSodiumApi
     testRuntimeOnly rootProject.ext.reflectionSodiumApi
-    compileOnly('maven.modrinth:veil:MI5M3dWo') { transitive = false }
+    compileOnly('maven.modrinth:veil:3EpovVRv') { transitive = false }
     compileOnly('maven.modrinth:iris:KduFYu4t') { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

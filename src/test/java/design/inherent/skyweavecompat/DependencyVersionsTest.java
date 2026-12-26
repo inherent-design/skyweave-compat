@@ -28,7 +28,7 @@ class DependencyVersionsTest {
         var sodium = DependencyVersions.contract("sodium", "0.8.13+mc1.21.1");
         assertEquals("4.3.2", veil.developedAgainst());
         assertEquals("0.8.13+mc1.21.1", sodium.developedAgainst());
-        assertEquals(java.util.Set.of("4.3.2", "4.4.0", "4.5.2", "4.6.0"), veil.exactVersions());
+        assertEquals(java.util.Set.of("4.3.2", "4.4.0", "4.5.2", "4.6.0", "4.6.1"), veil.exactVersions());
         assertEquals(java.util.Set.of("0.8.13+mc1.21.1", "0.8.14-beta.3+mc1.21.1", "0.8.14+mc1.21.1", "0.8.15+mc1.21.1"), sodium.exactVersions());
         for (String version : List.of("4.3.3", "4.4.1", "4.5.1", "4.5.3", "4.4.0-dev")) assertFalse(veil.accepts(version));
         for (String version : List.of("0.8.14-beta.2+mc1.21.1", "0.8.16+mc1.21.1"))
