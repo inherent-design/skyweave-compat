@@ -1587,6 +1587,17 @@
       "conditionalPrimary": false
     },
     {
+      "feature": "distant_horizons.iris_fog",
+      "host": "client",
+      "primary": "iris",
+      "mods": [
+        "distanthorizons",
+        "iris",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
       "feature": "distant_horizons.render_resources",
       "host": "client",
       "primary": "distanthorizons",

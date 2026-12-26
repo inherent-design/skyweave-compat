@@ -727,6 +727,22 @@ class FeatureSelectionTest {
         assertEquals(SettingsCatalog.Group.DH, SettingsCatalog.group(feature));
     }
 
+    @Test void irisFogNeedsBothPinnedProvidersAndClient() {
+        var feature = Feature.DH_IRIS_FOG;
+        var mods = FeatureSelection.dependencies(feature);
+        assertEquals(List.of("dh.IrisFogMixin"), FeatureSelection.select(only(feature), mods, true).mixins(true));
+        assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
+        assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
+        for (String name : mods.keySet()) {
+            var changed = new HashMap<>(mods);
+            changed.remove(name);
+            assertTrue(FeatureSelection.select(only(feature), changed, true).mixins(true).isEmpty());
+            changed.put(name, "future");
+            assertTrue(assertUnavailable(() -> FeatureSelection.select(only(feature), changed, true)).mixins(true).isEmpty());
+        }
+        assertEquals(SettingsCatalog.Group.DH_CLIENT, SettingsCatalog.group(feature));
+    }
+
     @Test void dhRenderLoansRemainOptionalClientOnlyAndExact() {
         var feature = Feature.DH_RENDER_RESOURCES;
         assertEquals(List.of("dh.RenderBufferWorkerMixin", "dh.RenderBufferSetupMixin", "dh.RenderBufferPoolMixin"),

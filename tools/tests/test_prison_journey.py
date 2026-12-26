@@ -111,6 +111,7 @@ class JourneyReports(unittest.TestCase):
 
     def test_island_evolution_retains_the_command_and_rejects_previous_prison(self):
         report = dict(skyweave_compat='0.59.1-worldgen-intake.12', skyweave_prison='0.2.2-prison-dev.26')
+        self.assertEqual('skyweave prison guide', guide_root(dict(report, skyweave_compat='0.59.1-worldgen-intake.13')))
         self.assertEqual('skyweave prison guide', guide_root(report))
         with self.assertRaisesRegex(ValueError, 'unexpected journey versions'):
             command_root(dict(report, skyweave_prison='0.2.2-prison-dev.25'))
