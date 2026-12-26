@@ -20,6 +20,8 @@ Retain the network, executor, cache identity, initialization, wrapper handoff, a
 
 `distant_horizons.generic_rendering` preserves DH's native macOS restriction on generic effects. DH's initializer disables unsupported clouds/beacons without creating their shaders; this adapter also skips that unsupported pass's setup and cleanup, preventing its null shader from disabling all terrain rendering. Other platforms retain the native path. It does not implement the missing generic effects.
 
+On the GLA 1.3.0 driver, this switch also selects the existing standard-derivative branch in DH 3.4.1’s GLSL 330 ambient occlusion shader. The compiler rejects the advertised fine derivatives. The guard uses the active GL version at compilation. Other drivers and unrelated shaders keep their original source. Remove this workaround when the admitted compiler supports the fine path.
+
 ## Fog with Iris
 
 Iris 1.8.14-beta.1+mc1.21.1 writes the DH fog draw mode on each render callback, including when shaders are off. With DH 3.4.1, `IrisFogMixin` keeps Iris’s request to disable fog while a shader handles it. On return to normal rendering, the adapter releases only its own override. DH then uses the player’s saved preference. Neither transition edits the saved setting.
@@ -41,7 +43,7 @@ The switch requires both exact client builds. On an update, check the single dra
 | `distant_horizons.executor_lifecycle`      | On      | Executor subscription and picker retirement         |
 | `distant_horizons.iris_fog`                | On      | Release the fog override after shader use           |
 | `distant_horizons.render_resources`        | On      | Client buffer-loan cleanup                          |
-| `distant_horizons.generic_rendering`       | On      | Client unsupported generic-effect setup/cleanup     |
+| `distant_horizons.generic_rendering`       | On      | Client generic effects and GLA 1.3.0 SSAO fallback  |
 | `distant_horizons.initialization`          | Off     | Engineering rollback for failed client construction |
 | `flashback.distant_horizons_levels`        | Off     | Flashback replacement-level lifecycle bridge        |
 

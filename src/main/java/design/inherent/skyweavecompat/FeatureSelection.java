@@ -495,7 +495,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PROPULSION_MIXER_HEAT -> List.of("construction.PropulsionMixerHeatMixin");
                 case SUBELEVATOR_LOADED_CONTROLS -> List.of("construction.SubElevatorControlsMixin");
                 case DH_IRIS_FOG -> List.of("dh.IrisFogMixin");
-                case DH_GENERIC_RENDERING -> List.of("dh.GenericRendererPlatformMixin");
+                case DH_GENERIC_RENDERING -> List.of("dh.GenericRendererPlatformMixin", "dh.AmbientOcclusionMixin");
                 case SSRD_DH_PROJECTION -> List.of("dh.SsrdProjectionMixin");
                 case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");
                 case RCH_HOE_FOOTPRINTS -> enabled(Feature.RCH_EXPANDED_CROPS)
