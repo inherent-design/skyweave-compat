@@ -102,7 +102,7 @@ public record HousingSurvey(int ring,int cells,int anchors,List<Wing> wings) {
                         if (room.family()!=CourtRooms.Family.GALLERY && room.family()!=CourtRooms.Family.RADIAL) continue;
                         String name=room.family().name().toLowerCase(Locale.ROOT);
                         if (found.containsKey(name)) continue;
-                        var socket=district.apply(rx+dx,rz+dz).sockets().stream()
+                        var socket=district.apply(rx+dx,rz+dz).complexes().stream()
                                 .filter(s->s.main().equals(main)).findFirst().orElseThrow();
                         var wing=new Wing(name,socket,room.side(),room.floor());
                         var door=wing.point(0,0,0);

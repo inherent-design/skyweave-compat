@@ -2,13 +2,13 @@
 
 ## Choose the generator
 
-With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 81 settings control generation. The pack supplies the Dynamic Waters 14.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
+With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 82 settings control generation. The pack supplies the Dynamic Waters 14.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
 
 The pack uses the island cloud and void settings in the Overworld. With Iris, the shader reads the same weather as the island. With Sable, air pressure reaches 1 at Y 508 and decreases toward the ceiling. Ship temperatures follow the craft’s world position when that climate data is available. The older terrain climate settings do not control a Skyweave world.
 
 With `terrain.ore_placement` on, Compat verifies and loads the island ore data from Resource Patches. Skyweave handles rock, vein shapes, and placement. The pack’s `island_ores_v1` program requires those rules. If they are missing or differ from the saved inputs, restore the matching configuration and resources before opening the world. Keep `skyweave-islands.json` with its save.
 
-The regional `island_sites_v1` program reads the installed YUNG replacement switches through Compat. It keeps one placement allowance per family. If a switch changes after creation, restore the original configuration before reopening that world. Replacing a mod or copying a new preset into an existing save does not migrate its starts.
+The pack’s `island_sites_v2` program reads the installed YUNG replacement switches through Compat. It keeps one placement allowance per family. If a switch changes after creation, restore the original configuration before reopening that world. Replacing a mod or copying a new preset into an existing save does not migrate its starts.
 
 ## Find an island in a regional world
 
@@ -25,7 +25,7 @@ Operators at level 2 can use the following commands. Each also works under `/sky
 | `/islands search 8192 marine=true`       | Planned marine centers within 8,192 blocks. Use `marine=false` for land or omit the filter for both. Add `profile=<name>` to select an exact profile from a result. |
 | `/islands cluster <id>`                  | A center from your latest search. Select a result to fill in the command.                                                                                           |
 
-Searches accept a radius of 1 to 131,072 blocks. One search runs at a time and keeps the 64 nearest matches. Use `/islands status`, `/islands watch on`, `/islands page 1`, or `/islands cancel` to follow or stop it. A planned center can sit in water, rock, or open air. Check the ground before traveling.
+Searches accept a radius of 1 to 131,072 blocks. One search runs at a time and keeps the 64 nearest matches. Use `/islands status`, `/islands watch on`, `/islands page 1`, or `/islands cancel` to follow or stop it. A planned center can sit in water, rock, or open air. Check the ground before traveling. A land result can belong to a group. Only independent islands can provide Prison exits, and the destination still needs safe footing.
 
 ## Earlier Sky Archipelago worlds
 

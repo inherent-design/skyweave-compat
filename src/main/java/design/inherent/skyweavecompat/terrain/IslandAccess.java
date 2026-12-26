@@ -34,7 +34,17 @@ public final class IslandAccess {
         }
     }
     /** Save source and id with the world's generation identity. The binding is never persistent. */
-    public record Main(Object binding, Id id, String source, String profile, BlockPos center, Bounds bounds, boolean marine) {}
+    public record Main(Object binding, Id id, String source, String profile, BlockPos center, Bounds bounds, boolean marine,
+                       String origin, String group, boolean exitEligible) {
+        public Main {
+            if (!switch (origin) {
+                case "JUNCTION" -> exitEligible && !marine && group.isEmpty();
+                case "GROUP_SITE" -> !exitEligible && !marine && !group.isBlank();
+                case "JOINED_WATER" -> !exitEligible && marine && !group.isBlank();
+                default -> false;
+            }) throw new Unavailable(Reason.PROVIDER_FAILURE);
+        }
+    }
     public record Run(Id id, boolean fringe, int min, int end, String material) {
         public boolean contains(int y) { return y >= min && y < end; }
     }
@@ -71,7 +81,7 @@ public final class IslandAccess {
 
     @SuppressWarnings("unchecked")
     private static void receive(InterModProcessEvent event) {
-        InterModComms.getMessages(SkyweaveCompat.ID, "skyweave:island_survey_v1"::equals)
+        InterModComms.getMessages(SkyweaveCompat.ID, "skyweave:island_survey_v2"::equals)
                 .filter(message -> message.senderModId().equals("skyweave"))
                 .forEach(message -> {
                     if (provider != null || !(message.messageSupplier().get() instanceof Function<?,?> open))
@@ -119,7 +129,8 @@ public final class IslandAccess {
             var box = row.getIntArray("bounds");
             if (box.length != 6 || id.member() != 0 || id.fragment() != 0) throw new Unavailable(Reason.PROVIDER_FAILURE);
             return new Main(binding, id, text(row, "source"), text(row, "profile"), center(row),
-                    new Bounds(box[0], box[1], box[2], box[3], box[4], box[5]), flag(row, "marine"));
+                    new Bounds(box[0], box[1], box[2], box[3], box[4], box[5]), flag(row, "marine"),
+                    text(row, "origin"), row.contains("group") ? text(row, "group") : "", flag(row, "exitEligible"));
         });
     }
 

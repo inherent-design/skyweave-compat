@@ -41,6 +41,26 @@ class CourtNetworkTest {
         return new MainIslands.Main(new MainIslands.Key(cx,cz,seed),x,250,z,x-200,120,z-180,x+200,280,z+180);
     }
 
+    @Test void inactiveAnchorKeepsTheCourtAndLosesOnlyItsExit() {
+        var active=main(0,0,1024,1024,123);
+        var closed=new MainIslands.Main(active.key(),active.x(),active.y(),active.z(),active.minX(),active.minY(),
+                active.minZ(),active.maxX(),active.maxY(),active.maxZ(),null,false);
+        var provider=new MainIslands(2048,1,(x,z)->x==0 && z==0?closed:null);
+        var district=new CourtNetwork(42,POLICY,provider).plan(0,0);
+        var original=new CourtNetwork(42,POLICY,new MainIslands(2048,1,(x,z)->x==0 && z==0?active:null)).plan(0,0);
+        var marker=original.sockets().getFirst();
+        int x=active.blockX(),z=active.blockZ(),y=marker.exitY();
+        assertFalse(provider.accepts(closed));
+        assertTrue(district.sockets().isEmpty());
+        assertNull(district.socketAt(x,y,z));
+        assertEquals(1,district.complexes().size());
+        assertEquals(original.crossings(),district.crossings());
+        assertEquals(EXIT,original.structure().materialAt(x,y-32,z));
+        assertEquals(TRIM,district.structure().materialAt(x,y-32,z));
+        assertEquals(original.structure().volumes().stream().filter(v->v.material()!=EXIT).toList(),
+                district.structure().volumes().stream().filter(v->!v.id().startsWith("sealed")).toList());
+    }
+
     @Test void immutableWindowsResumeWithoutChargingOnlyMatches() {
         var reads = new AtomicInteger();
         var islands = new MainIslands(1000,1,(x,z)->{

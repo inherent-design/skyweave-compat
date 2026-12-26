@@ -29,12 +29,21 @@ public record MainIslands(int spacing, int halo, Source source, Surface surface)
         public Key(int cellX,int cellZ,long seed) { this(cellX,cellZ,seed,""); }
         public Key { Objects.requireNonNull(destination); }
     }
-    public record Main(Key key, int x, int y, int z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Object witness) {
+    public record Main(Key key, int x, int y, int z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Object witness,
+                       boolean exitEligible, String origin, String group) {
+        public Main(Key key,int x,int y,int z,int minX,int minY,int minZ,int maxX,int maxY,int maxZ,Object witness,boolean exitEligible) {
+            this(key,x,y,z,minX,minY,minZ,maxX,maxY,maxZ,witness,exitEligible,"","");
+        }
+        public Main(Key key,int x,int y,int z,int minX,int minY,int minZ,int maxX,int maxY,int maxZ,Object witness) {
+            this(key,x,y,z,minX,minY,minZ,maxX,maxY,maxZ,witness,true);
+        }
         public Main(Key key,int x,int y,int z,int minX,int minY,int minZ,int maxX,int maxY,int maxZ) {
             this(key,x,y,z,minX,minY,minZ,maxX,maxY,maxZ,null);
         }
         public Main {
             Objects.requireNonNull(key);
+            Objects.requireNonNull(origin);
+            Objects.requireNonNull(group);
             if (x < minX || x > maxX || z < minZ || z > maxZ || minY > maxY)
                 throw new IllegalArgumentException("Invalid main island bounds");
         }
@@ -65,7 +74,7 @@ public record MainIslands(int spacing, int halo, Source source, Surface surface)
     /** Validate an earlier immutable descriptor against this live metadata source.
      * This never asks a level for terrain or grants a player fact. */
     public boolean accepts(Main main) {
-        return main!=null && (source instanceof Regional region ? region.current(main)
+        return main!=null && main.exitEligible() && (source instanceof Regional region ? region.current(main)
                 : main.equals(source.accepted(main.key().cellX(),main.key().cellZ())));
     }
 
@@ -94,7 +103,7 @@ public record MainIslands(int spacing, int halo, Source source, Surface surface)
         private int index,maxX,maxZ;
         private final java.util.Set<Key> seen=new java.util.HashSet<>();
         boolean visited(Main main,VisitSweep sweep) {
-            return !(source instanceof Regional region) || region.visited(main,sweep);
+            return main.exitEligible() && (!(source instanceof Regional region) || region.visited(main,sweep));
         }
         private Cursor(int x, int z, int width, int count) {
             this.x=x; this.z=z; this.width=width; this.count=count;

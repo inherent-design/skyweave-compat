@@ -56,7 +56,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
             return new MainIslands(2048, 0, survey, survey);
         };
         PrisonHooks.islandSettings = level -> RegionalWorld.owns(level)
-                ? "skyweave:island_survey_v1/court-1" : settings.apply(level);
+                ? "skyweave:island_survey_v2/court-2" : settings.apply(level);
     }
 
     private static String encode(String value) {
@@ -69,7 +69,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
         String destination = encode(main.source()) + "/" + encode(main.profile()) + "/" + main.id().key();
         var key = new MainIslands.Key(p.getX(), p.getZ(), main.id().cluster(), destination);
         return new Main(key, p.getX(), p.getY(), p.getZ(), b.minX(), b.minY(), b.minZ(),
-                b.maxX(), b.maxY(), b.maxZ(), main);
+                b.maxX(), b.maxY(), b.maxZ(), main, main.exitEligible(), main.origin(), main.group());
     }
 
     @Override public List<Main> mains(int minX, int minZ, int maxX, int maxZ) {
@@ -81,7 +81,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
     }
 
     @Override public boolean visited(Main main, VisitSweep sweep) {
-        if (!current(main)) return false;
+        if (!main.exitEligible() || !current(main)) return false;
         var bound = (IslandAccess.Main) main.witness();
         var at = sweep.to();
         var pos = BlockPos.containing(at.x(), at.y(), at.z());
@@ -95,7 +95,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
     }
 
     @Override public OptionalInt feet(Main main, int x, int z) {
-        if (!current(main)) return OptionalInt.empty();
+        if (!main.exitEligible() || !current(main)) return OptionalInt.empty();
         var bound = (IslandAccess.Main) main.witness();
         return access.floors(x, z).stream().filter(floor -> floor.on(bound))
                 .mapToInt(IslandAccess.Floor::feetY).max();

@@ -30,7 +30,7 @@ public final class CourtNetwork {
         // Regional entry retains its original east landing for saved fixtures.
         public int approachX() { return main.blockX()+((main.blockX()&15)<14 ? 2 : -2); }
         public boolean matches(int x,int y,int z) {
-            return x==main.blockX() && y==exitY() && z==main.blockZ();
+            return main.exitEligible() && x==main.blockX() && y==exitY() && z==main.blockZ();
         }
     }
     /** Ground passage center in Prison blocks, shared by both clipped regions.
@@ -112,7 +112,7 @@ public final class CourtNetwork {
             }
             if (!output.near(ax,az,policy.version()>=9 ? 136 : 90)) continue;
             var socket = fit(a,anchors);
-            if (output.near(ax,az,0)) sockets.add(socket);
+            if (a.exitEligible() && output.near(ax,az,0)) sockets.add(socket);
             complexes.add(socket);
             output.complex(socket);
             if(policy.version()>=12) region(a).build(output,socket.radius(),socket.shoulder());
@@ -274,7 +274,9 @@ public final class CourtNetwork {
             ox=socket.main.blockX(); oz=socket.main.blockZ(); turns=socket.turns;
             int r=socket.radius, h=socket.shoulder();
             courtHeight=h;
-            box("exit",0,1+socket.rise,0,0,1+socket.rise,0,EXIT,socket.rise==0?55:95);
+            // Keep all construction and routes. An inert marker never registers an exit.
+            if(socket.main.exitEligible())box("exit",0,1+socket.rise,0,0,1+socket.rise,0,EXIT,socket.rise==0?55:95);
+            else box("sealed",0,1+socket.rise,0,0,1+socket.rise,0,TRIM,socket.rise==0?55:95);
             if (socket.rise>0) NodeStairs.build(this,socket.rise);
             box("chamber",-5,0,-6,5,8,6,WALL,15);
             box("chamber_clear",-4,1,-5,4,7,5,AIR,20);

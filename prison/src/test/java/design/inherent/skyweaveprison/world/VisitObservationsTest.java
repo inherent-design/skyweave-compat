@@ -19,6 +19,31 @@ class VisitObservationsTest {
         return new MainIslands.Main(new MainIslands.Key(x,z,100*x+z),0,24,0,-2,20,-2,2,26,2);
     }
 
+    @Test void aClosedCourtCannotEarnCreditAlongsideAnEligibleMember() {
+        var open=main(0,0);
+        var closed=new MainIslands.Main(main(0,1).key(),0,24,0,-2,20,-2,2,26,2,
+                null,false,"GROUP_SITE","group");
+        var provider=new MainIslands.Regional() {
+            public List<MainIslands.Main> mains(int x,int z,int maxX,int maxZ) { return List.of(closed,open); }
+            public boolean current(MainIslands.Main m) { return true; }
+            public boolean visited(MainIslands.Main m,VisitSweep sweep) {
+                assertSame(open,m,"a closed court must not request a visit");
+                return true;
+            }
+        };
+        var islands=new MainIslands(2048,0,provider);
+        assertFalse(islands.accepts(closed));
+        var queue=new VisitObservations();
+        queue.configure(ACTIVE);
+        var hits=new ArrayList<MainIslands.Main>();
+        queue.sample(islands,HERE);
+        queue.advance(Runnable::run,hits::add);
+        queue.advance(Runnable::run,hits::add);
+        assertEquals(List.of(open),hits);
+        assertEquals(1,queue.metrics().hits());
+        assertEquals(0,queue.metrics().pending());
+    }
+
     @Test void aStaleCompletedCellAllowsLaterCreditAndAStationaryRetry() {
         var first=main(-1,-1);var second=main(-1,0);
         var accepted=new java.util.concurrent.atomic.AtomicReference<MainIslands.Main>(first);

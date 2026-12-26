@@ -260,6 +260,7 @@ public final class SpatialPrisonGenerator extends ChunkGenerator implements Pris
         synchronized(districts){known=List.copyOf(districts.values());}
         var results=new HashMap<BlockPos,ExitRoute>();
         for(var district:known)for(var socket:district.complexes()) {
+            if(!socket.main().exitEligible())continue;
             var exit=new BlockPos(socket.main().blockX(),socket.exitY(),socket.main().blockZ());
             double distance=Math.sqrt(feet.distSqr(exit));
             if(distance>radius || results.containsKey(exit))continue;
@@ -370,9 +371,9 @@ public final class SpatialPrisonGenerator extends ChunkGenerator implements Pris
     }
     @Override public PrisonTerrain.Point entry(int districtX,int districtZ) {
         if (layoutRevision==3) {
-            var sockets=district(districtX,districtZ).sockets();
-            if (!sockets.isEmpty()) {
-                var socket=sockets.getFirst();
+            // Entry is a route to the court, independent of travel out of it.
+            for(var socket:district(districtX,districtZ).complexes()) {
+                if((socket.main().blockX()>>8)!=districtX || (socket.main().blockZ()>>8)!=districtZ)continue;
                 return new PrisonTerrain.Point(socket.main().blockX()+2,socket.exitY(),socket.main().blockZ());
             }
         }
