@@ -85,6 +85,9 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
         var bound = (IslandAccess.Main) main.witness();
         var at = sweep.to();
         var pos = BlockPos.containing(at.x(), at.y(), at.z());
+        // The sweep may cross an island while the player flies above the
+        // world or falls below it. Only an in-world endpoint can earn a visit.
+        if (!access.containsHeight(pos.getY())) return false;
         // A crossing of projected bounds alone cannot award a stacked peer's visit.
         var nearest = access.column(pos).stream().filter(layer -> layer.run().min() <= pos.getY())
                 .max(java.util.Comparator.comparingInt(layer -> layer.run().end())).orElse(null);

@@ -134,6 +134,9 @@ public final class IslandAccess {
         });
     }
 
+    /** The provider accepts block heights in this half-open range. */
+    public boolean containsHeight(int y) { return y >= minY && y < maxY; }
+
     public List<Layer> column(BlockPos at) {
         requireActive();
         return decode(column.apply(at.immutable()), IslandAccess::layer);
@@ -165,7 +168,7 @@ public final class IslandAccess {
     }
 
     public Optional<Floor> floor(int x, int feetY, int z) {
-        if (feetY < minY || feetY >= maxY) throw new Unavailable(Reason.INVALID_REQUEST);
+        if (!containsHeight(feetY)) throw new Unavailable(Reason.INVALID_REQUEST);
         return floors(x, z).stream().filter(f -> f.feetY() == feetY).findFirst();
     }
 

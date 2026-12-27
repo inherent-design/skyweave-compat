@@ -138,6 +138,16 @@ class IslandAccessTest {
         var policy = new VisitPolicy(true, 64, 64);
         assertTrue(bridge.visited(main, VisitSweep.sample(policy, null, new VisitSweep.Position(-2, 91, 1))));
         assertFalse(bridge.visited(main, VisitSweep.sample(policy, null, new VisitSweep.Position(-2, 151, 1))));
+        // The segment passes through the island, but ends below build height.
+        var from = new VisitSweep.Position(-2, 91, 1);
+        reply.putString("unavailable", "INVALID_REQUEST");
+        assertFalse(bridge.visited(main, VisitSweep.sample(policy, from, new VisitSweep.Position(-2, -129, 1))));
+        assertFalse(bridge.visited(main, VisitSweep.sample(policy, null, new VisitSweep.Position(-2, 768, 1))));
+        for (int y : new int[]{-128, 767}) {
+            var endpoint = new VisitSweep.Position(-2, y, 1);
+            assertThrows(IslandAccess.Unavailable.class, () -> bridge.visited(main, VisitSweep.sample(policy, null, endpoint)));
+        }
+        reply.remove("unavailable");
         anchor.putBoolean("fringe", true);
         assertTrue(bridge.feet(main, -2, 1).isEmpty());
         active.set(false);
