@@ -27,9 +27,9 @@ public final class ClientConfiguration {
         if (OptionalIntegrations.enabled(Feature.POWER_GRID_KEY_MODIFIERS))
             design.inherent.skyweavecompat.client.input.PowerGridInput.register();
         if (OptionalIntegrations.enabled(Feature.WAYFINDER)) {
-            WayfinderClient.register(modBus);
-            container.registerConfig(ModConfig.Type.CLIENT,WayfinderPreferences.SPEC,
-                    design.inherent.skyweavecompat.configuration.ConfigLocations.registeredName(WayfinderPreferences.FILE));
+            design.inherent.wayfinder.client.WayfinderClient.register(modBus, OptionalIntegrations.enabled(Feature.WAYFINDER_DH));
+            container.registerConfig(ModConfig.Type.CLIENT,design.inherent.wayfinder.client.WayfinderPreferences.SPEC,
+                    design.inherent.skyweavecompat.configuration.ConfigLocations.registeredName(design.inherent.wayfinder.client.WayfinderPreferences.FILE));
         }
         if (RenderingPreferences.admitted()) container.registerConfig(ModConfig.Type.CLIENT, RenderingPreferences.SPEC,
                 design.inherent.skyweavecompat.configuration.ConfigLocations.registeredName(RenderingPreferences.FILE));

@@ -261,7 +261,7 @@ final class ClientMiscProbe {
             row.addProperty("connectionKind",address.getClass().getName());
             row.addProperty("connectionAddress",address.toString());
             if (Boolean.getBoolean("skyweave_compat.probe.wayfinder"))
-                row.addProperty("wayfinderChannel",mc.getConnection().hasChannel(design.inherent.skyweavecompat.wayfinder.WayfinderPacket.TYPE));
+                row.addProperty("wayfinderChannel",mc.getConnection().hasChannel(design.inherent.wayfinder.WayfinderPacket.TYPE));
         }
         row.addProperty("resourceReloadDone", resourceReload != null && resourceReload.isDone() && !resourceReload.isCompletedExceptionally());
         row.addProperty("windowActive", mc.isWindowActive());

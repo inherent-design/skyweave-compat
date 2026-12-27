@@ -769,11 +769,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             result.addAll(List.of("client.CopycatsBackfaceMixin", "client.CopycatsRenderSessionMixin"));
         boolean regionalSearch = enabled(Feature.STRUCTURE_LOCATION) && regional(Feature.STRUCTURE_LOCATION, installed);
         if (regionalSearch) result.addAll(List.of("StructureSearchStorageMixin", "StructureRegionStorageAccess"));
-        if (regionalSearch || enabled(Feature.TERRAIN) || enabled(Feature.WAYFINDER) || enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
+        if (regionalSearch || enabled(Feature.TERRAIN) || enabled(Feature.DELIVERY_STRUCTURE_SEARCH))
             result.add("StructureSearchCacheAccess");
         if (!enabled(Feature.TERRAIN) && (regionalSearch || enabled(Feature.DELIVERY_STRUCTURE_SEARCH)))
             result.add("StructureSearchChunksAccess");
-        if (enabled(Feature.WAYFINDER)) result.add("WayfinderTeleportAccess");
         if (regionalSearch || enabled(Feature.TERRAIN) || enabled(Feature.VILLAGE_PLACEMENT)) result.add("PlacementSaltAccessor");
         if ((!regionalSearch && enabled(Feature.STRUCTURE_LOCATION)) || enabled(Feature.YUNG_STRUCTURES)) result.add("StructureLocateCheckMixin");
         if (client && (enabled(Feature.CONSTRUCT_DISTANCE) || enabled(Feature.CONSTRUCT_OCCLUSION)))

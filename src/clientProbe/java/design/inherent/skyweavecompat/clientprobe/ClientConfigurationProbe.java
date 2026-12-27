@@ -72,14 +72,14 @@ final class ClientConfigurationProbe {
             var player=server.getPlayerList().getPlayer(actor); var result=new JsonObject();
             result.addProperty("sequence",requested);result.addProperty("serverIdentity",System.identityHashCode(server));
             try {
-                var actual=design.inherent.skyweavecompat.wayfinder.Wayfinder.readPolicy(player.createCommandSourceStack());
+                var actual=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(player.createCommandSourceStack());
                 lastPolicyRead = actual;
                 result.addProperty("revisionIdentity",System.identityHashCode(actual.revision()));
                 result.add("wayfinder",new GsonBuilder().create().toJsonTree(actual.value()));
                 if (previousServer!=null && previousServer!=server) {
                     result.addProperty("previousStopped",previousServer.isStopped());result.addProperty("sameActorUuid",actor.equals(previousActor));
                     boolean refused=false;
-                    try { design.inherent.skyweavecompat.wayfinder.Wayfinder.applyPolicy(player.createCommandSourceStack(),previousRevision,actual.value()); }
+                    try { design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(player.createCommandSourceStack(),previousRevision,actual.value()); }
                     catch (IllegalStateException expected) {refused=true;}
                     result.addProperty("oldEffectiveRevisionRefused",refused);
 
@@ -113,9 +113,9 @@ final class ClientConfigurationProbe {
                         throw new IllegalStateException("The native operator entry did not revoke permission");
                     if (lastPolicyRead == null) throw new IllegalStateException("Observe the actual policy before revocation");
                     boolean readRefused = false, applyRefused = false;
-                    try { design.inherent.skyweavecompat.wayfinder.Wayfinder.readPolicy(player.createCommandSourceStack()); }
+                    try { design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(player.createCommandSourceStack()); }
                     catch (SecurityException expected) { readRefused = true; }
-                    try { design.inherent.skyweavecompat.wayfinder.Wayfinder.applyPolicy(player.createCommandSourceStack(),
+                    try { design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(player.createCommandSourceStack(),
                             lastPolicyRead.revision(), lastPolicyRead.value()); }
                     catch (SecurityException expected) { applyRefused = true; }
                     result.addProperty("nativeReadRefused", readRefused); result.addProperty("nativeApplyRefused", applyRefused);

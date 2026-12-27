@@ -1666,8 +1666,8 @@ class FeatureSelectionTest {
             var selection = FeatureSelection.select(new FeatureSettings(Map.of()), Map.of(), client);
             assertEquals(client ? java.util.Set.of(Feature.WAYFINDER, Feature.MAIN_MENU_IDENTITY, Feature.PATROL_CHANCE)
                     : java.util.Set.of(Feature.WAYFINDER, Feature.PATROL_CHANCE), selection.active());
-            assertEquals(client ? List.of("client.MainMenuBrandingMixin", "client.MainMenuLayoutMixin", "encounters.PatrolChanceMixin", "StructureSearchCacheAccess", "WayfinderTeleportAccess")
-                    : List.of("encounters.PatrolChanceMixin", "StructureSearchCacheAccess", "WayfinderTeleportAccess"), selection.mixins(client));
+            assertEquals(client ? List.of("client.MainMenuBrandingMixin", "client.MainMenuLayoutMixin", "encounters.PatrolChanceMixin")
+                    : List.of("encounters.PatrolChanceMixin"), selection.mixins(client));
         }
     }
 

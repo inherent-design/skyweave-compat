@@ -18,6 +18,7 @@ reform_range = f'[{reform_minimum},{reform_maximum})'
 prison_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('prison_version='))
 firelands_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('firelands_version='))
 reflection_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('reflection_version='))
+wayfinder_version = next(line.split('=', 1)[1] for line in (root / 'gradle.properties').read_text().splitlines() if line.startswith('wayfinder_version='))
 with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neoforge.jar') as jar:
     names = set(jar.namelist())
     metadata = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
@@ -69,7 +70,8 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
     prison_path = f'META-INF/jarjar/skyweave-prison-{prison_version}.jar'
     firelands_path = f'META-INF/jarjar/skyweave-firelands-{firelands_version}.jar'
     reflection_path = f'META-INF/jarjar/re-flection-{reflection_version}.jar'
-    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path, firelands_path, reflection_path}) for n in names)
+    wayfinder_path = f'META-INF/jarjar/wayfinder-{wayfinder_version}.jar'
+    assert not any(n.startswith(('dev/ftb/', 'org/sathrek/', 'com/ishland/', 'com/aureljz/', 'de/bluecolored/', 'com/palm1/', 'com/b1n_ry/', 'me/shedaniel/', 'com/simibubi/', 'com/copycatsplus/', 'com/supermartijn642/', 'fr0nick/', 'dev/lambdaurora/', 'net/caffeinemc/', 'dev/djefrey/', 'dev/engine_room/', 'com/bearing/', 'com/mcwbridges/', 'dev/simulated_team/', 'dev/ryanhcode/', 'net/createmod/', 'net/sprocketgames/')) or '/probe/' in n or (n.endswith('.jar') and n not in {bootstrap_path, prison_path, firelands_path, reflection_path, wayfinder_path}) for n in names)
     assert json.loads(jar.read('META-INF/jarjar/metadata.json')) == {'jars': [{
         'identifier': {'group': 'design.inherent', 'artifact': 'skyweave-compat-bootstrap'},
         'version': {'range': f'[{version}]', 'artifactVersion': version},
@@ -86,7 +88,17 @@ with zipfile.ZipFile(root / f'build/libs/skyweave-compat-{version}-mc1.21.1-neof
         'identifier': {'group': 'design.inherent.reflection', 'artifact': 're-flection'},
         'version': {'range': f'[{reflection_version}]', 'artifactVersion': reflection_version},
         'path': reflection_path, 'isObfuscated': False,
+    }, {
+        'identifier': {'group': 'design.inherent.wayfinder', 'artifact': 'wayfinder'},
+        'version': {'range': f'[{wayfinder_version}]', 'artifactVersion': wayfinder_version},
+        'path': wayfinder_path, 'isObfuscated': False,
     }]}
+    assert jar.read(wayfinder_path) == (root / f'wayfinder/build/libs/wayfinder-{wayfinder_version}.jar').read_bytes()
+    with zipfile.ZipFile(io.BytesIO(jar.read(wayfinder_path))) as module:
+        assert module.testzip() is None
+        assert tomllib.loads(module.read('META-INF/neoforge.mods.toml').decode())['mods'][0]['modId'] == 'wayfinder'
+        assert 'design/inherent/wayfinder/WayfinderMod.class' in module.namelist()
+        assert not any(n.startswith('design/inherent/skyweavecompat/') for n in module.namelist())
     assert jar.read(reflection_path) == (root / f'reflection/build/libs/re-flection-{reflection_version}.jar').read_bytes()
     with zipfile.ZipFile(io.BytesIO(jar.read(reflection_path))) as reflection:
         assert reflection.testzip() is None

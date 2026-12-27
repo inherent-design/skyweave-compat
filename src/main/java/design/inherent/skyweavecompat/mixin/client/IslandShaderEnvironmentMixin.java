@@ -28,6 +28,8 @@ public abstract class IslandShaderEnvironmentMixin {
             return level != null && IslandClimate.islandEnvironment(level) && design.inherent.skyweavecompat.client.RenderingPreferences.enabled(Feature.ISLAND_VOID,
                     design.inherent.skyweavecompat.client.RenderingPreferences.VOID_FOG) ? 1 : 0;
         }).uniform1i(UniformUpdateFrequency.PER_FRAME, "skyweaveOpenSky",
-                design.inherent.skyweavecompat.client.IslandSkyExposure::openSky);
+                design.inherent.skyweavecompat.client.IslandSkyExposure::openSky)
+                .uniform1f(UniformUpdateFrequency.PER_FRAME, "skyweaveDeepDark",
+                        design.inherent.skyweavecompat.climate.RegionalWeather::deepDarkSky);
     }
 }

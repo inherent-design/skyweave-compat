@@ -1,7 +1,7 @@
 package design.inherent.skyweavecompat.probe;
 
-import design.inherent.skyweavecompat.wayfinder.SightRay;
-import design.inherent.skyweavecompat.wayfinder.WayfinderFrames;
+import design.inherent.wayfinder.SightRay;
+import design.inherent.wayfinder.WayfinderFrames;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;

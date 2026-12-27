@@ -19,6 +19,7 @@ import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 /** The generator owns climate snapshots. Only native temperature calls see the projected coordinate. */
 public final class RegionalWeather {
     private static volatile BiFunction<LevelReader,Supplier<?>,Object> weather;
+    private static volatile java.util.function.DoubleSupplier sky;
     private static volatile Predicate<Level> clientThread = level -> false;
 
     private RegionalWeather() {}
@@ -35,6 +36,13 @@ public final class RegionalWeather {
 
     @SuppressWarnings("unchecked")
     private static void receive(InterModProcessEvent event) {
+        InterModComms.getMessages(SkyweaveCompat.ID, "skyweave:deep_dark_sky_v1"::equals)
+                .filter(message -> message.senderModId().equals("skyweave"))
+                .forEach(message -> {
+                    if (sky != null || !(message.messageSupplier().get() instanceof java.util.function.DoubleSupplier weight))
+                        throw new IllegalStateException("Expected one Skyweave appearance provider");
+                    sky = weight;
+                });
         InterModComms.getMessages(SkyweaveCompat.ID, "skyweave:weather_v1"::equals)
                 .filter(message -> message.senderModId().equals("skyweave"))
                 .forEach(message -> {
@@ -42,6 +50,11 @@ public final class RegionalWeather {
                         throw new IllegalStateException("Expected one Skyweave weather provider");
                     weather = (BiFunction<LevelReader,Supplier<?>,Object>) query;
                 });
+    }
+
+    public static float deepDarkSky() {
+        var provider = sky;
+        return provider == null ? 0 : (float) provider.getAsDouble();
     }
 
     public static void clientThread(Predicate<Level> check) {

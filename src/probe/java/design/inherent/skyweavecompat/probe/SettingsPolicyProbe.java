@@ -8,7 +8,7 @@ import design.inherent.skyweavecompat.configuration.ConfigLocations;
 import design.inherent.skyweavecompat.configuration.SettingsPolicy;
 import design.inherent.skyweavecompat.terrain.structure.SearchSettings;
 import design.inherent.skyweavecompat.terrain.structure.StructureLocator;
-import design.inherent.skyweavecompat.wayfinder.Wayfinder;
+import design.inherent.wayfinder.Wayfinder;
 import design.inherent.skyweavecompat.wayfinder.WayfinderSettings;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -86,7 +86,7 @@ final class SettingsPolicyProbe {
         boolean terrain = OptionalIntegrations.enabled(Feature.TERRAIN);
         check(terrain == Boolean.getBoolean("neighbors.probe.settingsTerrain"), "Unexpected terrain admission");
         int chunks = server.overworld().getChunkSource().getLoadedChunksCount();
-        var initial = Wayfinder.readPolicy(source);
+        var initial = design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(source);
         var before = initial.value();
         var candidate = new WayfinderSettings(true, 12, 8, 128, 2, 80, before.blockedBlocks());
         try {
@@ -95,17 +95,17 @@ final class SettingsPolicyProbe {
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException refused) {
             report.addProperty("permissionDenied", true);
         }
-        refused(() -> Wayfinder.readPolicy(denied), SecurityException.class);
+        refused(() -> design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(denied), SecurityException.class);
         var threadFailure = new java.util.concurrent.atomic.AtomicBoolean();
         var thread = new Thread(() -> {
-            try { Wayfinder.readPolicy(source); } catch (IllegalStateException expected) { threadFailure.set(true); }
+            try { design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(source); } catch (IllegalStateException expected) { threadFailure.set(true); }
         });
         thread.start();
         thread.join();
         check(threadFailure.get(), "Foreign-thread policy read accepted");
         report.addProperty("actual_server_thread_guard", true);
 
-        return policy(source, "wayfinder", root.resolve(WayfinderSettings.FILE), Wayfinder::readPolicy, candidate,
+        return policy(source, "wayfinder", root.resolve(WayfinderSettings.FILE), design.inherent.skyweavecompat.wayfinder.WayfinderPolicies::readPolicy, candidate,
                 "{\"operatorsOnly\":false}").thenCompose(ignored -> {
             if (!terrain) return CompletableFuture.completedFuture(null);
             return policy(source, "search", root.resolve(SearchSettings.FILE), StructureLocator::readPolicy,

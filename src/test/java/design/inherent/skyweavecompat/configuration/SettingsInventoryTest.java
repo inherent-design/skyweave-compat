@@ -34,7 +34,7 @@ class SettingsInventoryTest {
             }
         }
         nativeFile("skyweave_compat-rendering-client.toml", design.inherent.skyweavecompat.client.RenderingPreferences.SPEC, "CLIENT");
-        nativeFile("skyweave_compat-wayfinder-client.toml", design.inherent.skyweavecompat.client.WayfinderPreferences.SPEC, "CLIENT");
+        nativeFile("skyweave_compat-wayfinder-client.toml", design.inherent.wayfinder.client.WayfinderPreferences.SPEC, "CLIENT");
         nativeFile("skyweave_compat-journal-client.toml", design.inherent.skyweavecompat.questlog.client.JournalPreferences.SPEC, "CLIENT");
         nativeFile("skyweave_compat-common.toml", design.inherent.skyweavecompat.NeighborConfig.SPEC, "COMMON");
         nativeFile("dynamicwaters-common.toml", com.AdamNew.dynamicwaters.Config.SPEC, "COMMON");

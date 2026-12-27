@@ -2,7 +2,7 @@
 
 ## Choose the generator
 
-With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 83 settings control generation. The pack supplies the Dynamic Waters 14.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
+With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 84 settings control generation. The pack supplies the Dynamic Waters 15.0.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
 
 The pack uses the island cloud and void settings in the Overworld. With Iris, the shader reads the same weather as the island. With Sable, air pressure reaches 1 at Y 508 and decreases toward the ceiling. Ship temperatures follow the craft’s world position when that climate data is available. The older terrain climate settings do not control a Skyweave world.
 

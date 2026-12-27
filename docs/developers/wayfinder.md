@@ -2,7 +2,15 @@
 
 Wayfinder uses one server-authorized request per player. The native client shortcut and `/skyweave wayfinder warp` enter the same path. Configuration and defaults live in the [operator guide](../configuration/operator-tools.md#wayfinder).
 
+## One registration owner
+
+Build the independent NeoForge 1.21.1 mod with `./gradlew :wayfinder:build`. Compat includes that same artifact as a nested mod. With Compat present, its feature switch controls registration, including when disabled. It supplies the grouped command, reloadable server policy, and client preference. Keep the existing packet IDs, key mapping, and file names during this transition. A standalone install uses `/wayfinder warp`, `/wayfinder cancel`, and the operator-only defaults in `TravelPolicy`. Loaded terrain works without DH.
+
 ## Targeting and authority
+
+On a matching Skylands Overworld, Compat opens `IslandAccess` on the server thread. A worker reads an immutable natural column per X/Z along the unloaded ray. The result belongs to that request and generator lifetime. Each batch ends at the first possible obstruction or the request's step budget. The server traverses those cells in order and tests live collision wherever a chunk is loaded. Only a possible destination receives tickets. The server checks the actual target and landing space again after loading. A missing or expired survey cannot grant clearance.
+
+This avoids relying on stored `NOISE` predictions as if they had reached `TERRAIN`. It cannot establish an edit or a structure in an intervening unloaded chunk. On other generators, use the client observation path below.
 
 `SightRay` clips a normalized ray to the actual dimension build bounds, world border and engine coordinate domain. Its resumable cursor has no distance cap. `WayfinderTrace` consumes bounded cells or LOD bands per client tick and closes its data reader on every terminal outcome. Native loaded collision geometry takes priority; missing LOD columns terminate as missing data rather than empty space. Use the chunk source's non-creating lookup for native availability. `ClientLevel.hasChunk()` always returns true; using it here silently substitutes empty client chunks for distant terrain and bypasses DH.
 
@@ -14,7 +22,7 @@ A client hit remains a candidate. The server checks nearer loaded terrain, then 
 
 `WayfinderGeometry` keeps hazard membership separate from collision support. Optional absent block IDs must not resolve to the registry's default air block. There is no support whitelist. The original hit is revalidated before an upward-only support lookup in its column. `placementLookupHeight` defaults to sixteen blocks; zero restores hit-block-only placement. The first safe support wins. Blacklisted supports and fluid-only cells stop the lookup, and the shared 4,096-cell validation budget spans all attempted heights. It does not search downward or accept an inside/underside hit. The existing two-block overlap along the sight ray is separate from this vertical lookup. Placement uses the actual player bounding box, including native scale changes. It bounds collision work to 512 shape pieces and 4,096 body cells per attempt; oversized or overly complex landings fail rather than acquiring unbounded chunks. The world-length surface check clips native AABBs directly: VoxelShape's interior sample at 0.001 of the entire ray can otherwise misclassify a far surface.
 
-When Sable is installed, the core checks its exact 2.0.6 coordinate-frame API. Loaded construct envelopes are conservative unsupported-target boundaries; reserved storage cells and destination chunks are never treated as ordinary world terrain. A new envelope scan before landing rejects intervening constructs. This does not add construct targeting or project a moving hull into terrain coordinates.
+With Sable 2.0.7, Wayfinder excludes plot storage and treats a loaded construct’s bounds as an obstruction. A new plot can acquire bounds after its assembly tick. Open a fresh iterator on the landing tick and finish that scan within the configured step budget. An incomplete scan cancels travel. Never combine partial scans across physics ticks to authorize a landing.
 
 ## DH boundary
 

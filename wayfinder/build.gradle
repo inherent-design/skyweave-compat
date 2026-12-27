@@ -1,0 +1,42 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+group = 'design.inherent.wayfinder'
+version = rootProject.wayfinder_version
+base.archivesName = 'wayfinder'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+neoForge {
+    enable { version = rootProject.neo_version; disableRecompilation = false }
+    mods { wayfinder { sourceSet(sourceSets.main) } }
+}
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+dependencies {
+    compileOnly rootProject.ext.wayfinderCompanionApi
+    compileOnly('maven.modrinth:distanthorizons:tEprc6zx') { transitive = false }
+    compileOnly('maven.modrinth:sable:vmXpTRHT') { transitive = false }
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+tasks.named('processResources', ProcessResources) {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+tasks.named('jar', Jar) { from rootProject.file('LICENSE') }
+tasks.named('sourcesJar', Jar) { from rootProject.file('LICENSE') }
+tasks.named('test', Test) { useJUnitPlatform() }

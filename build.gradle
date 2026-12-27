@@ -107,7 +107,9 @@ dependencies {
     bootstrapCompileOnly('org.apache.maven:maven-artifact:3.8.5') { transitive = false }
     bootstrapCompileOnly('net.neoforged:mergetool:2.0.0:api') { transitive = false }
     compileOnly project(':reflection')
+    compileOnly project(':wayfinder')
     testRuntimeOnly project(':reflection')
+    testRuntimeOnly project(':wayfinder')
     implementation("design.inherent:${reformModule}:${reformVersion}") { transitive = false }
     compileOnly('maven.modrinth:veil:3EpovVRv') { transitive = false }
     testImplementation('maven.modrinth:veil:3EpovVRv') { transitive = false }
@@ -271,6 +273,7 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
     inputs.property 'prison_version', prison_version
     inputs.property 'firelands_version', firelands_version
     inputs.property 'reflection_version', reflection_version
+    inputs.property 'wayfinder_version', wayfinder_version
     outputs.file destination
     doLast {
         def target = destination.get().asFile
@@ -295,6 +298,11 @@ def bootstrapMetadata = tasks.register('bootstrapMetadata') {
             version: [range: "[${reflection_version}]", artifactVersion: reflection_version.toString()],
             path: "META-INF/jarjar/re-flection-${reflection_version}.jar",
             isObfuscated: false
+        ], [
+            identifier: [group: project(':wayfinder').group.toString(), artifact: 'wayfinder'],
+            version: [range: "[${wayfinder_version}]", artifactVersion: wayfinder_version.toString()],
+            path: "META-INF/jarjar/wayfinder-${wayfinder_version}.jar",
+            isObfuscated: false
         ]]]) + '\n', 'UTF-8')
     }
 }
@@ -307,6 +315,7 @@ tasks.named('jar', Jar) {
     from(project(':prison').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(project(':firelands').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(project(':reflection').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
+    from(project(':wayfinder').tasks.named('jar').flatMap { it.archiveFile }) { into 'META-INF/jarjar' }
     from(layout.buildDirectory.dir('generated/bootstrap'))
 }
 tasks.named('sourcesJar', Jar) {
@@ -317,11 +326,13 @@ tasks.named('sourcesJar', Jar) {
     from('prison/src') { into 'prison/src' }
     from('firelands/src') { into 'firelands/src' }
     from('reflection/src') { into 'reflection/src' }
+    from('wayfinder/src') { into 'wayfinder/src' }
     from('prison/build.gradle') { into 'prison' }
     from('firelands/build.gradle') { into 'firelands' }
     from('reflection/build.gradle') { into 'reflection' }
+    from('wayfinder/build.gradle') { into 'wayfinder' }
 }
-tasks.named('check') { dependsOn ':prison:check', ':firelands:check', ':reflection:check' }
+tasks.named('check') { dependsOn ':prison:check', ':firelands:check', ':reflection:check', ':wayfinder:check' }
 tasks.register('preparePackagedClient') {
     group = 'verification'
     description = 'Prepare native launch inputs for disposable packaged-client probes without launching Minecraft.'
@@ -712,6 +723,7 @@ def sodiumReleaseTestJar = pinnedNestedJar('extractSodiumRelease', configuration
         '2cb5842101f43d21ebeaa03dc0cf3cd5c88e3893306d00431f276ddfa599bb9a',
         'a65961b7aba6bb67af3fb3c0c9055f5bbcd77f84a9a6105ece7b6f34be557db1')
 ext.reflectionSodiumApi = sodiumReleaseTestJar
+ext.wayfinderCompanionApi = companionJar
 def constructionConfigApi = pinnedNestedJar('extractConstructionConfigApi', configurations.constructionSource,
         'META-INF/jarjar/kaleido-config-0.3.3+1.3.2.jar',
         '6a9d40b17bd658faf762f07a9b5a9c244f06bd864b26979d508c70d6f7f2356f',

@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="Apache-2.0"
+
+[[mods]]
+modId="wayfinder"
+version="${version}"
+displayName="Wayfinder"
+authors="inherent.design contributors"
+description="Travel to the first safe surface in sight with operator permission."
+
+[[mixins]]
+config="wayfinder.mixins.json"
+
+[[dependencies.wayfinder]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"

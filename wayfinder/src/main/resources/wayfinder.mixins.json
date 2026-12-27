@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "design.inherent.wayfinder.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["WayfinderTeleportAccess", "WayfinderTickets"],
+  "injectors": {"defaultRequire": 1}
+}

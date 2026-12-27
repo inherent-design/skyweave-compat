@@ -2,8 +2,8 @@ package design.inherent.skyweavecompat.clientprobe;
 
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.InputConstants;
-import design.inherent.skyweavecompat.wayfinder.Wayfinder;
-import design.inherent.skyweavecompat.wayfinder.WayfinderNetwork;
+import design.inherent.wayfinder.Wayfinder;
+import design.inherent.wayfinder.WayfinderNetwork;
 import java.lang.reflect.Field;
 import java.util.*;
 import net.minecraft.client.KeyMapping;
@@ -182,16 +182,16 @@ final class WayfinderFixture {
         var handler = WayfinderNetwork.client;
         for (var captured : handler.getClass().getDeclaredFields()) {
             captured.setAccessible(true); var value = captured.get(handler);
-            if (value == null || !value.getClass().getName().equals("design.inherent.skyweavecompat.client.WayfinderClient")) continue;
+            if (value == null || !value.getClass().getName().equals("design.inherent.wayfinder.client.WayfinderClient")) continue;
             var job = field(value.getClass(),"job").get(value);
             row.addProperty("clientPending",job !=null);
             if (job !=null) {
-                var trace = (design.inherent.skyweavecompat.wayfinder.WayfinderTrace)field(job.getClass(),"trace").get(job);
+                var trace = (design.inherent.wayfinder.WayfinderTrace)field(job.getClass(),"trace").get(job);
                 row.addProperty("queryDistance",trace.distance()); row.addProperty("workUnits",trace.workUnits());
                 row.add("requestRay",new Gson().toJsonTree(field(job.getClass(),"ray").get(job)));
                 if(dh) {
                     var reader=field(trace.getClass(),"lod").get(trace);
-                    if(reader instanceof design.inherent.skyweavecompat.wayfinder.dh.DhWayfinderColumns columns) {
+                    if(reader instanceof design.inherent.wayfinder.dh.DhWayfinderColumns columns) {
                         row.addProperty("dataReads",columns.readCount());
                         row.addProperty("retainedSources",((Map<?,?>)field(columns.getClass(),"sources").get(columns)).size());
                         row.addProperty("retainedColumns",((Map<?,?>)field(columns.getClass(),"columns").get(columns)).size());

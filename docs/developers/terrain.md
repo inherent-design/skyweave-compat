@@ -12,7 +12,7 @@ On a dedicated server BlueMap checks both the regional generator and dimension t
 
 Open `IslandAccess` on the server thread for a matching regional Overworld. The `skyweave:island_survey_v2` provider supplies immutable answers on workers. Recheck the generator binding, level, and recipient before acting. A refused or expired request gives no evidence of absence. A main’s transformed bounds are a search aid. Match the exact support at the requested X, feet Y, and Z to the same generation, cluster, and member. A fringe cannot stand in for its parent.
 
-Revision 83 pairs the v2 survey with Prison’s court-2 binding. Only a `JUNCTION` can supply a travel destination. `GROUP_SITE` and `JOINED_WATER` retain their group identity, routes, and rooms. Use `complexes()` for construction and `sockets()` for eligible markers in the district. `PrisonRegions.describe` includes the marker height, eligibility, origin, and group even for a closed court. A neighboring complex can overlap the district. Use floor division of the marker X and Z by 256 to find its home district. Do not infer availability from a nearby court, biome, dry column, or occupied room. Check live blocks and collision separately before any movement.
+Revision 84 pairs the v2 survey with Prison’s court-2 binding. Only a `JUNCTION` can supply a travel destination. `GROUP_SITE` and `JOINED_WATER` retain their group identity, routes, and rooms. Use `complexes()` for construction and `sockets()` for eligible markers in the district. `PrisonRegions.describe` includes the marker height, eligibility, origin, and group even for a closed court. A neighboring complex can overlap the district. Use floor division of the marker X and Z by 256 to find its home district. Do not infer availability from a nearby court, biome, dry column, or occupied room. Check live blocks and collision separately before any movement.
 
 Structure discovery resolves the active `IslandAccess.families()` mapping and uses each level’s actual random-spread placements. Keep distinct custom grids separate, including the regional draws that reuse old placement inputs. The saved-start cursor, live holders, and ticketed native verification still share the search budget. A candidate never counts as a generated structure. Unknown layout bounds limit the result even when a start is found.
 
@@ -33,7 +33,7 @@ The `skyweave_compat:islands_v1` preset combines Sky Archipelago's island bodies
 
 The shared generator and settings snapshots bind queries, filling, planning, and saved identity. A preview, fitted layout, or compiled foot is not a final block or whole-layout receipt. Keep loaded-world queries separate from pure planning, do not load neighboring chunks implicitly, and retain native authority outside the marked generator. The implementation references describe those boundaries in detail.
 
-The maintained Dynamic Waters bridge targets 13.1.0; separate 14.1 work does not change this branch's admission or generation policy. Native observations do not establish complete survival balance, aquatic progression, or vehicle capabilities.
+The Sky Archipelago bridge targets Dynamic Waters 13.1.0. Skyweave owns the 15.0.1 integration for regional worlds. Native observations do not establish complete survival balance, aquatic progression, or vehicle capabilities.
 
 ## Saved worlds
 

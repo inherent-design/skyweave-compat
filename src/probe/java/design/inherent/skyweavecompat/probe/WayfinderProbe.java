@@ -1,8 +1,8 @@
 package design.inherent.skyweavecompat.probe;
 
 import com.google.gson.*;
-import design.inherent.skyweavecompat.wayfinder.Wayfinder;
-import design.inherent.skyweavecompat.wayfinder.WayfinderPacket;
+import design.inherent.wayfinder.Wayfinder;
+import design.inherent.wayfinder.WayfinderPacket;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -56,7 +56,7 @@ final class WayfinderProbe {
         var channels = new HashMap<net.minecraft.network.ConnectionProtocol,Map<net.minecraft.resources.ResourceLocation,NetworkChannel>>();
         setup.channels().forEach((protocol,entries) -> {
             var copy = new HashMap<>(entries); copy.remove(WayfinderPacket.TYPE.id());
-            copy.remove(design.inherent.skyweavecompat.wayfinder.WayfinderStatusPacket.TYPE.id());channels.put(protocol,copy);
+            copy.remove(design.inherent.wayfinder.WayfinderStatusPacket.TYPE.id());channels.put(protocol,copy);
         });
         ChannelAttributes.setPayloadSetup(connection,new NetworkPayloadSetup(channels));
         check(!player.connection.hasChannel(WayfinderPacket.TYPE),"Fixture retained client capability");
@@ -95,7 +95,7 @@ final class WayfinderProbe {
             var hit = shape.clip(new net.minecraft.world.phys.Vec3(-42,110.75,.5),
                     new net.minecraft.world.phys.Vec3(-38,110.75,.5),position);
             check(hit != null,"Missing native shape hit: "+state);
-            var landing = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
+            var landing = design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,
                     new net.minecraft.world.phys.Vec3(-39.25,110.75,.5),
                     design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks());
             check(landing != null && landing.y == 111,"Invalid negative-coordinate shape landing: "+state);
@@ -105,7 +105,7 @@ final class WayfinderProbe {
             var state = partial.defaultBlockState();
             level.setBlockAndUpdate(position,state);
             var shape = state.getCollisionShape(level,position);
-            var landing = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
+            var landing = design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,
                     new net.minecraft.world.phys.Vec3(-39.95,110.05,.5),
                     design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks());
             check(landing != null && landing.y == 110+shape.max(net.minecraft.core.Direction.Axis.Y),
@@ -114,17 +114,17 @@ final class WayfinderProbe {
         report.addProperty("partialSurfaces",true);
         level.setBlockAndUpdate(position,Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(position.above(),Blocks.COBWEB.defaultBlockState());
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
+        check(design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,
                 new net.minecraft.world.phys.Vec3(-39.5,111,.5),
                 design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks()) == null,
                 "Non-colliding body hazard accepted");
         level.setBlockAndUpdate(position.above(),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(position,Blocks.AIR.defaultBlockState());
-        check(!design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.blocked(Blocks.AIR.defaultBlockState(),List.of("absent_mod:missing")),
+        check(!design.inherent.wayfinder.WayfinderGeometry.blocked(Blocks.AIR.defaultBlockState(),List.of("absent_mod:missing")),
                 "Missing optional block resolved to air");
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.blocked(Blocks.OAK_LOG.defaultBlockState(),List.of("#minecraft:logs")),
+        check(design.inherent.wayfinder.WayfinderGeometry.blocked(Blocks.OAK_LOG.defaultBlockState(),List.of("#minecraft:logs")),
                 "Block tag blacklist not applied");
-        check(!design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.blocked(Blocks.MAGMA_BLOCK.defaultBlockState(),List.of()),
+        check(!design.inherent.wayfinder.WayfinderGeometry.blocked(Blocks.MAGMA_BLOCK.defaultBlockState(),List.of()),
                 "Blacklist removal retained hard-coded membership");
         var scale = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
         double originalScale = scale.getBaseValue();
@@ -132,9 +132,9 @@ final class WayfinderProbe {
         try {
             for (double value : List.of(.0625,1.66665,2.,16.)) {
                 scale.setBaseValue(value); player.refreshDimensions();
-                var footprint = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.footprint(player,position);
+                var footprint = design.inherent.wayfinder.WayfinderGeometry.footprint(player,position);
                 check(footprint != null && footprint.chunks() <=4,"Scaled player lost bounded footprint: "+value);
-                var landing = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,
+                var landing = design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,
                         new net.minecraft.world.phys.Vec3(-39.5,111,.5),
                         design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks());
                 check(landing != null && landing.y ==111,"Native scaled-player landing rejected: "+value);
@@ -146,29 +146,29 @@ final class WayfinderProbe {
         }
         var far = new BlockPos(30000,102,0); level.getChunk(far.getX()>>4,0);
         level.setBlockAndUpdate(far,Blocks.STONE.defaultBlockState());
-        var shallow = new design.inherent.skyweavecompat.wayfinder.SightRay(.5,102.5,.5,1,0,0);
-        var surface = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.surface(level,player,shallow,far,
+        var shallow = new design.inherent.wayfinder.SightRay(.5,102.5,.5,1,0,0);
+        var surface = design.inherent.wayfinder.WayfinderGeometry.surface(level,player,shallow,far,
                 Wayfinder.domain(shallow,level).exit());
         check(surface != null && !surface.isInside() && Math.abs(surface.getLocation().x-30000)<1e-5,
                 "Long ray used VoxelShape's inside sample as an actual hit");
-        var inside = new design.inherent.skyweavecompat.wayfinder.SightRay(30000.5,102.5,.5,1,0,0);
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.surface(level,player,inside,far,
+        var inside = new design.inherent.wayfinder.SightRay(30000.5,102.5,.5,1,0,0);
+        check(design.inherent.wayfinder.WayfinderGeometry.surface(level,player,inside,far,
                 Wayfinder.domain(inside,level).exit()) == null,"Origin inside a target was accepted");
         level.setBlockAndUpdate(far,Blocks.AIR.defaultBlockState());
         report.addProperty("nativeSurfacePrecisionAndInsideRejection",true);
         var observed = new net.minecraft.world.phys.Vec3(position.getX()+.5,position.getY()+.5,.5);
         for (int up=0;up<=8;up++) level.setBlockAndUpdate(position.above(up),Blocks.STONE.defaultBlockState());
         var exclusions = design.inherent.skyweavecompat.wayfinder.WayfinderSettings.DEFAULT.blockedBlocks();
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,7)==null,
+        check(design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,7)==null,
                 "Placement exceeded its configured upward range");
-        var raised = design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8);
+        var raised = design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8);
         check(raised != null && raised.y==position.getY()+9,"Eight-block upward lookup did not reach safe support");
         level.setBlockAndUpdate(position.above(4),Blocks.MAGMA_BLOCK.defaultBlockState());
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8)==null,
+        check(design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8)==null,
                 "Upward lookup skipped a blacklisted support");
         for (int up=0;up<=8;up++) level.setBlockAndUpdate(position.above(up),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(position.below(),Blocks.STONE.defaultBlockState());
-        check(design.inherent.skyweavecompat.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8)==null,
+        check(design.inherent.wayfinder.WayfinderGeometry.landing(level,player,position,observed,exclusions,8)==null,
                 "Placement fell back to a lower surface");
         level.setBlockAndUpdate(position.below(),Blocks.AIR.defaultBlockState());
         report.addProperty("boundedUpwardLookupAndHazardPolicy",true);
@@ -189,7 +189,7 @@ final class WayfinderProbe {
     }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static design.inherent.skyweavecompat.wayfinder.WayfinderSettings settings(MinecraftServer server) throws Exception {
-        return Wayfinder.readPolicy(server.createCommandSourceStack()).value();
+        return design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack()).value();
     }
     private static void response(String key) throws Exception {
         drainFeedback();
@@ -200,7 +200,7 @@ final class WayfinderProbe {
         channel.runPendingTasks();Object value;
         while((value=channel.readOutbound())!=null) {
             if(value instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket payload
-                    && payload.payload() instanceof design.inherent.skyweavecompat.wayfinder.WayfinderStatusPacket status)
+                    && payload.payload() instanceof design.inherent.wayfinder.WayfinderStatusPacket status)
                 feedback.add("skyweave_compat.wayfinder."+status.status().key());
             if(value instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat)chatKeys(chat.content());
         }
@@ -249,14 +249,14 @@ final class WayfinderProbe {
                 report.addProperty("movingRetargetAndStaleCancel",true);
                 var recent = (Map<?,?>)field(state(server),"warps");
                 check(recent.size()==1 && recent.containsKey(player.getUUID()),"Recent-warp accounting is not bounded to the actual actor");
-                var policy = Wayfinder.readPolicy(server.createCommandSourceStack());
+                var policy = design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack());
                 var value = policy.value();
                 var cooldown = new design.inherent.skyweavecompat.wayfinder.WayfinderSettings(value.operatorsOnly(),40,
                         value.placementLookupHeight(),value.stepsPerTick(),value.concurrentRequests(),value.requestTimeoutTicks(),value.blockedBlocks());
-                var applied = Wayfinder.applyPolicy(server.createCommandSourceStack(),policy.revision(),cooldown);
+                var applied = design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),policy.revision(),cooldown);
                 reset(server,0); command(server); response("cooldown");
                 check(settled(server),"New cooldown publication admitted a request before its captured recent warp elapsed");
-                Wayfinder.applyPolicy(server.createCommandSourceStack(),applied.revision(),value);
+                design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),applied.revision(),value);
                 report.addProperty("runtimeCooldownPublicationPreservesRecentWarp",true);
                 report.addProperty("noCooldownImmediateRepeat",true);
                 report.addProperty("nativeCommandFeedbackIndependentFromClientPreference",true);
@@ -354,8 +354,8 @@ final class WayfinderProbe {
                 Wayfinder.receive(player,WayfinderPacket.signal(WayfinderPacket.CANCEL,replacement));
                 report.addProperty("staleAndDuplicateResponsesIgnored",true);
                 reset(server,0);command(server);
-                Wayfinder.receive(player,new design.inherent.skyweavecompat.wayfinder.WayfinderCandidatePacket(request(server),
-                        design.inherent.skyweavecompat.wayfinder.WayfinderRegion.containing(40,0,1)));
+                Wayfinder.receive(player,new design.inherent.wayfinder.WayfinderCandidatePacket(request(server),
+                        design.inherent.wayfinder.WayfinderRegion.containing(40,0,1)));
                 step=60;changed=ticks;
             } else if(step==60 && settled(server)) {
                 response("success");check(player.getX()>39,"Coarse candidate did not resolve actual native support");
@@ -363,15 +363,15 @@ final class WayfinderProbe {
                 step=62;changed=ticks;
             } else if(step==62 && ticks-changed>=settings(server).cooldownTicks()) {
                 reset(server,0);command(server);
-                Wayfinder.receive(player,new design.inherent.skyweavecompat.wayfinder.WayfinderCandidatePacket(request(server),
-                        design.inherent.skyweavecompat.wayfinder.WayfinderRegion.containing(16,0,1)));
+                Wayfinder.receive(player,new design.inherent.wayfinder.WayfinderCandidatePacket(request(server),
+                        design.inherent.wayfinder.WayfinderRegion.containing(16,0,1)));
                 step=61;changed=ticks;
             } else if(step==61 && settled(server)) {
                 response("incomplete");check(player.getX()<1,"Empty coarse region selected a farther target");
                 report.addProperty("emptyCoarseCellDoesNotFallThrough",true);
                 command(server);int requests=((Number)field(state(server),"requests")).intValue();
-                Wayfinder.receive(player,new design.inherent.skyweavecompat.wayfinder.WayfinderCandidatePacket(request(server),
-                        design.inherent.skyweavecompat.wayfinder.WayfinderRegion.containing(4096,0,8)));
+                Wayfinder.receive(player,new design.inherent.wayfinder.WayfinderCandidatePacket(request(server),
+                        design.inherent.wayfinder.WayfinderRegion.containing(4096,0,8)));
                 response("incomplete");check(settled(server),"Oversized coarse region retained work");
                 check(((Number)field(state(server),"requests")).intValue()==requests,"Oversized region admitted native requests");
                 report.addProperty("coarseRefinementLeaseBudgetPreserved",true);
@@ -404,11 +404,11 @@ final class WayfinderProbe {
                 if (leases.isEmpty()) return;
                 check(leases.size() <= 4 && (int)field(state,"requests") <= 4,"Unbounded destination work");
                 report.addProperty("observedColdDestinationLeases",leases.size());
-                var before = Wayfinder.readPolicy(server.createCommandSourceStack()); restoreRequestPolicy=before.value();
+                var before = design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack()); restoreRequestPolicy=before.value();
                 long touched=((Number)field(job,"touched")).longValue();
                 var reduced = new design.inherent.skyweavecompat.wayfinder.WayfinderSettings(before.value().operatorsOnly(),before.value().cooldownTicks(),
                         before.value().placementLookupHeight(),before.value().stepsPerTick(),1,20,before.value().blockedBlocks());
-                Wayfinder.applyPolicy(server.createCommandSourceStack(),before.revision(),reduced);
+                design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),before.revision(),reduced);
                 check(field(job,"settings")==before.value() && ((Number)field(job,"touched")).longValue()==touched,
                         "Reload replaced the admitted request settings or clock");
                 check(((design.inherent.skyweavecompat.wayfinder.WayfinderSettings)field(job,"settings")).requestTimeoutTicks()>20,
@@ -421,8 +421,8 @@ final class WayfinderProbe {
                 step = 11; changed = ticks;
             } else if (step == 11 && (int)field(state(server),"requests") == 0) {
                 report.addProperty("pendingDestinationCancelledAndDrained",true);
-                var current=Wayfinder.readPolicy(server.createCommandSourceStack());
-                Wayfinder.applyPolicy(server.createCommandSourceStack(),current.revision(),restoreRequestPolicy);
+                var current=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack());
+                design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),current.revision(),restoreRequestPolicy);
                 check(requestOrNull(server) == null,"Cancelled destination retained a job");
                 command(server);
                 // A plausible LOD candidate whose actual loaded cell is air must not create support.
@@ -464,17 +464,17 @@ final class WayfinderProbe {
                 player.setNoGravity(true); player.getAbilities().flying=true; reset(server,0);
                 server.overworld().setBlockAndUpdate(new BlockPos(40,102,0),Blocks.STONE.defaultBlockState());
                 command(server); var admitted=request(server);
-                var before=Wayfinder.readPolicy(server.createCommandSourceStack()); restoreHazardPolicy=before.value();
+                var before=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack()); restoreHazardPolicy=before.value();
                 var blocked=new ArrayList<>(before.value().blockedBlocks()); blocked.add("minecraft:stone");
                 var tighter=new design.inherent.skyweavecompat.wayfinder.WayfinderSettings(before.value().operatorsOnly(),before.value().cooldownTicks(),
                         before.value().placementLookupHeight(),before.value().stepsPerTick(),before.value().concurrentRequests(),before.value().requestTimeoutTicks(),blocked);
-                Wayfinder.applyPolicy(server.createCommandSourceStack(),before.revision(),tighter);
+                design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),before.revision(),tighter);
                 Wayfinder.receive(player,new WayfinderPacket(WayfinderPacket.HIT,admitted,40,102.62,.5,0,0,0,"",0,0,List.of()));
                 step=70; changed=ticks;
             } else if (step==70 && settled(server) && (int)field(state(server),"requests")==0) {
                 response("unsafe");check(player.getX()<1,"New hazard policy allowed an already-admitted landing");
-                var current=Wayfinder.readPolicy(server.createCommandSourceStack());
-                Wayfinder.applyPolicy(server.createCommandSourceStack(),current.revision(),restoreHazardPolicy);
+                var current=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack());
+                design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),current.revision(),restoreHazardPolicy);
                 report.addProperty("liveHazardTighteningRejectsCapturedStoneLanding",true);
                 finishFixture(server);
             }
@@ -511,14 +511,14 @@ final class WayfinderProbe {
                     "Concurrent admission exceeded its configured bound");
             check((int)field(state,"requests") == 0,"Pending client queries loaded chunks");
             report.addProperty("nativeConcurrentAdmissionBound",jobs.size());
-            var before=Wayfinder.readPolicy(server.createCommandSourceStack());
+            var before=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack());
             var reduced=new design.inherent.skyweavecompat.wayfinder.WayfinderSettings(settings.operatorsOnly(),settings.cooldownTicks(),
                     settings.placementLookupHeight(),settings.stepsPerTick(),1,settings.requestTimeoutTicks(),settings.blockedBlocks());
-            var applied=Wayfinder.applyPolicy(server.createCommandSourceStack(),before.revision(),reduced);
+            var applied=design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),before.revision(),reduced);
             Wayfinder.start(actors.getLast());
             check(jobs.size()==settings.concurrentRequests() && !jobs.containsKey(actors.getLast().getUUID()),
                     "Lower cap discarded admitted jobs or accepted another actor before drainage");
-            Wayfinder.applyPolicy(server.createCommandSourceStack(),applied.revision(),before.value());
+            design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(),applied.revision(),before.value());
             report.addProperty("liveLowerCapKeepsAdmittedJobsAndRefusesNewActor",true);
         } finally {
             for (var actor : actors) server.getPlayerList().remove(actor);

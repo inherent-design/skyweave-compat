@@ -63,7 +63,7 @@ public final class SkyweaveCompat {
                 net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v1",
                         () -> (java.util.function.Supplier<java.util.Map<String,Boolean>>)
                                 design.inherent.skyweavecompat.terrain.structure.YungReplacements::capture));
-        if (selection.enabled(Feature.WAYFINDER)) design.inherent.skyweavecompat.wayfinder.Wayfinder.register(modBus);
+        if (selection.enabled(Feature.WAYFINDER)) design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.register(modBus);
         if (design.inherent.skyweavecompat.prison.PrisonReadiness.marks(selection)) design.inherent.skyweavecompat.prison.PrisonChalk.register();
         if (selection.enabled(Feature.PRISON_CARRYON_TRAVELLERS)) design.inherent.skyweavecompat.prison.PrisonCarryOn.register();
         if (selection.enabled(Feature.PRISON_CREATE_PROTECTION)) design.inherent.skyweavecompat.prison.PrisonMachinery.create();

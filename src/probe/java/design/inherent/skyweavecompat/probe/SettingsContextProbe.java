@@ -9,7 +9,7 @@ import design.inherent.reform.owner.CommitReceipt;
 import design.inherent.reform.owner.PolicyRefusal;
 import design.inherent.skyweavecompat.configuration.ConfigLocations;
 import design.inherent.skyweavecompat.configuration.PolicyDefinitions;
-import design.inherent.skyweavecompat.wayfinder.Wayfinder;
+import design.inherent.wayfinder.Wayfinder;
 import design.inherent.skyweavecompat.wayfinder.WayfinderSettings;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,7 +76,7 @@ final class SettingsContextProbe {
                     var receipt = saved.receipt().orElseThrow();
                     check(receipt.persistence() == CommitReceipt.Persistence.SAVED
                             && receipt.application() == CommitReceipt.Application.APPLIED, "Real owner did not save and publish");
-                    check(Wayfinder.readPolicy(player.createCommandSourceStack()).value().stepsPerTick() == 144,
+                    check(design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(player.createCommandSourceStack()).value().stepsPerTick() == 144,
                             "Actual policy did not observe the shared save");
                     report.addProperty("context_shared_save_and_native_publication", true);
                     return result(actions.edit(ENTRY, "stepsPerTick", "160"));
@@ -87,7 +87,7 @@ final class SettingsContextProbe {
                         check(saved.receipt().isEmpty() || !saved.receipt().orElseThrow().acknowledgesBaseline(),
                                 "Stale source acknowledged a save");
                         check(read().equals(competing), "Stale save replaced the competing bytes");
-                        check(Wayfinder.readPolicy(player.createCommandSourceStack()).value().stepsPerTick() == 144,
+                        check(design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(player.createCommandSourceStack()).value().stepsPerTick() == 144,
                                 "Stale save changed runtime policy");
                         report.addProperty("context_stale_source_retains_file_and_policy", true);
                     }, server);
@@ -138,8 +138,8 @@ final class SettingsContextProbe {
     private void close() {
         editors.forEach(ServerSettings.Editor::close);
         write(original);
-        var current = Wayfinder.readPolicy(server.createCommandSourceStack());
-        Wayfinder.applyPolicy(server.createCommandSourceStack(), current.revision(), WayfinderSettings.parse(original));
+        var current = design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.readPolicy(server.createCommandSourceStack());
+        design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.applyPolicy(server.createCommandSourceStack(), current.revision(), WayfinderSettings.parse(original));
         var remaining = server.getPlayerList().getPlayer(player.getUUID());
         if (remaining != null) server.getPlayerList().remove(remaining);
     }
