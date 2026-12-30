@@ -1,5 +1,6 @@
 package design.inherent.wayfinder;
 
+import design.inherent.wayfinder.TravelWindow.Incomplete;
 import design.inherent.wayfinder.mixin.WayfinderTickets;
 import design.inherent.wayfinder.terrain.LocatorText;
 import java.util.*;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server authority, request lifetimes and bounded native destination leases. */
 public final class Wayfinder {
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     private static Function<ServerLevel, TravelSurvey> surveys;
     private static final Map<MinecraftServer, State> SERVERS = new IdentityHashMap<>();
     private static final TicketType<UUID> TICKET = TicketType.create("skyweave_wayfinder", UUID::compareTo);
@@ -62,7 +64,8 @@ public final class Wayfinder {
         boolean predictedHit;
         final int sequence;
         final long started;
-        boolean moved;
+        final TravelWindow window;
+        Incomplete reason;
         long touched;
         volatile boolean running = true;
         BlockPos target;
@@ -78,6 +81,7 @@ public final class Wayfinder {
             cursor = ray.cursor(domain(ray,level));
             frames = WayfinderFrames.open(level,ray);
             survey = surveys.apply(level);
+            window = new TravelWindow(survey != null, settings);
         }
     }
     private Wayfinder() {}
@@ -217,7 +221,7 @@ public final class Wayfinder {
             boolean landing = job.phase == Phase.FINAL_FRAMES;
             if (landing) job.frames = WayfinderFrames.open(job.level, job.ray);
             if (job.frames == null || !job.frames.advance(job.settings.stepsPerTick())) {
-                if (landing) finish(state,job,"incomplete");
+                if (landing) incomplete(state,job,Incomplete.FRAME_LIMIT);
                 return;
             }
             if (job.phase == Phase.FRAMES) {
@@ -240,13 +244,14 @@ public final class Wayfinder {
         if (job == null || job.player != player || !job.id.equals(packet.request()) || !job.running) return;
         if (!valid(state,job)) { finish(state,job,"cancelled"); return; }
         if (job.phase != Phase.CLIENT && packet.operation() != WayfinderPacket.CANCEL) return;
+        if (expired(state, job)) return;
         switch (packet.operation()) {
             case WayfinderPacket.CANCEL -> finish(state,job,"cancelled");
             case WayfinderPacket.ALIVE -> { if (job.phase == Phase.CLIENT) job.touched = state.clock; }
             case WayfinderPacket.MISSING -> finish(state,job,"missing");
             case WayfinderPacket.MISS -> finish(state,job,"miss");
             case WayfinderPacket.FAILED -> finish(state,job,"failed");
-            case WayfinderPacket.INCOMPLETE -> finish(state,job,"incomplete");
+            case WayfinderPacket.INCOMPLETE -> incomplete(state,job,Incomplete.CLIENT_COVERAGE);
             case WayfinderPacket.CONSTRUCT -> finish(state,job,"construct");
             case WayfinderPacket.HIT -> {
                 if (job.phase != Phase.CLIENT) return;
@@ -275,7 +280,7 @@ public final class Wayfinder {
         if(!valid(state,job)){finish(state,job,"cancelled");return;}
         var interval=packet.region().interval(job.ray,domain(job.ray,job.level),job.level.getMinBuildHeight(),job.level.getMaxBuildHeight());
         if(interval==null){finish(state,job,"invalid");return;}
-        if(WayfinderGeometry.footprint(player,job.ray,interval)==null){finish(state,job,"incomplete");return;}
+        if(WayfinderGeometry.footprint(player,job.ray,interval)==null){incomplete(state,job,Incomplete.FOOTPRINT);return;}
         var point=job.ray.at(Math.nextUp(interval.enter()));
         job.region=packet.region();job.refinement=job.ray.cursor(interval);
         job.target=BlockPos.containing(point.x(),point.y(),point.z());job.observed=new Vec3(point.x(),point.y(),point.z());
@@ -290,7 +295,7 @@ public final class Wayfinder {
                 || player.server.getLevel(job.level.dimension()) != job.level
                 || sequence(player)!=job.sequence || !permitted(player,state) || !usable(player)) return false;
         // The accepted ray belongs to this request. Movement and knockback do not retarget it.
-        job.moved |= player.getEyePosition().distanceToSqr(new Vec3(job.ray.x(),job.ray.y(),job.ray.z())) > .25;
+        job.window.observe(player.getEyePosition().distanceToSqr(job.ray.x(),job.ray.y(),job.ray.z()));
         return job.running && state.jobs.get(player.getUUID()) == job
                 && (job.survey == null || job.survey.active());
     }
@@ -299,10 +304,7 @@ public final class Wayfinder {
         state.clock++;
         for (var job : List.copyOf(state.jobs.values())) {
             if (!valid(state,job)) { finish(state,job,"cancelled"); continue; }
-            if ((job.survey != null && job.phase == Phase.NATIVE
-                    && state.clock - job.started > job.settings.requestTimeoutTicks()) || (job.moved && state.clock - job.started > 40) || state.clock - job.touched > (job.phase == Phase.DESTINATION ? job.settings.requestTimeoutTicks() : 100)) {
-                finish(state,job,"incomplete"); continue;
-            }
+            if (expired(state, job)) continue;
             if (state.clock - job.started == 6) message(job,"pending");
             if (job.phase == Phase.CLIENT || job.phase == Phase.DESTINATION) continue;
             if (job.pending != null) {
@@ -313,7 +315,7 @@ public final class Wayfinder {
                     job.predictedHit = answer.hit();
                     job.pending = null;
                 } catch (CompletionException | CancellationException expired) {
-                    finish(state, job, "incomplete");
+                    incomplete(state,job,Incomplete.SURVEY_FAILED);
                     continue;
                 }
             }
@@ -380,6 +382,7 @@ public final class Wayfinder {
             if (job.frames.storage(new ChunkPos(x,z))) { finish(state,job,"construct"); return; }
         int needed = footprint.chunks();
         if (state.requests + needed > Math.min(job.settings.concurrentRequests(), state.policy.get().concurrentRequests()) * 4) { finish(state,job,"busy"); return; }
+        job.window.destination(state.clock - job.started);
         job.phase = Phase.DESTINATION; job.touched = state.clock;
         var futures = new ArrayList<CompletableFuture<?>>();
         try {
@@ -402,6 +405,8 @@ public final class Wayfinder {
                 if (!job.running) return;
                 if (error != null) { finish(state,job,"failed"); return; }
                 if (!valid(state,job)) { finish(state,job,"cancelled"); return; }
+                if (expired(state, job)) return;
+                job.touched = state.clock;
                 try {
                     if(job.region!=null)job.phase=Phase.REFINEMENT;
                     else readyToLand(state,job);
@@ -412,10 +417,10 @@ public final class Wayfinder {
     private static void refine(State state,Job job) {
         for(int work=0;work<job.settings.stepsPerTick();work++) {
             var cursor=job.refinement;
-            if(cursor.complete()){finish(state,job,"incomplete");return;}
+            if(cursor.complete()){incomplete(state,job,Incomplete.REGION_EXHAUSTED);return;}
             var pos=new BlockPos(cursor.x(),cursor.y(),cursor.z());
             if(!job.leases.contains(new ChunkPos(pos)) || job.level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)==null) {
-                finish(state,job,"incomplete");return;
+                incomplete(state,job,Incomplete.MISSING_PAGE);return;
             }
             if(job.frames!=null && job.frames.storage(pos)){finish(state,job,"construct");return;}
             var hit=WayfinderGeometry.hit(job.level,job.player,job.ray,cursor,job.settings.blockedBlocks());
@@ -449,13 +454,26 @@ public final class Wayfinder {
         if (!valid(state,job) || hook.isCanceled() || hook.getTargetX() != position.x || hook.getTargetY() != position.y || hook.getTargetZ() != position.z) {
             finish(state,job,"denied"); return;
         }
-        if (job.moved && state.clock-job.started>40) { finish(state,job,"incomplete"); return; }
+        if (expired(state, job)) return;
         if (job.player.teleportTo(job.level,position.x,position.y,position.z,Set.of(),job.player.getYRot(),job.player.getXRot())
                 && job.player.serverLevel() == job.level && job.player.position().distanceToSqr(position) < 1e-6) {
             job.player.setDeltaMovement(Vec3.ZERO); job.player.setOnGround(true); job.player.fallDistance = 0;
             state.warps.put(job.player.getUUID(),state.clock);
             finish(state,job,"success");
         } else finish(state,job,"failed");
+    }
+    private static boolean expired(State state, Job job) {
+        var reason = job.window.expired(state.clock - job.started, state.clock - job.touched,
+                job.phase == Phase.NATIVE, job.phase == Phase.DESTINATION);
+        if (reason == null) return false;
+        incomplete(state, job, reason);
+        return true;
+    }
+    private static void incomplete(State state, Job job, Incomplete reason) {
+        if (!job.running) return;
+        job.reason = reason;
+        LOG.debug("Wayfinder stopped at {} after {} ticks. {}", job.phase, state.clock - job.started, reason);
+        finish(state, job, "incomplete");
     }
     private static void finish(State state, Job job, String outcome) {
         if (!job.running) return;

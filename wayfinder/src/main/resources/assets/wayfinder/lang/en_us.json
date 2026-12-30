@@ -13,7 +13,7 @@
   "skyweave_compat.wayfinder.failed": "Terrain check failed.",
   "skyweave_compat.wayfinder.invalid": "Invalid warp target.",
   "skyweave_compat.wayfinder.obstructed": "The landing is blocked. Aim elsewhere.",
-  "skyweave_compat.wayfinder.incomplete": "Terrain check incomplete.",
+  "skyweave_compat.wayfinder.incomplete": "Terrain check incomplete. Hold still and retry.",
   "skyweave_compat.wayfinder.unsafe": "No safe landing here.",
   "skyweave_compat.wayfinder.client_required": "Unloaded terrain requires a compatible client with Distant Horizons data.",
   "skyweave_compat.wayfinder.construct": "Aim at terrain outside the contraption.",
