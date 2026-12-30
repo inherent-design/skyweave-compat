@@ -585,11 +585,11 @@ class PrisonSpatialFixtureTest(unittest.TestCase):
                                    (-14, 134, 'east'), (-14, 138, 'east'),
                                    (31, 27, 'north'), (35, 27, 'north')]:
                     pos = f'{x}, 55, {z}'
-                    proof['stallSurvey'][pos] = dict(block='refurbished_furniture:white_toilet', facing=wall,
-                                                     outline=[1.1875, .625, .625], support=True, approach=True)
+                    proof['stallSurvey'][pos] = dict(block='minecraft:quartz_stairs', facing=wall,
+                                                     outline=[1, 1, .5], support=True, approach=True)
                     checks.append('wall-tank-' + pos)
             self.assertTrue(prison_doors.compare(writer, reader, require_halls=True))
-            for key, value in [('facing', 'south'), ('outline', [.625, .625, 1.1875]), ('support', False),
+            for key, value in [('facing', 'south'), ('outline', [.5, 1, 1]), ('support', False),
                                ('approach', 1), ('block', 'minecraft:air')]:
                 bad = copy.deepcopy(reader)
                 bad['stallSurvey']['34, 55, 155'][key] = value

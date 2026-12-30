@@ -56,7 +56,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
             return new MainIslands(2048, 0, survey, survey);
         };
         PrisonHooks.islandSettings = level -> RegionalWorld.owns(level)
-                ? "skyweave:island_survey_v2/court-2" : settings.apply(level);
+                ? "skyweave:island_survey_v4/court-2" : settings.apply(level);
     }
 
     private static String encode(String value) {
@@ -69,7 +69,7 @@ public final class RegionalPrison implements MainIslands.Regional, MainIslands.S
         String destination = encode(main.source()) + "/" + encode(main.profile()) + "/" + main.id().key();
         var key = new MainIslands.Key(p.getX(), p.getZ(), main.id().cluster(), destination);
         return new Main(key, p.getX(), p.getY(), p.getZ(), b.minX(), b.minY(), b.minZ(),
-                b.maxX(), b.maxY(), b.maxZ(), main, main.exitEligible(), main.origin(), main.group());
+                b.maxX(), b.maxY(), b.maxZ(), main, main.origin().equals("JUNCTION"), main.origin(), main.group());
     }
 
     @Override public List<Main> mains(int minX, int minZ, int maxX, int maxZ) {

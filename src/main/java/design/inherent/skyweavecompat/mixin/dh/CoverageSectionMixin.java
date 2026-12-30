@@ -9,6 +9,9 @@ import com.seibel.distanthorizons.core.dataObjects.render.bufferBuilding.LodQuad
 import com.seibel.distanthorizons.core.level.IDhClientLevel;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
 import design.inherent.skyweavecompat.rendering.CoverageCarrier;
+import design.inherent.skyweavecompat.rendering.CoverageBands;
+import design.inherent.skyweavecompat.terrain.RegionalWorld;
+import com.seibel.distanthorizons.core.util.RenderDataPointUtil;
 import design.inherent.skyweavecompat.rendering.CoverageColumns;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -32,7 +35,27 @@ abstract class CoverageSectionMixin {
             ColumnRenderSource[] neighbors, ColumnRenderSource[][] diagonals, boolean[] detail, Operation<Void> original) {
         original.call(builder, source, level, definition, neighbors, diagonals, detail);
         var columns = ((CoverageCarrier) source).skyweave$coverage();
-        ((CoverageCarrier) builder).skyweave$coverage(columns == null || columns.definition() != definition ? null : columns.ownedBy(clientLevel));
+        if (columns == null || columns.definition() != definition) {
+            ((CoverageCarrier) builder).skyweave$coverage(null);
+            return;
+        }
+        // Only the main mesh is a full source. A neighbor strip must never stand in for a child.
+        if ((Object) this instanceof CoverageBands.Receiver && level.getWrappedMcObject() instanceof net.minecraft.world.level.Level world
+                && RegionalWorld.matches(world) && source instanceof CoverageWindowAccess window
+                && window.skyweave$minX() == 0 && window.skyweave$minZ() == 0
+                && window.skyweave$maxX() == CoverageColumns.WIDTH && window.skyweave$maxZ() == CoverageColumns.WIDTH) {
+            long[] bands = new long[CoverageBands.CELLS];
+            for (int x = 0; x < CoverageColumns.WIDTH; x++) for (int z = 0; z < CoverageColumns.WIDTH; z++) {
+                int i = CoverageBands.cell(x, z);
+                for (int y = 0; y < source.maxVerticalSliceCount; y++) {
+                    long point = source.getDataPoint(x, z, y);
+                    if (!RenderDataPointUtil.doesDataPointExist(point)) break;
+                    bands[i] |= CoverageBands.mask(RenderDataPointUtil.getYMin(point), RenderDataPointUtil.getYMax(point));
+                }
+            }
+            columns = columns.withBands(bands);
+        }
+        ((CoverageCarrier) builder).skyweave$coverage(columns.ownedBy(clientLevel));
     }
 
     @WrapMethod(method = "getAndBuildRenderData")

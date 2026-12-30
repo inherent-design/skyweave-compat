@@ -4,6 +4,7 @@ package design.inherent.skyweavecompat;
 import java.io.StringReader;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,6 +21,18 @@ class RefurbishedFeatureSelectionTest {
                 .enabled(Feature.REFURBISHED_CONTENT_POLICY));
         assertFalse(FeatureSettings.read(new StringReader("refurbished_furniture.content_policy=false"))
                 .enabled(Feature.REFURBISHED_CONTENT_POLICY));
+    }
+    @Test void constructionWithoutFurnitureKeepsOnlySharedPlacementAndUseHooks() {
+        var settings = new EnumMap<Feature, Boolean>(Feature.class);
+        for (var feature : Feature.values()) settings.put(feature, feature == Feature.DND_DECO_CATWALKS);
+        var mods = Map.of("create", "6.0.10", "createdeco", "2.1.3", "dndecor", "2.2b");
+        for (boolean client : new boolean[]{false, true}) {
+            var selected = FeatureSelection.select(new FeatureSettings(settings), mods, client);
+            assertTrue(selected.enabled(Feature.DND_DECO_CATWALKS));
+            assertFalse(selected.enabled(Feature.REFURBISHED_CONTENT_POLICY));
+            assertEquals(Set.of("inventory.RefurbishedItemUseMixin", "inventory.RefurbishedPlacementMixin"),
+                    Set.copyOf(selected.mixins(client)));
+        }
     }
     @Test void absenceOffSidesAndUnsupportedPrivateTargetsRemainDistinct() {
         for (boolean client : new boolean[]{false, true}) {

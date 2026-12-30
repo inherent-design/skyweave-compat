@@ -449,9 +449,9 @@ public final class PrisonSpatialProbe {
             }
             row.addProperty("support",supported);
             row.addProperty("approach",clear);
-            check(id.equals("refurbished_furniture:white_toilet") && facing==wall && supported && clear
-                    && profile.get(0).getAsDouble()==1.1875 && profile.get(1).getAsDouble()==.625
-                    && profile.get(2).getAsDouble()==.625,"wall-tank-"+at.toShortString());
+            check(id.equals("minecraft:quartz_stairs") && facing==wall && supported && clear
+                    && profile.get(0).getAsDouble()==1 && profile.get(1).getAsDouble()==1
+                    && profile.get(2).getAsDouble()==.5,"wall-tank-"+at.toShortString());
         }
         return results;
     }

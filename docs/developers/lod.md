@@ -24,9 +24,15 @@ On the GLA 1.3.0 driver, this switch also selects the existing standard-derivati
 
 ## Fog with Iris
 
-Iris 1.8.14-beta.1+mc1.21.1 writes the DH fog draw mode on each render callback, including when shaders are off. With DH 3.4.1, `IrisFogMixin` keeps Iris’s request to disable fog while a shader handles it. On return to normal rendering, the adapter releases only its own override. DH then uses the player’s saved preference. Neither transition edits the saved setting.
+Iris 1.8.14-beta.1+mc1.21.1 writes the DH fog draw mode on each render callback, including when shaders are off. With DH 3.4.1 and 3.5.0, `IrisFogMixin` keeps Iris’s request to disable fog while a shader handles it. On return to normal rendering, the adapter releases only its own override. DH then uses the player’s saved preference. Neither transition edits the saved setting.
 
-The switch requires both exact client builds. On an update, check the single draw-mode write in `LodRendererEvents$2.beforeRender` and DH’s API caller tracking. Test both saved preferences across shader activation and deactivation, and check that another caller’s override survives.
+The switch requires the pinned Iris build and an admitted DH client. On an update, check the single draw-mode write in `LodRendererEvents$2.beforeRender` and DH’s API caller tracking. Test both saved preferences across shader activation and deactivation, and check that another caller’s override survives.
+
+### Between islands
+
+With Skyweave and DH 3.5.0, `distant_horizons.generic_rendering` can adapt the stock DH fog program. Skyweave samples the air at the camera using loaded terrain. The stock pass uses those coefficients to change contrast with elevation. Below an island, positive density can also add up to 0.17 opacity before the far fog begins. It fades in over 192 blocks, starting at 1.55 times the game render distance or 96 blocks, whichever is greater.
+
+Test the same view with DH fog off, on, and under a shader. This contribution needs an active DH fog pass, its matching uniforms, and a nonzero fog range. An exponential setting with zero density must receive no added haze. No camera observation gives a neutral response. Shader packs use the pack’s own atmosphere recipe. Check edited settings, identity on resource reload, and both directions of a shader switch before attributing a visual change to this pass.
 
 ## Activation and evidence
 

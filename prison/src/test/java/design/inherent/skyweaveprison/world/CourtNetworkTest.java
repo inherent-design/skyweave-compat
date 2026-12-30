@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CourtNetworkTest {
     private static final CourtPolicy POLICY = new CourtPolicy(1,20,20,10,"dndecor:andesite_sheet_metal",
             "createdeco:industrial_iron_catwalk","kaleidoscope_cookery:table_oak",
-            "refurbished_furniture:white_basin","refurbished_furniture:white_kitchen_sink","refurbished_furniture:white_toilet");
+            "minecraft:cauldron","minecraft:cauldron","minecraft:quartz_stairs");
 
     @Test void savedPolicyIsStrictAndChangesIdentity() {
         var source = JsonParser.parseString("""
@@ -179,7 +179,7 @@ class CourtNetworkTest {
         assertTrue(VisitSweep.sample(detection,null,new VisitSweep.Position(0,109,0)).touches(island));
     }
 
-    private static final RoomPolicy ROOMS=new RoomPolicy(40,40,50,5,12,"kaleidoscope_cookery:stove","refurbished_furniture:oak_desk");
+    private static final RoomPolicy ROOMS=new RoomPolicy(40,40,50,5,12,"kaleidoscope_cookery:stove","minecraft:cartography_table");
     private static final CourtPolicy FURNISHED=new CourtPolicy(2,20,20,10,POLICY.trim(),POLICY.deck(),
             POLICY.table(),POLICY.basin(),POLICY.sink(),POLICY.toilet(),Optional.of(ROOMS));
 

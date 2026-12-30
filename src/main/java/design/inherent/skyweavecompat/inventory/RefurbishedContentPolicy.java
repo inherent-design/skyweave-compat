@@ -30,19 +30,23 @@ public final class RefurbishedContentPolicy {
     public static final TagKey<Block> BLOCKS = TagKey.create(Registries.BLOCK, id("disabled_furniture_blocks"));
     public static final TagKey<Item> RETIRED_CATWALK_ITEMS = TagKey.create(Registries.ITEM, id("retired_dnd_catwalk_items"));
     public static final TagKey<Block> RETIRED_CATWALK_BLOCKS = TagKey.create(Registries.BLOCK, id("retired_dnd_catwalk_blocks"));
+    private static final TagKey<Item> CONSTRUCTION_ITEMS = TagKey.create(Registries.ITEM, id("retired_construction_items"));
+    private static final TagKey<Block> CONSTRUCTION_BLOCKS = TagKey.create(Registries.BLOCK, id("retired_construction_blocks"));
     private static final ResourceLocation GENERATOR = ResourceLocation.fromNamespaceAndPath("refurbished_furniture", "light_electricity_generator");
 
     private RefurbishedContentPolicy() {}
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("skyweave_compat", path); }
     public static boolean disabled(ItemStack stack) {
         return !stack.isEmpty() && (OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) && stack.is(ITEMS)
-                || OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && stack.is(RETIRED_CATWALK_ITEMS));
+                || OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && (stack.is(RETIRED_CATWALK_ITEMS) || stack.is(CONSTRUCTION_ITEMS)));
     }
     public static boolean retiredCatwalk(BlockState state) {
         return OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && state.is(RETIRED_CATWALK_BLOCKS);
     }
     public static boolean disabled(BlockState state) {
-        return OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) && state.is(BLOCKS) || retiredCatwalk(state);
+        return OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY) && state.is(BLOCKS)
+                || retiredCatwalk(state)
+                || OptionalIntegrations.enabled(Feature.DND_DECO_CATWALKS) && state.is(CONSTRUCTION_BLOCKS);
     }
     public static boolean electricityDisabled() { return disabled(BuiltInRegistries.BLOCK.get(GENERATOR).defaultBlockState()); }
 
@@ -59,6 +63,7 @@ public final class RefurbishedContentPolicy {
 
     public static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
+            if (!OptionalIntegrations.enabled(Feature.REFURBISHED_CONTENT_POLICY)) return;
             if (!(event.getChunk() instanceof LevelChunk chunk) || event.getLevel().isClientSide()) return;
             var server = chunk.getLevel().getServer();
             if (server == null) return;

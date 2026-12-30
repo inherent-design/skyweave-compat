@@ -13,7 +13,7 @@ Compat repairs interactions between supported gameplay, equipment, world-generat
 - **Playing and building:** crop harvesting, equipment handoffs, grave recovery on moving structures, and construction controls.
 - **Fishing and quests:** regional catch pools, consistent catch measurements and records, and clearer quest browsing and reward feedback.
 - **Graphics:** connected glass, held items, shaders, distant terrain, and rendering on moving structures.
-- **Island worlds** use Skyweave for revision 84. Compat still supports the [earlier Sky Archipelago profile](docs/configuration/islands.md) in separate installations.
+- **Island worlds** use Skyweave for revision 90. Compat still supports the [earlier Sky Archipelago profile](docs/configuration/islands.md) in separate installations.
 - **Server administration:** permission-controlled terrain discovery, structure searches, and server-policy settings.
 - **Firelands:** build a smooth basalt frame and use a [Firelands Portal Igniter](docs/firelands.md) to gather Nether materials in a playtest dimension. Firelands is included even outside the pack.
 - **Alpha pack content:** the [Prison dimension](docs/prison.md) adds a spatial labyrinth and personal return nodes when Skyweave: Resource Patches is installed. Temporary operator access is available; natural entrances and challenges remain later work.

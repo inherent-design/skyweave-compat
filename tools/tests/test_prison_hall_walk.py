@@ -206,7 +206,7 @@ def with_stall_control(doc):
     leg = walk['legs'][20]
     for side in ('clientSurvey', 'serverSurvey'):
         for row in leg[side]['stalls']:
-            row.update(unchanged=True, outline=[.625, .625, 1.1875], northOutline=[1.1875, .625, .625])
+            row.update(unchanged=True, outline=[.5, 1, 1], northOutline=[1, 1, .5])
     return doc
 
 
@@ -439,13 +439,13 @@ class HallWalkTest(unittest.TestCase):
             verify()
         with_stall_control(doc)
         verify()
-        self.assertEqual(hall.stall_profiles(walk)[0]['northOutline'], [1.1875, .625, .625])
+        self.assertEqual(hall.stall_profiles(walk)[0]['northOutline'], [1, 1, .5])
         for side in ('clientSurvey', 'serverSurvey'):
             leg[side]['stalls'][1]['unchanged'] = False
         with self.assertRaisesRegex(ValueError, 'opposite stall control'):
             verify()
         for side in ('clientSurvey', 'serverSurvey'):
-            leg[side]['stalls'][1].update(unchanged=True, northOutline=[.625, .625, 1.1875])
+            leg[side]['stalls'][1].update(unchanged=True, northOutline=[.5, 1, 1])
         with self.assertRaisesRegex(ValueError, 'opposite stall control'):
             verify()
         del walk['stallControl']

@@ -1,6 +1,6 @@
 package design.inherent.skyweavecompat.mixin;
 
-import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
+import design.inherent.skyweavecompat.terrain.structure.StructureLocator;
 import design.inherent.skyweavecompat.terrain.LocatorText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -22,8 +22,7 @@ public abstract class StructureCommandMixin {
             cancellable = true, require = 1, allow = 1)
     private static void skyweave$boundedGuidance(CommandSourceStack source,
             ResourceOrTagKeyArgument.Result<Structure> selector, CallbackInfoReturnable<Integer> result) {
-        if (!(source.getLevel().getChunkSource().getGenerator() instanceof GeologicalGenerator generator)
-                || !generator.skyweave$isEnabled()) return;
+        if (!StructureLocator.supports(source.getLevel())) return;
         String command = "/skyweave structures search 12800 structure=" + selector.asPrintable();
         var link = Component.literal(command).withStyle(style -> style.withColor(ChatFormatting.AQUA)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command)));

@@ -42,6 +42,8 @@ Linear Bearing scenes use `python3 tools/generate_ponder.py`; Gradle checks gene
 
 ## Worlds, maps, and rendering
 
+Start with the [Skylands provider boundary](integration-api.md#skylands-provider-boundary) for the regional generator. Use the Sky Archipelago sections only with the previous provider.
+
 - [Prison content](prison.md): the spatial-only content module, saved-world boundary, pack data, personal node authority, and guarded travel.
 
 - [Island generation](terrain.md) and [terrain variation](terrain-variation.md): geometry, structures, materials, climate, water, and saved identity.

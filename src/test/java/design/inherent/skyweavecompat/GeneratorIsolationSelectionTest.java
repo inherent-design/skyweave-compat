@@ -25,8 +25,8 @@ class GeneratorIsolationSelectionTest {
                 Feature.CAVE_BIOMES, Feature.CLIMATE, Feature.STRUCTURE_DISTRIBUTION, Feature.GROUND_SUPPORT)));
         // The regional generator owns placement. Compat can still supply the pack's rules and dimension access.
         features.removeAll(List.of(Feature.NETHER_ACCESS, Feature.ORE_PLACEMENT));
-        // Search readers follow either provider. Regional selection has its own exact hook assertions.
-        features.removeAll(List.of(Feature.STRUCTURE_LOCATION, Feature.C2ME_SEARCH));
+        // Search readers and command guidance follow either provider. Regional selection has its own exact hook assertions.
+        features.removeAll(List.of(Feature.STRUCTURE_LOCATION, Feature.STRUCTURE_COMMAND, Feature.C2ME_SEARCH));
         features.removeAll(List.of(Feature.DH_CACHE, Feature.DH_SHUTDOWN));
         features.removeAll(ENVIRONMENT);
         features.removeAll(List.of(Feature.BLUEMAP, Feature.DELIVERY_DISTANCE, Feature.DELIVERY_CHUNKS,

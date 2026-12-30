@@ -102,8 +102,8 @@ public record CourtPolicy(int version, int reference, int monumental, int lampIn
         if (reference + monumental >= 100)
             return DataResult.error(() -> "Tall courts need a positive weight");
         if (!trim.equals("dndecor:andesite_sheet_metal") || !deck.equals("createdeco:industrial_iron_catwalk")
-                || !table.equals("kaleidoscope_cookery:table_oak") || !basin.equals("refurbished_furniture:white_basin")
-                || !sink.equals("refurbished_furniture:white_kitchen_sink") || !toilet.equals("refurbished_furniture:white_toilet"))
+                || !table.equals("kaleidoscope_cookery:table_oak") || !basin.equals("minecraft:cauldron")
+                || !sink.equals("minecraft:cauldron") || !toilet.equals("minecraft:quartz_stairs"))
             return DataResult.error(() -> "Unsupported Prison fitting or finish");
         return DataResult.success(this);
     }

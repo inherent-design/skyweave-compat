@@ -4,6 +4,12 @@
 
 The regional preset uses Skyweave's village planner and Compat's soil processor. The remaining placement rules on this page cover the marked `skyweave_compat:islands_v1` generator. Other generators retain their native paths. [Verification](../verification.md) records the tested inputs and limits.
 
+## Regional discovery
+
+The structure command and the search worker share `StructureLocator.supports`. With both `terrain.structure_location` and `terrain.structure_command` enabled on Skylands, a valid `/locate structure` selector suggests a bounded operator search. The suggestion preserves the selector and waits for the operator to run it. An invalid selector still goes through native validation. Biome and point-of-interest searches, map lookups, and other worlds keep their own behavior.
+
+A completed search covers the requested radius only when each target has a known source grid and a measured layout bound. A structure family or matching salt cannot vouch for another grid. An unknown grid leaves the result partial. Select a verified result to edit a teleport command. The coordinate belongs to the start. Check support and headroom before teleporting.
+
 ## Regional village soil
 
 On the `skyweave:islands` generator, Skyweave owns village selection, fitting, and placement. Compat still registers `skyweave_compat:natural_soil` for the four CTOV swamp and fortified swamp road and town center processor lists. It accepts one `skyweave:natural_soil_v1` provider from Skyweave. The provider returns a saved pre-decoration surface only during placement of a bound village piece in its own chunk and island member.

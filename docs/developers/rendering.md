@@ -14,6 +14,8 @@ Compat adapts selected client rendering boundaries: glass visibility, item model
 | Moving lights and authoritative server-light isolation                                   | [Lighting](lighting.md)                               |
 | Proposed teleport presentation, weather/particle diagnosis, or unresolved shadow reports | [Investigations and proposals](research/rendering.md) |
 
+For an island sky, compare [the live appearance handoff](rendering/shader-assembly.md#island-appearance) with the selected shader's actual result.
+
 [Feature switches](../configuration/features.md) own activation. [Dependency admission](dependencies.md) explains exact private-hook contracts and failure diagnostics. An Iris public API update does not automatically qualify its hand, material, shader-transform, framebuffer, or lifecycle internals.
 
 ## Qualify the affected path

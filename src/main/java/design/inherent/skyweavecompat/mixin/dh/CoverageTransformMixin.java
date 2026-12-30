@@ -26,12 +26,16 @@ abstract class CoverageTransformMixin {
         var window = render instanceof CoverageWindowAccess bounds
                 ? new design.inherent.skyweavecompat.rendering.CoverageWindow(bounds.skyweave$minX(), bounds.skyweave$maxX(), bounds.skyweave$minZ(), bounds.skyweave$maxZ())
                 : new design.inherent.skyweavecompat.rendering.CoverageWindow(0, CoverageColumns.WIDTH, 0, CoverageColumns.WIDTH);
+        long incomplete = 0L;
         byte[] states = new byte[CoverageColumns.WIDTH * CoverageColumns.WIDTH];
         for (int x = window.minX(); x < window.maxX(); x++) for (int z = window.minZ(); z < window.maxZ(); z++) {
             int index = FullDataSourceV2.relativePosToIndex(x, z);
             // Native parent downsampling retains the minimum child generation step. Upsampled/missing
             // columns do not acquire complete coverage merely because a proxy datapoint exists.
-            if (full.columnGenerationSteps.getByte(index) < EDhApiWorldGenerationStep.TERRAIN.value) continue;
+            byte step = full.columnGenerationSteps.getByte(index);
+            if (step < EDhApiWorldGenerationStep.NOISE.value)
+                incomplete |= 1L << design.inherent.skyweavecompat.rendering.CoverageBands.cell(x, z);
+            if (step < EDhApiWorldGenerationStep.TERRAIN.value) continue;
             long point = render.maxVerticalSliceCount > 0 ? render.getDataPoint(x, z, 0) : 0;
             int renderIndex = x * CoverageColumns.WIDTH + z;
             if (RenderDataPointUtil.doesDataPointExist(point) && !RenderDataPointUtil.hasZeroHeight(point))
@@ -41,6 +45,6 @@ abstract class CoverageTransformMixin {
         }
         ((CoverageCarrier) render).skyweave$coverage(new CoverageColumns(render.pos,
                 DhSectionPos.getMinCornerBlockX(render.pos), DhSectionPos.getMinCornerBlockZ(render.pos),
-                DhSectionPos.getBlockWidth(render.pos) / CoverageColumns.WIDTH, states).withDefinition(definition));
+                DhSectionPos.getBlockWidth(render.pos) / CoverageColumns.WIDTH, states, incomplete).withDefinition(definition));
     }
 }

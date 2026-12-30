@@ -9,6 +9,7 @@ import design.inherent.reform.operation.WorkBudget;
 import design.inherent.reform.owner.PolicyRefusal;
 import design.inherent.skyweavecompat.mixin.StructureSearchCacheAccess;
 import design.inherent.skyweavecompat.mixin.StructureSearchChunksAccess;
+import design.inherent.skyweavecompat.terrain.GeologicalGenerator;
 import design.inherent.skyweavecompat.terrain.LocatorText;
 import design.inherent.skyweavecompat.terrain.IslandAccess;
 import design.inherent.skyweavecompat.terrain.RegionalWorld;
@@ -276,12 +277,17 @@ public final class StructureLocator {
         if (targets.isEmpty()) throw new IllegalArgumentException("No selected structures have supported placements in this world");
         return new Selection(List.copyOf(targets), unplaced, unsupported);
     }
+    /** The native command and bounded search must agree about the current level. */
+    public static boolean supports(ServerLevel level) {
+        return RegionalWorld.owns(level)
+                || level.getChunkSource().getGenerator() instanceof GeologicalGenerator generator && generator.skyweave$isEnabled();
+    }
+
     private int start(CommandSourceStack source, int radius, String selector) {
         try {
             var level = source.getLevel();
+            if (!supports(level)) return fail(source, "unsupported");
             var regional = RegionalWorld.owns(level) ? IslandAccess.open(level) : null;
-            if (regional == null && (!(level.getChunkSource().getGenerator() instanceof design.inherent.skyweavecompat.terrain.GeologicalGenerator generator)
-                    || !generator.skyweave$isEnabled())) return fail(source, "unsupported");
             var state = servers.get(source.getServer());
             if (state == null) return fail(source,"unsupported");
             if (state.job != null && state.job.running) return fail(source, "busy");
@@ -347,9 +353,8 @@ public final class StructureLocator {
             if (target.placements().isEmpty()) unbounded.add(target.structure().getRegisteredName());
             for (var placement : target.placements()) {
                 if (job.regional != null) {
-                    // Regional draws stay in their source cell. An unrelated custom grid cannot prove coverage.
-                    if (placement.getClass() != RandomSpreadStructurePlacement.class
-                            && !job.regional.families().containsKey(target.structure().getRegisteredName()))
+                    // A family can contain unrelated custom grids. Check each actual placement.
+                    if (placement.getClass() != RandomSpreadStructurePlacement.class && !job.regional.ownsSpread(placement))
                         unbounded.add(target.structure().getRegisteredName());
                     continue;
                 }

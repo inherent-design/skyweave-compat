@@ -20,6 +20,7 @@
     "analoglib": "Analog Library",
     "architectury": "Architectury",
     "axiom": "Axiom",
+    "azimuth": "Azimuth",
     "bettercombat": "Better Combat",
     "betterdeserttemples": "YUNG’s Better Desert Temples",
     "betterjungletemples": "YUNG’s Better Jungle Temples",
@@ -141,6 +142,17 @@
       "primary": "effortlessbuilding",
       "mods": [
         "effortlessbuilding",
+        "minecraft"
+      ],
+      "conditionalPrimary": false
+    },
+    {
+      "feature": "create.listener_registration",
+      "host": "server",
+      "primary": "create",
+      "mods": [
+        "azimuth",
+        "create",
         "minecraft"
       ],
       "conditionalPrimary": false

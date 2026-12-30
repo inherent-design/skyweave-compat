@@ -184,7 +184,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     /** Only shared services may switch provider. Legacy terrain writers stay on the Arch prerequisite. */
     private static boolean regional(Feature feature, Map<String, String> mods) {
         return mods.containsKey("skyweave") && switch (feature) {
-            case NETHER_ACCESS, ORE_PLACEMENT, STRUCTURE_LOCATION, C2ME_SEARCH, DH_CACHE, DH_SHUTDOWN,
+            case NETHER_ACCESS, ORE_PLACEMENT, STRUCTURE_LOCATION, STRUCTURE_COMMAND, C2ME_SEARCH, DH_CACHE, DH_SHUTDOWN,
                     PRESSURE, ISLAND_CLOUDS, ISLAND_VOID, ISLAND_SHADER_ENVIRONMENT,
                     SNOW_REAL_MAGIC_CLIMATE, SNOW_UNDER_TREES_CLIMATE, SABLE_CLIMATE, BLUEMAP,
                     DELIVERY_CHUNKS, DELIVERY_LANDING, DELIVERY_DISTANCE -> true;
@@ -205,7 +205,8 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
     }
 
     private static Feature prerequisite(Feature feature, Map<String, String> mods) {
-        if (feature == Feature.C2ME_SEARCH && regional(feature, mods)) return Feature.STRUCTURE_LOCATION;
+        if ((feature == Feature.C2ME_SEARCH || feature == Feature.STRUCTURE_COMMAND) && regional(feature, mods))
+            return Feature.STRUCTURE_LOCATION;
         return regional(feature, mods) ? null : prerequisite(feature);
     }
 
@@ -248,7 +249,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             if (id.equals("create")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[6.0.10,6.1.0)");
             if (id.equals("sable")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[2.0.6,2.1.0)");
             if (id.equals("sablecompanion")) return new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),"[1.6.0,1.7.0)");
-            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.2.2-prison-dev.26","0.2.0","0.1.0-spatial-dev.20","0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
+            if (id.equals("skyweave_prison")) return new DependencyVersions.Contract(baseline,DependencyVersions.exact(baseline,"0.2.2-prison-dev.27","0.2.0","0.1.0-spatial-dev.20","0.1.0","0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4","0.1.0-dev.5","0.1.0-dev.6","0.1.0-dev.7","0.1.0-dev.8","0.1.0-dev.9","0.1.0-dev.10","0.1.0-dev.11","0.1.0-dev.12","0.1.0-dev.13","0.1.0-dev.14","0.1.0-dev.15","0.1.0-dev.16","0.1.0-dev.17","0.1.0-dev.18","0.1.0-dev.19").exactVersions(),"[0.1.0,0.2.0)");
             return DependencyVersions.exact(baseline);
         }
         if(feature==Feature.LINEAR_COPYCAT_MATERIALS) return id.equals("minecraft")?DependencyVersions.exact(baseline):new DependencyVersions.Contract(baseline,java.util.Set.of(baseline),
@@ -366,6 +367,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
             case BETTER_COMBAT_MINING_USE -> Map.of("bettercombat", "2.4.0+1.21.1");
             case COMBAT_ATTACK_PITCH -> Map.of("bettercombat", "2.4.0+1.21.1", "playeranimator", "2.0.4+1.21.1");
             case VEIL_KEY_MODIFIERS -> Map.of("veil", "4.3.2");
+            case REGISTRATE_LISTENERS -> Map.of("create", "6.0.10", "azimuth", "1.4.10", "minecraft", "1.21.1");
             case CREATE_TOOLBOX_INPUT -> Map.of("create", "6.0.10", "minecraft", "1.21.1");
             case AXIOM_MODIFIER_TAP, AXIOM_EDITOR_HISTORY, AXIOM_HIDE_ONBOARDING -> Map.of("axiom", "6.2.1", "minecraft", "1.21.1");
             case EFFORTLESS_HIDE_WELCOME -> Map.of("effortlessbuilding", "4.2", "minecraft", "1.21.1");
@@ -497,7 +499,10 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case PROPULSION_MIXER_HEAT -> List.of("construction.PropulsionMixerHeatMixin");
                 case SUBELEVATOR_LOADED_CONTROLS -> List.of("construction.SubElevatorControlsMixin");
                 case DH_IRIS_FOG -> List.of("dh.IrisFogMixin");
-                case DH_GENERIC_RENDERING -> List.of("dh.GenericRendererPlatformMixin", "dh.AmbientOcclusionMixin");
+                case DH_GENERIC_RENDERING -> "3.5.0".equals(installed.get("distanthorizons")) && installed.containsKey("skyweave")
+                        ? List.of("dh.GenericRendererPlatformMixin", "dh.AmbientOcclusionMixin",
+                                "dh.AirSourceMixin", "dh.AirUniformMixin")
+                        : List.of("dh.GenericRendererPlatformMixin", "dh.AmbientOcclusionMixin");
                 case SSRD_DH_PROJECTION -> List.of("dh.SsrdProjectionMixin");
                 case CHUNK_UNLOAD_OWNER -> List.of("runtime.ChunkUnloadOwnerMixin");
                 case RCH_HOE_FOOTPRINTS -> enabled(Feature.RCH_EXPANDED_CROPS)
@@ -551,6 +556,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                 case EFFORTLESS_HIDE_WELCOME -> List.of("construction.EffortlessWelcomeMixin");
                 case AXIOM_HIDE_ONBOARDING -> List.of("client.input.AxiomIntroductionMixin", "client.input.AxiomOpeningHintsMixin",
                         "client.input.AxiomQuickReplaceHintMixin", "client.input.AxiomTutorialsMixin");
+                case REGISTRATE_LISTENERS -> List.of("startup.RegistrateListenerMixin");
                 case CREATE_TOOLBOX_INPUT -> List.of("client.input.CreateKeysAccess", "client.input.CreateToolboxInputMixin");
                 case AXIOM_EDITOR_HISTORY -> List.of("client.input.AxiomEditorActiveAccess", "client.input.AxiomHistoryMixin");
                 case AXIOM_MODIFIER_TAP -> List.of("client.input.AxiomEditorTapMixin", "client.input.AxiomEditorConflictMixin",
@@ -719,6 +725,7 @@ public record FeatureSelection(Set<Feature> active, Map<Feature, String> inactiv
                     if (new org.apache.maven.artifact.versioning.DefaultArtifactVersion(installed.get("distanthorizons"))
                             .compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("3.4.1")) >= 0)
                         hooks.add("dh.CoverageWindowAccess");
+                    if ("3.5.0".equals(installed.get("distanthorizons"))) hooks.add("dh.CoverageParentMixin");
                     yield List.copyOf(hooks);
                 }
                 case MATERIAL_IDS -> List.of("client.ConstructMaterialMixin", "client.ConstructMaterialReloadMixin", "client.ConstructMaterialSectionAccess");

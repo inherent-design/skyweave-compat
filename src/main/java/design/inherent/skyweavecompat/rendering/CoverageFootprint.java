@@ -24,8 +24,11 @@ public record CoverageFootprint(List<Cell> cells, Status status) {
         rectangle(points, cell(cameraX), cell(cameraZ), cell(cameraX), cell(cameraZ));
         rectangle(points, cell(minimumX), cell(minimumZ), cell(maximumX), cell(maximumZ));
         var hull = hull(points);
-        int firstRow = hull.stream().mapToInt(p -> cell(p.z)).min().orElseThrow();
-        int lastRow = hull.stream().mapToInt(p -> cell(p.z)).max().orElseThrow();
+        // The hull uses the exclusive upper boundary of each endpoint cell.
+        // A ray between the endpoints cannot enter the next row or column.
+        int firstRow = Math.min(cell(cameraZ), cell(minimumZ));
+        int lastRow = Math.max(cell(cameraZ), cell(maximumZ));
+        int rightmost = Math.max(cell(cameraX), cell(maximumX));
         var cells = new ArrayList<Cell>();
         for (int z = firstRow; z <= lastRow; z++) {
             double lowZ = (double) z * CELL_SIZE, highZ = lowZ + CELL_SIZE;
@@ -42,7 +45,7 @@ public record CoverageFootprint(List<Cell> cells, Status status) {
                 }
             }
             if (lowX > highX) continue;
-            int firstColumn = cell(lowX), lastColumn = cell(highX);
+            int firstColumn = cell(lowX), lastColumn = Math.min(cell(highX), rightmost);
             if ((long) cells.size() + lastColumn - firstColumn + 1 > limit)
                 return new CoverageFootprint(List.of(), Status.TOO_LARGE);
             for (int x = firstColumn; x <= lastColumn; x++) cells.add(new Cell(x, z));

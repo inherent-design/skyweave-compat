@@ -16,6 +16,6 @@ public record RoomPolicy(int communal, int controlled, int thirdWing, int execut
             Codec.STRING.fieldOf("stove").forGetter(RoomPolicy::stove),
             Codec.STRING.fieldOf("desk").forGetter(RoomPolicy::desk)
     ).apply(i,RoomPolicy::new)).validate(p -> p.communal+p.controlled<100
-            && p.stove.equals("kaleidoscope_cookery:stove") && p.desk.equals("refurbished_furniture:oak_desk")
+            && p.stove.equals("kaleidoscope_cookery:stove") && p.desk.equals("minecraft:cartography_table")
             ? DataResult.success(p) : DataResult.error(()->"Unsupported Prison room policy"));
 }

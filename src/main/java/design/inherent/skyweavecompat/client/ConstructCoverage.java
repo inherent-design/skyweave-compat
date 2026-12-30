@@ -65,7 +65,7 @@ public final class ConstructCoverage {
         var mc = Minecraft.getInstance();
         if (mc.level == null || construct == null || construct.getLevel() != mc.level || construct.isRemoved()) return false;
         var camera = mc.gameRenderer.getMainCamera().getPosition(); var box = construct.boundingBox();
-        if (!Double.isFinite(camera.x) || !Double.isFinite(camera.y) || !Double.isFinite(camera.z)) return false;
+        if (!coordinate(camera.x) || !coordinate(camera.y) || !coordinate(camera.z)) return false;
         if (!coordinate(box.minX()) || !coordinate(box.minY()) || !coordinate(box.minZ())
                 || !coordinate(box.maxX()) || !coordinate(box.maxY()) || !coordinate(box.maxZ())) return false;
         if (box.minX() > box.maxX() || box.minY() > box.maxY() || box.minZ() > box.maxZ()) return false;
@@ -76,8 +76,7 @@ public final class ConstructCoverage {
         if (dx * dx + dy * dy + dz * dz <= near * near) return true;
         prepare();
         var bounds = new CoverageRequests.Bounds(cell(camera.x), cell(camera.z), cell(box.minX()), cell(box.minZ()),
-                cell(box.maxX()), cell(box.maxZ()), cell(Math.min(camera.y, box.minY())) * 16 - 16,
-                cell(Math.max(camera.y, box.maxY())) * 16 + 31);
+                cell(box.maxX()), cell(box.maxZ()), cell(camera.y), cell(box.minY()), cell(box.maxY()));
         boolean ready = REQUESTS.ready(construct.getUniqueId(), bounds, ConstructCoverage::read);
         if (!ready) diagnostic(Diagnostic.INCOMPLETE_OR_DEFERRED_REQUEST, bounds.cameraX(), bounds.cameraZ());
         return ready;
@@ -142,8 +141,9 @@ public final class ConstructCoverage {
         if (level == null) return CoverageColumns.State.UNKNOWN;
         var chunk = level.getChunkSource().getChunk(cell.x(), cell.z(), ChunkStatus.FULL, false);
         if (chunk == null) return CoverageColumns.State.UNKNOWN;
-        int first = Math.max(level.getMinSection(), Math.floorDiv(bounds.minimumY(), 16));
-        int last = Math.min(level.getMaxSection() - 1, Math.floorDiv(bounds.maximumY(), 16));
+        var band = bounds.band(cell);
+        int first = Math.max(level.getMinSection(), band.first());
+        int last = Math.min(level.getMaxSection() - 1, band.last());
         boolean populated = false;
         for (int section = first; section <= last; section++) {
             if (chunk.getSection(level.getSectionIndexFromSectionY(section)).hasOnlyAir()) continue;

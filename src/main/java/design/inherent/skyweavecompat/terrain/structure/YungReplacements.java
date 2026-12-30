@@ -14,6 +14,19 @@ public final class YungReplacements {
         var type = net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_TYPE.getKey(structure.type());
         return type != null && Boolean.TRUE.equals(snapshot.get(type.toString()));
     }
+    /** The saved pack must independently select this mod, target and installed version. */
+    public static Map<String, Map<String, Object>> declarations() {
+        var flags = capture();
+        var result = new TreeMap<String, Map<String, Object>>();
+        for (var target : YungReplacementBindings.TARGETS) {
+            var disabled = flags.get(target.nativeType());
+            if (disabled != null && result.put(target.mod(), Map.of("version", target.version(),
+                    "type", target.nativeType(), "disabled", disabled)) != null)
+                throw new IllegalStateException("Conflicting structure replacement for " + target.mod());
+        }
+        return Map.copyOf(result);
+    }
+
     public static Map<String, Boolean> capture() {
         var values = new TreeMap<String, Boolean>();
         for (var target : YungReplacementBindings.TARGETS) {

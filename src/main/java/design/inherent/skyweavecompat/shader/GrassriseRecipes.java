@@ -16,7 +16,9 @@ public final class GrassriseRecipes {
         "complementary-euphoria-skyweave", java.util.List.of(
             new Release("complementary-unbound", "1e0f191d15966f70f5369217a61230b2d6b13975921503ff6dd1cd9f7d2759c4", "8324bef01375d96510faf0e0dbe5b18c9f390efcf2affbf99d41f8af5bd47793", "36e81ffeaf67876777a7a0dcb3fbbfc12450a9da0798c52bc9c0aa67d33b4375"),
             new Release("complementary-unbound", "1e0f191d15966f70f5369217a61230b2d6b13975921503ff6dd1cd9f7d2759c4", "3cde6d4d7296516f6ce0d1714a241f65cd669a952935a74beb2b73991a8dbbe1", "078eae11caedb84eb474e7c843272b7b9824761d4883e568ef176893ad56f485")),
-        "photon-skyweave", java.util.List.of(new Release("photon", "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd", "c582385a20b84b7018cee33bad18ce56331053fdf32b0ac8372581f5d128bef6", "89a23e660c8e40348359f4a02441afb47f969641184f4bac651455861b6c943e")));
+        "photon-skyweave", java.util.List.of(
+            new Release("photon", "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd", "c582385a20b84b7018cee33bad18ce56331053fdf32b0ac8372581f5d128bef6", "89a23e660c8e40348359f4a02441afb47f969641184f4bac651455861b6c943e"),
+            new Release("photon", "da0929b38f5fd99befaaa8cd141cbf60e1fad05b92d916d0eeeee7c79f86c0fd", "c4fc5bd49683eb7f0fbc7aeda5afa7bf3279c377ee2d0669783763ea32a0009a", "c9eddeb38501dbf87e2882a175a3bb7647a92cf86d74f23fd7e5266d4caad1d1")));
     private record Admission(String name, String family) {}
     private static volatile Admission current;
     private GrassriseRecipes() {}

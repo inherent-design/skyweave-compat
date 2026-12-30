@@ -16,7 +16,7 @@ EXTENDED_SCENES = {2: 'descent', 5: 'middle', 12: 'court', 14: 'court-stair', 19
 PAGES = ('page', 'out', 'back')
 EXTENDED_PAGES = PAGES + ('rooms', 'room-out', 'room-back')
 RESTROOM = 'Restroom  249 55 742'
-STALL = dict(block='refurbished_furniture:white_toilet', at='252, 55, 739', facing='south')
+STALL = dict(block='minecraft:quartz_stairs', at='252, 55, 739', facing='south')
 COUNTER = [dict(at=f'{x}, 55, 745', block='minecraft:'+material) for x, material in enumerate(
     ('smooth_quartz', 'water_cauldron', 'smooth_quartz', 'water_cauldron', 'smooth_quartz', 'smooth_quartz'), 252)]
 PAGE = '/skyweave prison guide rooms 213 97 726 lower'
@@ -415,7 +415,7 @@ def check_survey(leg, control=False, wall_tank=False):
             require(len(outline) == 3 and all(type(y) in (int, float) and (y == -1 or 0 < y <= 2) for y in outline)
                     and max(outline) > 0, 'invalid toilet outline')
             if wall_tank:
-                require(control and outline == [1.1875, .625, .625], 'tank faces aisle')
+                require(control and outline == [1, 1, .5], 'tank faces aisle')
             if control:
                 opposite = 'southOutline' if wall_tank else 'northOutline'
                 require(('northOutline' if wall_tank else 'southOutline') not in row

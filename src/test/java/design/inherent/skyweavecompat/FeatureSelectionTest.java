@@ -14,6 +14,23 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeatureSelectionTest {
+    @Test void onlyRegisterListenersWithThePairedStartupStack() {
+        var feature = Feature.REGISTRATE_LISTENERS;
+        var pair = FeatureSelection.dependencies(feature);
+        for (boolean client : List.of(false, true)) {
+            assertEquals(List.of("startup.RegistrateListenerMixin"),
+                    FeatureSelection.select(only(feature), pair, client).mixins(client));
+            assertTrue(FeatureSelection.select(only(), pair, client).mixins(client).isEmpty());
+            for (String id : List.of("create", "azimuth")) {
+                var other = new HashMap<>(pair);
+                other.remove(id);
+                assertTrue(FeatureSelection.select(only(feature), other, client).mixins(client).isEmpty());
+                other.put(id, "999.0.0");
+                assertTrue(FeatureSelection.select(only(feature), other, client).mixins(client).isEmpty());
+            }
+        }
+    }
+
     @Test void subElevatorControlsAreOptionalAndCommonWithoutForeignLoaderRequirements() {
         var feature = Feature.SUBELEVATOR_LOADED_CONTROLS;
         for (boolean client : List.of(false, true)) {
@@ -107,12 +124,28 @@ class FeatureSelectionTest {
             }
         }
     }
+    @Test void airUsesOnlyTheInspectedTerrainAndFogPair() {
+        var enabled = only(Feature.DH_GENERIC_RENDERING);
+        var mods = new HashMap<>(FeatureSelection.dependencies(Feature.DH_GENERIC_RENDERING));
+        for (String version : List.of("3.4.1", "3.5.0")) {
+            mods.put("distanthorizons",version);
+            mods.remove("skyweave");
+            assertFalse(FeatureSelection.select(enabled, mods, true).mixins(true).contains("dh.AirSourceMixin"));
+            mods.put("skyweave","0.1.0");
+            var active = FeatureSelection.select(enabled, mods, true).mixins(true);
+            assertEquals(version.equals("3.5.0"), active.contains("dh.AirSourceMixin"));
+            assertEquals(version.equals("3.5.0"), active.contains("dh.AirUniformMixin"));
+        }
+    }
+
     @Test void coverageStorageHookFollowsMetadataAndQuestlogKeepsReviewedPredecessors() {
         var mods = new HashMap<>(FeatureSelection.dependencies(Feature.CONSTRUCT_COVERAGE));
-        for (String version : List.of("3.4.0", "3.4.0.0", "3.4.1", "3.4.2")) {
+        for (String version : List.of("3.4.0", "3.4.0.0", "3.4.1", "3.4.2", "3.5.0")) {
             mods.put("distanthorizons", version);
             var selected = FeatureSelection.select(only(Feature.CONSTRUCT_COVERAGE), mods, true);
-            assertEquals(version.equals("3.4.1") || version.equals("3.4.2"), selected.mixins(true).contains("dh.CoverageWindowAccess"));
+            assertEquals(version.equals("3.5.0"), selected.mixins(true).contains("dh.CoverageParentMixin"));
+            assertEquals(java.util.Set.of("3.4.1", "3.4.2", "3.5.0").contains(version),
+                    selected.mixins(true).contains("dh.CoverageWindowAccess"));
             assertTrue(selected.mixins(true).contains("dh.CoverageTransformMixin"));
             assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
             assertTrue(FeatureSelection.select(only(Feature.CONSTRUCT_COVERAGE), mods, false).mixins(false).isEmpty());
@@ -730,6 +763,12 @@ class FeatureSelectionTest {
     @Test void irisFogNeedsBothPinnedProvidersAndClient() {
         var feature = Feature.DH_IRIS_FOG;
         var mods = FeatureSelection.dependencies(feature);
+        for (String version : List.of("3.4.1", "3.5.0")) {
+            var pair = new HashMap<>(mods);
+            pair.put("distanthorizons", version);
+            assertEquals(List.of("dh.IrisFogMixin"), FeatureSelection.select(only(feature), pair, true).mixins(true));
+            assertTrue(FeatureSelection.select(only(feature), pair, false).mixins(false).isEmpty());
+        }
         assertEquals(List.of("dh.IrisFogMixin"), FeatureSelection.select(only(feature), mods, true).mixins(true));
         assertTrue(FeatureSelection.select(only(feature), mods, false).mixins(false).isEmpty());
         assertTrue(FeatureSelection.select(only(), mods, true).mixins(true).isEmpty());
@@ -1025,6 +1064,25 @@ class FeatureSelectionTest {
             assertThrows(IllegalStateException.class, () -> FeatureSelection.select(only(feature), Map.of("ftbquests", "future"), client));
         }
     }
+
+    @Test void regionalLocateGuidanceRequiresBothAWorldProviderAndBoundedSearch() {
+        var mods = Map.of("skyweave", "0.1.0-SNAPSHOT");
+        var both = only(Feature.STRUCTURE_LOCATION, Feature.STRUCTURE_COMMAND);
+        for (boolean client : List.of(false, true)) {
+            var eligible = FeatureSelection.select(both, mods, client);
+            assertTrue(eligible.enabled(Feature.STRUCTURE_COMMAND));
+            assertEquals(Feature.STRUCTURE_LOCATION, eligible.activePrerequisite(Feature.STRUCTURE_COMMAND));
+            assertTrue(eligible.mixins(client).contains("StructureCommandMixin"));
+            assertFalse(eligible.mixins(client).contains("GeneratorProfileMixin"));
+            assertFalse(FeatureSelection.select(both, Map.of(), client).enabled(Feature.STRUCTURE_COMMAND));
+            var noSearch = FeatureSelection.select(only(Feature.STRUCTURE_COMMAND), mods, client);
+            assertEquals(List.of("terrain.structure_location"), noSearch.reasons().get(Feature.STRUCTURE_COMMAND).details());
+            for (Feature single : List.of(Feature.STRUCTURE_LOCATION, Feature.STRUCTURE_COMMAND)) {
+                assertFalse(FeatureSelection.select(only(single), mods, client).mixins(client).contains("StructureCommandMixin"));
+            }
+        }
+    }
+
     @Test void regionalStartsUseTheNativeSearchInventoryWithoutArchipelagoRelocation() {
         var mods = Map.of("skyweave", "0.1.0-SNAPSHOT", "c2me_rewrites_chunkio", "0.4.0-alpha.0.124+1.21.1");
         for (boolean client : List.of(false, true)) {

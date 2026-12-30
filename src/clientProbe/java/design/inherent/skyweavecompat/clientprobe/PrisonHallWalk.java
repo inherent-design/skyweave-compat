@@ -183,7 +183,7 @@ final class PrisonHallWalk {
         leg.add(player instanceof ServerPlayer ? "serverFixture" : "clientFixture", side);
         var facing = PrisonRestroomSurvey.facing(state);
         side.addProperty("facing", facing==null ? "absent" : facing.getName());
-        require(id.equals("refurbished_furniture:white_toilet") && facing==(wallTank ? Direction.NORTH : Direction.SOUTH),
+        require(id.equals("minecraft:quartz_stairs") && facing==(wallTank ? Direction.NORTH : Direction.SOUTH),
                 "Unexpected first stall "+state);
     }
 

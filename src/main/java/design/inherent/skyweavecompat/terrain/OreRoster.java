@@ -16,9 +16,6 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.config.ModConfigs;
-import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** One immutable lookup for each generator. Registry attachment is observed after biome modification. */
 public final class OreRoster {
@@ -116,9 +113,7 @@ public final class OreRoster {
             hosts.add(tag.location().toString(),new Gson().toJsonTree(names));
         }
         report.add("hosts",hosts);
-        var disabled = new TreeMap<String,Boolean>();
-        providerSwitch(disabled,"create","disableWorldGen");
-        providerSwitch(disabled,"createpropulsion","disableWorldgen");
+        var disabled = ResourceProviders.disabled();
         report.add("disabledWorldgen",new Gson().toJsonTree(disabled));
         var entries = new IdentityHashMap<PlacedFeature,Entry>();
         var selected = new TreeSet<>(attached.keySet());
@@ -199,18 +194,6 @@ public final class OreRoster {
         }
         LogUtils.getLogger().info("Admitted {} island ore decisions across {} roots",entries.size(),rows.size());
         return new OreRoster(entries,report);
-    }
-
-    private static void providerSwitch(Map<String,Boolean> disabled,String mod,String property) {
-        if (!ModList.get().isLoaded(mod)) return;
-        String file = mod + "-common.toml";
-        var config = ModConfigs.getConfigSet(ModConfig.Type.COMMON).stream()
-                .filter(c -> c.getModId().equals(mod) && c.getFileName().equals(file)).findFirst().orElse(null);
-        if (config == null || config.getLoadedConfig() == null || !(config.getSpec() instanceof ModConfigSpec spec)
-                || !(spec.getValues().get(List.of("worldgen",property)) instanceof ModConfigSpec.ConfigValue<?> value)
-                || !(value.get() instanceof Boolean flag))
-            throw new IllegalStateException("Review the registered worldgen switch in " + file + ": " + property);
-        disabled.put(mod,flag);
     }
 
     static boolean automatic(OreRules.Mode mode, OreRules.Rule rule, boolean tagged, boolean oreOutputs) {

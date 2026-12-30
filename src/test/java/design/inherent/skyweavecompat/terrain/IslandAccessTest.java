@@ -23,13 +23,47 @@ class IslandAccessTest {
     private final AtomicBoolean active = new AtomicBoolean(true);
     private final CompoundTag reply = new CompoundTag();
 
+    private static Map<String,String> option(String origin,String water) {
+        return Map.of("profile","classic","origin",origin,"landscape","PLAIN","water",water);
+    }
+
     private IslandAccess open() {
-        return new IslandAccess(Map.of("families", Map.of("example:hut", "swamp_huts"), "binding", binding, "minY", -128, "maxY", 768,
+        return new IslandAccess(Map.of("anchors", List.of(option("JUNCTION","NONE"), option("GROUP_SITE","NONE"), option("JOINED_WATER","MARINE")), "families", Map.of("example:hut", "swamp_huts"), "binding", binding, "minY", -128, "maxY", 768,
                 "active", (BooleanSupplier) active::get,
                 "mains", (BiFunction<BoundingBox,Integer,CompoundTag>) (box, cap) -> reply,
                 "floors", (BiFunction<Integer,Integer,CompoundTag>) (x, z) -> reply,
                 "column", (Function<BlockPos,CompoundTag>) p -> reply,
                 "mining", (Function<BlockPos,CompoundTag>) p -> reply));
+    }
+
+    @Test void searchOnlyOffersCompatibleUnusedFilters() {
+        var ids = List.of(
+                new IslandAccess.Anchor("a:land","JUNCTION","PLAIN","NONE"),
+                new IslandAccess.Anchor("a:both","JUNCTION","PLAIN","NONE"),
+                new IslandAccess.Anchor("a:both","JUNCTION","SPRINGS","SPRINGS"),
+                new IslandAccess.Anchor("a:sea","JOINED_WATER","PLAIN","MARINE"));
+        assertEquals(List.of("profile=a:both", "profile=a:land"),
+                RegionalLocator.Filter.suggestions("origin=junction profile=a:", ids));
+        assertEquals(List.of("origin=joined_water"), RegionalLocator.Filter.suggestions("profile=a:sea o", ids));
+        assertEquals(List.of(), RegionalLocator.Filter.suggestions("water=none water=", ids));
+        assertEquals(List.of("landscape=springs", "origin=junction"),
+                RegionalLocator.Filter.suggestions("profile=a:both water=springs ", ids));
+        assertEquals(List.of(), RegionalLocator.Filter.suggestions("profile=foreign:missing ", ids));
+        assertFalse(RegionalLocator.Filter.parse("profile=a:land water=marine").possible(ids));
+        assertTrue(RegionalLocator.Filter.parse("landscape=springs profile=a:both").possible(ids));
+        assertFalse(RegionalLocator.Filter.parse("landscape=springs water=none").possible(ids));
+        for (String raw : List.of("water=springs water=none","origin=","marine=false","foo=bar","water=A"))
+            assertThrows(IllegalArgumentException.class, () -> RegionalLocator.Filter.parse(raw));
+        var view = open();
+        assertEquals(3, view.anchors().size());
+        active.set(false);
+        assertThrows(IslandAccess.Unavailable.class, view::anchors);
+    }
+
+    @Test void centerIsAnEditableDraft() {
+        var event = RegionalLocator.travelSuggestion(new BlockPos(103, 205, -119));
+        assertEquals(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, event.getAction());
+        assertEquals("/tp @s 103 205 -119", event.getValue());
     }
 
     private static CompoundTag row(int member, int bottom, int end) {
@@ -46,6 +80,13 @@ class IslandAccessTest {
         row.putInt("end", end);
         row.putInt("reference", 64);
         row.putInt("depth", 140);
+        row.putString("source", "junction/a");
+        row.putString("origin", "JUNCTION");
+        row.putString("landscape", "PLAIN");
+        row.putString("water", "NONE");
+        row.putString("pattern", "STACK");
+        row.putIntArray("parent", new int[]{-2, end - 5, 1});
+        row.putIntArray("bounds", new int[]{-20, bottom, -20, 20, end, 20});
         return row;
     }
 
@@ -74,10 +115,10 @@ class IslandAccessTest {
         var access = open();
         var id = new IslandAccess.Id(-1L, 0, 0);
         var bounds = new IslandAccess.Bounds(-10, 0, -10, 10, 180, 10);
-        var main = new IslandAccess.Main(binding, id, "junction", "classic", BlockPos.ZERO, bounds, false, "JUNCTION", "", true);
+        var main = new IslandAccess.Main(binding, id, "junction", BlockPos.ZERO, bounds, access.anchors().getFirst(), "");
         var floor = access.floor(-2, 90, 1).orElseThrow();
         assertTrue(floor.on(main));
-        assertFalse(floor.on(new IslandAccess.Main(new Object(), id, "junction", "classic", BlockPos.ZERO, bounds, false, "JUNCTION", "", true)));
+        assertFalse(floor.on(new IslandAccess.Main(new Object(), id, "junction", BlockPos.ZERO, bounds, access.anchors().getFirst(), "")));
         assertFalse(access.floor(-2, 150, 1).orElseThrow().on(main));
         assertTrue(access.floor(-2, 91, 1).isEmpty());
         assertFalse(access.floor(-12, 90, 1).orElseThrow().on(main));
@@ -85,8 +126,8 @@ class IslandAccessTest {
         assertEquals(id, RegionalLocator.nearest(layers, 90).orElseThrow().run().id());
         assertEquals(1, RegionalLocator.nearest(layers, 149).orElseThrow().run().id().member());
         assertTrue(RegionalLocator.nearest(layers, 600).isEmpty());
-        assertTrue(RegionalLocator.Filter.parse("profile=classic marine=false").accepts(main));
-        assertFalse(RegionalLocator.Filter.parse("marine=true").accepts(main));
+        assertTrue(RegionalLocator.Filter.parse("profile=classic origin=junction water=none").accepts(main));
+        assertFalse(RegionalLocator.Filter.parse("origin=joined_water").accepts(main));
         assertThrows(IllegalArgumentException.class, () -> RegionalLocator.Filter.parse("marine=true marine=false"));
         var point = new HashMap<String,Object>();
         var data = new HashMap<String,Object>();
@@ -103,9 +144,8 @@ class IslandAccessTest {
         var rows = new ListTag();
         var anchor = row(0, 2, 90);
         anchor.putString("source", "junction/a");
-        anchor.putBoolean("marine", false);
+        anchor.putString("water", "NONE");
         anchor.putString("origin", "JUNCTION");
-        anchor.putBoolean("exitEligible", true);
         anchor.putIntArray("bounds", new int[]{-20, 0, -20, 20, 180, 20});
         rows.add(anchor);
         reply.put("rows", rows);
@@ -124,14 +164,20 @@ class IslandAccessTest {
         assertNotEquals(main.key(), bridge.mains(-2, 1, -2, 1).getFirst().key());
         anchor.putString("origin", "GROUP_SITE");
         anchor.putString("group", "0,0,0");
+        // A provider written for the old contract may not grant a return.
+        anchor.putBoolean("exitEligible", true);
         assertThrows(IslandAccess.Unavailable.class, () -> bridge.mains(-2, 1, -2, 1));
-        anchor.putBoolean("exitEligible", false);
+        anchor.remove("exitEligible");
+        anchor.remove("group");
+        assertThrows(IslandAccess.Unavailable.class, () -> bridge.mains(-2, 1, -2, 1));
+        anchor.putString("group", "0,0,0");
         var closed = bridge.mains(-2, 1, -2, 1).getFirst();
         assertTrue(bridge.current(closed));
         assertFalse(provider.accepts(closed));
         assertTrue(bridge.feet(closed, -2, 1).isEmpty());
         anchor.putString("origin", "JOINED_WATER");
-        anchor.putBoolean("marine", true);
+        assertThrows(IslandAccess.Unavailable.class, () -> bridge.mains(-2, 1, -2, 1));
+        anchor.putString("water", "MARINE");
         assertFalse(provider.accepts(bridge.mains(-2, 1, -2, 1).getFirst()));
         rows.add(row(1, 120, 150));
         assertEquals(90, bridge.feet(main, -2, 1).orElseThrow());

@@ -4,6 +4,14 @@
 
 These contracts apply only to admitted physical-client integrations. Keep each switch, dependency, resource, and lifecycle boundary independent; dedicated servers must not resolve client targets. [Verification](../verification.md) records the actual executed combinations and their limits.
 
+## Island appearance
+
+Recipe assembly produces an archive. A frame needs a second handoff. When `iris.island_environment` is active, [IslandShaderEnvironmentMixin](../../../src/main/java/design/inherent/skyweavecompat/mixin/client/IslandShaderEnvironmentMixin.java) registers per-frame uniforms. [RegionalWeather](../../../src/main/java/design/inherent/skyweavecompat/climate/RegionalWeather.java) accepts one appearance supplier from Skyweave. It returns zero for `skyweaveDeepDark` when the provider is absent. Keep `skyweaveWorld`, `skyweaveVoidVisuals` and `skyweaveOpenSky` separate from that weight.
+
+The pack owns its Shader Lab recipes and pinned inputs. The lab and [ShaderAssembly](../../../src/main/java/design/inherent/skyweavecompat/client/ShaderAssembly.java) use the same [file engine](../../../src/main/java/design/inherent/skyweavecompat/shader/ShaderEngine.java). A valid shader with no island hook retains its own sky. A failed admitted recipe follows [ShaderAssemblyMixin](../../../src/main/java/design/inherent/skyweavecompat/mixin/client/ShaderAssemblyMixin.java) before Iris opens the selected output. Preserve the failure and never replace it with a similarly named archive.
+
+For the proposed shared sample, Skyweave would resolve the camera once. Compat would read immutable channels for the admitted shader. Until that provider exists the current scalar getter remains stateful. During review, check the selected renderer, supplied value and resulting pixels independently. Include a reconnect, foreign level, resource reload, moving camera and shader switch. Never enable a second sky layer or change the player's choice to hide an unsupported effect.
+
 ## Shader assembly
 
 `rendering.shader_patches` is a default-on physical-client adaptation for the reviewed Iris runtime. Without recipes it performs no assembly. Recipes live in `config/skyweave/shaders/recipes/`; the file-only engine is also exposed through `ShaderCli` for authoring builds. It requires Java 21 and Gson already supplied by Minecraft. No Python, shell hook, source compiler or launcher integration runs on recipients.

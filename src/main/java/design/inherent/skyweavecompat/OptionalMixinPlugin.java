@@ -55,6 +55,8 @@ public final class OptionalMixinPlugin implements IMixinConfigPlugin {
     @Override public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         if (mixinClassName.equals("design.inherent.skyweavecompat.mixin.dh.ParentMaterialChangeMixin"))
             design.inherent.skyweavecompat.dh.ParentMaterialContract.verify(targetClass);
+        if (mixinClassName.equals("design.inherent.skyweavecompat.mixin.startup.RegistrateListenerMixin"))
+            design.inherent.skyweavecompat.startup.ListenerRegistration.serialize(targetClass);
         if (mixinClassName.equals("design.inherent.skyweavecompat.mixin.linear.LinearBootstrapMixin"))
             design.inherent.skyweavecompat.linear.LinearBootstrapPatch.apply(targetClass);
     }

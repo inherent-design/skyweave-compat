@@ -46,8 +46,8 @@ class CeilingMeshTest {
     @Test void generatedPlanesAcrossSignedChunkAndRegionSeams() {
         var policy = new CourtPolicy(1, 20, 20, 10, "dndecor:andesite_sheet_metal",
                 "createdeco:industrial_iron_catwalk", "kaleidoscope_cookery:table_oak",
-                "refurbished_furniture:white_basin", "refurbished_furniture:white_kitchen_sink",
-                "refurbished_furniture:white_toilet");
+                "minecraft:cauldron", "minecraft:cauldron",
+                "minecraft:quartz_stairs");
         var provider = new MainIslands(2000, 1, (x,z) -> x != 0 || z != 0 ? null :
                 new MainIslands.Main(new MainIslands.Key(0,0,1), -1,220,8,-201,120,-172,199,280,188));
         var rotations = new HashSet<Integer>();

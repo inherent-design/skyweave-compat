@@ -54,15 +54,19 @@ public final class SkyweaveCompat {
         if (OptionalIntegrations.loaded("skyweave")) {
             design.inherent.skyweavecompat.climate.RegionalWeather.register(modBus, selection);
             design.inherent.skyweavecompat.terrain.IslandAccess.register(modBus);
+            modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
+                    net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:ore_inputs_v1",
+                            () -> (java.util.function.Supplier<java.util.Map<String,java.util.Map<String,Object>>>)
+                                    design.inherent.skyweavecompat.terrain.ResourceProviders::capture));
             design.inherent.skyweavecompat.terrain.RegionalLocator.register();
             if (selection.enabled(Feature.STRUCTURE_LOCATION))
                 design.inherent.skyweavecompat.terrain.structure.StructureLocator.register();
         }
         // Resolve the provider flags once the world has loaded its validated configs.
         modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
-                net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v1",
-                        () -> (java.util.function.Supplier<java.util.Map<String,Boolean>>)
-                                design.inherent.skyweavecompat.terrain.structure.YungReplacements::capture));
+                net.neoforged.fml.InterModComms.sendTo("skyweave", "skyweave_compat:structure_replacements_v2",
+                        () -> (java.util.function.Supplier<java.util.Map<String,java.util.Map<String,Object>>>)
+                                design.inherent.skyweavecompat.terrain.structure.YungReplacements::declarations));
         if (selection.enabled(Feature.WAYFINDER)) design.inherent.skyweavecompat.wayfinder.WayfinderPolicies.register(modBus);
         if (design.inherent.skyweavecompat.prison.PrisonReadiness.marks(selection)) design.inherent.skyweavecompat.prison.PrisonChalk.register();
         if (selection.enabled(Feature.PRISON_CARRYON_TRAVELLERS)) design.inherent.skyweavecompat.prison.PrisonCarryOn.register();

@@ -37,7 +37,7 @@ The **Maps → Skyweave: Compatibility Patches** page separates live **Debug mes
 | `placementLookupHeight` | `16`       | Search up to this many blocks above the target for safe support, 0–64; zero checks only the target |
 | `stepsPerTick`          | `256`      | Cells or LOD bands evaluated per query slice                                                       |
 | `concurrentRequests`    | `4`        | Simultaneous server requests; destination chunk work is bounded separately                         |
-| `requestTimeoutTicks`   | `200`      | Stalled client reads and destination-load timeout; progressing rays do not expire by distance      |
+| `requestTimeoutTicks`   | `200`      | Server survey and first destination wait, each measured separately. A stalled client response expires after 100 ticks.      |
 | `blockedBlocks`         | Hazard IDs | Block IDs or `#namespace:tag` entries excluded from footing and body space                         |
 
 Lookup stays in the targeted column and never searches downward. The original hit must remain valid; blacklist, fluid, body-space and build-bound checks still apply. A hit on the underside of a block remains ineligible.

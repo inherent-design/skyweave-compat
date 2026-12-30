@@ -150,10 +150,17 @@ public final class RegionalLocator {
                             .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"), ""))
                             .then(Commands.argument("filters", StringArgumentType.greedyString())
                                 .suggests((ctx, builder) -> {
+                                    var source = ctx.getSource();
+                                    if (!source.hasPermission(2)) return builder.buildFuture();
                                     String remaining = builder.getRemaining();
                                     int offset = remaining.lastIndexOf(' ') + 1;
                                     var tail = builder.createOffset(builder.getStart() + offset);
-                                    for (String suggestion : List.of("profile=", "marine=false", "marine=true")) if (suggestion.startsWith(tail.getRemaining())) tail.suggest(suggestion);
+                                    try {
+                                        var anchors = IslandAccess.open(source.getLevel()).anchors();
+                                        for (String option : Filter.suggestions(remaining, anchors)) tail.suggest(option);
+                                    } catch (IslandAccess.Unavailable ignored) {
+                                        // A missing level binding offers no candidates.
+                                    }
                                     return tail.buildFuture();
                                 })
                                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"),
@@ -174,7 +181,11 @@ public final class RegionalLocator {
         for (var match : published(source)) {
             if (!match.id().equals(id)) continue;
             var main = match.main();
-            source.sendSuccess(() -> describe(main.id(), main.profile(), main.center()), false);
+            var selected = main.selected();
+            var answer = describe(main.id(), main.profile(), main.center()).copy().append("\n")
+                    .append(axes(selected.origin(), selected.landscape(), selected.water()));
+            if (source.getPlayer() != null && source.hasPermission(2)) answer.append(" ").append(travelDraft(main.center()));
+            source.sendSuccess(() -> answer, false);
             return 1;
         }
         return fail(source, "region.unknown");
@@ -234,7 +245,9 @@ public final class RegionalLocator {
         var local = text("here.center", center.getX(), center.getY(), center.getZ()).copy()
                 .append("\n").append(text("region.layer", label(layer.profile()), run.min(), run.end() - 1));
         if (view.equals("here")) return local;
-        if (view.equals("cluster")) return describe(run.id(), layer.profile(), center);
+        var place = layer.place();
+        if (view.equals("cluster")) return describe(run.id(), layer.profile(), center).copy().append("\n")
+                .append(axes(place.origin(), place.landscape(), place.water()));
         if (view.equals("ores")) {
             var guide = layer.guide().orElse(null);
             if (guide == null) return text("here.no_guide");
@@ -248,9 +261,14 @@ public final class RegionalLocator {
                 report.append("\n").append(text("region.outside"));
             return report;
         }
-        return local.append("\n").append(text("region.reference", pos.getY(), layer.reference(), layer.depth()))
+        return local.append("\n").append(axes(place.origin(), place.landscape(), place.water()))
+                .append("\n").append(text("region.reference", pos.getY(), layer.reference(), layer.depth()))
                 .append("\n").append(text("region.member", label(layer.role()), run.id().key()))
                 .append(" ").append(action("here.all", "ores"));
+    }
+
+    private static Component axes(String origin, String landscape, String water) {
+        return text("region.axes", label(origin), label(landscape), label(water));
     }
 
     private static Component describe(IslandAccess.Id id, String profile, BlockPos center) {
@@ -262,22 +280,61 @@ public final class RegionalLocator {
         return key.replace('_', ' ').toLowerCase(Locale.ROOT);
     }
 
-    record Filter(String profile, Boolean marine) {
+    static ClickEvent travelSuggestion(BlockPos at) {
+        return new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + at.getX() + " " + at.getY() + " " + at.getZ());
+    }
+
+    static Component travelDraft(BlockPos at) {
+        var suggestion = travelSuggestion(at);
+        return text("region.draft").copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
+                .withClickEvent(suggestion)
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, text("region.draft_hint", suggestion.getValue()))));
+    }
+
+    record Filter(Map<String,String> values) {
+        private static final Map<String,java.util.function.Function<IslandAccess.Anchor,String>> FIELDS = Map.of(
+                "profile", IslandAccess.Anchor::profile, "origin", IslandAccess.Anchor::origin,
+                "landscape", IslandAccess.Anchor::landscape, "water", IslandAccess.Anchor::water);
+
+        boolean possible(List<IslandAccess.Anchor> anchors) { return anchors.stream().anyMatch(this::matches); }
+
+        static List<String> suggestions(String remaining, List<IslandAccess.Anchor> anchors) {
+            int start = remaining.lastIndexOf(' ') + 1;
+            var partial = remaining.substring(start);
+            Filter used;
+            try { used = parse(remaining.substring(0, start)); }
+            catch (IllegalArgumentException invalid) { return List.of(); }
+            var options = new TreeSet<String>();
+            for (var anchor : anchors) {
+                if (!used.matches(anchor)) continue;
+                FIELDS.forEach((field, read) -> {
+                    if (used.values.containsKey(field)) return;
+                    String option = field + "=" + read.apply(anchor).toLowerCase(Locale.ROOT);
+                    if (option.startsWith(partial)) options.add(option);
+                });
+            }
+            return List.copyOf(options);
+        }
+
         static Filter parse(String raw) {
-            String profile = null;
-            Boolean marine = null;
+            var values = new HashMap<String,String>();
             for (String token : raw.strip().split("\\s+")) {
                 if (token.isEmpty()) continue;
-                if (profile == null && token.matches("profile=[a-z0-9_.:/-]{1,128}"))
-                    profile = token.substring(8);
-                else if (marine == null && (token.equals("marine=true") || token.equals("marine=false")))
-                    marine = Boolean.valueOf(token.substring(7));
-                else throw new IllegalArgumentException("Invalid island filter");
+                int separator = token.indexOf('=');
+                if (separator < 1) throw new IllegalArgumentException("Missing filter value");
+                String field = token.substring(0, separator);
+                String value = token.substring(separator + 1);
+                if (!FIELDS.containsKey(field) || !value.matches("[a-z0-9_.:/-]{1,128}")
+                        || values.putIfAbsent(field, value) != null)
+                    throw new IllegalArgumentException("Invalid island filter");
             }
-            return new Filter(profile, marine);
+            return new Filter(Map.copyOf(values));
         }
-        boolean accepts(IslandAccess.Main main) {
-            return (profile == null || profile.equals(main.profile())) && (marine == null || marine == main.marine());
+        boolean accepts(IslandAccess.Main main) { return matches(main.selected()); }
+        private boolean matches(IslandAccess.Anchor anchor) {
+            for (var entry : values.entrySet())
+                if (!entry.getValue().equalsIgnoreCase(FIELDS.get(entry.getKey()).apply(anchor))) return false;
+            return true;
         }
     }
 
@@ -285,6 +342,7 @@ public final class RegionalLocator {
         try {
             var islands = IslandAccess.open(source.getLevel());
             var filter = Filter.parse(raw);
+            if (!filter.possible(islands.anchors())) return fail(source, "region.no_profile");
             var state = servers.computeIfAbsent(source.getServer(), State::new);
             if (state.job != null && (!state.job.report.status().terminal() || state.job.work.pending() != 0))
                 return fail(source, "busy");

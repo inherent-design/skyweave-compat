@@ -2,7 +2,7 @@
 
 ## Choose the generator
 
-With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 84 settings control generation. The pack supplies the Dynamic Waters 15.0.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
+With **Skyweave** installed, create a fresh `skyweave:islands` world. The preset and its saved revision 90 settings control generation. The pack supplies the Dynamic Waters 15.0.1 catchment settings. Compat checks dimension access and supplies Prison and Firelands.
 
 The pack uses the island cloud and void settings in the Overworld. With Iris, the shader reads the same weather as the island. With Sable, air pressure reaches 1 at Y 508 and decreases toward the ceiling. Ship temperatures follow the craft’s world position when that climate data is available. The older terrain climate settings do not control a Skyweave world.
 
@@ -22,10 +22,19 @@ Operators at level 2 can use the following commands. Each also works under `/sky
 | `/islands ores`                          | Suggested mining levels at this X and Z, when the loaded ore rules supply a guide.                                                                                  |
 | `/islands cluster`                       | The local member’s cluster, member, and fragment numbers.                                                                                                           |
 | `/islands nearby`                        | Main island centers within 2,048 blocks. Add a radius to change the distance.                                                                                       |
-| `/islands search 8192 marine=true`       | Planned marine centers within 8,192 blocks. Use `marine=false` for land or omit the filter for both. Add `profile=<name>` to select an exact profile from a result. |
+| `/islands search 8192 origin=joined_water` | Planned centers in joined water within 8,192 blocks. |
+| `/islands search 24000 water=springs` | Planned main islands with a spring system. |
 | `/islands cluster <id>`                  | A center from your latest search. Select a result to fill in the command.                                                                                           |
 
-Searches accept a radius of 1 to 131,072 blocks. One search runs at a time and keeps the 64 nearest matches. Use `/islands status`, `/islands watch on`, `/islands page 1`, or `/islands cancel` to follow or stop it. A planned center can sit in water, rock, or open air. Check the ground before traveling. A land result can belong to a group. Only independent islands can provide Prison exits, and the destination still needs safe footing.
+After the radius, press Tab for compatible filters. Each filter takes one value. Combine different filters with spaces.
+
+- `profile` picks an exact main profile. Try `/skyweave islands search 24000 profile=skyweave:deep_dark` in a world that offers it.
+- `origin` distinguishes an independent junction, a group site, or joined water. Use `origin=junction` to focus on independent sites.
+- `landscape` selects a landform. `water` selects the main island’s planned water treatment. An ordinary island can have a lagoon. A planned water treatment cannot confirm a finished river or predict your landing block.
+
+Select a result to draft an inspection. Inspect the center to get an editable teleport. Check the destination before sending.
+
+Searches accept a radius of 1 to 131,072 blocks. One search runs at a time and keeps the 64 nearest matches. Use `/islands status`, `/islands watch on`, `/islands page 1`, or `/islands cancel` to follow or stop it. A planned center can sit in water, rock, or open air. Check the ground before traveling. Only independent islands can provide Prison exits, and the destination still needs safe footing.
 
 ## Earlier Sky Archipelago worlds
 

@@ -32,7 +32,7 @@ final class ConstructionShaderJourney {
         if (!List.of("Complementary Unbound r5.10.1 + Euphoria 1.11.6 + Skyweave 0.4.3.zip",
                 "Complementary Unbound r5.10.1 + Euphoria 1.11.8 + Skyweave 0.4.5.zip",
                 "BSL_v10.1.10 + Clrwl_1.0.5 + Skyweave_0.3.3.zip",
-                "Photon v1.4 + Skyweave 0.3.1.zip").contains(pack)) throw new IllegalArgumentException("Unreviewed shader transition pack");
+                "Photon v1.4 + Skyweave 0.3.2.zip").contains(pack)) throw new IllegalArgumentException("Unreviewed shader transition pack");
         Path path = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(pack);
         if (!Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 || !HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))).equals(plan.get("shaderPackSha256").getAsString()))

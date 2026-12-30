@@ -29,6 +29,8 @@ public abstract class IslandShaderEnvironmentMixin {
                     design.inherent.skyweavecompat.client.RenderingPreferences.VOID_FOG) ? 1 : 0;
         }).uniform1i(UniformUpdateFrequency.PER_FRAME, "skyweaveOpenSky",
                 design.inherent.skyweavecompat.client.IslandSkyExposure::openSky)
+                .uniform3f(UniformUpdateFrequency.PER_FRAME, "skyweaveAir",
+                        () -> design.inherent.skyweavecompat.climate.RegionalWeather.air().toVector3f())
                 .uniform1f(UniformUpdateFrequency.PER_FRAME, "skyweaveDeepDark",
                         design.inherent.skyweavecompat.climate.RegionalWeather::deepDarkSky);
     }

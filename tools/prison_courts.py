@@ -278,8 +278,8 @@ def wall_tanks(proof, required):
             pos = f'{tx}, 55, {tz}'
             row = stalls.get(pos)
             if (not isinstance(row, dict) or row.get('facing') != wall or row.get('support') is not True
-                    or row.get('approach') is not True or row.get('block') != 'refurbished_furniture:white_toilet'
-                    or row.get('outline') != [1.1875, .625, .625]):
+                    or row.get('approach') is not True or row.get('block') != 'minecraft:quartz_stairs'
+                    or row.get('outline') != [1, 1, .5]):
                 raise ValueError('Missing wall tank or obstructed approach at ' + pos)
             required.add('wall-tank-' + pos)
             for i in (-1, 0, 1, 2):

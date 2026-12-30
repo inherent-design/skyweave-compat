@@ -27,7 +27,7 @@ final class RoomInterior {
         // open side of the bowl, before reflection and court rotation.
         if (version>=10) facing=workFace(type,z,facing);
         if (version>=8 && type==Fixture.TOILET) facing=(facing+2)&3;
-        // Refurbished points these states at the plumbing, just like the toilet tank.
+        // Preserve the C17 plumbing anchor even for directionless cauldrons.
         if (version>=17 && (type==Fixture.SINK || type==Fixture.BASIN)) facing=(facing+2)&3;
         out.fit(x,z,type,facing);
     }

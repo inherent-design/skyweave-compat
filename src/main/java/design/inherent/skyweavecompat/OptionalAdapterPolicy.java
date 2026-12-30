@@ -8,7 +8,7 @@ final class OptionalAdapterPolicy {
     // No terrain, saved-world identity, recovery, loader or mandatory-platform relaxation.
     private static final Set<Feature> EARLY_INACTIVE = Set.of(
             Feature.DND_DECO_CATWALKS, Feature.PROPULSION_MIXER_HEAT, Feature.SUBELEVATOR_LOADED_CONTROLS,
-            Feature.EXPOSURE_SERVER_LIFECYCLE, Feature.GRAPPLE_SABLE_WORLD_LIFECYCLE, Feature.COPYCATS_SERVER_LIFECYCLE,
+            Feature.REGISTRATE_LISTENERS, Feature.EXPOSURE_SERVER_LIFECYCLE, Feature.GRAPPLE_SABLE_WORLD_LIFECYCLE, Feature.COPYCATS_SERVER_LIFECYCLE,
             Feature.PRISON_CARRYON_TRAVELLERS,
             Feature.PRISON_CREATE_PROTECTION, Feature.PRISON_SABLE_PROTECTION,
             Feature.AMENDMENTS_CAULDRON_MODELS, Feature.AMENDMENTS_DYE_HEAT, Feature.FWA_CAULDRONS, Feature.FWA_JUKEBOXES,
