@@ -199,18 +199,18 @@ public final class IslandLocator {
         int span = frame.surface() - frame.bottom();
         String xyz = island.centerX() + " " + island.centerY() + " " + island.centerZ();
         var report = ores ? text("here.ores").copy()
-                : text("here.center", island.centerX(), island.centerY(), island.centerZ()).copy()
+                : LocatorText.fields("islands", "here.center", island.centerX(), island.centerY(), island.centerZ()).copy()
                     .append(" ").append(text("here.copy").copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, xyz))));
         if (details && island.family() != IslandFamily.ANCHOR_PLATEAU) {
             var clusters = (ClusterField)(Object)field;
             var cell = clusters.skyweave$owner(island, settings);
             var anchor = clusters.skyweave$members(cell.x(), cell.z(), settings).getFirst();
-            report.append("\n").append(text("here.anchor", anchor.centerX(), anchor.centerZ()));
+            report.append("\n  ").append(LocatorText.fields("islands", "here.anchor", anchor.centerX(), anchor.centerZ()));
         }
         if(details) {
-            report.append("\n  ").append(text("here.frame",frame.bottom(),frame.surface(),span))
-                    .append("\n  ").append(text("here.depth",y,y-frame.bottom(),Math.round(100.0*(y-frame.bottom())/span)));
+            report.append("\n  ").append(LocatorText.fields("islands", "here.frame",frame.bottom(),frame.surface(),span))
+                    .append("\n  ").append(LocatorText.fields("islands", "here.depth",y,y-frame.bottom(),Math.round(100.0*(y-frame.bottom())/span)));
         }
         boolean guided = false;
         if (source.hasPermission(2) && source.getLevel().dimension() == Level.OVERWORLD
@@ -222,9 +222,9 @@ public final class IslandLocator {
                 var levels = MiningLevels.forFrame(frame, gold);
                 boolean platinum = net.neoforged.fml.ModList.get().isLoaded("createpropulsion")
                         && roster.guidance("createpropulsion:ore_platinum") != null;
-                if(ores)report.append("\n  ").append(text(platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
+                if(ores)report.append("\n").append(LocatorText.fields("islands", platinum ? "here.platinum" : "here.deep", levels.low(), levels.high()));
                 guided = true;
-                if (ores) report.append("\n").append(text("here.targets", levels.gold(), levels.iron()));
+                if (ores) report.append("\n").append(LocatorText.fields("islands", "here.targets", levels.gold(), levels.iron()));
             }
         }
         if (ores && !guided) report.append("\n").append(text("here.no_guide"));
@@ -380,18 +380,18 @@ public final class IslandLocator {
         double dx = match.x() - (double)job.x, dz = match.z() - (double)job.z;
         String direction = (dz < 0 ? "N" : dz > 0 ? "S" : "") + (dx < 0 ? "W" : dx > 0 ? "E" : "");
         var coordinates = Component.literal("[" + match.x() + ", " + match.y() + ", " + match.z() + "]")
-                .withStyle(style -> style.withColor(ChatFormatting.AQUA)
+                .withStyle(style -> style.withColor(ChatFormatting.YELLOW)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
                         "/tp @s " + match.x() + " " + match.y() + " " + match.z())));
         var details = text("result_details", match.archetype(), match.exterior(), match.interior(),
                 match.biome(), match.shoreline(), match.fringe(), match.family(), match.id());
-        return text("result", coordinates, Math.round(Math.sqrt(match.distanceSquared())),
+        return LocatorText.fields("islands", "result", coordinates, Math.round(Math.sqrt(match.distanceSquared())),
                 direction, match.exterior().equals("native") ? match.archetype() : match.archetype() + " / " + match.exterior())
-                .copy().withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, details)));
+                .copy().withStyle(style -> style.withClickEvent(coordinates.getStyle().getClickEvent())
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, details)));
     }
     private static Component action(String label, String suffix) {
-        return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave islands " + suffix)));
+        return LocatorText.action("islands", label, suffix);
     }
     static Map<String, String> filters(String raw) {
         var filters = new LinkedHashMap<String, String>(); filters.put("family", "anchor_plateau");

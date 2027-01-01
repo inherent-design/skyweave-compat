@@ -31,8 +31,10 @@ final class PrisonCommands {
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,"/skyweave prison "+leaf)));
     }
     static MutableComponent row(String label,Object value) {
-        return Component.literal("\n  "+label+"  ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(String.valueOf(value)).withStyle(ChatFormatting.WHITE));
+        String text=String.valueOf(value);
+        boolean wrap=label.length()+text.length()+4>52 || text.contains("\n") || label.contains("\n");
+        return Component.literal("\n  "+label+(wrap ? "\n    " : "  ")).withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(text.replace("\n","\n    ")).withStyle(ChatFormatting.WHITE));
     }
     static int help(CommandSourceStack source) {
         if (!player(source)) return send(source,Component.literal(source.hasPermission(2)

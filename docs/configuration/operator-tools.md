@@ -30,15 +30,15 @@ The **Maps → Skyweave: Compatibility Patches** page separates live **Debug mes
 
 `config/skyweave/skyweave_compat-wayfinder.json` owns cooldown, placement and work limits. These values apply when a local server starts, including an integrated server. A client copy never administers a remote server. Spectator mode, riding and fall-flying remain ineligible. An explicit command without a compatible client retains native command feedback; an accidental non-operator Wayfinder shortcut remains silent.
 
-| Setting                 | Default    | Meaning                                                                                            |
-| ----------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| `operatorsOnly`         | `true`     | Legacy setting. Level 2 is always required.                                                        |
-| `cooldownTicks`         | `0`        | Successful-warp cooldown in server ticks; zero disables it                                         |
-| `placementLookupHeight` | `16`       | Search up to this many blocks above the target for safe support, 0–64; zero checks only the target |
-| `stepsPerTick`          | `256`      | Cells or LOD bands evaluated per query slice                                                       |
-| `concurrentRequests`    | `4`        | Simultaneous server requests; destination chunk work is bounded separately                         |
-| `requestTimeoutTicks`   | `200`      | Server survey and first destination wait, each measured separately. A stalled client response expires after 100 ticks.      |
-| `blockedBlocks`         | Hazard IDs | Block IDs or `#namespace:tag` entries excluded from footing and body space                         |
+| Setting                 | Default    | Meaning                                                                                                                |
+| ----------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `operatorsOnly`         | `true`     | Legacy setting. Level 2 is always required.                                                                            |
+| `cooldownTicks`         | `0`        | Successful-warp cooldown in server ticks; zero disables it                                                             |
+| `placementLookupHeight` | `16`       | Search up to this many blocks above the target for safe support, 0–64; zero checks only the target                     |
+| `stepsPerTick`          | `256`      | Cells or LOD bands evaluated per query slice                                                                           |
+| `concurrentRequests`    | `4`        | Simultaneous server requests; destination chunk work is bounded separately                                             |
+| `requestTimeoutTicks`   | `200`      | Server survey and first destination wait, each measured separately. A stalled client response expires after 100 ticks. |
+| `blockedBlocks`         | Hazard IDs | Block IDs or `#namespace:tag` entries excluded from footing and body space                                             |
 
 Lookup stays in the targeted column and never searches downward. The original hit must remain valid; blacklist, fluid, body-space and build-bound checks still apply. A hit on the underside of a block remains ineligible.
 
@@ -96,4 +96,4 @@ The configuration screen opens the installation workspace Home directly. Saving 
 
 At level 2, run `/skyweave settings limits search` or `/skyweave settings limits wayfinder` to see running limits. Use `/skyweave help settings` to find available editors. Changing a running policy requires level 3.
 
-Use `/islands inspect` for the current island and `/islands cluster` for its cluster. Run `/islands nearby 512` for a search within 512 blocks. Cluster suggestions come from your own results. You can cancel your current search. Cancelling another operator’s active search requires level 3, the same dimension, and the exact job ID.
+Use `/islands inspect` for the current island and `/islands cluster` for its cluster. Run `/islands nearby 512` for a search within 512 blocks. Select coordinates to draft a teleport, or Details to inspect a planned center. Cluster suggestions come from your own results. You can cancel your current search. Cancelling another operator’s active search requires level 3, the same dimension, and the exact job ID.

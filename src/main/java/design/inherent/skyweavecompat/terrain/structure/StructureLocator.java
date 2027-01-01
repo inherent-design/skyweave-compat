@@ -765,14 +765,14 @@ public final class StructureLocator {
     private static Component result(Match match) {
         var p = match.position();
         var coordinates = Component.literal("[" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "]").withStyle(style ->
-                style.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
+                style.withColor(ChatFormatting.YELLOW).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
                         "/tp @s " + p.getX() + " " + p.getY() + " " + p.getZ())));
-        return text("result", match.id(), coordinates, Math.round(Math.sqrt(match.distance())))
-                .copy().withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, text("result_help"))));
+        return LocatorText.fields("structures", "result", match.id(), coordinates, Math.round(Math.sqrt(match.distance())))
+                .copy().withStyle(style -> style.withClickEvent(coordinates.getStyle().getClickEvent())
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, text("result_help"))));
     }
     private static Component action(String label, String suffix) {
-        return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave structures " + suffix)));
+        return LocatorText.action("structures", label, suffix);
     }
     private static Component text(String key, Object... args) { return LocatorText.text("structures", key, args); }
     private static int fail(CommandSourceStack source, String key) { source.sendFailure(text(key)); return 0; }

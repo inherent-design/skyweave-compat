@@ -60,6 +60,29 @@ class IslandAccessTest {
         assertThrows(IslandAccess.Unavailable.class, view::anchors);
     }
 
+    @Test void resultAndCoordinatesDraftTravelButDetailsInspects() {
+        // Constructing SHOW_TEXT also bootstraps the item registry in a loaded game.
+        var hints = new java.util.ArrayList<String>();
+        var result = RegionalLocator.result(new BlockPos(-103, 205, 119), "6.0.0", "BROKEN_REEF", 4096, "SW", hint -> {
+            hints.add(hint.getString());
+            return null;
+        });
+        assertEquals(2, hints.size());
+        assertTrue(hints.getFirst().contains("/tp @s -103 205 119"));
+        assertTrue(hints.getLast().contains("6.0.0"));
+        var content = (net.minecraft.network.chat.contents.TranslatableContents)result.getContents();
+        var coords = (net.minecraft.network.chat.Component)content.getArgs()[0];
+        var details = result.getSiblings().getLast();
+        for (var part : List.of(result, coords, details)) {
+            var click = part.getStyle().getClickEvent();
+            assertEquals(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, click.getAction());
+            assertEquals(part == details ? "/skyweave islands cluster 6.0.0" : "/tp @s -103 205 119", click.getValue());
+        }
+        assertTrue(result.getString().contains("broken reef"));
+        assertTrue(result.getString().contains("4096 blocks SW"));
+        assertTrue(result.getString().lines().allMatch(line -> line.length() <= 60));
+    }
+
     @Test void centerIsAnEditableDraft() {
         var event = RegionalLocator.travelSuggestion(new BlockPos(103, 205, -119));
         assertEquals(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, event.getAction());

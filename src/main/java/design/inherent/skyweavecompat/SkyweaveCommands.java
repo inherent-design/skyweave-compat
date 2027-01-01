@@ -61,8 +61,10 @@ public final class SkyweaveCommands {
     }
 
     public static Component row(String label,Object value) {
-        return Component.literal("\n  "+label+"  ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(String.valueOf(value)).withStyle(ChatFormatting.WHITE));
+        String text=String.valueOf(value);
+        boolean wrap=label.length()+text.length()+4>52 || text.contains("\n") || label.contains("\n");
+        return Component.literal("\n  "+label+(wrap ? "\n    " : "  ")).withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(text.replace("\n","\n    ")).withStyle(ChatFormatting.WHITE));
     }
 
     static CommandNode<CommandSourceStack> path(CommandNode<CommandSourceStack> root,CommandSourceStack source,String subject) {
@@ -104,7 +106,7 @@ public final class SkyweaveCommands {
                 case "/skyweave debug" -> "Review private survey commands. Atlas files include the world seed.";
                 default -> "";
             };
-            if(!hint.isBlank())label.append("  "+hint);
+            if(!hint.isBlank())label.append(usage.length()+hint.length()>48 ? "\n    "+hint : "  "+hint);
         }
         source.sendSuccess(()->label,false);return 1;
     }

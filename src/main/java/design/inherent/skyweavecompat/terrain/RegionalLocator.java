@@ -184,7 +184,7 @@ public final class RegionalLocator {
             var selected = main.selected();
             var answer = describe(main.id(), main.profile(), main.center()).copy().append("\n")
                     .append(axes(selected.origin(), selected.landscape(), selected.water()));
-            if (source.getPlayer() != null && source.hasPermission(2)) answer.append(" ").append(travelDraft(main.center()));
+            if (source.getPlayer() != null && source.hasPermission(2)) answer.append("\n  ").append(travelDraft(main.center()));
             source.sendSuccess(() -> answer, false);
             return 1;
         }
@@ -242,8 +242,8 @@ public final class RegionalLocator {
         if (layer == null) return text("here.empty");
         var center = layer.center();
         var run = layer.run();
-        var local = text("here.center", center.getX(), center.getY(), center.getZ()).copy()
-                .append("\n").append(text("region.layer", label(layer.profile()), run.min(), run.end() - 1));
+        var local = LocatorText.fields("islands", "here.center", center.getX(), center.getY(), center.getZ()).copy()
+                .append("\n").append(LocatorText.fields("islands", "region.layer", label(layer.profile()), run.min(), run.end() - 1));
         if (view.equals("here")) return local;
         var place = layer.place();
         if (view.equals("cluster")) return describe(run.id(), layer.profile(), center).copy().append("\n")
@@ -252,8 +252,8 @@ public final class RegionalLocator {
             var guide = layer.guide().orElse(null);
             if (guide == null) return text("here.no_guide");
             var report = text("here.ores").copy()
-                    .append("\n").append(text(guide.platinum() ? "here.platinum" : "here.deep", guide.low(), guide.high()))
-                    .append("\n").append(text("here.targets", guide.gold(), guide.iron()))
+                    .append("\n").append(LocatorText.fields("islands", guide.platinum() ? "here.platinum" : "here.deep", guide.low(), guide.high()))
+                    .append("\n").append(LocatorText.fields("islands", "here.targets", guide.gold(), guide.iron()))
                     .append("\n").append(text("region.guide", pos.getX(), pos.getZ()));
             if (java.util.stream.IntStream.of(guide.low(), guide.high(), guide.gold(), guide.iron())
                     .anyMatch(y -> rows.stream().noneMatch(row -> row.run().id().equals(run.id())
@@ -262,18 +262,18 @@ public final class RegionalLocator {
             return report;
         }
         return local.append("\n").append(axes(place.origin(), place.landscape(), place.water()))
-                .append("\n").append(text("region.reference", pos.getY(), layer.reference(), layer.depth()))
-                .append("\n").append(text("region.member", label(layer.role()), run.id().key()))
-                .append(" ").append(action("here.all", "ores"));
+                .append("\n").append(LocatorText.fields("islands", "region.reference", pos.getY(), layer.reference(), layer.depth()))
+                .append("\n").append(LocatorText.fields("islands", "region.member", label(layer.role()), run.id().key()))
+                .append("\n  ").append(action("here.all", "ores"));
     }
 
     private static Component axes(String origin, String landscape, String water) {
-        return text("region.axes", label(origin), label(landscape), label(water));
+        return LocatorText.fields("islands", "region.axes", label(origin), label(landscape), label(water));
     }
 
     private static Component describe(IslandAccess.Id id, String profile, BlockPos center) {
-        return text("here.center", center.getX(), center.getY(), center.getZ()).copy().append("\n")
-                .append(text("region.cluster", label(profile), Long.toHexString(id.cluster()), id.member(), id.fragment()));
+        return LocatorText.fields("islands", "here.center", center.getX(), center.getY(), center.getZ()).copy().append("\n")
+                .append(LocatorText.fields("islands", "region.cluster", label(profile), Long.toHexString(id.cluster()), id.member(), id.fragment()));
     }
 
     private static String label(String key) {
@@ -405,7 +405,7 @@ public final class RegionalLocator {
                     reporting.notifyMatches(job.publication, server.getTickCount());
                     var page = job.report.capture(1).orElseThrow().cursor();
                     job.recipient.current().ifPresent(source -> source.sendSuccess(() ->
-                            text("region.complete", snapshot.visited(), snapshot.total(), snapshot.matches()).copy().append(" ")
+                            LocatorText.fields("islands", "region.complete", snapshot.visited(), snapshot.total(), snapshot.matches()).copy().append(" ")
                                     .append(action("results_action", "page at " + page.job() + " " + page.revision() + " 1")), false));
                 }
                 // The next server tick schedules the next bounded worker slice.
@@ -439,16 +439,25 @@ public final class RegionalLocator {
         var pos = match.main().center();
         int dx = pos.getX() - job.x, dz = pos.getZ() - job.z;
         String direction = (dz < 0 ? "N" : dz > 0 ? "S" : "") + (dx < 0 ? "W" : dx > 0 ? "E" : "");
+        return result(pos, match.id(), match.main().profile(), Math.round(Math.sqrt(match.distanceSquared())), direction,
+                hint -> new HoverEvent(HoverEvent.Action.SHOW_TEXT, hint));
+    }
+
+    static Component result(BlockPos pos, String id, String profile, long distance, String direction,
+                            java.util.function.Function<Component, HoverEvent> tooltip) {
+        var draft = travelSuggestion(pos);
+        var hint = tooltip.apply(text("region.draft_hint", draft.getValue()));
         var coordinates = Component.literal("[" + pos.toShortString() + "]")
-                .withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave islands cluster " + match.id()))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, text("region.hover", match.id()))));
-        return text("result", coordinates, Math.round(Math.sqrt(match.distanceSquared())), direction, match.main().profile());
+                .withStyle(style -> style.withColor(ChatFormatting.YELLOW).withClickEvent(draft).withHoverEvent(hint));
+        var target = LocatorText.fields("islands", "result", coordinates, distance, direction, label(profile))
+                .withStyle(style -> style.withClickEvent(draft).withHoverEvent(hint));
+        var details = action("here.details", "cluster " + id).copy()
+                .withStyle(style -> style.withHoverEvent(tooltip.apply(text("region.hover", id))));
+        return target.append("  ").append(details);
     }
 
     private static Component action(String label, String suffix) {
-        return text(label).copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/skyweave islands " + suffix)));
+        return LocatorText.action("islands", label, suffix);
     }
     private static Component text(String key, Object... args) {
         return LocatorText.text("islands", key, args);

@@ -26,6 +26,8 @@ Match controls to the complete accepted domain, including precision, units, open
 
 ## Attribution and inspection
 
+For a reported integration failure, identify the [provider](docs/developers/integration-api.md#skylands-provider-boundary) and compare its output with the value seen by the recipient. Keep generator decisions upstream and pack-specific shader edits in Shader Lab. Verify the disabled or absent path as well as the active one.
+
 Preserve [NOTICE](NOTICE), [credits](CREDITS.md), license texts, and third-party SPDX headers. Do not bundle upstream binaries, templates, recovered sources, animations, or assets. Update attribution from actual upstream metadata or source when incorporating work; preserve official download references.
 
 ## Work and verification
@@ -47,3 +49,7 @@ Organize full explanations by task and audience: README for discovery/install, c
 Keep ordinary prose paragraphs to one to four sentences, usually about two, and stay in the reader's context until a clear transition. Use natural, consistent lists and useful comparative tables; avoid competing full explanations while allowing occasional connective references and preserving distinct contract, verification, decision, and checkpoint provenance.
 
 Follow [Contributing](CONTRIBUTING.md) for Conventional Commits and checks. Commit-body bullets use `- [tag]: message`, under 40 characters, lowercase except names, without a final period. Generate changelogs with pinned git-cliff, preserving published sections. [Publishing](docs/developers/publishing.md) owns release preparation and exact-source artifact promotion; do not add a second build to the tag workflow.
+
+## Minecraft command replies
+
+Follow `~/production/prompts/project-command-ux.md`. Keep chat readable without color. Use one label and value per line, two spaces before the gray label and two before the white value. Aim for 40–60 characters. Put long values on a separate indented line. Avoid tables. Use yellow for destinations, aqua for navigation, green for affirmative actions and red for cancellation. Keep an explicit verb and hover explanation. Coordinate links draft a complete teleport for review. Preserve separate inspection, permission checks and unsafe-center warnings. Test the rendered result and its click payload separately from command execution.
