@@ -24,7 +24,7 @@ Operators at level 2 can use the following commands. Each also works under `/sky
 | `/islands nearby`                          | Main island centers within 2,048 blocks. Add a radius to change the distance.      |
 | `/islands search 8192 origin=joined_water` | Planned centers in joined water within 8,192 blocks.                               |
 | `/islands search 24000 water=springs`      | Planned main islands with a spring system.                                         |
-| `/islands cluster <id>`                    | A center from your latest search. Select Details to draft this command.          |
+| `/islands cluster <id>`                    | A center from your latest search. Select Details to draft this command.            |
 
 After the radius, press Tab for compatible filters. Each filter takes one value. Combine different filters with spaces.
 
