@@ -107,7 +107,7 @@ The Mixin plugin checks the two reviewed merge methods before enabling the hook.
 
 ## Windows cache paths
 
-`distant_horizons.sqlite_long_paths` is off by default. When enabled on Windows, the connection uses the driver's `win32-longpath` filesystem only for a plain, absolute DH database filename whose journal path could reach 260 characters. It keeps normal file locking. Explicit URI, memory, and custom connections pass through. No database moves or cache resets are required. Keep the option experimental until the [storage checks](testing/distant-horizons.md#material-and-storage-controls) also pass on Windows.
+`distant_horizons.sqlite_long_paths` is off by default. When enabled on Windows, the connection uses the driver's `win32-longpath` filesystem only for a plain, absolute DH database filename whose journal path could reach 260 characters. Normalized local drive paths also use the escaped Windows extended path prefix. The original file location and native locking stay the same. Explicit URI, memory, and custom connections pass through. No database moves or cache resets are required. Keep the option experimental until the [storage checks](testing/distant-horizons.md#material-and-storage-controls) also pass on Windows.
 
 ## Update queue progress
 

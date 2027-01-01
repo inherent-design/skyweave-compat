@@ -1,6 +1,8 @@
 package design.inherent.skyweavecompat.dh;
 
 import java.io.File;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /** Keep native cache identity and locking while admitting Windows database sidecar paths. */
 public final class SqlitePaths {
@@ -20,8 +22,17 @@ public final class SqlitePaths {
         String absolute = database.getAbsolutePath();
         // DH's ordinary file-backed connection only. Preserve explicit URI/VFS/read-only/memory choices.
         if (!original.equals(PREFIX + absolute) || (long) absolute.length() + JOURNAL_SUFFIX < MAX_PATH) return original;
-        // OPEN_URI is enabled by the pinned driver. This native VFS retains ordinary Windows locks;
-        // never select either "-none" variant. Use the platform's file-URI encoding, not manual escaping.
-        return PREFIX + database.getAbsoluteFile().toURI().toASCIIString() + "?vfs=win32-longpath";
+        // The VFS extends SQLite's buffer. Win32 also needs an extended name on hosts
+        // without long-path awareness. Never reinterpret device, UNC or relative paths.
+        String uri = database.getAbsoluteFile().toURI().toASCIIString();
+        if (absolute.matches("[A-Za-z]:\\\\.*") && database.toPath().toAbsolutePath().normalize().toString().equals(absolute)) {
+            uri = driveUri(absolute);
+        }
+        return PREFIX + uri + "?vfs=win32-longpath";
+    }
+
+    static String driveUri(String absolute) {
+        // Escape the prefix as data so only the VFS selector starts a query.
+        return "file:" + URLEncoder.encode("\\\\?\\" + absolute, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }

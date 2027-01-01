@@ -15,9 +15,20 @@ class SqlitePathsTest {
         var safe = file(251); var longPath = file(252);
         assertEquals(251, safe.getAbsolutePath().length());
         assertEquals(plain(safe), SqlitePaths.forPlatform(plain(safe), safe, true));
-        assertEquals("jdbc:dh_sqlite:" + longPath.toURI().toASCIIString() + "?vfs=win32-longpath",
+        String expected = File.separatorChar == '\\'
+                ? SqlitePaths.driveUri(longPath.getAbsolutePath()) : longPath.toURI().toASCIIString();
+        assertEquals("jdbc:dh_sqlite:" + expected + "?vfs=win32-longpath",
                 SqlitePaths.forPlatform(plain(longPath), longPath, true));
     }
+    @Test void extendedDriveUriPreservesThePathAndHasNoRawQuestionMark() {
+        var path = "D:\\world #1\\a+b % 雪.sqlite";
+        var uri = SqlitePaths.driveUri(path);
+        assertTrue(uri.startsWith("file:%5C%5C%3F%5CD%3A%5C"));
+        assertFalse(uri.contains("?"));
+        assertFalse(uri.contains("+"));
+        assertEquals("\\\\?\\" + path, java.net.URLDecoder.decode(uri.substring(5), java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     @Test void keepForeignConnectionChoicesAndNonWindowsPaths() {
         var path = file(400);
         assertEquals(plain(path), SqlitePaths.forPlatform(plain(path), path, false));
