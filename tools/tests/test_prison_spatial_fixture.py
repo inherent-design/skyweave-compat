@@ -147,7 +147,7 @@ class PrisonSpatialFixtureTest(unittest.TestCase):
     def court_fixture(self, root):
         run, output, cohort, _ = self.prepare(root)
         cohort['courts'] = {'seed': 42, 'configSha256': 'd'*64}
-        (run / 'probe-world' / prison_courts.MARKER).write_text('c'*64 + '\n')
+        (run / 'probe-world' / prison_courts.MARKER).write_bytes(b'c'*64 + b'\n')
         return run, output, cohort
 
     def test_court_reader_checks_clipped_walks_and_retains_the_original_writer(self):
