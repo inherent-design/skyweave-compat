@@ -1,5 +1,5 @@
 [tools]
-dprint = "0.51.1"
+dprint = "0.67.2"
 actionlint = "1.7.12"
 "aqua:orhun/git-cliff" = "2.14.2"
 
